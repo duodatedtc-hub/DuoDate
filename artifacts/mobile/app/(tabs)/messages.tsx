@@ -1,19 +1,29 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import React, { useEffect } from "react";
+import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MessageRow from "@/components/MessageRow";
+import NotificationPrompt from "@/components/NotificationPrompt";
 import { useApp } from "@/context/AppContext";
 import { MOCK_COUPLES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
-import { FlatList } from "react-native";
+import { useNotifications } from "@/hooks/useNotifications";
 
 export default function MessagesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { matches, conversations } = useApp();
+  const notif = useNotifications();
+
+  // Show the prompt on first visit if permission hasn't been granted or asked
+  useEffect(() => {
+    if (notif.isReady && !notif.hasShownPrompt && notif.permStatus !== "granted") {
+      const timer = setTimeout(() => notif.showPrompt(), 800);
+      return () => clearTimeout(timer);
+    }
+  }, [notif.isReady]);
 
   const matchedCouples = MOCK_COUPLES.filter((c) => matches.includes(c.id));
 
@@ -68,6 +78,13 @@ export default function MessagesScreen() {
             onPress={() => router.push(`/chat/${item.couple.id}`)}
           />
         )}
+      />
+
+      <NotificationPrompt
+        visible={notif.isVisible}
+        trigger="messages"
+        onAllow={notif.requestPermission}
+        onDismiss={notif.dismiss}
       />
     </View>
   );

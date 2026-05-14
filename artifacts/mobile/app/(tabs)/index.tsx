@@ -23,6 +23,8 @@ import {
 } from "@/hooks/useLocation";
 import { calcCompatibility } from "@/hooks/useCompatibility";
 import { useColors } from "@/hooks/useColors";
+import { useNotifications } from "@/hooks/useNotifications";
+import NotificationPrompt from "@/components/NotificationPrompt";
 
 const RADIUS_OPTIONS = [
   { label: "0.5 mi", value: 0.5 },
@@ -39,6 +41,7 @@ export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
   const { profile, liked, passed, likeCouple, passCouple } = useApp();
   const location = useLocation();
+  const notif = useNotifications();
   const [matchModalCouple, setMatchModalCouple] = useState<string | null>(null);
   const [radiusFilter, setRadiusFilter] = useState<RadiusValue>(null);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
@@ -98,7 +101,13 @@ export default function DiscoverScreen() {
       toValue: 0,
       duration: 200,
       useNativeDriver: true,
-    }).start(() => setMatchModalCouple(null));
+    }).start(() => {
+      setMatchModalCouple(null);
+      // After match celebration, prompt for notifications (600ms delay feels natural)
+      if (!notif.hasShownPrompt && notif.permStatus !== "granted") {
+        setTimeout(() => notif.showPrompt(), 600);
+      }
+    });
   }
 
   function handleLocationRequest() {
@@ -397,6 +406,13 @@ export default function DiscoverScreen() {
           </Animated.View>
         </View>
       </Modal>
+
+      <NotificationPrompt
+        visible={notif.isVisible}
+        trigger="match"
+        onAllow={notif.requestPermission}
+        onDismiss={notif.dismiss}
+      />
     </View>
   );
 }
