@@ -21,6 +21,7 @@ import {
   formatDistance,
   useLocation,
 } from "@/hooks/useLocation";
+import { calcCompatibility } from "@/hooks/useCompatibility";
 import { useColors } from "@/hooks/useColors";
 
 const RADIUS_OPTIONS = [
@@ -36,7 +37,7 @@ type RadiusValue = 0.5 | 1 | 2 | 5 | null;
 export default function DiscoverScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { liked, passed, likeCouple, passCouple } = useApp();
+  const { profile, liked, passed, likeCouple, passCouple } = useApp();
   const location = useLocation();
   const [matchModalCouple, setMatchModalCouple] = useState<string | null>(null);
   const [radiusFilter, setRadiusFilter] = useState<RadiusValue>(null);
@@ -306,6 +307,9 @@ export default function DiscoverScreen() {
         ) : (
           [...topCards].reverse().map((couple, reversedIdx) => {
             const stackIndex = topCards.length - 1 - reversedIdx;
+            const compatScore = profile
+              ? calcCompatibility(profile, couple)
+              : null;
             return (
               <CoupleCard
                 key={couple.id}
@@ -319,6 +323,7 @@ export default function DiscoverScreen() {
                     ? formatDistance(couple.gpsDistance)
                     : null
                 }
+                compatScore={compatScore}
               />
             );
           })

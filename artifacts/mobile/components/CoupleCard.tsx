@@ -23,6 +23,7 @@ interface CoupleCardProps {
   isTop: boolean;
   stackIndex: number;
   liveDistance?: string | null;
+  compatScore?: number | null;
 }
 
 export default function CoupleCard({
@@ -32,6 +33,7 @@ export default function CoupleCard({
   isTop,
   stackIndex,
   liveDistance,
+  compatScore,
 }: CoupleCardProps) {
   const colors = useColors();
   const position = useRef(new Animated.ValueXY()).current;
@@ -134,6 +136,25 @@ export default function CoupleCard({
             <Text style={styles.passStampText}>PASS</Text>
           </Animated.View>
         </>
+      )}
+
+      {compatScore != null && (
+        <View
+          style={[
+            styles.compatBadge,
+            {
+              backgroundColor:
+                compatScore >= 88
+                  ? "rgba(108,59,255,0.85)"
+                  : compatScore >= 74
+                  ? "rgba(52,199,89,0.85)"
+                  : "rgba(255,140,66,0.85)",
+            },
+          ]}
+        >
+          <Feather name="zap" size={11} color="#fff" />
+          <Text style={styles.compatText}>{compatScore}% match</Text>
+        </View>
       )}
 
       <View style={styles.avatarContainer}>
@@ -386,5 +407,23 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: "#ffffff",
     letterSpacing: 0.5,
+  },
+  compatBadge: {
+    position: "absolute",
+    top: 14,
+    right: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    zIndex: 5,
+  },
+  compatText: {
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
+    color: "#ffffff",
+    letterSpacing: 0.2,
   },
 });
