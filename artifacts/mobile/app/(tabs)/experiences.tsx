@@ -2,7 +2,6 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
-  Alert,
   FlatList,
   Platform,
   ScrollView,
@@ -12,8 +11,9 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import DoubleDateSheet from "@/components/DoubleDateSheet";
 import ExperienceCard from "@/components/ExperienceCard";
-import { MOCK_EXPERIENCES } from "@/data/mockData";
+import { MOCK_EXPERIENCES, type Experience } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 
 const CATEGORIES = [
@@ -30,6 +30,7 @@ export default function ExperiencesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [activeCategory, setActiveCategory] = useState("all");
+  const [sheetExperience, setSheetExperience] = useState<Experience | null>(null);
 
   const filtered =
     activeCategory === "all"
@@ -38,41 +39,33 @@ export default function ExperiencesScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top + 8;
 
-  function handleBook(experienceId: string) {
+  function handleCardPress(experienceId: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const exp = MOCK_EXPERIENCES.find((e) => e.id === experienceId);
     if (!exp) return;
     if (!exp.available) {
-      Alert.alert("Sold Out", "This experience is fully booked. Check back soon!");
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setSheetExperience({ ...exp });
       return;
     }
-    Alert.alert(
-      "Book Experience",
-      `Would you like to book "${exp.name}" at ${exp.venue} for £${exp.price} per couple?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Request Booking",
-          onPress: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            Alert.alert(
-              "Booking Requested!",
-              "The venue will confirm your booking within 2 hours.",
-              [{ text: "Excellent" }]
-            );
-          },
-        },
-      ]
-    );
+    setSheetExperience(exp);
   }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: topPad }]}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Experiences</Text>
-        <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-          Curated for couples in South London
-        </Text>
+        <View>
+          <Text style={[styles.title, { color: colors.foreground }]}>Experiences</Text>
+          <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+            Curated for couples in South London
+          </Text>
+        </View>
+        <View style={[styles.doubleDateBadge, { backgroundColor: colors.primary + "12", borderColor: colors.primary + "25" }]}>
+          <Feather name="calendar" size={12} color={colors.primary} />
+          <Text style={[styles.doubleDateBadgeText, { color: colors.primary }]}>
+            Double Date
+          </Text>
+        </View>
       </View>
 
       <ScrollView
@@ -117,6 +110,14 @@ export default function ExperiencesScreen() {
         })}
       </ScrollView>
 
+      {/* Invite hint banner */}
+      <View style={[styles.hintBanner, { backgroundColor: colors.accent + "10", borderColor: colors.accent + "25" }]}>
+        <Feather name="calendar" size={13} color={colors.accent} />
+        <Text style={[styles.hintText, { color: colors.accent }]}>
+          Tap any venue to propose it as a double date with one of your matches
+        </Text>
+      </View>
+
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
@@ -135,9 +136,14 @@ export default function ExperiencesScreen() {
         }
         renderItem={({ item }) => (
           <View style={styles.cardWrapper}>
-            <ExperienceCard experience={item} onPress={() => handleBook(item.id)} />
+            <ExperienceCard experience={item} onPress={() => handleCardPress(item.id)} />
           </View>
         )}
+      />
+
+      <DoubleDateSheet
+        experience={sheetExperience}
+        onClose={() => setSheetExperience(null)}
       />
     </View>
   );
@@ -146,9 +152,11 @@ export default function ExperiencesScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
     paddingHorizontal: 20,
     paddingBottom: 12,
-    gap: 2,
   },
   title: {
     fontSize: 28,
@@ -157,6 +165,21 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
+    marginTop: 2,
+  },
+  doubleDateBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginTop: 6,
+  },
+  doubleDateBadgeText: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
   },
   categories: { flexGrow: 0, marginBottom: 8 },
   categoriesContainer: {
@@ -176,6 +199,23 @@ const styles = StyleSheet.create({
   categoryLabel: {
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
+  },
+  hintBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  hintText: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    flex: 1,
+    lineHeight: 17,
   },
   grid: {
     paddingHorizontal: 16,
