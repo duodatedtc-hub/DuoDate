@@ -1,0 +1,26 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "lnM6FziY4BaCjbw46bqVz"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "T0J8sKFO5LEP6pjV6ifKV"
+uri = "file://artifacts/mobile/assets/images/venue_bar.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "kGb_aXhEq7Wqn89pGsbq_"
+uri = "file://artifacts/mobile/assets/images/venue_bowling.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "SxB0twymobT08PDTmmU75"
+uri = "file://artifacts/mobile/assets/images/venue_restaurant.png"
+type = "image"
+title = "generated_image"

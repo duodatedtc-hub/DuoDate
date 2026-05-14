@@ -1,0 +1,276 @@
+🚀 FULL MASTER APP PROMPT — DUODATE
+(Optimised using the strengths of top social/dating/networking apps while fixing the biggest problems users complain about.)
+🧠 APP OVERVIEW
+Create a premium mobile-first social discovery app called:
+DuoDate
+DuoDate
+DuoDate is a platform where couples connect with other couples for:
+double dates
+social experiences
+games nights
+lifestyle activities
+couple friendships
+networking
+business connections
+⚠️ The platform is strictly:
+NOT a hookup app
+NOT a swinging app
+NOT adult entertainment
+The app should feel:
+modern
+premium
+safe
+social
+trustworthy
+emotionally intelligent
+🎯 WHAT CURRENT APPS GET WRONG (FIX THESE)
+❌ Problem 1: Endless Swiping Addiction
+Apps like Tinder create dopamine addiction but weak real-world connection.
+✅ DuoDate Solution:
+Prioritise meaningful compatibility
+Limit excessive swiping
+Encourage real meetups
+Focus on quality over quantity
+❌ Problem 2: Unsafe User Experiences
+Many apps feel unsafe or sketchy.
+✅ DuoDate Solution:
+Couple verification system
+Public meetup encouragement
+AI moderation
+Human moderation queue
+Report/block system
+“Trusted Couple” badges
+❌ Problem 3: Overly Sexual Atmosphere
+Many platforms unintentionally become hookup-focused.
+✅ DuoDate Solution:
+Strict non-sexual community guidelines
+No explicit photos/content
+Brand tone = lifestyle/social
+Match prompts focused on experiences and interests
+❌ Problem 4: Fake Profiles & Catfishing
+Huge issue across dating apps.
+✅ DuoDate Solution:
+Couple selfie verification
+Optional social media verification
+Verified venue check-ins
+AI fraud detection
+❌ Problem 5: Dead Conversations
+Most matches never lead anywhere.
+✅ DuoDate Solution:
+Built-in activity suggestions
+One-tap booking prompts
+Icebreaker games
+Suggested venues nearby
+Smart conversation starters
+❌ Problem 6: Apps Forget Real-Life Experiences
+Most apps stop at messaging.
+✅ DuoDate Solution:
+DuoDate focuses heavily on:
+real-world experiences
+venue partnerships
+actual bookings
+social events
+curated couple activities
+❌ Problem 7: Poor Retention
+Users get bored quickly.
+✅ DuoDate Solution:
+Use Duolingo-style psychology:
+streaks
+couple levels
+achievements
+social milestones
+rewards for attending experiences
+BUT: Keep gamification mature and premium.
+🥇 WHAT SUCCESSFUL APPS DO WELL (INTEGRATE THESE)
+📱 FROM DUOLINGO → RETENTION
+Implement:
+Couple streaks
+Social achievements
+Weekly challenges
+Progression system
+Smart notifications
+Examples:
+“2 new couples nearby this weekend.”
+“You’re one date away from Couple Level 3.”
+📸 FROM INSTAGRAM → VISUAL EXPERIENCE
+Implement:
+Beautiful profile layouts
+Story-style venue previews
+High-quality media
+Clean modern UI
+Lifestyle-first branding
+💬 FROM WHATSAPP → TRUST & SIMPLICITY
+Implement:
+Clean messaging
+Fast real-time chat
+Minimal friction
+Reliable notifications
+🧠 FROM LINKEDIN → NETWORKING
+Implement:
+Business/networking filters
+Entrepreneur couple tags
+Industry interests
+Networking-focused meetups
+🎟 FROM EVENTBRITE → EXPERIENCES
+Implement:
+Discover local experiences
+Couple events
+Venue partnerships
+Book directly in-app
+🎮 FROM AIRBNB EXPERIENCES → CURATION
+Implement:
+Curated premium experiences
+Hand-picked venues
+Local hidden gems
+Personality-based suggestions
+🎨 DESIGN SYSTEM
+Colour Palette
+Primary: Deep Purple (#6C3BFF)
+Secondary: Soft Blue (#4A90E2)
+Accent: Warm Orange (#FF8C42)
+Background: White / Light Grey (#F7F7F7)
+Style
+Premium
+Rounded
+Soft shadows
+Minimal
+Emotionally warm
+Mobile-first
+👥 USER SYSTEM
+Couple Accounts
+Two users linked into one profile.
+Each profile includes:
+photos
+bios
+interests
+vibe preferences
+social goals
+networking interests
+🔍 DISCOVERY SYSTEM
+Allow filtering by:
+vibe
+age
+location
+interests
+networking goals
+activity preferences
+❤️ MATCHING SYSTEM
+Match types:
+Social
+Double date
+Couple friendship
+Networking
+Once matched:
+messaging unlocks
+activity suggestions appear
+💬 MESSAGING SYSTEM
+Features:
+real-time chat
+voice notes
+GIFs/stickers
+built-in icebreakers
+venue suggestions
+date planning tools
+📅 EXPERIENCE BOOKING SYSTEM
+Users can:
+browse partner venues
+see available time slots
+pay directly in-app
+receive confirmations
+Experience categories:
+bars
+bowling
+restaurants
+games nights
+premium dates
+networking brunches
+social events
+🏢 VENUE PARTNER SYSTEM
+Venue dashboard includes:
+booking management
+availability control
+analytics
+payout tracking
+💳 PAYMENT SYSTEM
+Integrate:
+Stripe UK
+Apple Pay
+Google Pay
+Revenue streams:
+subscriptions
+booking commissions
+promoted venues
+premium experiences
+🛡 SAFETY SYSTEM
+Implement:
+verification
+moderation
+reporting
+AI content filtering
+anti-harassment detection
+emergency support links
+🧠 AI FEATURES
+Use AI for:
+smart couple matching
+compatibility suggestions
+conversation prompts
+moderation
+event recommendations
+📈 RETENTION SYSTEM
+Features:
+couple streaks
+levels
+milestones
+social rewards
+monthly recaps
+badges
+Examples:
+“Weekend Explorers”
+“Games Night Pros”
+“Top Networkers”
+📍 LAUNCH STRATEGY
+Start:
+South London only
+Focus:
+density
+quality users
+venue partnerships
+Expand city-by-city later.
+⚙️ TECH STACK
+Frontend:
+FlutterFlow
+Backend:
+Firebase (EU/UK region)
+Payments:
+Stripe UK
+Notifications:
+Firebase Cloud Messaging
+📱 MVP FEATURES
+Launch with:
+couple profiles
+matching
+messaging
+filters
+booking requests
+moderation
+waitlist
+venue listings
+🚀 VERSION 2 FEATURES
+Add:
+AI recommendations
+networking events
+premium memberships
+venue dashboards
+rewards system
+couple levels
+🧠 CORE BRAND POSITIONING
+DuoDate should feel like: 👉 a premium social lifestyle platform for couples.
+NOT:
+a hookup app
+a gimmick
+a nightclub app
+🥇 CORE MISSION
+“Help couples create real-world social, lifestyle, and networking experiences together.”
+🔥 FINAL UX RULE
+Every part of the app should answer:
+“Does this make social connection easier, safer, and more enjoyable for couples?”

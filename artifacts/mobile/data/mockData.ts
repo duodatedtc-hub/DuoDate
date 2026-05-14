@@ -1,0 +1,353 @@
+export interface Couple {
+  id: string;
+  names: [string, string];
+  ages: [number, number];
+  location: string;
+  distance: string;
+  bio: string;
+  interests: string[];
+  vibe: string;
+  verified: boolean;
+  coupleLevel: number;
+  gradientColors: [string, string];
+  matchTypes: Array<"social" | "double-date" | "friendship" | "networking">;
+  streakDays: number;
+}
+
+export interface Experience {
+  id: string;
+  name: string;
+  venue: string;
+  category: "bar" | "restaurant" | "games" | "bowling" | "outdoor" | "networking";
+  price: number;
+  rating: number;
+  reviews: number;
+  distance: string;
+  imageAsset: string | null;
+  available: boolean;
+  duration: string;
+  location: string;
+}
+
+export interface MessageItem {
+  id: string;
+  text: string;
+  senderId: "me" | string;
+  timestamp: string;
+}
+
+export const MOCK_COUPLES: Couple[] = [
+  {
+    id: "c1",
+    names: ["Marcus", "Sofia"],
+    ages: [29, 27],
+    location: "Brixton, London",
+    distance: "1.2 mi",
+    bio: "We love exploring hidden gems and trying new restaurants. Always up for a games night or rooftop adventures. Moved to South London 2 years ago and still discovering amazing places.",
+    interests: ["Food", "Travel", "Board Games", "Photography", "Wine"],
+    vibe: "Social Explorers",
+    verified: true,
+    coupleLevel: 5,
+    gradientColors: ["#6C3BFF", "#4A90E2"],
+    matchTypes: ["social", "double-date", "friendship"],
+    streakDays: 14,
+  },
+  {
+    id: "c2",
+    names: ["Priya", "James"],
+    ages: [31, 33],
+    location: "Clapham, London",
+    distance: "0.8 mi",
+    bio: "Entrepreneurs who love fitness, brunch, and meeting ambitious people. We host monthly networking dinners and are always looking for our next adventure.",
+    interests: ["Fitness", "Brunch", "Business", "Yoga", "Tech"],
+    vibe: "Power Networkers",
+    verified: true,
+    coupleLevel: 8,
+    gradientColors: ["#FF8C42", "#FFB347"],
+    matchTypes: ["networking", "social"],
+    streakDays: 42,
+  },
+  {
+    id: "c3",
+    names: ["Aisha", "Tom"],
+    ages: [26, 28],
+    location: "Peckham, London",
+    distance: "2.1 mi",
+    bio: "Creative couple — she's a designer, he's a musician. We're into art galleries, live music, and finding the best hidden bars in South London.",
+    interests: ["Art", "Music", "Cocktails", "Design", "Culture"],
+    vibe: "Creative Souls",
+    verified: false,
+    coupleLevel: 3,
+    gradientColors: ["#FF6B6B", "#FFA07A"],
+    matchTypes: ["social", "double-date"],
+    streakDays: 7,
+  },
+  {
+    id: "c4",
+    names: ["Oliver", "Amara"],
+    ages: [34, 32],
+    location: "Battersea, London",
+    distance: "3.4 mi",
+    bio: "Foodies and fitness fanatics. We do parkrun on Saturdays then brunch after. Looking for couples who enjoy the finer things without taking themselves too seriously.",
+    interests: ["Running", "Brunch", "Cooking", "Cycling", "Markets"],
+    vibe: "Weekend Warriors",
+    verified: true,
+    coupleLevel: 6,
+    gradientColors: ["#2ECC71", "#1ABC9C"],
+    matchTypes: ["social", "double-date", "friendship"],
+    streakDays: 28,
+  },
+  {
+    id: "c5",
+    names: ["Zara", "Daniel"],
+    ages: [27, 29],
+    location: "Herne Hill, London",
+    distance: "1.8 mi",
+    bio: "Travellers at heart, homebody when we need to be. We've been to 30 countries together and love sharing stories over good food and even better drinks.",
+    interests: ["Travel", "Hiking", "Street Food", "Photography", "Dogs"],
+    vibe: "Global Adventurers",
+    verified: true,
+    coupleLevel: 7,
+    gradientColors: ["#9B59B6", "#8E44AD"],
+    matchTypes: ["social", "friendship"],
+    streakDays: 21,
+  },
+  {
+    id: "c6",
+    names: ["Sophie", "Kwame"],
+    ages: [30, 31],
+    location: "Dulwich, London",
+    distance: "4.2 mi",
+    bio: "Parents of a rescue dog named Biscuit. We love farmers markets, Sunday roasts, and any excuse to find a good pub garden. Down to earth, fun people.",
+    interests: ["Dogs", "Pubs", "Cooking", "Markets", "Gardening"],
+    vibe: "Laid-back Locals",
+    verified: false,
+    coupleLevel: 4,
+    gradientColors: ["#F39C12", "#E67E22"],
+    matchTypes: ["social", "double-date", "friendship"],
+    streakDays: 9,
+  },
+  {
+    id: "c7",
+    names: ["Leila", "Noah"],
+    ages: [25, 26],
+    location: "Stockwell, London",
+    distance: "1.5 mi",
+    bio: "Recently moved to London from Manchester. Still figuring out our favourite spots but loving every minute. Looking for couples to explore with!",
+    interests: ["Nightlife", "Live Music", "Comedy Shows", "Film", "Coffee"],
+    vibe: "City Newcomers",
+    verified: false,
+    coupleLevel: 2,
+    gradientColors: ["#3498DB", "#2980B9"],
+    matchTypes: ["social", "friendship"],
+    streakDays: 3,
+  },
+  {
+    id: "c8",
+    names: ["Chloe", "Raj"],
+    ages: [35, 36],
+    location: "Streatham, London",
+    distance: "2.7 mi",
+    bio: "Finance professionals who love fine dining, theatre, and anything cultural. Always looking for refined experiences and interesting conversations.",
+    interests: ["Fine Dining", "Theatre", "Wine", "Art", "Travel"],
+    vibe: "Culture Connoisseurs",
+    verified: true,
+    coupleLevel: 9,
+    gradientColors: ["#1C2833", "#2C3E50"],
+    matchTypes: ["networking", "double-date", "social"],
+    streakDays: 56,
+  },
+];
+
+export const MOCK_EXPERIENCES: Experience[] = [
+  {
+    id: "e1",
+    name: "Rooftop Cocktail Experience",
+    venue: "Sky Garden Bar",
+    category: "bar",
+    price: 45,
+    rating: 4.8,
+    reviews: 312,
+    distance: "0.9 mi",
+    imageAsset: "venue_bar",
+    available: true,
+    duration: "2 hrs",
+    location: "Brixton",
+  },
+  {
+    id: "e2",
+    name: "Gourmet Tasting Menu",
+    venue: "Acre Restaurant",
+    category: "restaurant",
+    price: 95,
+    rating: 4.9,
+    reviews: 187,
+    distance: "1.4 mi",
+    imageAsset: "venue_restaurant",
+    available: true,
+    duration: "3 hrs",
+    location: "Clapham",
+  },
+  {
+    id: "e3",
+    name: "Neon Bowling Night",
+    venue: "Strike Lanes",
+    category: "bowling",
+    price: 35,
+    rating: 4.6,
+    reviews: 428,
+    distance: "0.6 mi",
+    imageAsset: "venue_bowling",
+    available: true,
+    duration: "2 hrs",
+    location: "Peckham",
+  },
+  {
+    id: "e4",
+    name: "Escape Room Challenge",
+    venue: "Puzzle Rooms LDN",
+    category: "games",
+    price: 28,
+    rating: 4.7,
+    reviews: 256,
+    distance: "2.1 mi",
+    imageAsset: null,
+    available: true,
+    duration: "1.5 hrs",
+    location: "Brixton",
+  },
+  {
+    id: "e5",
+    name: "Entrepreneur Brunch",
+    venue: "The Collective Cafe",
+    category: "networking",
+    price: 25,
+    rating: 4.5,
+    reviews: 93,
+    distance: "1.2 mi",
+    imageAsset: null,
+    available: false,
+    duration: "2 hrs",
+    location: "Clapham",
+  },
+  {
+    id: "e6",
+    name: "Outdoor Cinema Date",
+    venue: "Luna Cinema",
+    category: "outdoor",
+    price: 22,
+    rating: 4.8,
+    reviews: 641,
+    distance: "3.2 mi",
+    imageAsset: null,
+    available: true,
+    duration: "3 hrs",
+    location: "Battersea Park",
+  },
+  {
+    id: "e7",
+    name: "Cocktail Masterclass",
+    venue: "Lyaness Bar",
+    category: "bar",
+    price: 65,
+    rating: 4.9,
+    reviews: 204,
+    distance: "1.7 mi",
+    imageAsset: "venue_bar",
+    available: true,
+    duration: "2.5 hrs",
+    location: "Herne Hill",
+  },
+  {
+    id: "e8",
+    name: "Games Night Extravaganza",
+    venue: "Draughts Board Game Cafe",
+    category: "games",
+    price: 18,
+    rating: 4.7,
+    reviews: 512,
+    distance: "0.8 mi",
+    imageAsset: null,
+    available: true,
+    duration: "3 hrs",
+    location: "Peckham",
+  },
+];
+
+export const INITIAL_MATCHES: string[] = ["c1", "c2"];
+
+export const INITIAL_CONVERSATIONS: Record<string, MessageItem[]> = {
+  c1: [
+    {
+      id: "m1",
+      text: "Hey! We loved your profile — Marcus and Sofia here. Would you be up for a double date sometime? We know a great rooftop bar in Brixton!",
+      senderId: "c1",
+      timestamp: "2024-01-15T18:30:00Z",
+    },
+    {
+      id: "m2",
+      text: "That sounds amazing! We've been wanting to try that area. When were you thinking?",
+      senderId: "me",
+      timestamp: "2024-01-15T18:45:00Z",
+    },
+    {
+      id: "m3",
+      text: "How about this Saturday evening? Around 7pm? 🥂",
+      senderId: "c1",
+      timestamp: "2024-01-15T19:00:00Z",
+    },
+  ],
+  c2: [
+    {
+      id: "m4",
+      text: "Hi there! Priya and James here. Saw you're into networking too — we host monthly dinners. Would love to have you join us!",
+      senderId: "c2",
+      timestamp: "2024-01-14T12:00:00Z",
+    },
+  ],
+};
+
+export const ALL_INTERESTS = [
+  "Food",
+  "Travel",
+  "Board Games",
+  "Photography",
+  "Wine",
+  "Fitness",
+  "Brunch",
+  "Business",
+  "Yoga",
+  "Art",
+  "Music",
+  "Cocktails",
+  "Cooking",
+  "Cycling",
+  "Running",
+  "Hiking",
+  "Dogs",
+  "Pubs",
+  "Markets",
+  "Nightlife",
+  "Film",
+  "Coffee",
+  "Theatre",
+  "Tech",
+  "Reading",
+  "Wellness",
+];
+
+export const VIBES = [
+  { label: "Social Explorers", icon: "compass" },
+  { label: "Power Networkers", icon: "briefcase" },
+  { label: "Creative Souls", icon: "feather" },
+  { label: "Weekend Warriors", icon: "activity" },
+  { label: "Homebodies", icon: "home" },
+  { label: "Foodies", icon: "coffee" },
+];
+
+export const ACHIEVEMENTS = [
+  { id: "a1", title: "Weekend Explorers", description: "Attended 3 experiences", earned: true },
+  { id: "a2", title: "Social Butterflies", description: "Made 5 connections", earned: true },
+  { id: "a3", title: "Games Night Pros", description: "Won 2 game nights", earned: false },
+  { id: "a4", title: "Top Networkers", description: "10 networking events", earned: false },
+];
