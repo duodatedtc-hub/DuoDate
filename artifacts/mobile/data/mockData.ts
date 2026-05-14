@@ -12,6 +12,8 @@ export interface Couple {
   gradientColors: [string, string];
   matchTypes: Array<"social" | "double-date" | "friendship" | "networking">;
   streakDays: number;
+  lat: number;
+  lng: number;
 }
 
 export interface Experience {
@@ -51,6 +53,8 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#6C3BFF", "#4A90E2"],
     matchTypes: ["social", "double-date", "friendship"],
     streakDays: 14,
+    lat: 51.4613,
+    lng: -0.1156,
   },
   {
     id: "c2",
@@ -66,6 +70,8 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#FF8C42", "#FFB347"],
     matchTypes: ["networking", "social"],
     streakDays: 42,
+    lat: 51.4617,
+    lng: -0.1381,
   },
   {
     id: "c3",
@@ -81,6 +87,8 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#FF6B6B", "#FFA07A"],
     matchTypes: ["social", "double-date"],
     streakDays: 7,
+    lat: 51.4736,
+    lng: -0.0695,
   },
   {
     id: "c4",
@@ -96,6 +104,8 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#2ECC71", "#1ABC9C"],
     matchTypes: ["social", "double-date", "friendship"],
     streakDays: 28,
+    lat: 51.4780,
+    lng: -0.1612,
   },
   {
     id: "c5",
@@ -111,6 +121,8 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#9B59B6", "#8E44AD"],
     matchTypes: ["social", "friendship"],
     streakDays: 21,
+    lat: 51.4516,
+    lng: -0.0994,
   },
   {
     id: "c6",
@@ -126,6 +138,8 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#F39C12", "#E67E22"],
     matchTypes: ["social", "double-date", "friendship"],
     streakDays: 9,
+    lat: 51.4408,
+    lng: -0.0886,
   },
   {
     id: "c7",
@@ -141,6 +155,8 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#3498DB", "#2980B9"],
     matchTypes: ["social", "friendship"],
     streakDays: 3,
+    lat: 51.4723,
+    lng: -0.1245,
   },
   {
     id: "c8",
@@ -156,6 +172,8 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#1C2833", "#2C3E50"],
     matchTypes: ["networking", "double-date", "social"],
     streakDays: 56,
+    lat: 51.4240,
+    lng: -0.1271,
   },
 ];
 

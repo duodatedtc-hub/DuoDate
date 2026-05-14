@@ -22,6 +22,7 @@ interface CoupleCardProps {
   onPass: () => void;
   isTop: boolean;
   stackIndex: number;
+  liveDistance?: string | null;
 }
 
 export default function CoupleCard({
@@ -30,6 +31,7 @@ export default function CoupleCard({
   onPass,
   isTop,
   stackIndex,
+  liveDistance,
 }: CoupleCardProps) {
   const colors = useColors();
   const position = useRef(new Animated.ValueXY()).current;
@@ -156,10 +158,19 @@ export default function CoupleCard({
         </View>
 
         <View style={styles.metaRow}>
-          <Feather name="map-pin" size={12} color="rgba(255,255,255,0.8)" />
+          <Feather
+            name={liveDistance ? "navigation" : "map-pin"}
+            size={12}
+            color="rgba(255,255,255,0.8)"
+          />
           <Text style={styles.metaText}>
-            {couple.location} · {couple.distance}
+            {couple.location} · {liveDistance ?? couple.distance}
           </Text>
+          {liveDistance && (
+            <View style={styles.liveBadge}>
+              <Text style={styles.liveBadgeText}>LIVE</Text>
+            </View>
+          )}
         </View>
 
         <Text style={styles.bio} numberOfLines={2}>
@@ -363,5 +374,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
     color: "#FF8C42",
+  },
+  liveBadge: {
+    backgroundColor: "rgba(255,255,255,0.25)",
+    borderRadius: 6,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+  },
+  liveBadgeText: {
+    fontSize: 9,
+    fontFamily: "Inter_700Bold",
+    color: "#ffffff",
+    letterSpacing: 0.5,
   },
 });

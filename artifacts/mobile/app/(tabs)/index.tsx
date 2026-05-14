@@ -2,9 +2,11 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Animated,
   Modal,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -14,26 +16,64 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CoupleCard from "@/components/CoupleCard";
 import { useApp } from "@/context/AppContext";
 import { MOCK_COUPLES } from "@/data/mockData";
+import {
+  distanceMiles,
+  formatDistance,
+  useLocation,
+} from "@/hooks/useLocation";
 import { useColors } from "@/hooks/useColors";
+
+const RADIUS_OPTIONS = [
+  { label: "0.5 mi", value: 0.5 },
+  { label: "1 mi", value: 1 },
+  { label: "2 mi", value: 2 },
+  { label: "5 mi", value: 5 },
+  { label: "Any", value: null },
+] as const;
+
+type RadiusValue = 0.5 | 1 | 2 | 5 | null;
 
 export default function DiscoverScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { liked, passed, likeCouple, passCouple, matches } = useApp();
+  const { liked, passed, likeCouple, passCouple } = useApp();
+  const location = useLocation();
   const [matchModalCouple, setMatchModalCouple] = useState<string | null>(null);
+  const [radiusFilter, setRadiusFilter] = useState<RadiusValue>(null);
+  const [showFilterPanel, setShowFilterPanel] = useState(false);
   const matchAnim = useRef(new Animated.Value(0)).current;
 
-  const remainingCouples = useMemo(
-    () => MOCK_COUPLES.filter((c) => !liked.includes(c.id) && !passed.includes(c.id)),
-    [liked, passed]
-  );
+  // Couples with real-time GPS distances attached
+  const couplesWithDistance = useMemo(() => {
+    return MOCK_COUPLES.map((c) => {
+      const gpsDistance =
+        location.coords
+          ? distanceMiles(location.coords.lat, location.coords.lng, c.lat, c.lng)
+          : null;
+      return { ...c, gpsDistance };
+    });
+  }, [location.coords]);
+
+  // Filter: exclude liked/passed, apply radius, then sort by distance
+  const remainingCouples = useMemo(() => {
+    let list = couplesWithDistance.filter(
+      (c) => !liked.includes(c.id) && !passed.includes(c.id)
+    );
+    if (radiusFilter !== null && location.coords) {
+      list = list.filter(
+        (c) => c.gpsDistance !== null && c.gpsDistance <= radiusFilter
+      );
+    }
+    if (location.coords) {
+      list.sort((a, b) => (a.gpsDistance ?? 999) - (b.gpsDistance ?? 999));
+    }
+    return list;
+  }, [couplesWithDistance, liked, passed, radiusFilter, location.coords]);
 
   function handleLike(coupleId: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const isMatch = likeCouple(coupleId);
-    if (isMatch) {
-      showMatchModal(coupleId);
-    }
+    if (isMatch) showMatchModal(coupleId);
   }
 
   function handlePass(coupleId: string) {
@@ -60,38 +100,208 @@ export default function DiscoverScreen() {
     }).start(() => setMatchModalCouple(null));
   }
 
+  function handleLocationRequest() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    location.requestLocation();
+  }
+
+  function handleRadiusSelect(value: RadiusValue) {
+    Haptics.selectionAsync();
+    setRadiusFilter(value);
+    setShowFilterPanel(false);
+  }
+
   const topPad = Platform.OS === "web" ? 67 : insets.top + 8;
   const matchCouple = MOCK_COUPLES.find((c) => c.id === matchModalCouple);
-
   const topCards = remainingCouples.slice(0, 3);
+
+  const locationLabel =
+    location.status === "granted" && radiusFilter !== null
+      ? `Within ${radiusFilter} mi`
+      : location.status === "granted"
+      ? "South London · Sorted by distance"
+      : "South London";
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Header */}
       <View style={[styles.header, { paddingTop: topPad }]}>
-        <View>
-          <Text style={[styles.headerTitle, { color: colors.foreground }]}>Discover</Text>
-          <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
-            South London
+        <View style={styles.headerLeft}>
+          <Text style={[styles.headerTitle, { color: colors.foreground }]}>
+            Discover
           </Text>
+          <View style={styles.locationRow}>
+            <Feather
+              name="map-pin"
+              size={12}
+              color={
+                location.status === "granted"
+                  ? colors.primary
+                  : colors.mutedForeground
+              }
+            />
+            <Text
+              style={[
+                styles.headerSub,
+                {
+                  color:
+                    location.status === "granted"
+                      ? colors.primary
+                      : colors.mutedForeground,
+                },
+              ]}
+            >
+              {locationLabel}
+            </Text>
+          </View>
         </View>
         <TouchableOpacity
-          style={[styles.filterBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+          style={[
+            styles.filterBtn,
+            {
+              backgroundColor:
+                radiusFilter !== null ? colors.primary : colors.card,
+              borderColor:
+                radiusFilter !== null ? colors.primary : colors.border,
+            },
+          ]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setShowFilterPanel((v) => !v);
+          }}
           activeOpacity={0.8}
         >
-          <Feather name="sliders" size={18} color={colors.primary} />
+          <Feather
+            name="sliders"
+            size={18}
+            color={radiusFilter !== null ? "#fff" : colors.primary}
+          />
         </TouchableOpacity>
       </View>
 
+      {/* Filter panel */}
+      {showFilterPanel && (
+        <View
+          style={[
+            styles.filterPanel,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          {/* Location row */}
+          {location.status !== "granted" ? (
+            <LocationBanner
+              status={location.status}
+              canAskAgain={location.canAskAgain}
+              onRequest={handleLocationRequest}
+              colors={colors}
+            />
+          ) : (
+            <View style={styles.locationGranted}>
+              <Feather name="check-circle" size={14} color={colors.success} />
+              <Text style={[styles.locationGrantedText, { color: colors.success }]}>
+                Using your live location
+              </Text>
+            </View>
+          )}
+
+          {/* Radius chips */}
+          <Text style={[styles.filterLabel, { color: colors.mutedForeground }]}>
+            DISTANCE RADIUS
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.radiusRow}
+          >
+            {RADIUS_OPTIONS.map((opt) => {
+              const active = radiusFilter === opt.value;
+              const disabled = opt.value !== null && location.status !== "granted";
+              return (
+                <TouchableOpacity
+                  key={String(opt.value)}
+                  style={[
+                    styles.radiusChip,
+                    {
+                      backgroundColor: active
+                        ? colors.primary
+                        : colors.background,
+                      borderColor: active ? colors.primary : colors.border,
+                      opacity: disabled ? 0.4 : 1,
+                    },
+                  ]}
+                  onPress={() =>
+                    !disabled && handleRadiusSelect(opt.value as RadiusValue)
+                  }
+                  activeOpacity={disabled ? 1 : 0.8}
+                >
+                  <Text
+                    style={[
+                      styles.radiusChipText,
+                      { color: active ? "#fff" : colors.foreground },
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* Inline GPS banner (when not in filter panel) */}
+      {!showFilterPanel && location.status === "idle" && (
+        <TouchableOpacity
+          style={[
+            styles.gpsBanner,
+            { backgroundColor: colors.primary + "12", borderColor: colors.primary + "30" },
+          ]}
+          onPress={handleLocationRequest}
+          activeOpacity={0.85}
+        >
+          <Feather name="navigation" size={14} color={colors.primary} />
+          <Text style={[styles.gpsBannerText, { color: colors.primary }]}>
+            Enable location to sort by distance
+          </Text>
+          <Feather name="chevron-right" size={14} color={colors.primary} />
+        </TouchableOpacity>
+      )}
+
+      {location.status === "requesting" && (
+        <View style={styles.requestingRow}>
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={[styles.requestingText, { color: colors.mutedForeground }]}>
+            Getting your location…
+          </Text>
+        </View>
+      )}
+
+      {/* Card area */}
       <View style={styles.cardArea}>
         {remainingCouples.length === 0 ? (
           <View style={styles.emptyState}>
             <Feather name="users" size={48} color={colors.mutedForeground} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>
-              You've seen everyone!
+              {radiusFilter !== null
+                ? `No couples within ${radiusFilter} mi`
+                : "You've seen everyone!"}
             </Text>
             <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
-              Check back tomorrow for new couples in your area.
+              {radiusFilter !== null
+                ? "Try increasing your distance radius in the filter."
+                : "Check back tomorrow for new couples in your area."}
             </Text>
+            {radiusFilter !== null && (
+              <TouchableOpacity
+                style={[styles.clearFilterBtn, { borderColor: colors.primary }]}
+                onPress={() => { Haptics.selectionAsync(); setRadiusFilter(null); }}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.clearFilterText, { color: colors.primary }]}>
+                  Clear Filter
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         ) : (
           [...topCards].reverse().map((couple, reversedIdx) => {
@@ -104,12 +314,18 @@ export default function DiscoverScreen() {
                 stackIndex={stackIndex}
                 onLike={() => handleLike(couple.id)}
                 onPass={() => handlePass(couple.id)}
+                liveDistance={
+                  couple.gpsDistance !== null
+                    ? formatDistance(couple.gpsDistance)
+                    : null
+                }
               />
             );
           })
         )}
       </View>
 
+      {/* Action buttons */}
       {remainingCouples.length > 0 && (
         <View style={[styles.actions, { paddingBottom: insets.bottom + 16 }]}>
           <TouchableOpacity
@@ -119,7 +335,6 @@ export default function DiscoverScreen() {
           >
             <Feather name="x" size={28} color={colors.pass} />
           </TouchableOpacity>
-
           <TouchableOpacity
             style={[styles.actionBtn, styles.likeBtn, { backgroundColor: colors.primary }]}
             onPress={() => handleLike(remainingCouples[0].id)}
@@ -130,6 +345,7 @@ export default function DiscoverScreen() {
         </View>
       )}
 
+      {/* Match modal */}
       <Modal visible={!!matchModalCouple} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <Animated.View
@@ -157,7 +373,8 @@ export default function DiscoverScreen() {
             </Text>
             {matchCouple && (
               <Text style={[styles.matchSub, { color: colors.mutedForeground }]}>
-                You and {matchCouple.names[0]} & {matchCouple.names[1]} liked each other.
+                You and {matchCouple.names[0]} & {matchCouple.names[1]} liked
+                each other.
               </Text>
             )}
             <TouchableOpacity
@@ -179,6 +396,41 @@ export default function DiscoverScreen() {
   );
 }
 
+function LocationBanner({
+  status,
+  canAskAgain,
+  onRequest,
+  colors,
+}: {
+  status: string;
+  canAskAgain: boolean;
+  onRequest: () => void;
+  colors: ReturnType<typeof useColors>;
+}) {
+  if (status === "denied" && !canAskAgain) {
+    return (
+      <View style={styles.locationBannerDenied}>
+        <Feather name="alert-circle" size={14} color={colors.mutedForeground} />
+        <Text style={[styles.locationBannerText, { color: colors.mutedForeground }]}>
+          Location access was denied. Radius filter requires location.
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <TouchableOpacity
+      style={[styles.locationBannerBtn, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" }]}
+      onPress={onRequest}
+      activeOpacity={0.8}
+    >
+      <Feather name="navigation" size={14} color={colors.primary} />
+      <Text style={[styles.locationBannerText, { color: colors.primary }]}>
+        Tap to enable live location sorting
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
@@ -186,17 +438,12 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingBottom: 12,
   },
-  headerTitle: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
-  },
-  headerSub: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    marginTop: 2,
-  },
+  headerLeft: { gap: 3 },
+  headerTitle: { fontSize: 28, fontFamily: "Inter_700Bold" },
+  locationRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  headerSub: { fontSize: 13, fontFamily: "Inter_500Medium" },
   filterBtn: {
     width: 44,
     height: 44,
@@ -205,6 +452,77 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
   },
+  filterPanel: {
+    marginHorizontal: 16,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    gap: 10,
+    marginBottom: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  filterLabel: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  radiusRow: { gap: 8, paddingBottom: 2 },
+  radiusChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  radiusChipText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  locationGranted: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  locationGrantedText: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+  },
+  locationBannerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  locationBannerDenied: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  locationBannerText: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1 },
+  gpsBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 8,
+  },
+  gpsBannerText: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1 },
+  requestingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingBottom: 8,
+  },
+  requestingText: { fontSize: 13, fontFamily: "Inter_400Regular" },
   cardArea: {
     flex: 1,
     alignItems: "center",
@@ -227,6 +545,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 22,
   },
+  clearFilterBtn: {
+    marginTop: 4,
+    borderWidth: 1.5,
+    borderRadius: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  clearFilterText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   actions: {
     flexDirection: "row",
     justifyContent: "center",
@@ -247,10 +573,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
-  passBtn: {
-    backgroundColor: "#fff",
-    borderWidth: 2,
-  },
+  passBtn: { backgroundColor: "#fff", borderWidth: 2 },
   likeBtn: {},
   modalOverlay: {
     flex: 1,
@@ -271,13 +594,8 @@ const styles = StyleSheet.create({
     shadowRadius: 20,
     elevation: 10,
   },
-  matchEmoji: {
-    marginBottom: 8,
-  },
-  matchTitle: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
-  },
+  matchEmoji: { marginBottom: 8 },
+  matchTitle: { fontSize: 28, fontFamily: "Inter_700Bold" },
   matchSub: {
     fontSize: 15,
     fontFamily: "Inter_400Regular",
@@ -291,14 +609,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: "center",
   },
-  matchBtnText: {
-    fontSize: 16,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
+  matchBtnText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
   matchSkip: { paddingVertical: 8 },
-  matchSkipText: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-  },
+  matchSkipText: { fontSize: 14, fontFamily: "Inter_500Medium" },
 });
