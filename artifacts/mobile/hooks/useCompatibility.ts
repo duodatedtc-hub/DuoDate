@@ -75,3 +75,139 @@ export function compatTier(score: number): "high" | "mid" | "low" {
   if (score >= 74) return "mid";
   return "low";
 }
+
+export interface CompatInsight {
+  icon: string;
+  text: string;
+  highlight?: boolean;
+}
+
+/**
+ * Generates a list of human-readable "Why you'd get along" bullet points
+ * by comparing the user's profile against another couple's data.
+ */
+export function buildInsights(
+  profile: MyProfile,
+  couple: Couple
+): CompatInsight[] {
+  const insights: CompatInsight[] = [];
+
+  // --- Shared interests ---
+  const myInterests = profile.interests.map((i) => i.toLowerCase());
+  const shared = couple.interests.filter((i) =>
+    myInterests.includes(i.toLowerCase())
+  );
+
+  if (shared.length >= 3) {
+    const listed = [shared[0], shared[1], shared[2]].join(", ");
+    const extra = shared.length > 3 ? ` + ${shared.length - 3} more` : "";
+    insights.push({
+      icon: "star",
+      text: `You both love ${listed}${extra}`,
+      highlight: true,
+    });
+  } else if (shared.length === 2) {
+    insights.push({
+      icon: "star",
+      text: `You're both into ${shared[0]} and ${shared[1]}`,
+      highlight: true,
+    });
+  } else if (shared.length === 1) {
+    insights.push({
+      icon: "star",
+      text: `You share a love of ${shared[0]}`,
+    });
+  } else {
+    insights.push({
+      icon: "compass",
+      text: "Your interests are different — great for discovering new things",
+    });
+  }
+
+  // --- Shared match types ---
+  const myMatchTypes = profile.matchTypes.map((m) => m.toLowerCase());
+  const sharedTypes = couple.matchTypes.filter((m) =>
+    myMatchTypes.includes(m.toLowerCase())
+  );
+
+  const matchTypeCopy: Record<string, string> = {
+    "double-date": "You're both looking for double dates",
+    networking: "You both value social networking",
+    friendship: "Genuine friendship is important to both of you",
+    social: "You're both up for fun social experiences",
+  };
+
+  if (sharedTypes.length > 0) {
+    const primary = sharedTypes[0];
+    const copy =
+      matchTypeCopy[primary] ??
+      `You're aligned on ${primary.replace("-", " ")}`;
+    insights.push({ icon: "heart", text: copy, highlight: sharedTypes.length > 1 });
+    if (sharedTypes.length > 1) {
+      const secondary = sharedTypes[1];
+      const copy2 =
+        matchTypeCopy[secondary] ??
+        `You also align on ${secondary.replace("-", " ")}`;
+      insights.push({ icon: "heart", text: copy2 });
+    }
+  }
+
+  // --- Vibe match ---
+  const SOCIAL_VIBES = ["social explorers", "laid-back locals", "city newcomers"];
+  const ACTIVE_VIBES = ["weekend warriors", "global adventurers"];
+  const AMBITIOUS_VIBES = ["power networkers", "culture connoisseurs"];
+  const CREATIVE_VIBES = ["creative souls"];
+
+  const myVibe = profile.vibe?.toLowerCase() ?? "";
+  const theirVibe = couple.vibe.toLowerCase();
+
+  function vibeCategory(v: string) {
+    if (SOCIAL_VIBES.includes(v)) return "social";
+    if (ACTIVE_VIBES.includes(v)) return "active";
+    if (AMBITIOUS_VIBES.includes(v)) return "ambitious";
+    if (CREATIVE_VIBES.includes(v)) return "creative";
+    return "other";
+  }
+
+  if (myVibe && theirVibe) {
+    if (myVibe === theirVibe) {
+      insights.push({
+        icon: "zap",
+        text: `Your vibes are perfectly aligned — you're both "${couple.vibe}"`,
+        highlight: true,
+      });
+    } else if (vibeCategory(myVibe) === vibeCategory(theirVibe)) {
+      insights.push({
+        icon: "zap",
+        text: `Similar energy — your "${profile.vibe}" vibe pairs well with their "${couple.vibe}"`,
+      });
+    }
+  }
+
+  // --- Couple credibility ---
+  if (couple.verified && couple.coupleLevel >= 7) {
+    insights.push({
+      icon: "award",
+      text: `Level ${couple.coupleLevel} verified couple — one of South London's most active`,
+    });
+  } else if (couple.verified) {
+    insights.push({
+      icon: "check-circle",
+      text: "Verified couple — identity confirmed by DuoDate",
+    });
+  } else if (couple.coupleLevel >= 7) {
+    insights.push({
+      icon: "award",
+      text: `Level ${couple.coupleLevel} couple — seriously experienced on DuoDate`,
+    });
+  }
+
+  if (couple.streakDays >= 20) {
+    insights.push({
+      icon: "trending-up",
+      text: `They're on a ${couple.streakDays}-day streak — highly active right now`,
+    });
+  }
+
+  return insights.slice(0, 5);
+}

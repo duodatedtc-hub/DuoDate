@@ -16,16 +16,25 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import { MOCK_COUPLES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
+import {
+  buildInsights,
+  calcCompatibility,
+  compatTier,
+} from "@/hooks/useCompatibility";
 
 export default function CoupleDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, unmatch } = useApp();
+  const { profile, matches, unmatch } = useApp();
 
   const couple = MOCK_COUPLES.find((c) => c.id === id);
   const isMatch = matches.includes(id ?? "");
+
+  const compatScore = profile && couple ? calcCompatibility(profile, couple) : null;
+  const tier = compatScore != null ? compatTier(compatScore) : null;
+  const insights = profile && couple ? buildInsights(profile, couple) : [];
 
   if (!couple) {
     return (
@@ -125,6 +134,83 @@ export default function CoupleDetailScreen() {
           <Text style={[styles.bioLabel, { color: colors.mutedForeground }]}>ABOUT US</Text>
           <Text style={[styles.bioText, { color: colors.foreground }]}>{couple.bio}</Text>
         </View>
+
+        {insights.length > 0 && compatScore != null && (
+          <View
+            style={[
+              styles.insightsCard,
+              {
+                backgroundColor: colors.card,
+                borderColor:
+                  tier === "high"
+                    ? colors.primary + "40"
+                    : tier === "mid"
+                    ? colors.success + "40"
+                    : colors.accent + "40",
+              },
+            ]}
+          >
+            <View style={styles.insightsHeader}>
+              <View style={styles.insightsTitleRow}>
+                <Feather name="zap" size={14} color={colors.primary} />
+                <Text style={[styles.insightsTitle, { color: colors.mutedForeground }]}>
+                  WHY YOU'D GET ALONG
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.scoreChip,
+                  {
+                    backgroundColor:
+                      tier === "high"
+                        ? colors.primary
+                        : tier === "mid"
+                        ? colors.success
+                        : colors.accent,
+                  },
+                ]}
+              >
+                <Text style={styles.scoreChipText}>{compatScore}% match</Text>
+              </View>
+            </View>
+
+            <View style={styles.insightsList}>
+              {insights.map((insight, idx) => (
+                <View key={idx} style={styles.insightRow}>
+                  <View
+                    style={[
+                      styles.insightIconWrap,
+                      {
+                        backgroundColor: insight.highlight
+                          ? colors.primary + "15"
+                          : colors.muted,
+                      },
+                    ]}
+                  >
+                    <Feather
+                      name={insight.icon as any}
+                      size={13}
+                      color={insight.highlight ? colors.primary : colors.mutedForeground}
+                    />
+                  </View>
+                  <Text
+                    style={[
+                      styles.insightText,
+                      {
+                        color: insight.highlight ? colors.foreground : colors.mutedForeground,
+                        fontFamily: insight.highlight
+                          ? "Inter_500Medium"
+                          : "Inter_400Regular",
+                      },
+                    ]}
+                  >
+                    {insight.text}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
         <View style={[styles.section, { backgroundColor: colors.card }]}>
           <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>INTERESTS</Text>
@@ -415,5 +501,64 @@ const styles = StyleSheet.create({
   unmatchText: {
     fontSize: 15,
     fontFamily: "Inter_600SemiBold",
+  },
+  insightsCard: {
+    borderRadius: 16,
+    padding: 16,
+    gap: 14,
+    borderWidth: 1.5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  insightsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  insightsTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  insightsTitle: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  scoreChip: {
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  scoreChipText: {
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
+    color: "#ffffff",
+  },
+  insightsList: {
+    gap: 10,
+  },
+  insightRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  insightIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 1,
+  },
+  insightText: {
+    fontSize: 14,
+    lineHeight: 20,
+    flex: 1,
   },
 });
