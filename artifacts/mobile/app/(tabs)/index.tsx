@@ -14,8 +14,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CoupleCard from "@/components/CoupleCard";
+import StoryRing from "@/components/StoryRing";
+import StoryViewer from "@/components/StoryViewer";
 import { useApp } from "@/context/AppContext";
-import { MOCK_COUPLES } from "@/data/mockData";
+import { MOCK_COUPLES, type Couple } from "@/data/mockData";
 import {
   distanceMiles,
   formatDistance,
@@ -46,6 +48,8 @@ export default function DiscoverScreen() {
   const [radiusFilter, setRadiusFilter] = useState<RadiusValue>(null);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const matchAnim = useRef(new Animated.Value(0)).current;
+  const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
+  const [activeStory, setActiveStory] = useState<Couple | null>(null);
 
   // Couples with real-time GPS distances attached
   const couplesWithDistance = useMemo(() => {
@@ -286,6 +290,23 @@ export default function DiscoverScreen() {
         </View>
       )}
 
+      {/* Stories row */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.storiesRow}
+        style={styles.storiesScroll}
+      >
+        {MOCK_COUPLES.map((couple) => (
+          <StoryRing
+            key={couple.id}
+            couple={couple}
+            viewed={viewedStories.has(couple.id)}
+            onPress={() => setActiveStory(couple)}
+          />
+        ))}
+      </ScrollView>
+
       {/* Card area */}
       <View style={styles.cardArea}>
         {remainingCouples.length === 0 ? (
@@ -413,6 +434,14 @@ export default function DiscoverScreen() {
         onAllow={notif.requestPermission}
         onDismiss={notif.dismiss}
       />
+
+      <StoryViewer
+        couple={activeStory}
+        onClose={() => setActiveStory(null)}
+        onViewed={(coupleId) =>
+          setViewedStories((prev) => new Set([...prev, coupleId]))
+        }
+      />
     </View>
   );
 }
@@ -472,6 +501,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
+  },
+  storiesScroll: {
+    flexShrink: 0,
+  },
+  storiesRow: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 10,
+    flexDirection: "row",
+    alignItems: "center",
   },
   filterPanel: {
     marginHorizontal: 16,

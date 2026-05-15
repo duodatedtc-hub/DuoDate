@@ -13,10 +13,37 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
 import { ACHIEVEMENTS } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const INTEREST_PALETTE = [
+  ["#6C3BFF", "#8B5CF6"],
+  ["#4A90E2", "#60A5FA"],
+  ["#FF8C42", "#FB923C"],
+  ["#34C759", "#4ADE80"],
+  ["#FF3B30", "#F87171"],
+  ["#007AFF", "#38BDF8"],
+  ["#FF2D55", "#FB7185"],
+  ["#5856D6", "#818CF8"],
+  ["#FF9500", "#FBBF24"],
+  ["#30B0C7", "#22D3EE"],
+];
+
+const MATCH_TYPE_META: Record<string, { icon: string; label: string; color: string }> = {
+  "double-date": { icon: "coffee", label: "Double Dates", color: "#FF8C42" },
+  networking:    { icon: "briefcase", label: "Networking", color: "#4A90E2" },
+  friendship:    { icon: "heart", label: "Friendship", color: "#FF3B30" },
+  social:        { icon: "star", label: "Social Fun", color: "#6C3BFF" },
+};
+
+const SETTINGS_ROWS = [
+  { icon: "edit-2",     label: "Edit Profile",        sub: "Update names, interests and vibe" },
+  { icon: "bell",       label: "Notifications",       sub: "Manage your alerts and reminders" },
+  { icon: "shield",     label: "Privacy & Safety",    sub: "Block list, data, and visibility" },
+  { icon: "help-circle",label: "Help & Support",      sub: "FAQ, contact us, and feedback" },
+];
 
 export default function ProfileScreen() {
   const colors = useColors();
@@ -24,16 +51,19 @@ export default function ProfileScreen() {
   const { profile, matches, liked, streakDays } = useApp();
   const router = useRouter();
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top + 8;
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   if (!profile) return null;
 
   const coupleLevel = profile.coupleLevel + Math.floor(matches.length / 2);
+  const xpProgress = (matches.length % 5) / 5; // 0..1
+  const xpToNext = 5 - (matches.length % 5);
   const initials = profile.name1[0].toUpperCase() + profile.name2[0].toUpperCase();
+  const earnedCount = ACHIEVEMENTS.filter((a) => a.earned).length;
 
-  function handleLogout() {
+  function handleReset() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert("Reset Profile", "This will clear your profile and restart onboarding.", [
+    Alert.alert("Reset Profile", "This will clear all your data and restart onboarding.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Reset",
@@ -46,156 +76,269 @@ export default function ProfileScreen() {
     ]);
   }
 
+  function handleSetting(label: string) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(label, "This feature is coming in the next update.");
+  }
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={{ paddingBottom: 120 }}
       showsVerticalScrollIndicator={false}
     >
+      {/* ─── HERO ─── */}
       <LinearGradient
-        colors={["#6C3BFF", "#4A90E2"]}
-        style={[styles.heroGradient, { paddingTop: topPad }]}
+        colors={["#4A1FBF", "#6C3BFF", "#4A90E2"]}
+        style={[styles.hero, { paddingTop: topPad + 16 }]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
       >
-        <View style={styles.heroContent}>
-          <View style={styles.avatarContainer}>
-            <View style={styles.avatar}>
+        {/* Decorative circles */}
+        <View style={[styles.decorCircle, styles.decorCircle1]} />
+        <View style={[styles.decorCircle, styles.decorCircle2]} />
+
+        {/* Avatar */}
+        <View style={styles.avatarWrapper}>
+          <View style={styles.avatarRing}>
+            <View style={styles.avatarInner}>
               <Text style={styles.avatarText}>{initials}</Text>
             </View>
-            <View style={[styles.levelBadge, { backgroundColor: colors.accent }]}>
-              <Text style={styles.levelBadgeText}>Lv.{coupleLevel}</Text>
-            </View>
           </View>
-
-          <Text style={styles.heroNames}>
-            {profile.name1} & {profile.name2}
-          </Text>
-          <Text style={styles.heroVibe}>{profile.vibe}</Text>
-
-          <View style={styles.statsRow}>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{matches.length}</Text>
-              <Text style={styles.statLabel}>Matches</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{liked.length}</Text>
-              <Text style={styles.statLabel}>Liked</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{streakDays}</Text>
-              <Text style={styles.statLabel}>Streak</Text>
-            </View>
+          <View style={[styles.levelPill, { backgroundColor: colors.accent }]}>
+            <Feather name="zap" size={10} color="#fff" />
+            <Text style={styles.levelPillText}>Lv.{coupleLevel}</Text>
           </View>
+        </View>
+
+        <Text style={styles.heroNames}>{profile.name1} & {profile.name2}</Text>
+        <Text style={styles.heroVibe}>✦ {profile.vibe} ✦</Text>
+
+        {/* Stats row */}
+        <View style={styles.statsRow}>
+          {[
+            { value: matches.length, label: "Matches", icon: "heart" },
+            { value: liked.length,   label: "Liked",   icon: "thumbs-up" },
+            { value: streakDays,     label: "Streak",  icon: "zap" },
+            { value: earnedCount,    label: "Awards",  icon: "award" },
+          ].map((stat, i) => (
+            <React.Fragment key={stat.label}>
+              {i > 0 && <View style={styles.statDivider} />}
+              <View style={styles.stat}>
+                <Text style={styles.statValue}>{stat.value}</Text>
+                <Text style={styles.statLabel}>{stat.label}</Text>
+              </View>
+            </React.Fragment>
+          ))}
+        </View>
+
+        {/* XP bar */}
+        <View style={styles.xpRow}>
+          <Text style={styles.xpLabel}>Level {coupleLevel}</Text>
+          <View style={styles.xpTrack}>
+            <View style={[styles.xpFill, { width: `${xpProgress * 100}%` }]} />
+          </View>
+          <Text style={styles.xpLabel}>+{xpToNext} to Lv.{coupleLevel + 1}</Text>
         </View>
       </LinearGradient>
 
-      <View style={styles.content}>
-        <View style={[styles.streakCard, { backgroundColor: colors.card }]}>
-          <LinearGradient
-            colors={["#FF8C42", "#FFB347"]}
-            style={styles.streakGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-          >
-            <View style={styles.streakContent}>
-              <Feather name="zap" size={28} color="#fff" />
+      <View style={styles.body}>
+
+        {/* ─── STREAK CARD ─── */}
+        <LinearGradient
+          colors={["#FF6B1A", "#FF8C42", "#FFB347"]}
+          style={styles.streakCard}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+        >
+          <View style={styles.streakInner}>
+            <View style={styles.streakLeft}>
+              <Text style={styles.streakEmoji}>⚡</Text>
               <View>
-                <Text style={styles.streakDays}>{streakDays} Day Streak</Text>
-                <Text style={styles.streakSub}>Keep exploring together!</Text>
+                <Text style={styles.streakDays}>{streakDays === 0 ? "Start your streak!" : `${streakDays}-Day Streak`}</Text>
+                <Text style={styles.streakSub}>
+                  {streakDays === 0 ? "Open DuoDate daily to build it up" : "Keep exploring together every day"}
+                </Text>
               </View>
-              <View style={styles.streakRight}>
-                <Text style={styles.streakLevel}>Level {coupleLevel}</Text>
-                <View style={styles.progressBarContainer}>
-                  <View
-                    style={[
-                      styles.progressBar,
-                      { width: `${Math.min((matches.length % 5) * 20, 100)}%` },
-                    ]}
+            </View>
+            <View style={styles.streakFlameBadge}>
+              <Text style={styles.streakFlameBadgeText}>🔥</Text>
+            </View>
+          </View>
+        </LinearGradient>
+
+        {/* ─── INTERESTS ─── */}
+        <View style={[styles.section, { backgroundColor: colors.card }]}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Our Interests</Text>
+            <View style={[styles.countBadge, { backgroundColor: colors.primary + "18" }]}>
+              <Text style={[styles.countBadgeText, { color: colors.primary }]}>
+                {profile.interests.length}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.interestsWrap}>
+            {profile.interests.map((interest, i) => {
+              const [start, end] = INTEREST_PALETTE[i % INTEREST_PALETTE.length];
+              return (
+                <LinearGradient
+                  key={interest}
+                  colors={[start + "E6", end + "E6"]}
+                  style={styles.interestChip}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <Text style={styles.interestChipText}>{interest}</Text>
+                </LinearGradient>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* ─── LOOKING FOR ─── */}
+        <View style={[styles.section, { backgroundColor: colors.card }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Looking For</Text>
+          <View style={styles.matchTypesGrid}>
+            {profile.matchTypes.map((type) => {
+              const meta = MATCH_TYPE_META[type] ?? { icon: "star", label: type, color: "#6C3BFF" };
+              return (
+                <View
+                  key={type}
+                  style={[
+                    styles.matchTypeCard,
+                    { backgroundColor: meta.color + "12", borderColor: meta.color + "30" },
+                  ]}
+                >
+                  <Feather name={meta.icon as any} size={20} color={meta.color} />
+                  <Text style={[styles.matchTypeLabel, { color: meta.color }]}>{meta.label}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* ─── ACHIEVEMENTS ─── */}
+        <View style={styles.sectionOuter}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Achievements</Text>
+            <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>
+              {earnedCount}/{ACHIEVEMENTS.length} unlocked
+            </Text>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.achievementsRow}
+          >
+            {ACHIEVEMENTS.map((ach) => (
+              <View
+                key={ach.id}
+                style={[
+                  styles.achievementCard,
+                  {
+                    backgroundColor: ach.earned ? colors.primary : colors.card,
+                    borderColor: ach.earned ? colors.primary : colors.border,
+                    opacity: ach.earned ? 1 : 0.55,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.achIconWrap,
+                    { backgroundColor: ach.earned ? "rgba(255,255,255,0.2)" : colors.muted },
+                  ]}
+                >
+                  <Feather
+                    name={ach.earned ? "award" : "lock"}
+                    size={20}
+                    color={ach.earned ? "#fff" : colors.mutedForeground}
                   />
                 </View>
+                <Text
+                  style={[styles.achTitle, { color: ach.earned ? "#fff" : colors.foreground }]}
+                  numberOfLines={2}
+                >
+                  {ach.title}
+                </Text>
+                <Text
+                  style={[
+                    styles.achDesc,
+                    { color: ach.earned ? "rgba(255,255,255,0.7)" : colors.mutedForeground },
+                  ]}
+                  numberOfLines={2}
+                >
+                  {ach.description}
+                </Text>
               </View>
-            </View>
-          </LinearGradient>
+            ))}
+          </ScrollView>
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Achievements</Text>
-        <View style={styles.achievementsGrid}>
-          {ACHIEVEMENTS.map((ach) => (
-            <View
-              key={ach.id}
-              style={[
-                styles.achievementCard,
-                {
-                  backgroundColor: ach.earned ? colors.primary : colors.card,
-                  opacity: ach.earned ? 1 : 0.6,
-                },
-              ]}
-            >
-              <Feather
-                name={ach.earned ? "award" : "lock"}
-                size={22}
-                color={ach.earned ? "#fff" : colors.mutedForeground}
-              />
-              <Text
-                style={[
-                  styles.achTitle,
-                  { color: ach.earned ? "#fff" : colors.foreground },
-                ]}
-                numberOfLines={2}
-              >
-                {ach.title}
-              </Text>
-              <Text
-                style={[
-                  styles.achDesc,
-                  { color: ach.earned ? "rgba(255,255,255,0.75)" : colors.mutedForeground },
-                ]}
-                numberOfLines={2}
-              >
-                {ach.description}
-              </Text>
-            </View>
-          ))}
+        {/* ─── SETTINGS ─── */}
+        <View style={[styles.section, { backgroundColor: colors.card }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Settings</Text>
+          <View style={styles.settingsList}>
+            {SETTINGS_ROWS.map((row, i) => (
+              <React.Fragment key={row.label}>
+                {i > 0 && <View style={[styles.settingsDivider, { backgroundColor: colors.border }]} />}
+                <TouchableOpacity
+                  style={styles.settingsRow}
+                  onPress={() => handleSetting(row.label)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.settingsIconWrap, { backgroundColor: colors.primary + "12" }]}>
+                    <Feather name={row.icon as any} size={16} color={colors.primary} />
+                  </View>
+                  <View style={styles.settingsText}>
+                    <Text style={[styles.settingsLabel, { color: colors.foreground }]}>{row.label}</Text>
+                    <Text style={[styles.settingsSub, { color: colors.mutedForeground }]}>{row.sub}</Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={colors.mutedForeground} />
+                </TouchableOpacity>
+              </React.Fragment>
+            ))}
+          </View>
         </View>
 
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Interests</Text>
-        <View style={styles.interestsGrid}>
-          {profile.interests.map((interest) => (
-            <View
-              key={interest}
-              style={[styles.interestChip, { backgroundColor: colors.muted, borderColor: colors.border }]}
-            >
-              <Text style={[styles.interestText, { color: colors.foreground }]}>{interest}</Text>
-            </View>
-          ))}
-        </View>
-
-        <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Looking For</Text>
-        <View style={styles.goalsGrid}>
-          {profile.matchTypes.map((type) => (
-            <View key={type} style={[styles.goalChip, { backgroundColor: colors.primary + "20", borderColor: colors.primary + "40" }]}>
-              <Text style={[styles.goalText, { color: colors.primary }]} numberOfLines={1}>
-                {type.replace("-", " ").replace(/\b\w/g, (l) => l.toUpperCase())}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        <TouchableOpacity
-          style={[styles.editBtn, { borderColor: colors.primary }]}
-          activeOpacity={0.8}
-          onPress={() => Alert.alert("Edit Profile", "Profile editing coming soon!")}
+        {/* ─── PREMIUM TEASER ─── */}
+        <LinearGradient
+          colors={["#1C0A45", "#2D1B7A", "#1E3A6E"]}
+          style={styles.premiumCard}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
         >
-          <Feather name="edit-2" size={16} color={colors.primary} />
-          <Text style={[styles.editBtnText, { color: colors.primary }]}>Edit Profile</Text>
+          <View style={styles.premiumContent}>
+            <View>
+              <Text style={styles.premiumTitle}>DuoDate Premium</Text>
+              <Text style={styles.premiumSub}>
+                Unlimited likes · See who liked you · Priority matching
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.premiumBtn}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                Alert.alert("DuoDate Premium", "Premium subscriptions are coming soon. You'll be first to know!");
+              }}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.premiumBtnText}>Upgrade</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.premiumDecor}>
+            <Text style={styles.premiumDecorText}>✦</Text>
+          </View>
+        </LinearGradient>
+
+        {/* Reset */}
+        <TouchableOpacity style={styles.resetBtn} onPress={handleReset} activeOpacity={0.7}>
+          <Feather name="refresh-cw" size={13} color={colors.mutedForeground} />
+          <Text style={[styles.resetText, { color: colors.mutedForeground }]}>Reset & Restart Onboarding</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.7}>
-          <Text style={[styles.logoutText, { color: colors.mutedForeground }]}>Reset & Restart</Text>
-        </TouchableOpacity>
+        <Text style={[styles.versionText, { color: colors.mutedForeground + "80" }]}>
+          DuoDate v1.0 · South London Edition
+        </Text>
       </View>
     </ScrollView>
   );
@@ -203,225 +346,254 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  heroGradient: {
-    paddingBottom: 32,
-  },
-  heroContent: {
-    alignItems: "center",
+
+  // Hero
+  hero: {
+    paddingBottom: 28,
     paddingHorizontal: 24,
-    paddingTop: 16,
-    gap: 8,
+    alignItems: "center",
+    gap: 10,
+    overflow: "hidden",
   },
-  avatarContainer: {
-    position: "relative",
-    marginBottom: 4,
+  decorCircle: {
+    position: "absolute",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.05)",
   },
-  avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+  decorCircle1: { width: 200, height: 200, top: -60, right: -60 },
+  decorCircle2: { width: 140, height: 140, bottom: -30, left: -40 },
+  avatarWrapper: { position: "relative", marginBottom: 4 },
+  avatarRing: {
+    width: 108,
+    height: 108,
+    borderRadius: 54,
     backgroundColor: "rgba(255,255,255,0.25)",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "rgba(255,255,255,0.5)",
+    borderWidth: 2.5,
+    borderColor: "rgba(255,255,255,0.45)",
   },
-  avatarText: {
-    fontSize: 36,
-    fontFamily: "Inter_700Bold",
-    color: "#ffffff",
+  avatarInner: {
+    width: 94,
+    height: 94,
+    borderRadius: 47,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  levelBadge: {
+  avatarText: { fontSize: 38, fontFamily: "Inter_700Bold", color: "#fff" },
+  levelPill: {
     position: "absolute",
-    bottom: 0,
-    right: -4,
+    bottom: 2,
+    right: -2,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
     paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
     borderWidth: 2,
     borderColor: "#fff",
   },
-  levelBadgeText: {
-    fontSize: 11,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
+  levelPillText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
   heroNames: {
     fontSize: 26,
     fontFamily: "Inter_700Bold",
-    color: "#ffffff",
+    color: "#fff",
     textAlign: "center",
   },
   heroVibe: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.75)",
-    fontStyle: "italic",
+    color: "rgba(255,255,255,0.7)",
+    letterSpacing: 0.5,
   },
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 12,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderRadius: 18,
     paddingVertical: 14,
-    paddingHorizontal: 24,
+    paddingHorizontal: 12,
     width: "100%",
-    gap: 0,
+    marginTop: 4,
   },
-  stat: {
-    flex: 1,
-    alignItems: "center",
-    gap: 3,
-  },
-  statValue: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
-    color: "#ffffff",
-  },
-  statLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.7)",
-  },
-  statDivider: {
-    width: 1,
-    height: 32,
-    backgroundColor: "rgba(255,255,255,0.3)",
-  },
-  content: {
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    gap: 12,
-  },
-  streakCard: {
-    borderRadius: 20,
-    overflow: "hidden",
-    shadowColor: "#FF8C42",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  streakGradient: { borderRadius: 20 },
-  streakContent: {
+  stat: { flex: 1, alignItems: "center", gap: 2 },
+  statValue: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff" },
+  statLabel: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.65)" },
+  statDivider: { width: 1, height: 32, backgroundColor: "rgba(255,255,255,0.2)" },
+  xpRow: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 16,
-    gap: 14,
+    gap: 8,
+    width: "100%",
+    marginTop: 2,
   },
-  streakDays: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
-    color: "#ffffff",
-  },
-  streakSub: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.8)",
-  },
-  streakRight: {
+  xpLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.6)" },
+  xpTrack: {
     flex: 1,
-    alignItems: "flex-end",
+    height: 5,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    borderRadius: 3,
+    overflow: "hidden",
+  },
+  xpFill: { height: "100%", backgroundColor: "#fff", borderRadius: 3 },
+
+  body: { paddingHorizontal: 16, paddingTop: 20, gap: 14 },
+
+  // Streak card
+  streakCard: { borderRadius: 20, overflow: "hidden" },
+  streakInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 18,
+  },
+  streakLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
+  streakEmoji: { fontSize: 28 },
+  streakDays: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#fff" },
+  streakSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.8)", marginTop: 2 },
+  streakFlameBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  streakFlameBadgeText: { fontSize: 22 },
+
+  // Section
+  section: {
+    borderRadius: 20,
+    padding: 18,
+    gap: 14,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  sectionOuter: { gap: 12 },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  sectionTitle: { fontSize: 17, fontFamily: "Inter_700Bold" },
+  sectionSub: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  countBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  countBadgeText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+
+  // Interests
+  interestsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  interestChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  interestChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },
+
+  // Match types
+  matchTypesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  matchTypeCard: {
+    flex: 1,
+    minWidth: "44%",
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
+    alignItems: "center",
     gap: 6,
   },
-  streakLevel: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    color: "rgba(255,255,255,0.9)",
-  },
-  progressBarContainer: {
-    width: 80,
-    height: 6,
-    backgroundColor: "rgba(255,255,255,0.3)",
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  progressBar: {
-    height: "100%",
-    backgroundColor: "#ffffff",
-    borderRadius: 3,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
-    marginTop: 8,
-  },
-  achievementsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-  },
+  matchTypeLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", textAlign: "center" },
+
+  // Achievements
+  achievementsRow: { gap: 10, paddingBottom: 4 },
   achievementCard: {
-    width: "47%",
+    width: 150,
     borderRadius: 16,
-    padding: 16,
+    padding: 14,
     gap: 8,
+    borderWidth: 1,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 6,
     elevation: 2,
   },
-  achTitle: {
-    fontSize: 13,
-    fontFamily: "Inter_700Bold",
-  },
-  achDesc: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 16,
-  },
-  interestsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  interestChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+  achIconWrap: {
+    width: 40,
+    height: 40,
     borderRadius: 20,
-    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  interestText: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-  },
-  goalsGrid: {
+  achTitle: { fontSize: 13, fontFamily: "Inter_700Bold", lineHeight: 18 },
+  achDesc: { fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 15 },
+
+  // Settings
+  settingsList: { gap: 0 },
+  settingsDivider: { height: 1, marginVertical: 2 },
+  settingsRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
   },
-  goalChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+  settingsIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  settingsText: { flex: 1, gap: 2 },
+  settingsLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  settingsSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
+
+  // Premium
+  premiumCard: {
     borderRadius: 20,
-    borderWidth: 1,
+    overflow: "hidden",
+    padding: 20,
   },
-  goalText: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
+  premiumContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
   },
-  editBtn: {
+  premiumTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#fff", marginBottom: 4 },
+  premiumSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.65)", lineHeight: 17 },
+  premiumBtn: {
+    backgroundColor: "#fff",
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 12,
+    flexShrink: 0,
+  },
+  premiumBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#2D1B7A" },
+  premiumDecor: {
+    position: "absolute",
+    right: 16,
+    top: -10,
+    opacity: 0.1,
+  },
+  premiumDecorText: { fontSize: 120, color: "#fff" },
+
+  // Reset
+  resetBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    borderWidth: 1.5,
-    borderRadius: 14,
+    gap: 6,
     paddingVertical: 14,
-    marginTop: 8,
   },
-  editBtnText: {
-    fontSize: 15,
-    fontFamily: "Inter_600SemiBold",
-  },
-  logoutBtn: {
-    alignItems: "center",
-    paddingVertical: 12,
-  },
-  logoutText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-  },
+  resetText: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  versionText: { fontSize: 11, fontFamily: "Inter_400Regular", textAlign: "center", paddingBottom: 8 },
 });

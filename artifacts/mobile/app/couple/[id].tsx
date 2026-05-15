@@ -51,7 +51,7 @@ export default function CoupleDetailScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Alert.alert(
       "Unmatch",
-      `Are you sure you want to unmatch with ${couple.names[0]} & ${couple.names[1]}?`,
+      `Are you sure you want to unmatch with ${couple!.names[0]} & ${couple!.names[1]}?`,
       [
         { text: "Cancel", style: "cancel" },
         {
