@@ -1,0 +1,246 @@
+🚀 DUODATE BOOKING SYSTEM EXPANSION PROMPT
+Seamless Booking, Payments, Policies & Venue Management
+IMPORTANT: This feature is being added to the existing DuoDate platform. Maintain all current functionality, branding, user experience, matching systems, messaging, venue partnerships, and premium features.
+The objective is to create a seamless end-to-end booking system that allows users to discover, book, pay for, attend, and review experiences entirely within the DuoDate ecosystem.
+CORE BOOKING FLOW
+Create a frictionless booking journey:
+Step 1
+User discovers experience
+Step 2
+User views package details
+Step 3
+User selects:
+Date
+Time
+Number of attendees
+Payment method
+Step 4
+User completes payment
+Step 5
+Booking is automatically created
+Step 6
+Venue receives booking notification
+Step 7
+Venue confirms booking
+Step 8
+Customer receives confirmation
+Step 9
+Experience takes place
+Step 10
+Users leave reviews and ratings
+EXPERIENCE LISTINGS
+Each experience page must display:
+Experience Name
+Example: Cocktails & Connections
+Venue
+Photos
+Description
+What's Included
+Example:
+Reserved table
+Welcome drink
+Sharing platter
+Bowling lane
+Not Included
+Example:
+Additional drinks
+Additional food
+Venue upgrades
+Gratuities
+Date Availability
+Time Availability
+Maximum Capacity
+Cancellation Policy
+Venue Rules
+Price
+Display:
+Price Per Couple
+or
+Price Per Person
+depending on package structure.
+PAYMENT SYSTEM
+Integrate:
+Stripe
+Primary payment gateway.
+Support:
+Debit cards
+Credit cards
+Apple Pay
+Google Pay
+PayPal
+Secondary payment option.
+PAYMENT COLLECTION MODEL
+Phase 1:
+All payments are collected directly by DuoDate.
+Customer pays:
+↓
+DuoDate Stripe Account
+↓
+Booking created
+↓
+Venue delivers experience
+↓
+Venue paid later through DuoDate
+SPLIT PAYMENT FUNCTIONALITY
+Add:
+Pay In Full
+One user pays total amount.
+Split Payment
+Users can invite attendees.
+Example:
+Experience: £120
+4 attendees
+£30 each
+System automatically:
+Generates payment requests
+Tracks outstanding balances
+Sends reminders
+Booking only confirms when payment requirements are met.
+BOOKING STATUS SYSTEM
+Create booking statuses:
+🟡 Pending
+🟢 Confirmed
+🔵 Completed
+🔴 Cancelled
+🟠 Awaiting Venue Confirmation
+⚫ Refunded
+Display status throughout user dashboard.
+USER BOOKING DASHBOARD
+Users can view:
+Upcoming Bookings
+Past Bookings
+Payment History
+Booking Status
+Cancellation Requests
+Receipts
+Downloadable Booking Confirmations
+VENUE NOTIFICATION SYSTEM
+Upon booking:
+Automatically send:
+Email
+and
+Venue Dashboard Notification
+Including:
+Booking Reference
+Experience
+Date
+Time
+Number of Guests
+Customer Name
+Special Notes
+VENUE DASHBOARD
+Partner venues receive access to:
+Bookings
+View upcoming bookings
+Availability Management
+Control:
+Dates
+Times
+Capacity
+Experience Management
+Edit:
+Packages
+Pricing
+Availability
+Analytics
+View:
+Bookings
+Attendance
+Revenue Generated
+VENUE PAYOUT SYSTEM
+Phase 1:
+Manual payouts.
+Admin dashboard tracks:
+Venue Payment Due
+Venue Payment Paid
+Payout Date
+Commission Earned
+Future Ready:
+Support Stripe Connect integration for automated payouts.
+CUSTOMER RECEIPTS
+Generate automatic receipts including:
+Booking Number
+Venue
+Experience
+Date
+Time
+Amount Paid
+Payment Method
+Cancellation Policy
+Support Contact
+REVIEW SYSTEM
+After attendance:
+Users can review:
+Venue
+Atmosphere
+Service
+Value
+Food & Drink
+Experience
+Good for socialising
+Good for networking
+Good for first meetups
+Ratings improve future recommendations.
+REQUIRED DISCLAIMERS
+Display clearly before payment:
+Experience Disclaimer
+By completing this booking, you acknowledge that DuoDate acts as the booking platform facilitating experiences with partner venues.
+Venue partners are responsible for delivering the booked experience.
+Additional Purchases Disclaimer
+Any food, drinks, services, upgrades, or purchases made outside of the listed package are payable directly to the venue and are not included within your DuoDate booking unless expressly stated.
+Attendance Disclaimer
+Failure to attend a confirmed booking may result in cancellation charges according to the venue's cancellation policy.
+Behaviour Policy
+All users must comply with DuoDate Community Guidelines.
+Harassment, abuse, discrimination, inappropriate conduct, solicitation, or behaviour that compromises user safety may result in account suspension or permanent removal.
+Verification Policy
+DuoDate reserves the right to request identity verification, age verification, and account validation to maintain platform safety.
+REFUND POLICY
+Create configurable refund rules:
+Flexible
+Full refund up to 48 hours before event.
+Standard
+50% refund up to 24 hours before event.
+Non-Refundable
+No refund after confirmation.
+Display policy on every experience page.
+CANCELLATION POLICY
+Users must acknowledge:
+Venue cancellation policies may vary.
+Cancellation terms will be displayed before payment.
+By completing payment, users agree to the applicable cancellation policy.
+TERMS ACCEPTANCE
+Before payment require users to check:
+☐ I agree to the Terms & Conditions
+☐ I agree to the Privacy Policy
+☐ I understand the cancellation policy
+☐ I understand that additional venue purchases are not included unless stated
+☐ I agree to DuoDate Community Guidelines
+TRUST & SAFETY INTEGRATION
+Add quick access buttons:
+Report Venue
+Report User
+Request Assistance
+Safety Contact
+Community Guidelines
+Support Centre
+ADMIN DASHBOARD
+Create admin controls for:
+Bookings
+Payments
+Refunds
+Venue Payouts
+Venue Performance
+User Disputes
+Safety Reports
+Compliance Monitoring
+Commission Tracking
+FINAL OBJECTIVE
+The DuoDate booking system must feel as seamless as booking through premium platforms while maintaining complete control over:
+Customer payments
+Venue relationships
+User safety
+Refunds
+Commissions
+Experience quality
+The system should support current manual venue payouts while being fully prepared for future Stripe Connect automated revenue sharing and marketplace scaling.

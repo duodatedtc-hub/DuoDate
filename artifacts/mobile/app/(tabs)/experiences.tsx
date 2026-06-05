@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   FlatList,
@@ -14,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import DoubleDateSheet from "@/components/DoubleDateSheet";
 import ExperienceCard from "@/components/ExperienceCard";
 import { MOCK_EXPERIENCES, type Experience } from "@/data/mockData";
+import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
 const CATEGORIES = [
@@ -29,6 +31,7 @@ const CATEGORIES = [
 export default function ExperiencesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const [activeCategory, setActiveCategory] = useState("all");
   const [sheetExperience, setSheetExperience] = useState<Experience | null>(null);
 
@@ -43,12 +46,12 @@ export default function ExperiencesScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const exp = MOCK_EXPERIENCES.find((e) => e.id === experienceId);
     if (!exp) return;
-    if (!exp.available) {
+    if (exp.available) {
+      router.push({ pathname: "/experience/[id]", params: { id: experienceId } });
+    } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      setSheetExperience({ ...exp });
-      return;
+      setSheetExperience(exp);
     }
-    setSheetExperience(exp);
   }
 
   return (

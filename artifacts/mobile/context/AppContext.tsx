@@ -5,6 +5,7 @@ import {
   INITIAL_MATCHES,
   MessageItem,
 } from "@/data/mockData";
+import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
 
 export type AccountType = "couple" | "friends";
 export type CircleCategory = "social" | "business" | "activity";
@@ -16,14 +17,15 @@ export interface Circles {
 }
 
 const STORAGE_KEYS = {
-  PROFILE: "@duodate:profile",
-  LIKED: "@duodate:liked",
-  PASSED: "@duodate:passed",
-  MATCHES: "@duodate:matches",
+  PROFILE:       "@duodate:profile",
+  LIKED:         "@duodate:liked",
+  PASSED:        "@duodate:passed",
+  MATCHES:       "@duodate:matches",
   CONVERSATIONS: "@duodate:conversations",
-  STREAK: "@duodate:streak",
-  LAST_OPEN: "@duodate:lastOpen",
-  CIRCLES: "@duodate:circles",
+  STREAK:        "@duodate:streak",
+  LAST_OPEN:     "@duodate:lastOpen",
+  CIRCLES:       "@duodate:circles",
+  BOOKINGS:      "@duodate:bookings",
 };
 
 export interface MyProfile {
@@ -46,6 +48,7 @@ interface AppContextType {
   conversations: Record<string, MessageItem[]>;
   streakDays: number;
   circles: Circles;
+  bookings: Booking[];
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
   likeCouple: (id: string) => boolean;
   passCouple: (id: string) => void;
@@ -53,6 +56,9 @@ interface AppContextType {
   unmatch: (coupleId: string) => void;
   addToCircle: (coupleId: string, category: CircleCategory) => void;
   removeFromCircle: (coupleId: string, category: CircleCategory) => void;
+  addBooking: (booking: Booking) => void;
+  cancelBooking: (bookingId: string) => void;
+  markReviewed: (bookingId: string) => void;
 }
 
 const EMPTY_CIRCLES: Circles = { social: [], business: [], activity: [] };
@@ -70,6 +76,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [streakDays, setStreakDays] = useState(0);
   const [circles, setCircles] = useState<Circles>(EMPTY_CIRCLES);
+  const [bookings, setBookings] = useState<Booking[]>(MOCK_BOOKINGS);
 
   useEffect(() => {
     loadData();
@@ -79,7 +86,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const [
         profileStr, likedStr, passedStr, matchesStr,
-        conversationsStr, streakStr, lastOpenStr, circlesStr,
+        conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
         AsyncStorage.getItem(STORAGE_KEYS.LIKED),
@@ -89,22 +96,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.STREAK),
         AsyncStorage.getItem(STORAGE_KEYS.LAST_OPEN),
         AsyncStorage.getItem(STORAGE_KEYS.CIRCLES),
+        AsyncStorage.getItem(STORAGE_KEYS.BOOKINGS),
       ]);
 
       if (profileStr) {
         const parsed = JSON.parse(profileStr);
-        // Backfill defaults for older profiles
-        setProfile({
-          accountType: "couple",
-          availability: [],
-          ...parsed,
-        });
+        setProfile({ accountType: "couple", availability: [], ...parsed });
       }
       if (likedStr) setLiked(JSON.parse(likedStr));
       if (passedStr) setPassed(JSON.parse(passedStr));
       if (matchesStr) setMatches(JSON.parse(matchesStr));
       if (conversationsStr) setConversations(JSON.parse(conversationsStr));
       if (circlesStr) setCircles(JSON.parse(circlesStr));
+      if (bookingsStr) setBookings(JSON.parse(bookingsStr));
 
       const today = new Date().toDateString();
       if (streakStr && lastOpenStr) {
@@ -136,13 +140,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   async function setupProfile(data: Omit<MyProfile, "coupleLevel">) {
     const fullProfile: MyProfile = { ...data, coupleLevel: 1 };
     setProfile(fullProfile);
-    await AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(fullProfile));
     setMatches(INITIAL_MATCHES);
     setConversations(INITIAL_CONVERSATIONS);
     setCircles(EMPTY_CIRCLES);
-    await AsyncStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(INITIAL_MATCHES));
-    await AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(INITIAL_CONVERSATIONS));
-    await AsyncStorage.setItem(STORAGE_KEYS.CIRCLES, JSON.stringify(EMPTY_CIRCLES));
+    setBookings(MOCK_BOOKINGS);
+    await Promise.all([
+      AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(fullProfile)),
+      AsyncStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(INITIAL_MATCHES)),
+      AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(INITIAL_CONVERSATIONS)),
+      AsyncStorage.setItem(STORAGE_KEYS.CIRCLES, JSON.stringify(EMPTY_CIRCLES)),
+      AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(MOCK_BOOKINGS)),
+    ]);
   }
 
   function likeCouple(id: string): boolean {
@@ -216,6 +224,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.CIRCLES, JSON.stringify(updated));
   }
 
+  function addBooking(booking: Booking) {
+    const updated = [booking, ...bookings];
+    setBookings(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
+  }
+
+  function cancelBooking(bookingId: string) {
+    const updated = bookings.map((b) =>
+      b.id === bookingId ? { ...b, status: "cancelled" as const } : b
+    );
+    setBookings(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
+  }
+
+  function markReviewed(bookingId: string) {
+    const updated = bookings.map((b) =>
+      b.id === bookingId
+        ? { ...b, status: "completed" as const, reviewId: Date.now().toString() }
+        : b
+    );
+    setBookings(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
+  }
+
   return (
     <AppContext.Provider
       value={{
@@ -227,6 +259,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         conversations,
         streakDays,
         circles,
+        bookings,
         setupProfile,
         likeCouple,
         passCouple,
@@ -234,6 +267,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         unmatch,
         addToCircle,
         removeFromCircle,
+        addBooking,
+        cancelBooking,
+        markReviewed,
       }}
     >
       {children}

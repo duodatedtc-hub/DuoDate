@@ -68,6 +68,7 @@ const MATCH_TYPE_META: Record<string, { icon: string; label: string; color: stri
 };
 
 const SETTINGS_ROWS = [
+  { icon: "calendar",   label: "My Bookings",         sub: "View and manage your experience bookings" },
   { icon: "edit-2",     label: "Edit Profile",        sub: "Update names, interests and vibe" },
   { icon: "bell",       label: "Notifications",       sub: "Manage your alerts and reminders" },
   { icon: "shield",     label: "Privacy & Safety",    sub: "Block list, data, and visibility" },
@@ -116,6 +117,10 @@ export default function ProfileScreen() {
 
   function handleSetting(label: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (label === "My Bookings") {
+      router.push("/bookings");
+      return;
+    }
     Alert.alert(label, "This feature is coming in the next update.");
   }
 
