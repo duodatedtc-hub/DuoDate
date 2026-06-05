@@ -16,8 +16,8 @@ function NativeTabLayout() {
         <Label>Discover</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="matches">
-        <Icon sf={{ default: "heart", selected: "heart.fill" }} />
-        <Label>Matches</Label>
+        <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
+        <Label>Social</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="experiences">
         <Icon sf={{ default: "star", selected: "star.fill" }} />
@@ -89,12 +89,12 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="matches"
         options={{
-          title: "Matches",
+          title: "Social",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="heart" tintColor={color} size={24} />
+              <SymbolView name="person.2" tintColor={color} size={24} />
             ) : (
-              <Feather name="heart" size={22} color={color} />
+              <Feather name="users" size={22} color={color} />
             ),
         }}
       />

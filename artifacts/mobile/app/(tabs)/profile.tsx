@@ -18,6 +18,35 @@ import { useApp } from "@/context/AppContext";
 import { ACHIEVEMENTS } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 
+interface PassportStamp {
+  id: string;
+  emoji: string;
+  title: string;
+  desc: string;
+  earned: boolean;
+}
+
+function buildPassportStamps(
+  matches: string[],
+  liked: string[],
+  streakDays: number,
+  matchTypes: string[],
+  availability: string[],
+): PassportStamp[] {
+  return [
+    { id: "explorer",   emoji: "🗺️", title: "South London Explorer",  desc: "Joined the DuoDate community",         earned: true },
+    { id: "first",      emoji: "❤️", title: "First Connection",        desc: "Made your very first match",           earned: matches.length >= 1 },
+    { id: "butterfly",  emoji: "🦋", title: "Social Butterfly",        desc: "Matched with 3+ couples",              earned: matches.length >= 3 },
+    { id: "weekender",  emoji: "🌅", title: "Weekend Socialite",       desc: "Kept a 3-day login streak",            earned: streakDays >= 3 },
+    { id: "networking", emoji: "🤝", title: "Networking Pro",          desc: "Set networking as a goal",             earned: matchTypes.includes("networking") },
+    { id: "pioneer",    emoji: "⭐", title: "Duo Pioneer",             desc: "Liked 5+ couples",                     earned: liked.length >= 5 },
+    { id: "available",  emoji: "📅", title: "Always Available",        desc: "Set 5+ availability windows",          earned: availability.length >= 5 },
+    { id: "foodie",     emoji: "🍽️", title: "Foodie Favourite",        desc: "Book 3 food experiences",              earned: false },
+    { id: "host",       emoji: "🏠", title: "Verified Host",           desc: "Host your first DuoDate event",        earned: false },
+    { id: "globetrotter",emoji: "✈️","title": "Globe Trotter",         desc: "Plan a trip through DuoDate",          earned: false },
+  ];
+}
+
 const INTEREST_PALETTE = [
   ["#6C3BFF", "#8B5CF6"],
   ["#4A90E2", "#60A5FA"],
@@ -48,7 +77,7 @@ const SETTINGS_ROWS = [
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { profile, matches, liked, streakDays } = useApp();
+  const { profile, matches, liked, streakDays, circles } = useApp();
   const router = useRouter();
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -56,10 +85,19 @@ export default function ProfileScreen() {
   if (!profile) return null;
 
   const coupleLevel = profile.coupleLevel + Math.floor(matches.length / 2);
-  const xpProgress = (matches.length % 5) / 5; // 0..1
+  const xpProgress = (matches.length % 5) / 5;
   const xpToNext = 5 - (matches.length % 5);
   const initials = profile.name1[0].toUpperCase() + profile.name2[0].toUpperCase();
   const earnedCount = ACHIEVEMENTS.filter((a) => a.earned).length;
+  const passportStamps = buildPassportStamps(
+    matches, liked, streakDays,
+    profile.matchTypes,
+    profile.availability ?? [],
+  );
+  const passportEarned = passportStamps.filter((s) => s.earned).length;
+  const totalCircleConnections = (circles.social.length + circles.business.length + circles.activity.length);
+  const accountTypeLabel = profile.accountType === "friends" ? "Friends Account" : "Couple Account";
+  const accountTypeEmoji = profile.accountType === "friends" ? "👯" : "💑";
 
   function handleReset() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -112,6 +150,17 @@ export default function ProfileScreen() {
         </View>
 
         <Text style={styles.heroNames}>{profile.name1} & {profile.name2}</Text>
+        <View style={styles.heroTagRow}>
+          <View style={styles.accountTypePill}>
+            <Text style={styles.accountTypePillText}>{accountTypeEmoji} {accountTypeLabel}</Text>
+          </View>
+          {totalCircleConnections > 0 && (
+            <View style={styles.circlesPill}>
+              <Feather name="users" size={11} color="rgba(255,255,255,0.85)" />
+              <Text style={styles.circlesPillText}>{totalCircleConnections} Circle{totalCircleConnections !== 1 ? "s" : ""}</Text>
+            </View>
+          )}
+        </View>
         <Text style={styles.heroVibe}>✦ {profile.vibe} ✦</Text>
 
         {/* Stats row */}
@@ -274,6 +323,69 @@ export default function ProfileScreen() {
           </ScrollView>
         </View>
 
+        {/* ─── PASSPORT ─── */}
+        <View style={[styles.section, { backgroundColor: colors.card }]}>
+          <View style={styles.sectionHeader}>
+            <View style={{ gap: 2 }}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>DuoDate Passport</Text>
+              <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>
+                {passportEarned}/{passportStamps.length} stamps collected
+              </Text>
+            </View>
+            <View style={[styles.passportProgress, { backgroundColor: colors.muted }]}>
+              <View style={[styles.passportProgressFill, { width: `${(passportEarned / passportStamps.length) * 100}%`, backgroundColor: colors.primary }]} />
+            </View>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.passportRow}>
+            {passportStamps.map((stamp) => (
+              <View
+                key={stamp.id}
+                style={[
+                  styles.stampCard,
+                  {
+                    backgroundColor: stamp.earned ? colors.primary + "12" : colors.muted,
+                    borderColor: stamp.earned ? colors.primary + "40" : colors.border,
+                    opacity: stamp.earned ? 1 : 0.55,
+                  },
+                ]}
+              >
+                <Text style={[styles.stampEmoji, { opacity: stamp.earned ? 1 : 0.4 }]}>{stamp.emoji}</Text>
+                <Text style={[styles.stampTitle, { color: stamp.earned ? colors.primary : colors.mutedForeground }]} numberOfLines={2}>
+                  {stamp.title}
+                </Text>
+                <Text style={[styles.stampDesc, { color: colors.mutedForeground }]} numberOfLines={2}>
+                  {stamp.desc}
+                </Text>
+                {stamp.earned && (
+                  <View style={[styles.stampEarned, { backgroundColor: colors.primary }]}>
+                    <Feather name="check" size={10} color="#fff" />
+                  </View>
+                )}
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* ─── AVAILABILITY ─── */}
+        {profile.availability && profile.availability.length > 0 && (
+          <View style={[styles.section, { backgroundColor: colors.card }]}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>When We're Free</Text>
+              <View style={[styles.countBadge, { backgroundColor: colors.primary + "18" }]}>
+                <Text style={[styles.countBadgeText, { color: colors.primary }]}>{profile.availability.length}</Text>
+              </View>
+            </View>
+            <View style={styles.availabilityWrap}>
+              {profile.availability.map((slot) => (
+                <View key={slot} style={[styles.availSlot, { backgroundColor: colors.primary + "10", borderColor: colors.primary + "25" }]}>
+                  <Feather name="clock" size={11} color={colors.primary} />
+                  <Text style={[styles.availSlotText, { color: colors.primary }]}>{slot}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
         {/* ─── SETTINGS ─── */}
         <View style={[styles.section, { backgroundColor: colors.card }]}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Settings</Text>
@@ -401,6 +513,38 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: "#fff",
     textAlign: "center",
+  },
+  heroTagRow: {
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+    flexWrap: "wrap",
+    justifyContent: "center",
+  },
+  accountTypePill: {
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  accountTypePillText: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: "#ffffff",
+  },
+  circlesPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  circlesPillText: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: "rgba(255,255,255,0.85)",
   },
   heroVibe: {
     fontSize: 14,
@@ -534,6 +678,54 @@ const styles = StyleSheet.create({
   },
   achTitle: { fontSize: 13, fontFamily: "Inter_700Bold", lineHeight: 18 },
   achDesc: { fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 15 },
+
+  // Passport
+  passportProgress: {
+    height: 6,
+    width: 80,
+    borderRadius: 3,
+    overflow: "hidden",
+    alignSelf: "center",
+  },
+  passportProgressFill: {
+    height: "100%",
+    borderRadius: 3,
+  },
+  passportRow: { gap: 10, paddingBottom: 4, paddingTop: 2 },
+  stampCard: {
+    width: 130,
+    borderRadius: 16,
+    padding: 12,
+    gap: 6,
+    borderWidth: 1,
+    position: "relative",
+  },
+  stampEmoji: { fontSize: 26, lineHeight: 34 },
+  stampTitle: { fontSize: 12, fontFamily: "Inter_700Bold", lineHeight: 16 },
+  stampDesc: { fontSize: 11, fontFamily: "Inter_400Regular", lineHeight: 14 },
+  stampEarned: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  // Availability
+  availabilityWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  availSlot: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  availSlotText: { fontSize: 12, fontFamily: "Inter_500Medium" },
 
   // Settings
   settingsList: { gap: 0 },

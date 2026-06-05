@@ -1,0 +1,280 @@
+🚀 DUODATE V2 EXPANSION PROMPT
+(Enhancement & Feature Expansion for Existing DuoDate App)
+IMPORTANT:
+This is NOT a new application.
+Maintain all existing DuoDate functionality, branding, UI, user accounts, matching systems, messaging, venue booking systems, safety systems, premium memberships, networking features, and experience marketplace functionality.
+This prompt is for implementing additional features and expanding the existing DuoDate platform.
+OBJECTIVE
+Transform DuoDate from a couples matching and experiences platform into a complete social, networking, community, experiences, and commerce ecosystem while preserving the app's existing premium feel and user experience.
+All new features must integrate seamlessly into the existing application architecture.
+EXISTING FEATURES TO PRESERVE
+Maintain all current functionality including:
+Couple profiles
+Couple matching
+Friends matching
+Messaging
+Venue bookings
+Experience bookings
+Premium memberships
+Networking mode
+Entrepreneur mode
+Safety systems
+Venue partnerships
+Booking payments
+Subscription payments
+User verification systems
+Do not remove or replace any existing functionality.
+FEATURE 1 — ACCOUNT TYPE EXPANSION
+Enhance the existing registration flow.
+During signup users can now select:
+Couple Account
+Two partners sharing one profile.
+Friends Account
+Two friends sharing one profile.
+Examples:
+Best friends
+Business partners
+Travel partners
+Networking partners
+All matching, messaging, booking and networking functionality must support both account types.
+FEATURE 2 — COUPLE CIRCLES
+Add a new section called:
+Circles
+Purpose: Allow users to build long-term social networks.
+After meeting another couple or pair of friends, users can:
+Add to Circle
+Favourite
+Follow
+Save Connection
+Circle Categories:
+Social Circle
+Couples they enjoy socialising with.
+Business Circle
+Entrepreneurs and networking contacts.
+Activity Circle
+Users met through experiences.
+Create a dedicated Circles dashboard.
+FEATURE 3 — SMART AVAILABILITY MATCHING
+Expand the matching system.
+Users can set:
+Monday Morning
+Monday Evening
+Tuesday Evening
+Friday Evening
+Saturday Morning
+Saturday Afternoon
+Saturday Evening
+Sunday Brunch
+The algorithm should prioritise matching users who share overlapping availability.
+Display:
+"Availability Compatibility Score"
+Example:
+92% Availability Match
+FEATURE 4 — DUODATE PASSPORT
+Add a new section called:
+Passport
+Purpose: Reward exploration and attendance.
+Automatically track:
+Venues visited
+Experiences completed
+Cities visited
+Events attended
+Generate collectible digital stamps.
+Examples:
+London Explorer
+Foodie Favourite
+Weekend Socialite
+Networking Pro
+Premium Adventurer
+Display progress visually.
+FEATURE 5 — DUODATE AI CONCIERGE
+Add a premium AI-powered planning assistant.
+Users can enter:
+Budget
+Date
+Location
+Activity preference
+Social preference
+AI generates:
+Recommended couples
+Recommended venues
+Suggested experiences
+Complete itinerary
+Example:
+"£100 budget, Friday evening, relaxed atmosphere."
+Return:
+Suggested couple matches
+Suggested venue
+Suggested booking
+FEATURE 6 — VERIFIED HOST PROGRAM
+Add a new user status:
+DuoDate Host
+Premium users can apply.
+Hosts can create:
+Social nights
+Brunches
+Games nights
+Networking events
+Group experiences
+Host Benefits:
+Host Badge
+Featured placement
+Increased visibility
+Create Host Dashboard.
+FEATURE 7 — SOCIAL STORIES
+Add a Stories system similar to modern social platforms.
+Users can:
+Upload photos
+Upload videos
+Record directly from camera
+Record directly from video camera
+Stories expire after 24 hours.
+Allow:
+Reactions
+Replies
+Story Highlights
+FEATURE 8 — DUOFEED
+Add a social feed.
+Users can post:
+Experience photos
+Venue reviews
+Couple updates
+Travel content
+Networking successes
+Support:
+Likes
+Comments
+Shares
+Saves
+Feed should feel premium and lifestyle-focused.
+FEATURE 9 — IN-APP CAMERA
+Integrate native camera functionality.
+Users can:
+Take Photos
+Directly inside app.
+Record Videos
+Directly inside app.
+Uploads available for:
+Stories
+Feed Posts
+Profile Gallery
+FEATURE 10 — PROFILE GALLERY EXPANSION
+Add Instagram-style profile galleries.
+Allow:
+Photo albums
+Video albums
+Story highlights
+Users choose:
+Public Private Connections Only
+FEATURE 11 — SPLIT PAYMENT SYSTEM
+Enhance booking system.
+Add:
+Split Payment Option
+When booking:
+Option A: One user pays full amount.
+Option B: Split payment among attendees.
+Example:
+Experience: £120
+4 attendees
+Automatically generate: £30 payment requests
+Track outstanding balances.
+FEATURE 12 — AI RECOMMENDATION ENGINE
+Expand recommendation systems.
+Recommend Couples Based On:
+Interests
+Lifestyle
+Availability
+Personality
+Networking interests
+Recommend Venues Based On:
+Previous bookings
+Reviews
+Spending habits
+Preferred activities
+Location
+Create:
+Recommended For You
+section throughout app.
+FEATURE 13 — ENTREPRENEUR HUB EXPANSION
+Expand existing entrepreneur functionality.
+Premium Members Only.
+Create:
+Entrepreneur Marketplace
+Entrepreneur couples can:
+Sell products
+Sell services
+Promote businesses
+Create offers
+Examples:
+Coaching
+Photography
+Fitness
+Consulting
+Handmade goods
+FEATURE 14 — BUSINESS STOREFRONTS
+Premium entrepreneur accounts receive:
+Business Profile
+Including:
+Business description
+Products
+Services
+Website links
+Social media links
+Create dedicated storefront pages.
+FEATURE 15 — MARKETPLACE PAYMENTS
+Integrate:
+Stripe Connect
+For:
+Product sales
+Service sales
+Experience bookings
+Automatically split payments.
+PayPal
+Secondary payment option.
+FEATURE 16 — ADVANCED SAFETY REPORTING
+Expand messaging moderation.
+Every message includes:
+🚩 Report
+Users can instantly flag:
+Harassment
+Sexual content
+Scam attempts
+Hate speech
+Inappropriate behaviour
+Create moderation dashboard.
+FEATURE 17 — AI SAFETY MONITORING
+Implement automated moderation.
+Detect:
+Explicit content
+Harassment
+Spam
+Fraud
+Scams
+Automatically escalate high-risk cases.
+FEATURE 18 — TRUST & REPUTATION SYSTEM
+Add Trust Score.
+Factors:
+ID verification
+Attendance
+Reviews
+Reports
+Community participation
+Badges:
+✔ Verified
+✔ Trusted Member
+✔ Community Favourite
+✔ Top Host
+✔ Entrepreneur Verified
+PREMIUM MEMBERSHIP ENHANCEMENTS
+Premium users gain access to:
+AI Concierge
+Entrepreneur Marketplace
+Host Status
+Enhanced Recommendations
+Advanced Filters
+Business Storefronts
+Increased Visibility
+FINAL REQUIREMENT
+All new functionality must feel like a natural extension of DuoDate's core mission:
+"Helping couples and friends build meaningful social, lifestyle, networking, and business connections through real-world experiences in a safe, trusted, and premium community."
+Maintain the existing DuoDate branding, design language, colour palette, booking systems, matching systems, and user experience while integrating these features seamlessly into the current platform.
