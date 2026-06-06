@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import React, { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -45,6 +46,7 @@ type RadiusValue = 0.5 | 1 | 2 | 5 | null;
 export default function DiscoverScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { profile, liked, passed, likeCouple, passCouple, isPremium } = useApp();
   const location = useLocation();
   const notif = useNotifications();
@@ -450,6 +452,7 @@ export default function DiscoverScreen() {
                 stackIndex={stackIndex}
                 onLike={() => handleLike(couple.id)}
                 onPass={() => handlePass(couple.id)}
+                onPress={stackIndex === 0 ? () => router.push(`/couple/${couple.id}`) : undefined}
                 liveDistance={
                   couple.gpsDistance !== null ? formatDistance(couple.gpsDistance) : null
                 }
