@@ -1,10 +1,13 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import React from "react";
+import React, { useState } from "react";
 import {
   Alert,
+  Dimensions,
+  Image,
   Platform,
   ScrollView,
   StyleSheet,
@@ -17,6 +20,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
 import { ACHIEVEMENTS } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
+
+const SCREEN_WIDTH = Dimensions.get("window").width;
+const PHOTO_COLS = 3;
+const PHOTO_GAP = 6;
+const PHOTO_SIZE = Math.floor((SCREEN_WIDTH - 32 - PHOTO_GAP * (PHOTO_COLS - 1)) / PHOTO_COLS);
+const FREE_LIMIT = 5;
+const PREMIUM_LIMIT = 15;
 
 interface PassportStamp {
   id: string;
@@ -78,8 +88,56 @@ const SETTINGS_ROWS = [
 export default function ProfileScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { profile, matches, liked, streakDays, circles } = useApp();
+  const { profile, matches, liked, streakDays, circles, photos, addPhoto, removePhoto, isPremium } = useApp();
   const router = useRouter();
+  const [photoLoading, setPhotoLoading] = useState(false);
+
+  const photoLimit = isPremium ? PREMIUM_LIMIT : FREE_LIMIT;
+
+  async function handleAddPhoto(slotIndex: number) {
+    if (slotIndex >= photoLimit) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Alert.alert(
+        "✦ DuoDate Premium",
+        `Premium members can upload up to ${PREMIUM_LIMIT} photos. Free accounts include ${FREE_LIMIT} photos.`,
+        [
+          { text: "Maybe Later", style: "cancel" },
+          { text: "Upgrade", onPress: () => Alert.alert("Coming Soon", "Premium subscriptions launching soon!") },
+        ]
+      );
+      return;
+    }
+
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission needed", "Please allow photo library access to upload photos.");
+      return;
+    }
+
+    setPhotoLoading(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets[0]) {
+        addPhoto(result.assets[0].uri);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } finally {
+      setPhotoLoading(false);
+    }
+  }
+
+  function handleLongPressPhoto(uri: string) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Alert.alert("Remove Photo", "Remove this photo from your profile?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => removePhoto(uri) },
+    ]);
+  }
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -220,6 +278,101 @@ export default function ProfileScreen() {
             </View>
           </View>
         </LinearGradient>
+
+        {/* ─── PHOTO GRID ─── */}
+        <View style={[styles.section, { backgroundColor: colors.card }]}>
+          <View style={styles.sectionHeader}>
+            <View style={{ gap: 2 }}>
+              <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Our Photos</Text>
+              <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>
+                {photos.length}/{photoLimit} uploaded
+                {!isPremium && ` · ${FREE_LIMIT} free`}
+              </Text>
+            </View>
+            {!isPremium && (
+              <TouchableOpacity
+                style={styles.photoPremiumBadge}
+                onPress={() => Alert.alert("DuoDate Premium", "Upgrade to upload up to 15 photos and unlock exclusive features!")}
+                activeOpacity={0.8}
+              >
+                <LinearGradient
+                  colors={["#6C3BFF", "#4A90E2"]}
+                  style={styles.photoPremiumGrad}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                >
+                  <Text style={styles.photoPremiumText}>✦ 15 with Premium</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Grid */}
+          <View style={styles.photoGrid}>
+            {Array.from({ length: PREMIUM_LIMIT }).map((_, i) => {
+              const photo = photos[i];
+              const isLocked = i >= photoLimit;
+              const isEmpty = !photo;
+
+              if (isLocked) {
+                return (
+                  <TouchableOpacity
+                    key={i}
+                    style={[styles.photoSlot, styles.photoSlotLocked]}
+                    onPress={() => handleAddPhoto(i)}
+                    activeOpacity={0.8}
+                  >
+                    <LinearGradient
+                      colors={["rgba(108,59,255,0.08)", "rgba(74,144,226,0.08)"]}
+                      style={styles.photoSlotGrad}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      <Feather name="lock" size={18} color={colors.primary} />
+                      <Text style={[styles.photoSlotLockedText, { color: colors.primary }]}>Premium</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                );
+              }
+
+              if (isEmpty) {
+                return (
+                  <TouchableOpacity
+                    key={i}
+                    style={[styles.photoSlot, styles.photoSlotEmpty, { borderColor: colors.border, backgroundColor: colors.muted }]}
+                    onPress={() => handleAddPhoto(i)}
+                    activeOpacity={0.7}
+                  >
+                    <Feather name="plus" size={22} color={colors.mutedForeground} />
+                    <Text style={[styles.photoSlotAddText, { color: colors.mutedForeground }]}>Add</Text>
+                  </TouchableOpacity>
+                );
+              }
+
+              return (
+                <TouchableOpacity
+                  key={i}
+                  style={styles.photoSlot}
+                  onLongPress={() => handleLongPressPhoto(photo)}
+                  delayLongPress={400}
+                  activeOpacity={0.9}
+                >
+                  <Image source={{ uri: photo }} style={styles.photoImage} />
+                  {/* Remove badge on long-press hint */}
+                  <View style={styles.photoIndexBadge}>
+                    <Text style={styles.photoIndexText}>{i + 1}</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {photos.length === 0 && (
+            <Text style={[styles.photoHint, { color: colors.mutedForeground }]}>
+              Tap a slot to upload a photo. Hold to remove.
+            </Text>
+          )}
+        </View>
 
         {/* ─── INTERESTS ─── */}
         <View style={[styles.section, { backgroundColor: colors.card }]}>
@@ -718,6 +871,56 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+
+  // Photo grid
+  photoGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: PHOTO_GAP,
+  },
+  photoSlot: {
+    width: PHOTO_SIZE,
+    height: PHOTO_SIZE,
+    borderRadius: 14,
+    overflow: "hidden",
+    position: "relative",
+  },
+  photoSlotEmpty: {
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
+  photoSlotLocked: {},
+  photoSlotGrad: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    borderWidth: 1,
+    borderColor: "rgba(108,59,255,0.2)",
+    borderRadius: 14,
+  },
+  photoSlotLockedText: { fontSize: 10, fontFamily: "Inter_600SemiBold" },
+  photoSlotAddText: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  photoImage: { width: "100%", height: "100%", resizeMode: "cover" },
+  photoIndexBadge: {
+    position: "absolute",
+    bottom: 5,
+    right: 5,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  photoIndexText: { fontSize: 9, fontFamily: "Inter_700Bold", color: "#fff" },
+  photoHint: { fontSize: 12, fontFamily: "Inter_400Regular", textAlign: "center", marginTop: 4 },
+  photoPremiumBadge: { borderRadius: 14, overflow: "hidden" },
+  photoPremiumGrad: { paddingHorizontal: 10, paddingVertical: 6 },
+  photoPremiumText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
 
   // Availability
   availabilityWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },

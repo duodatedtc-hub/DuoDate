@@ -5,6 +5,7 @@ import React, { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  Dimensions,
   Modal,
   Platform,
   ScrollView,
@@ -29,6 +30,8 @@ import { useColors } from "@/hooks/useColors";
 import { useNotifications } from "@/hooks/useNotifications";
 import NotificationPrompt from "@/components/NotificationPrompt";
 
+const { height: SCREEN_HEIGHT } = Dimensions.get("window");
+
 const RADIUS_OPTIONS = [
   { label: "0.5 mi", value: 0.5 },
   { label: "1 mi", value: 1 },
@@ -42,7 +45,7 @@ type RadiusValue = 0.5 | 1 | 2 | 5 | null;
 export default function DiscoverScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { profile, liked, passed, likeCouple, passCouple } = useApp();
+  const { profile, liked, passed, likeCouple, passCouple, isPremium } = useApp();
   const location = useLocation();
   const notif = useNotifications();
 
@@ -78,6 +81,13 @@ export default function DiscoverScreen() {
     return list;
   }, [couplesWithDistance, liked, passed, radiusFilter, location.coords]);
 
+  // Simulate "who liked you" — couples not in your liked/passed yet
+  const whoLikedYou = useMemo(() => {
+    return MOCK_COUPLES.filter(
+      (c) => !liked.includes(c.id) && !passed.includes(c.id)
+    ).slice(0, 5);
+  }, [liked, passed]);
+
   function handleLike(coupleId: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const isMatch = likeCouple(coupleId);
@@ -92,7 +102,7 @@ export default function DiscoverScreen() {
   function handleSpark(coupleId: string) {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Animated.sequence([
-      Animated.timing(sparkAnim, { toValue: 1.3, duration: 150, useNativeDriver: true }),
+      Animated.timing(sparkAnim, { toValue: 1.3, duration: 140, useNativeDriver: true }),
       Animated.spring(sparkAnim, { toValue: 1, useNativeDriver: true, friction: 4 }),
     ]).start();
     const isMatch = likeCouple(coupleId);
@@ -137,13 +147,21 @@ export default function DiscoverScreen() {
   const topPad = Platform.OS === "web" ? 52 : insets.top;
   const matchCouple = MOCK_COUPLES.find((c) => c.id === matchModalCouple);
   const topCards = remainingCouples.slice(0, 3);
-
   const nearbyCount = remainingCouples.length;
+
+  // Estimate header + sections height so card area can clip properly
+  const HEADER_H = topPad + 64;
+  const WHO_LIKED_H = whoLikedYou.length > 0 ? 100 : 0;
+  const STORIES_H = 98;
+  const GPS_H = location.status === "idle" && !showFilterPanel ? 42 : 0;
+  const ACTIONS_H = insets.bottom + 108;
+  const FILTER_H = showFilterPanel ? 140 : 0;
+  const cardAreaHeight = SCREEN_HEIGHT - HEADER_H - WHO_LIKED_H - STORIES_H - GPS_H - ACTIONS_H - FILTER_H;
 
   return (
     <View style={[ss.container, { backgroundColor: "#0D0020" }]}>
 
-      {/* ── Gradient header bar ── */}
+      {/* ── Gradient header ── */}
       <LinearGradient
         colors={["#1A0840", "#0D0020"]}
         style={[ss.headerGrad, { paddingTop: topPad }]}
@@ -151,7 +169,6 @@ export default function DiscoverScreen() {
         end={{ x: 0, y: 1 }}
       >
         <View style={ss.headerInner}>
-          {/* Wordmark */}
           <View style={ss.wordmark}>
             <LinearGradient
               colors={["#6C3BFF", "#4A90E2"]}
@@ -161,12 +178,9 @@ export default function DiscoverScreen() {
             >
               <Text style={ss.wordmarkText}>DuoDate</Text>
             </LinearGradient>
-            <View style={ss.wordmarkSpark}>
-              <Text style={ss.wordmarkSparkText}>✦</Text>
-            </View>
+            <Text style={ss.wordmarkSpark}>✦</Text>
           </View>
 
-          {/* Right: location pill + filter */}
           <View style={ss.headerRight}>
             {nearbyCount > 0 && (
               <View style={ss.nearbyPill}>
@@ -175,10 +189,7 @@ export default function DiscoverScreen() {
               </View>
             )}
             <TouchableOpacity
-              style={[
-                ss.filterIconBtn,
-                radiusFilter !== null && ss.filterIconBtnActive,
-              ]}
+              style={[ss.filterIconBtn, radiusFilter !== null && ss.filterIconBtnActive]}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 setShowFilterPanel((v) => !v);
@@ -195,7 +206,6 @@ export default function DiscoverScreen() {
           </View>
         </View>
 
-        {/* Location sub-row */}
         <View style={ss.locationSubRow}>
           <Feather
             name="map-pin"
@@ -219,11 +229,7 @@ export default function DiscoverScreen() {
       {showFilterPanel && (
         <View style={ss.filterPanel}>
           {location.status !== "granted" ? (
-            <TouchableOpacity
-              style={ss.locBannerBtn}
-              onPress={handleLocationRequest}
-              activeOpacity={0.8}
-            >
+            <TouchableOpacity style={ss.locBannerBtn} onPress={handleLocationRequest} activeOpacity={0.8}>
               <LinearGradient
                 colors={["rgba(108,59,255,0.15)", "rgba(74,144,226,0.15)"]}
                 style={ss.locBannerGrad}
@@ -247,7 +253,6 @@ export default function DiscoverScreen() {
               <Text style={[ss.locGrantedText, { color: "#34C759" }]}>Using your live location</Text>
             </View>
           )}
-
           <Text style={ss.filterSectionLabel}>DISTANCE RADIUS</Text>
           <ScrollView
             horizontal
@@ -291,17 +296,121 @@ export default function DiscoverScreen() {
         </View>
       )}
 
-      {/* ── GPS nudge banner (subtle, inline) ── */}
+      {/* ── GPS nudge banner ── */}
       {!showFilterPanel && location.status === "idle" && (
-        <TouchableOpacity
-          style={ss.gpsBanner}
-          onPress={handleLocationRequest}
-          activeOpacity={0.85}
-        >
+        <TouchableOpacity style={ss.gpsBanner} onPress={handleLocationRequest} activeOpacity={0.85}>
           <Feather name="navigation" size={13} color="#9B7BFF" />
           <Text style={ss.gpsBannerText}>Enable location to sort by distance</Text>
           <Feather name="chevron-right" size={13} color="#9B7BFF" />
         </TouchableOpacity>
+      )}
+
+      {/* ── WHO LIKED YOU row ── */}
+      {whoLikedYou.length > 0 && (
+        <View style={ss.wlySection}>
+          <View style={ss.wlyHeader}>
+            <View style={ss.wlyHeaderLeft}>
+              <View style={ss.wlyDot} />
+              <Text style={ss.wlyTitle}>
+                {whoLikedYou.length} couple{whoLikedYou.length !== 1 ? "s" : ""} liked you
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                if (!isPremium) {
+                  // Premium gate alert — future: navigate to paywall
+                }
+              }}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={["#6C3BFF", "#4A90E2"]}
+                style={ss.wlySeeAllBtn}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              >
+                <Text style={ss.wlySeeAllText}>
+                  {isPremium ? "See all" : "✦ Unlock"}
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={ss.wlyScroll}
+          >
+            {whoLikedYou.map((couple, idx) => {
+              const initials = couple.names[0][0] + couple.names[1][0];
+              return (
+                <TouchableOpacity
+                  key={couple.id}
+                  style={ss.wlyCard}
+                  activeOpacity={isPremium ? 0.85 : 1}
+                  onPress={() => {
+                    if (!isPremium) {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    }
+                  }}
+                >
+                  {/* Blurred avatar */}
+                  <View style={ss.wlyAvatarWrap}>
+                    <LinearGradient
+                      colors={couple.gradientColors as [string, string]}
+                      style={[ss.wlyAvatar, !isPremium && ss.wlyAvatarBlurred]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      {isPremium ? (
+                        <Text style={ss.wlyInitials}>{initials}</Text>
+                      ) : (
+                        <Text style={ss.wlyBlurInitials}>{initials}</Text>
+                      )}
+                    </LinearGradient>
+
+                    {/* Lock overlay for non-premium */}
+                    {!isPremium && (
+                      <View style={ss.wlyLockOverlay}>
+                        <View style={ss.wlyLockCircle}>
+                          <Feather name="lock" size={11} color="#fff" />
+                        </View>
+                      </View>
+                    )}
+
+                    {/* Heart badge */}
+                    <View style={[ss.wlyHeart, { backgroundColor: idx === 0 ? "#6C3BFF" : "#FF8C42" }]}>
+                      <Text style={ss.wlyHeartText}>♥</Text>
+                    </View>
+                  </View>
+
+                  <Text style={ss.wlyName} numberOfLines={1}>
+                    {isPremium ? couple.names[0] : "???"}
+                  </Text>
+                  <Text style={ss.wlyDist} numberOfLines={1}>
+                    {couple.distance}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+
+            {/* Premium upsell card */}
+            {!isPremium && (
+              <TouchableOpacity style={ss.wlyPremiumCard} activeOpacity={0.85}>
+                <LinearGradient
+                  colors={["rgba(108,59,255,0.2)", "rgba(74,144,226,0.2)"]}
+                  style={ss.wlyPremiumGrad}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <Text style={ss.wlyPremiumIcon}>✦</Text>
+                  <Text style={ss.wlyPremiumText}>See who{"\n"}liked you</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            )}
+          </ScrollView>
+        </View>
       )}
 
       {/* ── Stories row ── */}
@@ -322,8 +431,8 @@ export default function DiscoverScreen() {
         </ScrollView>
       </View>
 
-      {/* ── Card area ── */}
-      <View style={ss.cardArea}>
+      {/* ── Card area — fixed height so cards never overflow into stories ── */}
+      <View style={[ss.cardArea, { height: Math.max(cardAreaHeight, 280) }]}>
         {remainingCouples.length === 0 ? (
           <EmptyState
             radiusFilter={radiusFilter}
@@ -353,7 +462,7 @@ export default function DiscoverScreen() {
 
       {/* ── Action buttons ── */}
       {remainingCouples.length > 0 && (
-        <View style={[ss.actions, { paddingBottom: insets.bottom + 12 }]}>
+        <View style={[ss.actions, { paddingBottom: insets.bottom + 10 }]}>
           {/* Pass */}
           <TouchableOpacity
             style={ss.passBtn}
@@ -363,7 +472,7 @@ export default function DiscoverScreen() {
             <Feather name="x" size={26} color="#FF3B30" />
           </TouchableOpacity>
 
-          {/* Super Spark (centre) */}
+          {/* Super Spark */}
           <Animated.View style={{ transform: [{ scale: sparkAnim }] }}>
             <TouchableOpacity
               style={ss.sparkBtn}
@@ -403,39 +512,26 @@ export default function DiscoverScreen() {
       <Modal visible={!!matchModalCouple} transparent animationType="fade">
         <View style={ss.modalOverlay}>
           <LinearGradient
-            colors={["rgba(108,59,255,0.9)", "rgba(10,0,32,0.97)"]}
+            colors={["rgba(108,59,255,0.92)", "rgba(10,0,32,0.97)"]}
             style={ss.matchBg}
             start={{ x: 0.5, y: 0 }}
             end={{ x: 0.5, y: 1 }}
           />
-
-          {/* Decorative rings */}
-          <View style={[ss.ring1]} />
-          <View style={[ss.ring2]} />
+          <View style={ss.ring1} />
+          <View style={ss.ring2} />
 
           <Animated.View
             style={[
               ss.matchCard,
               {
                 transform: [
-                  {
-                    scale: matchAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0.75, 1],
-                    }),
-                  },
-                  {
-                    translateY: matchAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [40, 0],
-                    }),
-                  },
+                  { scale: matchAnim.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) },
+                  { translateY: matchAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) },
                 ],
                 opacity: matchAnim,
               },
             ]}
           >
-            {/* Couple initials */}
             {matchCouple && (
               <View style={ss.matchAvatars}>
                 <View style={[ss.matchAvatar, ss.matchAvatarL]}>
@@ -464,9 +560,7 @@ export default function DiscoverScreen() {
               </View>
             )}
 
-            <View style={ss.matchSparkRow}>
-              <Text style={ss.matchSparkText}>✦  It's a Double Match!  ✦</Text>
-            </View>
+            <Text style={ss.matchSparkText}>✦  It's a Double Match!  ✦</Text>
 
             {matchCouple && (
               <Text style={ss.matchSub}>
@@ -478,11 +572,7 @@ export default function DiscoverScreen() {
               </Text>
             )}
 
-            <TouchableOpacity
-              style={ss.matchChatBtn}
-              onPress={closeMatchModal}
-              activeOpacity={0.85}
-            >
+            <TouchableOpacity style={ss.matchChatBtn} onPress={closeMatchModal} activeOpacity={0.85}>
               <LinearGradient
                 colors={["#6C3BFF", "#4A90E2"]}
                 style={ss.matchChatGrad}
@@ -528,16 +618,14 @@ function EmptyState({
 }) {
   return (
     <View style={ss.emptyState}>
-      <View style={ss.emptyIcon}>
-        <LinearGradient
-          colors={["#6C3BFF", "#4A90E2"]}
-          style={ss.emptyIconGrad}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          <Text style={ss.emptyIconEmoji}>💜</Text>
-        </LinearGradient>
-      </View>
+      <LinearGradient
+        colors={["#6C3BFF", "#4A90E2"]}
+        style={ss.emptyIcon}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+      >
+        <Text style={ss.emptyIconEmoji}>💜</Text>
+      </LinearGradient>
       <Text style={ss.emptyTitle}>
         {radiusFilter !== null ? `No couples within ${radiusFilter} mi` : "You've seen everyone!"}
       </Text>
@@ -548,14 +636,7 @@ function EmptyState({
       </Text>
       {radiusFilter !== null && (
         <TouchableOpacity style={ss.clearBtn} onPress={onClear} activeOpacity={0.8}>
-          <LinearGradient
-            colors={["rgba(108,59,255,0.2)", "rgba(74,144,226,0.2)"]}
-            style={ss.clearBtnGrad}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-          >
-            <Text style={ss.clearBtnText}>Clear Filter</Text>
-          </LinearGradient>
+          <Text style={ss.clearBtnText}>Clear Filter</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -565,45 +646,18 @@ function EmptyState({
 const ss = StyleSheet.create({
   container: { flex: 1 },
 
-  // Header
-  headerGrad: {
-    paddingHorizontal: 18,
-    paddingBottom: 10,
-  },
+  headerGrad: { paddingHorizontal: 18, paddingBottom: 10 },
   headerInner: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: 10,
   },
-  wordmark: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  wordmarkGrad: {
-    borderRadius: 4,
-    paddingHorizontal: 2,
-    paddingVertical: 1,
-  },
-  wordmarkText: {
-    fontSize: 26,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-    letterSpacing: -0.5,
-  },
-  wordmarkSpark: {
-    marginLeft: 2,
-  },
-  wordmarkSparkText: {
-    fontSize: 16,
-    color: "#FF8C42",
-  },
-  headerRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
+  wordmark: { flexDirection: "row", alignItems: "center", gap: 6 },
+  wordmarkGrad: { borderRadius: 4, paddingHorizontal: 2, paddingVertical: 1 },
+  wordmarkText: { fontSize: 26, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: -0.5 },
+  wordmarkSpark: { fontSize: 16, color: "#FF8C42" },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 10 },
   nearbyPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -615,413 +669,225 @@ const ss = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(52,199,89,0.25)",
   },
-  nearbyDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  nearbyText: {
-    fontSize: 12,
-    fontFamily: "Inter_600SemiBold",
-    color: "rgba(255,255,255,0.85)",
-  },
+  nearbyDot: { width: 7, height: 7, borderRadius: 4 },
+  nearbyText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.85)" },
   filterIconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 38, height: 38, borderRadius: 19,
     backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    alignItems: "center",
-    justifyContent: "center",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
+    alignItems: "center", justifyContent: "center",
   },
-  filterIconBtnActive: {
-    backgroundColor: "#6C3BFF",
-    borderColor: "#6C3BFF",
-  },
+  filterIconBtnActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
   filterActiveDot: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#FF8C42",
+    position: "absolute", top: 6, right: 6,
+    width: 7, height: 7, borderRadius: 4, backgroundColor: "#FF8C42",
   },
-  locationSubRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingTop: 4,
-    paddingBottom: 2,
-  },
-  locationSubText: {
-    fontSize: 12,
-    fontFamily: "Inter_500Medium",
-  },
+  locationSubRow: { flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 4, paddingBottom: 2 },
+  locationSubText: { fontSize: 12, fontFamily: "Inter_500Medium" },
 
-  // Filter panel
   filterPanel: {
-    marginHorizontal: 14,
-    marginBottom: 8,
-    backgroundColor: "#1A0840",
-    borderRadius: 18,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.25)",
-    gap: 10,
-    shadowColor: "#6C3BFF",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    elevation: 6,
+    marginHorizontal: 14, marginBottom: 8,
+    backgroundColor: "#1A0840", borderRadius: 18, padding: 14,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.25)", gap: 10,
+    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2, shadowRadius: 12, elevation: 6,
   },
-  locBannerBtn: {
-    borderRadius: 12,
-    overflow: "hidden",
-  },
+  locBannerBtn: { borderRadius: 12, overflow: "hidden" },
   locBannerGrad: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.25)",
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.25)",
   },
-  locBannerText: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: "#9B7BFF",
-    flex: 1,
-  },
-  locGrantedRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  locGrantedText: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-  },
+  locBannerText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#9B7BFF", flex: 1 },
+  locGrantedRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  locGrantedText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   filterSectionLabel: {
-    fontSize: 10,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: 1.5,
-    color: "rgba(255,255,255,0.35)",
-    textTransform: "uppercase",
+    fontSize: 10, fontFamily: "Inter_700Bold",
+    letterSpacing: 1.5, color: "rgba(255,255,255,0.35)", textTransform: "uppercase",
   },
-  radiusChips: {
-    gap: 8,
-    flexDirection: "row",
-    paddingBottom: 2,
-  },
+  radiusChips: { gap: 8, flexDirection: "row", paddingBottom: 2 },
   radiusChip: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.15)",
-    overflow: "hidden",
+    borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", overflow: "hidden",
   },
-  radiusChipActive: {
-    borderColor: "#6C3BFF",
-  },
-  radiusChipGrad: {
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-  },
+  radiusChipActive: { borderColor: "#6C3BFF" },
+  radiusChipGrad: { paddingHorizontal: 16, paddingVertical: 9 },
   radiusChipText: {
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    color: "rgba(255,255,255,0.7)",
+    paddingHorizontal: 16, paddingVertical: 9,
+    fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.7)",
   },
 
-  // GPS
   requestingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 6,
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingVertical: 6,
   },
-  requestingText: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.5)",
-  },
+  requestingText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)" },
   gpsBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginHorizontal: 14,
-    marginBottom: 6,
-    borderRadius: 12,
-    borderWidth: 1,
+    flexDirection: "row", alignItems: "center", gap: 8,
+    marginHorizontal: 14, marginBottom: 4,
+    borderRadius: 12, borderWidth: 1,
     borderColor: "rgba(108,59,255,0.2)",
     backgroundColor: "rgba(108,59,255,0.06)",
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 14, paddingVertical: 8,
   },
-  gpsBannerText: {
-    fontSize: 12,
-    fontFamily: "Inter_500Medium",
-    color: "#9B7BFF",
-    flex: 1,
+  gpsBannerText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#9B7BFF", flex: 1 },
+
+  // Who Liked You
+  wlySection: { paddingBottom: 4 },
+  wlyHeader: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 16, marginBottom: 8,
   },
+  wlyHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 7 },
+  wlyDot: {
+    width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF8C42",
+  },
+  wlyTitle: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
+  wlySeeAllBtn: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
+  wlySeeAllText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
+  wlyScroll: { paddingHorizontal: 14, gap: 10, paddingBottom: 2 },
+  wlyCard: { alignItems: "center", gap: 4, width: 64 },
+  wlyAvatarWrap: { position: "relative" },
+  wlyAvatar: {
+    width: 58, height: 58, borderRadius: 29,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.5)",
+  },
+  wlyAvatarBlurred: { opacity: 0.4 },
+  wlyInitials: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
+  wlyBlurInitials: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
+  wlyLockOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 29,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(10,0,32,0.55)",
+  },
+  wlyLockCircle: {
+    width: 22, height: 22, borderRadius: 11,
+    backgroundColor: "rgba(108,59,255,0.8)",
+    alignItems: "center", justifyContent: "center",
+  },
+  wlyHeart: {
+    position: "absolute", bottom: -2, right: -2,
+    width: 18, height: 18, borderRadius: 9,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 2, borderColor: "#0D0020",
+  },
+  wlyHeartText: { fontSize: 9, color: "#fff" },
+  wlyName: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.75)" },
+  wlyDist: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.4)" },
+  wlyPremiumCard: {
+    width: 64, alignItems: "center", justifyContent: "center",
+    borderRadius: 14, overflow: "hidden",
+  },
+  wlyPremiumGrad: {
+    width: 64, height: 58, borderRadius: 14,
+    alignItems: "center", justifyContent: "center", gap: 2,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
+  },
+  wlyPremiumIcon: { fontSize: 14, color: "#9B7BFF" },
+  wlyPremiumText: { fontSize: 9, fontFamily: "Inter_600SemiBold", color: "#9B7BFF", textAlign: "center", lineHeight: 13 },
 
   // Stories
-  storiesSection: {
-    paddingTop: 10,
-  },
+  storiesSection: { paddingTop: 6 },
   storiesContent: {
-    paddingHorizontal: 14,
-    paddingBottom: 8,
-    gap: 10,
-    flexDirection: "row",
-    alignItems: "center",
+    paddingHorizontal: 14, paddingBottom: 8, gap: 10,
+    flexDirection: "row", alignItems: "center",
   },
 
-  // Card area
+  // Card area — explicit height so it never overflows into stories above
   cardArea: {
-    flex: 1,
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 14,
   },
 
-  // Empty state
-  emptyState: {
-    alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 40,
-  },
-  emptyIcon: {
-    marginBottom: 6,
-  },
-  emptyIconGrad: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  emptyState: { alignItems: "center", gap: 14, paddingHorizontal: 40 },
+  emptyIcon: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
   emptyIconEmoji: { fontSize: 36 },
-  emptyTitle: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-    textAlign: "center",
-  },
+  emptyTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff", textAlign: "center" },
   emptySub: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.45)",
-    textAlign: "center",
-    lineHeight: 21,
+    fontSize: 14, fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.45)", textAlign: "center", lineHeight: 21,
   },
   clearBtn: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.35)",
-    overflow: "hidden",
-    marginTop: 4,
+    marginTop: 4, borderRadius: 20, borderWidth: 1,
+    borderColor: "rgba(108,59,255,0.5)",
+    paddingHorizontal: 24, paddingVertical: 11,
   },
-  clearBtnGrad: {
-    paddingHorizontal: 24,
-    paddingVertical: 11,
-  },
-  clearBtnText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    color: "#9B7BFF",
-  },
+  clearBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
 
-  // Action buttons
   actions: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 20,
-    paddingTop: 14,
-    paddingHorizontal: 40,
+    flexDirection: "row", justifyContent: "center", alignItems: "center",
+    gap: 20, paddingTop: 10, paddingHorizontal: 40,
   },
   passBtn: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+    width: 62, height: 62, borderRadius: 31,
     backgroundColor: "rgba(255,59,48,0.1)",
-    borderWidth: 2,
-    borderColor: "rgba(255,59,48,0.35)",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#FF3B30",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 4,
+    borderWidth: 2, borderColor: "rgba(255,59,48,0.35)",
+    alignItems: "center", justifyContent: "center",
+    shadowColor: "#FF3B30", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2, shadowRadius: 10, elevation: 4,
   },
   sparkBtn: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    overflow: "hidden",
-    shadowColor: "#FF8C42",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 6,
+    width: 50, height: 50, borderRadius: 25, overflow: "hidden",
+    shadowColor: "#FF8C42", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4, shadowRadius: 12, elevation: 6,
   },
-  sparkGrad: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sparkIcon: {
-    fontSize: 22,
-    color: "#fff",
-  },
+  sparkGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
+  sparkIcon: { fontSize: 22, color: "#fff" },
   likeBtn: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    overflow: "hidden",
-    shadowColor: "#6C3BFF",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    elevation: 8,
+    width: 70, height: 70, borderRadius: 35, overflow: "hidden",
+    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.5, shadowRadius: 16, elevation: 8,
   },
-  likeBtnGrad: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  likeBtnGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
 
-  // Match modal
-  modalOverlay: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 28,
-  },
-  matchBg: {
-    ...StyleSheet.absoluteFillObject,
-  },
+  modalOverlay: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
+  matchBg: StyleSheet.absoluteFillObject,
   ring1: {
-    position: "absolute",
-    width: 360,
-    height: 360,
-    borderRadius: 180,
-    borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.15)",
-    alignSelf: "center",
-    top: "25%",
+    position: "absolute", width: 360, height: 360, borderRadius: 180,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.15)", alignSelf: "center", top: "25%",
   },
   ring2: {
-    position: "absolute",
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    borderWidth: 1,
-    borderColor: "rgba(74,144,226,0.12)",
-    alignSelf: "center",
-    top: "30%",
+    position: "absolute", width: 220, height: 220, borderRadius: 110,
+    borderWidth: 1, borderColor: "rgba(74,144,226,0.12)", alignSelf: "center", top: "30%",
   },
   matchCard: {
-    width: "100%",
-    backgroundColor: "rgba(26,8,64,0.95)",
-    borderRadius: 28,
-    paddingHorizontal: 28,
-    paddingVertical: 32,
-    alignItems: "center",
-    gap: 14,
-    borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.3)",
-    shadowColor: "#6C3BFF",
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.5,
-    shadowRadius: 32,
-    elevation: 20,
+    width: "100%", backgroundColor: "rgba(26,8,64,0.97)", borderRadius: 28,
+    paddingHorizontal: 28, paddingVertical: 32,
+    alignItems: "center", gap: 14,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
+    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.5, shadowRadius: 32, elevation: 20,
   },
-  matchAvatars: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 4,
-  },
+  matchAvatars: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
   matchAvatar: {
-    width: 74,
-    height: 74,
-    borderRadius: 37,
-    overflow: "hidden",
-    borderWidth: 3,
-    borderColor: "rgba(108,59,255,0.5)",
+    width: 74, height: 74, borderRadius: 37, overflow: "hidden",
+    borderWidth: 3, borderColor: "rgba(108,59,255,0.5)",
   },
   matchAvatarL: { zIndex: 2, marginRight: -14 },
   matchAvatarR: { zIndex: 1, marginLeft: -14 },
-  matchAvatarGrad: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  matchAvatarInitial: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
+  matchAvatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
+  matchAvatarInitial: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#fff" },
   matchHeartCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#1A0840",
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 3,
-    borderWidth: 2,
-    borderColor: "rgba(108,59,255,0.4)",
+    width: 36, height: 36, borderRadius: 18, backgroundColor: "#1A0840",
+    alignItems: "center", justifyContent: "center", zIndex: 3,
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.4)",
   },
   matchHeartEmoji: { fontSize: 16 },
-  matchSparkRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  matchSparkText: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-    letterSpacing: 0.2,
-  },
+  matchSparkText: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: 0.2 },
   matchSub: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.6)",
-    textAlign: "center",
-    lineHeight: 23,
+    fontSize: 15, fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.6)", textAlign: "center", lineHeight: 23,
   },
-  matchChatBtn: {
-    width: "100%",
-    borderRadius: 16,
-    overflow: "hidden",
-    marginTop: 8,
-  },
+  matchChatBtn: { width: "100%", borderRadius: 16, overflow: "hidden", marginTop: 8 },
   matchChatGrad: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 16,
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingVertical: 16,
   },
-  matchChatText: {
-    fontSize: 16,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
+  matchChatText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
   matchSkip: { paddingVertical: 6 },
-  matchSkipText: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: "rgba(255,255,255,0.35)",
-  },
+  matchSkipText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.35)" },
 });

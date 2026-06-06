@@ -26,6 +26,7 @@ const STORAGE_KEYS = {
   LAST_OPEN:     "@duodate:lastOpen",
   CIRCLES:       "@duodate:circles",
   BOOKINGS:      "@duodate:bookings",
+  PHOTOS:        "@duodate:photos",
 };
 
 export interface MyProfile {
@@ -49,6 +50,8 @@ interface AppContextType {
   streakDays: number;
   circles: Circles;
   bookings: Booking[];
+  photos: string[];
+  isPremium: boolean;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
   likeCouple: (id: string) => boolean;
   passCouple: (id: string) => void;
@@ -59,6 +62,8 @@ interface AppContextType {
   addBooking: (booking: Booking) => void;
   cancelBooking: (bookingId: string) => void;
   markReviewed: (bookingId: string) => void;
+  addPhoto: (uri: string) => void;
+  removePhoto: (uri: string) => void;
 }
 
 const EMPTY_CIRCLES: Circles = { social: [], business: [], activity: [] };
@@ -77,6 +82,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [streakDays, setStreakDays] = useState(0);
   const [circles, setCircles] = useState<Circles>(EMPTY_CIRCLES);
   const [bookings, setBookings] = useState<Booking[]>(MOCK_BOOKINGS);
+  const [photos, setPhotos] = useState<string[]>([]);
+
+  const isPremium = false;
 
   useEffect(() => {
     loadData();
@@ -86,7 +94,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const [
         profileStr, likedStr, passedStr, matchesStr,
-        conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr,
+        conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr, photosStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
         AsyncStorage.getItem(STORAGE_KEYS.LIKED),
@@ -97,6 +105,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.LAST_OPEN),
         AsyncStorage.getItem(STORAGE_KEYS.CIRCLES),
         AsyncStorage.getItem(STORAGE_KEYS.BOOKINGS),
+        AsyncStorage.getItem(STORAGE_KEYS.PHOTOS),
       ]);
 
       if (profileStr) {
@@ -109,6 +118,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (conversationsStr) setConversations(JSON.parse(conversationsStr));
       if (circlesStr) setCircles(JSON.parse(circlesStr));
       if (bookingsStr) setBookings(JSON.parse(bookingsStr));
+      if (photosStr) setPhotos(JSON.parse(photosStr));
 
       const today = new Date().toDateString();
       if (streakStr && lastOpenStr) {
@@ -248,6 +258,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
   }
 
+  function addPhoto(uri: string) {
+    const updated = [...photos, uri];
+    setPhotos(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(updated));
+  }
+
+  function removePhoto(uri: string) {
+    const updated = photos.filter((p) => p !== uri);
+    setPhotos(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(updated));
+  }
+
   return (
     <AppContext.Provider
       value={{
@@ -260,6 +282,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         streakDays,
         circles,
         bookings,
+        photos,
+        isPremium,
         setupProfile,
         likeCouple,
         passCouple,
@@ -270,6 +294,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addBooking,
         cancelBooking,
         markReviewed,
+        addPhoto,
+        removePhoto,
       }}
     >
       {children}
