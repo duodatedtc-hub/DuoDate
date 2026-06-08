@@ -76,7 +76,7 @@ export default function EditProfileScreen() {
         <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* Names */}
           <Text style={s.label}>Your names</Text>
-          <View style={s.row}>
+          <View style={s.nameStack}>
             <TextInput
               style={s.input}
               value={name1}
@@ -191,6 +191,7 @@ const s = StyleSheet.create({
   label: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff", marginTop: 10 },
   labelCount: { color: "#9B7BFF", fontFamily: "Inter_600SemiBold" },
   row: { flexDirection: "row", gap: 10 },
+  nameStack: { gap: 10 },
   input: {
     flex: 1,
     backgroundColor: "#140830",
