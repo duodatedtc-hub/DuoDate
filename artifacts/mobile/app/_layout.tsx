@@ -42,6 +42,7 @@ function RootLayoutNav() {
         name="couple/[id]"
         options={{ headerShown: false, presentation: "card" }}
       />
+      <Stack.Screen name="circle/[id]" options={{ headerShown: false, presentation: "card" }} />
       <Stack.Screen name="bookings" options={{ headerShown: false }} />
       <Stack.Screen name="help" options={{ headerShown: false }} />
       <Stack.Screen name="premium" options={{ headerShown: false }} />

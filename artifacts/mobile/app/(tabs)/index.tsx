@@ -6,20 +6,28 @@ import React, { useState } from "react";
 import {
   FlatList,
   Image,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import MediaView from "@/components/MediaView";
 import StoryRing from "@/components/StoryRing";
 import StoryViewer from "@/components/StoryViewer";
-import { useApp } from "@/context/AppContext";
+import { useApp, type UserPost } from "@/context/AppContext";
 import { MOCK_COUPLES, type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { useColors } from "@/hooks/useColors";
+import { captureMedia, pickMedia, type PickedMedia } from "@/utils/media";
+
+type FeedItem =
+  | { kind: "user"; post: UserPost }
+  | { kind: "feed"; post: FeedPost };
 
 const TAG_COLORS: Record<string, string> = {
   experience:   "#6C3BFF",
@@ -33,14 +41,58 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches } = useApp();
+  const { matches, userPosts, addUserPost, profile } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
   const [postLikes, setPostLikes] = useState<Set<string>>(new Set());
   const [postSaves, setPostSaves] = useState<Set<string>>(new Set());
 
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [draftMedia, setDraftMedia] = useState<PickedMedia | null>(null);
+  const [draftCaption, setDraftCaption] = useState("");
+
   const topPad = Platform.OS === "web" ? 52 : insets.top;
+
+  const myName = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
+
+  const feedItems: FeedItem[] = [
+    ...userPosts.map((post) => ({ kind: "user" as const, post })),
+    ...FEED_POSTS.map((post) => ({ kind: "feed" as const, post })),
+  ];
+
+  async function startCapture() {
+    const media = await captureMedia();
+    if (media) {
+      setDraftMedia(media);
+      setDraftCaption("");
+      setComposerOpen(true);
+    }
+  }
+
+  async function startPick() {
+    const media = await pickMedia();
+    if (media) {
+      setDraftMedia(media);
+      setDraftCaption("");
+      setComposerOpen(true);
+    }
+  }
+
+  function publishPost() {
+    if (!draftMedia) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    addUserPost({ caption: draftCaption.trim(), media: { uri: draftMedia.uri, kind: draftMedia.kind } });
+    setComposerOpen(false);
+    setDraftMedia(null);
+    setDraftCaption("");
+  }
+
+  function cancelPost() {
+    setComposerOpen(false);
+    setDraftMedia(null);
+    setDraftCaption("");
+  }
 
   function togglePostLike(id: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -94,6 +146,13 @@ export default function FeedScreen() {
             <TouchableOpacity
               style={ss.headerBtn}
               activeOpacity={0.8}
+              onPress={startCapture}
+            >
+              <Feather name="camera" size={18} color="rgba(255,255,255,0.7)" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={ss.headerBtn}
+              activeOpacity={0.8}
               onPress={() => router.push("/settings/notifications" as any)}
             >
               <Feather name="bell" size={18} color="rgba(255,255,255,0.7)" />
@@ -127,29 +186,51 @@ export default function FeedScreen() {
           ))}
         </ScrollView>
       </View>
+
+      {/* ── Composer ── */}
+      <View style={ss.composerRow}>
+        <TouchableOpacity style={ss.composerPrompt} activeOpacity={0.8} onPress={startCapture}>
+          <Feather name="camera" size={16} color="#9B7BFF" />
+          <Text style={ss.composerPromptText}>Share a moment with the community…</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={ss.composerIconBtn} activeOpacity={0.8} onPress={startPick}>
+          <Feather name="image" size={18} color="#9B7BFF" />
+        </TouchableOpacity>
+      </View>
     </>
   );
 
   return (
     <View style={[ss.container, { backgroundColor: "#0D0020" }]}>
       <FlatList
-        data={FEED_POSTS}
-        keyExtractor={(item) => item.id}
+        data={feedItems}
+        keyExtractor={(item) => item.kind + ":" + item.post.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[ss.list, { paddingBottom: insets.bottom + 100 }]}
         ListHeaderComponent={header}
-        renderItem={({ item }) => (
-          <FeedPostCard
-            post={item}
-            isLiked={postLikes.has(item.id)}
-            isSaved={postSaves.has(item.id)}
-            isMatch={matches.includes(item.coupleId)}
-            onLike={() => togglePostLike(item.id)}
-            onSave={() => togglePostSave(item.id)}
-            onMessage={() => handleMessage(item.coupleId)}
-            onProfilePress={() => router.push(`/couple/${item.coupleId}` as any)}
-          />
-        )}
+        renderItem={({ item }) =>
+          item.kind === "user" ? (
+            <UserPostCard
+              post={item.post}
+              authorName={myName}
+              isLiked={postLikes.has(item.post.id)}
+              isSaved={postSaves.has(item.post.id)}
+              onLike={() => togglePostLike(item.post.id)}
+              onSave={() => togglePostSave(item.post.id)}
+            />
+          ) : (
+            <FeedPostCard
+              post={item.post}
+              isLiked={postLikes.has(item.post.id)}
+              isSaved={postSaves.has(item.post.id)}
+              isMatch={matches.includes(item.post.coupleId)}
+              onLike={() => togglePostLike(item.post.id)}
+              onSave={() => togglePostSave(item.post.id)}
+              onMessage={() => handleMessage(item.post.coupleId)}
+              onProfilePress={() => router.push(`/couple/${item.post.coupleId}` as any)}
+            />
+          )
+        }
         ListFooterComponent={
           <View style={ss.feedFooter}>
             <Text style={ss.feedFooterText}>✦ You're all caught up! Check back tomorrow.</Text>
@@ -162,6 +243,122 @@ export default function FeedScreen() {
         onClose={() => setActiveStory(null)}
         onViewed={(coupleId) => setViewedStories((prev) => new Set([...prev, coupleId]))}
       />
+
+      {/* ── Post composer modal ── */}
+      <Modal visible={composerOpen} transparent animationType="slide" onRequestClose={cancelPost}>
+        <View style={ss.modalBackdrop}>
+          <View style={[ss.modalSheet, { paddingBottom: insets.bottom + 16 }]}>
+            <View style={ss.modalHandle} />
+            <View style={ss.modalHeader}>
+              <TouchableOpacity onPress={cancelPost} hitSlop={8}>
+                <Text style={ss.modalCancel}>Cancel</Text>
+              </TouchableOpacity>
+              <Text style={ss.modalTitle}>New Post</Text>
+              <TouchableOpacity onPress={publishPost} hitSlop={8} disabled={!draftMedia}>
+                <Text style={[ss.modalShare, !draftMedia && { opacity: 0.4 }]}>Share</Text>
+              </TouchableOpacity>
+            </View>
+
+            {draftMedia && (
+              <MediaView uri={draftMedia.uri} kind={draftMedia.kind} style={ss.previewMedia} autoPlay />
+            )}
+
+            <TextInput
+              style={ss.captionInput}
+              placeholder="Write a caption…"
+              placeholderTextColor="rgba(255,255,255,0.35)"
+              value={draftCaption}
+              onChangeText={setDraftCaption}
+              multiline
+              maxLength={400}
+            />
+
+            <View style={ss.modalActionsRow}>
+              <TouchableOpacity style={ss.modalActionBtn} onPress={startCapture} activeOpacity={0.8}>
+                <Feather name="camera" size={16} color="#9B7BFF" />
+                <Text style={ss.modalActionText}>Retake</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={ss.modalActionBtn} onPress={startPick} activeOpacity={0.8}>
+                <Feather name="image" size={16} color="#9B7BFF" />
+                <Text style={ss.modalActionText}>Library</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function UserPostCard({
+  post,
+  authorName,
+  isLiked,
+  isSaved,
+  onLike,
+  onSave,
+}: {
+  post: UserPost;
+  authorName: string;
+  isLiked: boolean;
+  isSaved: boolean;
+  onLike: () => void;
+  onSave: () => void;
+}) {
+  const parts = authorName.split("&").map((p) => p.trim()).filter(Boolean);
+  const initials = ((parts[0]?.[0] ?? "Y") + (parts[1]?.[0] ?? "")).toUpperCase();
+
+  return (
+    <View style={ss.postCard}>
+      <View style={ss.postHeader}>
+        <LinearGradient
+          colors={["#6C3BFF", "#4A90E2"]}
+          style={ss.postAvatarGrad}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <Text style={ss.postAvatarText}>{initials}</Text>
+        </LinearGradient>
+        <View style={{ flex: 1 }}>
+          <Text style={ss.postNames}>{authorName}</Text>
+          <View style={ss.postMetaRow}>
+            <View style={[ss.postTag, { backgroundColor: "#34C75922" }]}>
+              <Text style={[ss.postTagText, { color: "#34C759" }]}>Your Post</Text>
+            </View>
+            <Text style={ss.postTime}>{timeAgo(post.timestamp)}</Text>
+          </View>
+        </View>
+        <Text style={ss.postEmoji}>✦</Text>
+      </View>
+
+      {!!post.caption && <Text style={ss.postContent}>{post.caption}</Text>}
+
+      <MediaView uri={post.media.uri} kind={post.media.kind} style={ss.userPostMedia} />
+
+      <View style={ss.postActions}>
+        <TouchableOpacity style={ss.actionBtn} onPress={onLike} activeOpacity={0.7}>
+          <Feather name="heart" size={17} color={isLiked ? "#FF3B30" : "rgba(255,255,255,0.4)"} />
+          <Text style={[ss.actionCount, isLiked && { color: "#FF3B30" }]}>{isLiked ? 1 : 0}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={ss.actionBtn} activeOpacity={0.7}>
+          <Feather name="message-circle" size={17} color="rgba(255,255,255,0.4)" />
+          <Text style={ss.actionCount}>0</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[ss.actionBtn, ss.actionBtnRight]} onPress={onSave} activeOpacity={0.7}>
+          <Feather name="bookmark" size={17} color={isSaved ? "#FF8C42" : "rgba(255,255,255,0.4)"} />
+          <Text style={[ss.actionCount, isSaved && { color: "#FF8C42" }]}>{isSaved ? 1 : 0}</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -318,6 +515,61 @@ const ss = StyleSheet.create({
     paddingHorizontal: 14, paddingBottom: 4, gap: 10,
     flexDirection: "row", alignItems: "center",
   },
+
+  // Composer strip
+  composerRow: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    marginHorizontal: 14, marginTop: 4, marginBottom: 10,
+  },
+  composerPrompt: {
+    flex: 1, flexDirection: "row", alignItems: "center", gap: 10,
+    backgroundColor: "#140830", borderRadius: 16,
+    paddingHorizontal: 14, paddingVertical: 12,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+  },
+  composerPromptText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.45)" },
+  composerIconBtn: {
+    width: 46, height: 46, borderRadius: 16,
+    backgroundColor: "rgba(108,59,255,0.12)",
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+  },
+
+  // Composer modal
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  modalSheet: {
+    backgroundColor: "#160A38", borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    paddingHorizontal: 18, paddingTop: 10,
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.1)",
+  },
+  modalHandle: {
+    alignSelf: "center", width: 40, height: 4, borderRadius: 2,
+    backgroundColor: "rgba(255,255,255,0.2)", marginBottom: 14,
+  },
+  modalHeader: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16,
+  },
+  modalTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  modalCancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.6)" },
+  modalShare: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#9B7BFF" },
+  previewMedia: { width: "100%", aspectRatio: 4 / 3, borderRadius: 16, marginBottom: 14 },
+  captionInput: {
+    backgroundColor: "#0D0020", borderRadius: 14,
+    paddingHorizontal: 14, paddingVertical: 12, minHeight: 70,
+    fontSize: 15, fontFamily: "Inter_400Regular", color: "#fff",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.08)",
+    textAlignVertical: "top", marginBottom: 14,
+  },
+  modalActionsRow: { flexDirection: "row", gap: 10 },
+  modalActionBtn: {
+    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+    backgroundColor: "rgba(108,59,255,0.12)", borderRadius: 14, paddingVertical: 12,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+  },
+  modalActionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
+
+  // User post media
+  userPostMedia: { width: "100%", aspectRatio: 4 / 3, borderRadius: 0, marginBottom: 0 },
 
   // Post card
   postCard: {

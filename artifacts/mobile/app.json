@@ -28,7 +28,16 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DuoDate needs access to your photos so you can share moments in your circles and on your feed.",
+          "cameraPermission": "DuoDate needs access to your camera so you can take and share photos and videos.",
+          "microphonePermission": "DuoDate needs microphone access so your videos record sound."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

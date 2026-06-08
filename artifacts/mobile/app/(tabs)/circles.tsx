@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -14,43 +15,30 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useApp } from "@/context/AppContext";
+import type { CircleRoom, CircleType, CircleVisibility } from "@/data/circleData";
 
 // ─── Types & data ──────────────────────────────────────────────────────────
-
-type CircleType = "social" | "business";
-type Visibility = "public" | "private";
-
-interface Circle {
-  id: string;
-  name: string;
-  type: CircleType;
-  visibility: Visibility;
-  memberCount: number;
-}
 
 const TYPE_META: Record<CircleType, { label: string; icon: string; gradient: [string, string] }> = {
   social:   { label: "Social",   icon: "users",     gradient: ["#6C3BFF", "#4A90E2"] },
   business: { label: "Business", icon: "briefcase", gradient: ["#FF8C42", "#FF3B30"] },
 };
 
-const INITIAL_CIRCLES: Circle[] = [
-  { id: "c1", name: "South London Socialites", type: "social",   visibility: "public",  memberCount: 6 },
-  { id: "c2", name: "Brixton Founders",        type: "business", visibility: "private", memberCount: 10 },
-];
-
 // ─── Screen ────────────────────────────────────────────────────────────────
 
 export default function CirclesScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const topPad = Platform.OS === "web" ? 52 : insets.top;
 
-  const [circles, setCircles] = useState<Circle[]>(INITIAL_CIRCLES);
+  const { circleRooms, createCircleRoom } = useApp();
   const [showCreate, setShowCreate] = useState(false);
 
   // create-form state
   const [name, setName] = useState("");
   const [type, setType] = useState<CircleType>("social");
-  const [visibility, setVisibility] = useState<Visibility>("public");
+  const [visibility, setVisibility] = useState<CircleVisibility>("public");
 
   function openCreate() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -63,17 +51,14 @@ export default function CirclesScreen() {
   function handleCreate() {
     if (!name.trim()) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setCircles((prev) => [
-      {
-        id: Date.now().toString() + Math.random(),
-        name: name.trim(),
-        type,
-        visibility,
-        memberCount: 1,
-      },
-      ...prev,
-    ]);
+    const id = createCircleRoom({ name: name.trim(), type, visibility });
     setShowCreate(false);
+    router.push(`/circle/${id}`);
+  }
+
+  function openCircle(id: string) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push(`/circle/${id}`);
   }
 
   return (
@@ -108,10 +93,12 @@ export default function CirclesScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[ss.scroll, { paddingBottom: insets.bottom + 110 }]}
       >
-        {circles.length === 0 ? (
+        {circleRooms.length === 0 ? (
           <EmptyState onCreate={openCreate} />
         ) : (
-          circles.map((circle) => <CircleRow key={circle.id} circle={circle} />)
+          circleRooms.map((circle) => (
+            <CircleRow key={circle.id} circle={circle} onPress={() => openCircle(circle.id)} />
+          ))
         )}
       </ScrollView>
 
@@ -172,8 +159,8 @@ export default function CirclesScreen() {
             <Text style={ss.fieldLabel}>VISIBILITY</Text>
             <View style={ss.optionRow}>
               {([
-                { v: "public" as Visibility,  icon: "globe", label: "Public",  sub: "Anyone can find & join" },
-                { v: "private" as Visibility, icon: "lock",  label: "Private", sub: "Invite only" },
+                { v: "public" as CircleVisibility,  icon: "globe", label: "Public",  sub: "Anyone can find & join" },
+                { v: "private" as CircleVisibility, icon: "lock",  label: "Private", sub: "Invite only" },
               ]).map((opt) => {
                 const active = visibility === opt.v;
                 return (
@@ -218,10 +205,10 @@ export default function CirclesScreen() {
 
 // ─── Circle row ──────────────────────────────────────────────────────────────
 
-function CircleRow({ circle }: { circle: Circle }) {
+function CircleRow({ circle, onPress }: { circle: CircleRoom; onPress: () => void }) {
   const meta = TYPE_META[circle.type];
   return (
-    <View style={ss.row}>
+    <TouchableOpacity style={ss.row} onPress={onPress} activeOpacity={0.8}>
       <LinearGradient colors={meta.gradient} style={ss.rowIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
         <Feather name={meta.icon as any} size={20} color="#fff" />
       </LinearGradient>
@@ -247,7 +234,7 @@ function CircleRow({ circle }: { circle: Circle }) {
       </View>
 
       <Feather name="chevron-right" size={18} color="rgba(255,255,255,0.2)" />
-    </View>
+    </TouchableOpacity>
   );
 }
 

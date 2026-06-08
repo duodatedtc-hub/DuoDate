@@ -73,8 +73,11 @@ function ClassicTabLayout() {
             />
           ) : null,
         tabBarLabelStyle: {
-          fontSize: 10,
+          fontSize: 9,
           fontFamily: "Inter_600SemiBold",
+        },
+        tabBarItemStyle: {
+          paddingHorizontal: 0,
         },
       }}
     >

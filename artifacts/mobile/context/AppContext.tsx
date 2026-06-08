@@ -6,6 +6,14 @@ import {
   MessageItem,
 } from "@/data/mockData";
 import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
+import {
+  INITIAL_CIRCLE_ROOMS,
+  INITIAL_CIRCLE_MESSAGES,
+  type CircleRoom,
+  type CircleType,
+  type CircleVisibility,
+  type CircleMessage,
+} from "@/data/circleData";
 
 export type AccountType = "couple" | "friends" | "group";
 export type CircleCategory = "social" | "business" | "activity";
@@ -14,6 +22,13 @@ export interface Circles {
   social: string[];
   business: string[];
   activity: string[];
+}
+
+export interface UserPost {
+  id: string;
+  caption: string;
+  media: { uri: string; kind: "image" | "video" };
+  timestamp: string;
 }
 
 const STORAGE_KEYS = {
@@ -27,6 +42,9 @@ const STORAGE_KEYS = {
   CIRCLES:       "@duodate:circles",
   BOOKINGS:      "@duodate:bookings",
   PHOTOS:        "@duodate:photos",
+  CIRCLE_ROOMS:  "@duodate:circleRooms",
+  CIRCLE_MSGS:   "@duodate:circleMessages",
+  USER_POSTS:    "@duodate:userPosts",
 };
 
 export interface MyProfile {
@@ -57,6 +75,9 @@ interface AppContextType {
   circles: Circles;
   bookings: Booking[];
   photos: string[];
+  circleRooms: CircleRoom[];
+  circleMessages: Record<string, CircleMessage[]>;
+  userPosts: UserPost[];
   isPremium: boolean;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
   updateProfile: (partial: Partial<MyProfile>) => void;
@@ -71,6 +92,9 @@ interface AppContextType {
   markReviewed: (bookingId: string) => void;
   addPhoto: (uri: string) => void;
   removePhoto: (uri: string) => void;
+  createCircleRoom: (input: { name: string; type: CircleType; visibility: CircleVisibility }) => string;
+  sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
+  addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" } }) => void;
 }
 
 const EMPTY_CIRCLES: Circles = { social: [], business: [], activity: [] };
@@ -90,6 +114,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [circles, setCircles] = useState<Circles>(EMPTY_CIRCLES);
   const [bookings, setBookings] = useState<Booking[]>(MOCK_BOOKINGS);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [circleRooms, setCircleRooms] = useState<CircleRoom[]>(INITIAL_CIRCLE_ROOMS);
+  const [circleMessages, setCircleMessages] = useState<Record<string, CircleMessage[]>>(INITIAL_CIRCLE_MESSAGES);
+  const [userPosts, setUserPosts] = useState<UserPost[]>([]);
 
   const isPremium = false;
 
@@ -102,6 +129,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const [
         profileStr, likedStr, passedStr, matchesStr,
         conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr, photosStr,
+        circleRoomsStr, circleMsgsStr, userPostsStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
         AsyncStorage.getItem(STORAGE_KEYS.LIKED),
@@ -113,6 +141,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.CIRCLES),
         AsyncStorage.getItem(STORAGE_KEYS.BOOKINGS),
         AsyncStorage.getItem(STORAGE_KEYS.PHOTOS),
+        AsyncStorage.getItem(STORAGE_KEYS.CIRCLE_ROOMS),
+        AsyncStorage.getItem(STORAGE_KEYS.CIRCLE_MSGS),
+        AsyncStorage.getItem(STORAGE_KEYS.USER_POSTS),
       ]);
 
       if (profileStr) {
@@ -126,6 +157,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (circlesStr) setCircles(JSON.parse(circlesStr));
       if (bookingsStr) setBookings(JSON.parse(bookingsStr));
       if (photosStr) setPhotos(JSON.parse(photosStr));
+      if (circleRoomsStr) setCircleRooms(JSON.parse(circleRoomsStr));
+      if (circleMsgsStr) setCircleMessages(JSON.parse(circleMsgsStr));
+      if (userPostsStr) setUserPosts(JSON.parse(userPostsStr));
 
       const today = new Date().toDateString();
       if (streakStr && lastOpenStr) {
@@ -286,6 +320,53 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(updated));
   }
 
+  function createCircleRoom(input: { name: string; type: CircleType; visibility: CircleVisibility }): string {
+    const id = Date.now().toString() + Math.random().toString(36).substr(2, 5);
+    const room: CircleRoom = { id, name: input.name, type: input.type, visibility: input.visibility, memberCount: 1 };
+    const updated = [room, ...circleRooms];
+    setCircleRooms(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_ROOMS, JSON.stringify(updated));
+
+    const welcome: CircleMessage = {
+      id: Date.now().toString(),
+      text: `You created “${input.name}”. Invite couples and start the conversation! ✦`,
+      senderId: "system",
+      senderName: "DuoDate",
+      timestamp: new Date().toISOString(),
+    };
+    const updatedMsgs = { ...circleMessages, [id]: [welcome] };
+    setCircleMessages(updatedMsgs);
+    AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_MSGS, JSON.stringify(updatedMsgs));
+    return id;
+  }
+
+  function sendCircleMessage(circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) {
+    const message: CircleMessage = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      text: payload.text,
+      media: payload.media,
+      senderId: "me",
+      senderName: profile ? `${profile.name1} & ${profile.name2}` : "You",
+      timestamp: new Date().toISOString(),
+    };
+    const existing = circleMessages[circleId] ?? [];
+    const updated = { ...circleMessages, [circleId]: [...existing, message] };
+    setCircleMessages(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_MSGS, JSON.stringify(updated));
+  }
+
+  function addUserPost(post: { caption: string; media: { uri: string; kind: "image" | "video" } }) {
+    const newPost: UserPost = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      caption: post.caption,
+      media: post.media,
+      timestamp: new Date().toISOString(),
+    };
+    const updated = [newPost, ...userPosts];
+    setUserPosts(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
+  }
+
   return (
     <AppContext.Provider
       value={{
@@ -299,6 +380,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         circles,
         bookings,
         photos,
+        circleRooms,
+        circleMessages,
+        userPosts,
         isPremium,
         setupProfile,
         updateProfile,
@@ -313,6 +397,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         markReviewed,
         addPhoto,
         removePhoto,
+        createCircleRoom,
+        sendCircleMessage,
+        addUserPost,
       }}
     >
       {children}

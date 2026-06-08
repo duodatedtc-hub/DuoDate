@@ -1,2 +1,3 @@
 - [Feed-as-home restructure](feed-home-restructure.md) — Feed is now index.tsx (home tab); old Discover moved to discover.tsx; matches tab hidden via href:null
 - [Group account onboarding](group-account-onboarding.md) — 9-step onboarding; Group type added to AccountType; email/DOB/photo steps added; £25 fee is display-only (no Stripe yet)
+- [Expo media persistence](expo-media-persistence.md) — ImagePicker URIs are cache-backed & evictable; copy to document dir before storing in AsyncStorage (utils/media.ts persistMedia)
