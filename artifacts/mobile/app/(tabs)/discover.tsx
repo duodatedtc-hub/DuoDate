@@ -32,6 +32,11 @@ import NotificationPrompt from "@/components/NotificationPrompt";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
+// Approximate tab-bar + home-indicator height on native.
+// Dimensions.get("window") returns the full window height including the tab bar,
+// so we subtract it to get the space the screen content actually occupies.
+const TAB_BAR_H = Platform.OS === "web" ? 0 : 83;
+
 const RADIUS_OPTIONS = [
   { label: "0.5 mi", value: 0.5 },
   { label: "1 mi",   value: 1 },
@@ -80,7 +85,7 @@ export default function DiscoverScreen() {
     return list;
   }, [couplesWithDistance, liked, passed, radiusFilter, location.coords]);
 
-  // Couples that have "liked you" — not yet in your liked/passed list
+  // Couples that have "liked you" (demo: not yet in your liked/passed list)
   const whoLikedYou = useMemo(() => {
     return MOCK_COUPLES.filter(
       (c) => !liked.includes(c.id) && !passed.includes(c.id)
@@ -143,18 +148,21 @@ export default function DiscoverScreen() {
     setShowFilterPanel(false);
   }
 
-  const topPad = Platform.OS === "web" ? 52 : insets.top;
+  const topPad   = Platform.OS === "web" ? 52 : insets.top;
   const matchCouple = MOCK_COUPLES.find((c) => c.id === matchModalCouple);
   const topCards = remainingCouples.slice(0, 3);
   const nearbyCount = remainingCouples.length;
 
-  // Height budget for card area
-  const HEADER_H   = topPad + 72;
-  const LIKED_H    = whoLikedYou.length > 0 ? 130 : 0;
-  const GPS_H      = location.status === "idle" && !showFilterPanel ? 42 : 0;
-  const ACTIONS_H  = insets.bottom + 108;
-  const FILTER_H   = showFilterPanel ? 140 : 0;
-  const cardAreaHeight = SCREEN_HEIGHT - HEADER_H - LIKED_H - GPS_H - ACTIONS_H - FILTER_H;
+  // ── Accurate card-area height ──────────────────────────────────────────────
+  // We subtract TAB_BAR_H because Dimensions.height includes the tab bar area.
+  const HEADER_H  = topPad + 44;                              // compact header
+  const LIKED_H   = whoLikedYou.length > 0 ? 56 : 0;         // single-row strip
+  const FILTER_H  = showFilterPanel ? 144 : 0;
+  const ACTIONS_H = insets.bottom + 84;                       // slightly compact buttons
+  const cardAreaHeight = Math.max(
+    SCREEN_HEIGHT - TAB_BAR_H - HEADER_H - LIKED_H - FILTER_H - ACTIONS_H,
+    300,
+  );
 
   return (
     <View style={[ss.container, { backgroundColor: "#0D0020" }]}>
@@ -185,7 +193,7 @@ export default function DiscoverScreen() {
             >
               <Feather
                 name="sliders"
-                size={17}
+                size={16}
                 color={radiusFilter !== null ? "#fff" : "rgba(255,255,255,0.7)"}
               />
               {radiusFilter !== null && <View style={ss.filterActiveDot} />}
@@ -193,9 +201,14 @@ export default function DiscoverScreen() {
           </View>
         </View>
 
-        <View style={ss.locationSubRow}>
+        {/* Location row — doubles as GPS nudge when idle */}
+        <TouchableOpacity
+          style={ss.locationSubRow}
+          onPress={location.status === "idle" ? handleLocationRequest : undefined}
+          activeOpacity={location.status === "idle" ? 0.7 : 1}
+        >
           <Feather
-            name="map-pin"
+            name={location.status === "idle" ? "navigation" : "map-pin"}
             size={11}
             color={location.status === "granted" ? "#6C3BFF" : "rgba(255,255,255,0.4)"}
           />
@@ -203,102 +216,94 @@ export default function DiscoverScreen() {
             ss.locationSubText,
             { color: location.status === "granted" ? "#9B7BFF" : "rgba(255,255,255,0.4)" }
           ]}>
-            {location.status === "granted" && radiusFilter !== null
+            {location.status === "idle"
+              ? "Tap to sort by distance · South London"
+              : location.status === "granted" && radiusFilter !== null
               ? `Within ${radiusFilter} mi · South London`
               : location.status === "granted"
               ? "South London · Sorted by distance"
               : "South London"}
           </Text>
-        </View>
+          {location.status === "requesting" && (
+            <ActivityIndicator size="small" color="#6C3BFF" style={{ marginLeft: 4 }} />
+          )}
+          {location.status === "idle" && (
+            <Feather name="chevron-right" size={11} color="rgba(255,255,255,0.35)" />
+          )}
+        </TouchableOpacity>
       </LinearGradient>
 
-      {/* ── Who Liked You ── */}
+      {/* ── Who Liked You — compact single row ── */}
       {whoLikedYou.length > 0 && (
-        <View style={ss.likedSection}>
-          <View style={ss.likedHeader}>
-            <View style={ss.likedHeaderLeft}>
-              <View style={ss.likedDot} />
-              <Text style={ss.likedTitle}>
-                {whoLikedYou.length} couple{whoLikedYou.length !== 1 ? "s" : ""} liked you
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              }}
-              activeOpacity={0.8}
-            >
-              <LinearGradient
-                colors={["#6C3BFF", "#4A90E2"]}
-                style={ss.likedViewAll}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
-                <Text style={ss.likedViewAllText}>{isPremium ? "View All" : "✦ Unlock"}</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+        <View style={ss.likedRow}>
+          {/* Label */}
+          <View style={ss.likedLabel}>
+            <View style={ss.likedDot} />
+            <Text style={ss.likedLabelText}>
+              {whoLikedYou.length} liked you
+            </Text>
           </View>
 
+          {/* Avatars */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={ss.likedScroll}
+            contentContainerStyle={ss.likedAvatarList}
+            style={ss.likedAvatarScroll}
           >
             {whoLikedYou.map((couple, idx) => {
               const initials = couple.names[0][0] + couple.names[1][0];
               return (
                 <TouchableOpacity
                   key={couple.id}
-                  style={ss.likedCard}
                   onPress={() => isPremium && router.push(`/couple/${couple.id}` as any)}
-                  activeOpacity={isPremium ? 0.85 : 1}
+                  activeOpacity={isPremium ? 0.8 : 1}
+                  style={ss.likedAvatarBtn}
                 >
-                  <View style={ss.likedAvatarWrap}>
-                    {couple.photoUrl ? (
-                      <Image
-                        source={{ uri: couple.photoUrl }}
-                        style={[ss.likedAvatarPhoto, !isPremium && ss.likedAvatarBlur]}
-                      />
-                    ) : (
-                      <LinearGradient
-                        colors={couple.gradientColors as [string, string]}
-                        style={[ss.likedAvatarGrad, !isPremium && ss.likedAvatarBlur]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                      >
-                        <Text style={ss.likedInitials}>{initials}</Text>
-                      </LinearGradient>
-                    )}
-                    {!isPremium && (
-                      <View style={ss.likedLock}>
-                        <Feather name="lock" size={10} color="#fff" />
-                      </View>
-                    )}
-                    <View style={[ss.likedHeart, { backgroundColor: idx % 2 === 0 ? "#6C3BFF" : "#FF8C42" }]}>
-                      <Text style={ss.likedHeartText}>♥</Text>
+                  {couple.photoUrl ? (
+                    <Image
+                      source={{ uri: couple.photoUrl }}
+                      style={[ss.likedAvatar, !isPremium && ss.likedAvatarBlur]}
+                    />
+                  ) : (
+                    <LinearGradient
+                      colors={couple.gradientColors as [string, string]}
+                      style={[ss.likedAvatar, !isPremium && ss.likedAvatarBlur]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      <Text style={ss.likedInitials}>{initials}</Text>
+                    </LinearGradient>
+                  )}
+                  {!isPremium && (
+                    <View style={ss.likedLock}>
+                      <Feather name="lock" size={8} color="#fff" />
                     </View>
+                  )}
+                  <View style={[
+                    ss.likedHeart,
+                    { backgroundColor: idx % 2 === 0 ? "#6C3BFF" : "#FF8C42" }
+                  ]}>
+                    <Text style={ss.likedHeartText}>♥</Text>
                   </View>
-                  <Text style={ss.likedName} numberOfLines={1}>
-                    {isPremium ? couple.names[0] : "???"}
-                  </Text>
                 </TouchableOpacity>
               );
             })}
-
-            {!isPremium && (
-              <TouchableOpacity style={ss.likedUnlockCard} activeOpacity={0.85}>
-                <LinearGradient
-                  colors={["rgba(108,59,255,0.2)", "rgba(74,144,226,0.2)"]}
-                  style={ss.likedUnlockGrad}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <Text style={ss.likedUnlockIcon}>✦</Text>
-                  <Text style={ss.likedUnlockText}>See{"\n"}all</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            )}
           </ScrollView>
+
+          {/* Unlock / View all */}
+          <TouchableOpacity activeOpacity={0.85} style={ss.likedUnlockBtn}>
+            <LinearGradient
+              colors={["#6C3BFF", "#4A90E2"]}
+              style={ss.likedUnlockGrad}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+            >
+              <Text style={ss.likedUnlockText}>
+                {isPremium ? "View all" : "✦ Unlock"}
+              </Text>
+            </LinearGradient>
+          </TouchableOpacity>
         </View>
       )}
 
@@ -365,25 +370,8 @@ export default function DiscoverScreen() {
         </View>
       )}
 
-      {/* ── GPS requesting ── */}
-      {location.status === "requesting" && (
-        <View style={ss.requestingRow}>
-          <ActivityIndicator size="small" color="#6C3BFF" />
-          <Text style={ss.requestingText}>Getting your location…</Text>
-        </View>
-      )}
-
-      {/* ── GPS nudge banner ── */}
-      {!showFilterPanel && location.status === "idle" && (
-        <TouchableOpacity style={ss.gpsBanner} onPress={handleLocationRequest} activeOpacity={0.85}>
-          <Feather name="navigation" size={13} color="#9B7BFF" />
-          <Text style={ss.gpsBannerText}>Enable location to sort by distance</Text>
-          <Feather name="chevron-right" size={13} color="#9B7BFF" />
-        </TouchableOpacity>
-      )}
-
       {/* ── Card area ── */}
-      <View style={[ss.cardArea, { height: Math.max(cardAreaHeight, 280) }]}>
+      <View style={[ss.cardArea, { height: cardAreaHeight }]}>
         {remainingCouples.length === 0 ? (
           <EmptyState
             radiusFilter={radiusFilter}
@@ -414,13 +402,13 @@ export default function DiscoverScreen() {
 
       {/* ── Action buttons ── */}
       {remainingCouples.length > 0 && (
-        <View style={[ss.actions, { paddingBottom: insets.bottom + 10 }]}>
+        <View style={[ss.actions, { paddingBottom: insets.bottom + 8 }]}>
           <TouchableOpacity
             style={ss.passBtn}
             onPress={() => handlePass(remainingCouples[0].id)}
             activeOpacity={0.8}
           >
-            <Feather name="x" size={26} color="#FF3B30" />
+            <Feather name="x" size={24} color="#FF3B30" />
           </TouchableOpacity>
 
           <Animated.View style={{ transform: [{ scale: sparkAnim }] }}>
@@ -451,7 +439,7 @@ export default function DiscoverScreen() {
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
             >
-              <Feather name="heart" size={26} color="#fff" />
+              <Feather name="heart" size={24} color="#fff" />
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -596,143 +584,123 @@ function EmptyState({
 const ss = StyleSheet.create({
   container: { flex: 1 },
 
-  // Header
-  headerGrad: { paddingHorizontal: 18, paddingBottom: 10 },
+  // ── Header ──────────────────────────────────────────────────────────────────
+  headerGrad: { paddingHorizontal: 16, paddingBottom: 6 },
   headerInner: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: 10,
+    paddingTop: 8,
   },
   discoverTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontFamily: "Inter_700Bold",
     color: "#fff",
     letterSpacing: -0.3,
   },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   nearbyPill: {
     flexDirection: "row", alignItems: "center", gap: 5,
     backgroundColor: "rgba(52,199,89,0.12)", borderRadius: 20,
-    paddingHorizontal: 10, paddingVertical: 5,
+    paddingHorizontal: 9, paddingVertical: 4,
     borderWidth: 1, borderColor: "rgba(52,199,89,0.25)",
   },
-  nearbyDot: { width: 7, height: 7, borderRadius: 4 },
-  nearbyText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.85)" },
+  nearbyDot: { width: 6, height: 6, borderRadius: 3 },
+  nearbyText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.85)" },
   filterIconBtn: {
-    width: 38, height: 38, borderRadius: 19,
+    width: 34, height: 34, borderRadius: 17,
     backgroundColor: "rgba(255,255,255,0.08)",
     borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
     alignItems: "center", justifyContent: "center",
   },
   filterIconBtnActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
   filterActiveDot: {
-    position: "absolute", top: 6, right: 6,
-    width: 7, height: 7, borderRadius: 4, backgroundColor: "#FF8C42",
+    position: "absolute", top: 5, right: 5,
+    width: 6, height: 6, borderRadius: 3, backgroundColor: "#FF8C42",
   },
-  locationSubRow: { flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 4, paddingBottom: 2 },
-  locationSubText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  locationSubRow: {
+    flexDirection: "row", alignItems: "center", gap: 5,
+    paddingTop: 3, paddingBottom: 0,
+  },
+  locationSubText: { fontSize: 11, fontFamily: "Inter_500Medium", flex: 1 },
 
-  // Who Liked You
-  likedSection: { paddingVertical: 8 },
-  likedHeader: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 16, marginBottom: 8,
+  // ── Who Liked You — compact single row ──────────────────────────────────────
+  likedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(108,59,255,0.18)",
   },
-  likedHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 7 },
-  likedDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF8C42" },
-  likedTitle: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
-  likedViewAll: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
-  likedViewAllText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
-  likedScroll: { paddingHorizontal: 14, gap: 10, paddingBottom: 2 },
-  likedCard: { alignItems: "center", gap: 4, width: 58 },
-  likedAvatarWrap: { position: "relative" },
-  likedAvatarPhoto: {
-    width: 54, height: 54, borderRadius: 27,
-    borderWidth: 2, borderColor: "rgba(108,59,255,0.5)",
-  },
-  likedAvatarGrad: {
-    width: 54, height: 54, borderRadius: 27,
+  likedLabel: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 0 },
+  likedDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#FF8C42" },
+  likedLabelText: {
+    fontSize: 11, fontFamily: "Inter_700Bold", color: "rgba(255,255,255,0.8)",
+    whiteSpace: "nowrap",
+  } as any,
+  likedAvatarScroll: { flex: 1 },
+  likedAvatarList: { flexDirection: "row", gap: 6, alignItems: "center" },
+  likedAvatarBtn: { position: "relative" },
+  likedAvatar: {
+    width: 38, height: 38, borderRadius: 19,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "rgba(108,59,255,0.5)",
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.45)",
   },
-  likedAvatarBlur: { opacity: 0.35 },
-  likedInitials: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#fff" },
+  likedAvatarBlur: { opacity: 0.3 },
+  likedInitials: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
   likedLock: {
     position: "absolute", top: "50%", left: "50%",
-    width: 20, height: 20, borderRadius: 10,
-    backgroundColor: "rgba(108,59,255,0.85)",
+    width: 16, height: 16, borderRadius: 8,
+    backgroundColor: "rgba(108,59,255,0.9)",
     alignItems: "center", justifyContent: "center",
-    transform: [{ translateX: -10 }, { translateY: -10 }],
+    transform: [{ translateX: -8 }, { translateY: -8 }],
   },
   likedHeart: {
     position: "absolute", bottom: -2, right: -2,
-    width: 16, height: 16, borderRadius: 8,
+    width: 13, height: 13, borderRadius: 7,
     alignItems: "center", justifyContent: "center",
     borderWidth: 1.5, borderColor: "#0D0020",
   },
-  likedHeartText: { fontSize: 8, color: "#fff" },
-  likedName: {
-    fontSize: 10, fontFamily: "Inter_600SemiBold",
-    color: "rgba(255,255,255,0.7)", textAlign: "center",
-  },
-  likedUnlockCard: { width: 54, alignItems: "center", justifyContent: "center", borderRadius: 12, overflow: "hidden" },
-  likedUnlockGrad: {
-    width: 54, height: 54, borderRadius: 12,
-    alignItems: "center", justifyContent: "center", gap: 2,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
-  },
-  likedUnlockIcon: { fontSize: 12, color: "#9B7BFF" },
-  likedUnlockText: { fontSize: 8, fontFamily: "Inter_700Bold", color: "#9B7BFF", textAlign: "center", lineHeight: 11 },
+  likedHeartText: { fontSize: 7, color: "#fff" },
+  likedUnlockBtn: { borderRadius: 12, overflow: "hidden", flexShrink: 0 },
+  likedUnlockGrad: { paddingHorizontal: 10, paddingVertical: 6 },
+  likedUnlockText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
 
-  // Filter panel
+  // ── Filter panel ─────────────────────────────────────────────────────────────
   filterPanel: {
-    marginHorizontal: 14, marginBottom: 8,
-    backgroundColor: "#1A0840", borderRadius: 18, padding: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.25)", gap: 10,
+    marginHorizontal: 14, marginBottom: 6,
+    backgroundColor: "#1A0840", borderRadius: 16, padding: 12,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.25)", gap: 8,
     shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2, shadowRadius: 12, elevation: 6,
   },
-  locBannerBtn: { borderRadius: 12, overflow: "hidden" },
+  locBannerBtn: { borderRadius: 10, overflow: "hidden" },
   locBannerGrad: {
     flexDirection: "row", alignItems: "center", gap: 8,
-    paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12,
+    paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.25)",
   },
-  locBannerText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#9B7BFF", flex: 1 },
+  locBannerText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#9B7BFF", flex: 1 },
   locGrantedRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  locGrantedText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  locGrantedText: { fontSize: 12, fontFamily: "Inter_500Medium" },
   filterSectionLabel: {
     fontSize: 10, fontFamily: "Inter_700Bold",
     letterSpacing: 1.5, color: "rgba(255,255,255,0.35)", textTransform: "uppercase",
   },
-  radiusChips: { gap: 8, flexDirection: "row", paddingBottom: 2 },
+  radiusChips: { gap: 7, flexDirection: "row", paddingBottom: 2 },
   radiusChip: {
     borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", overflow: "hidden",
   },
   radiusChipActive: { borderColor: "#6C3BFF" },
-  radiusChipGrad: { paddingHorizontal: 16, paddingVertical: 9 },
+  radiusChipGrad: { paddingHorizontal: 14, paddingVertical: 8 },
   radiusChipText: {
-    paddingHorizontal: 16, paddingVertical: 9,
-    fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.7)",
-  },
-
-  requestingRow: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 8, paddingVertical: 6,
-  },
-  requestingText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)" },
-  gpsBanner: {
-    flexDirection: "row", alignItems: "center", gap: 8,
-    marginHorizontal: 14, marginBottom: 4,
-    borderRadius: 12, borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.2)",
-    backgroundColor: "rgba(108,59,255,0.06)",
     paddingHorizontal: 14, paddingVertical: 8,
+    fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.7)",
   },
-  gpsBannerText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#9B7BFF", flex: 1 },
 
-  // Card area
+  // ── Card area ─────────────────────────────────────────────────────────────────
   cardArea: {
     overflow: "hidden",
     alignItems: "center",
@@ -741,26 +709,27 @@ const ss = StyleSheet.create({
   },
 
   emptyState: { alignItems: "center", gap: 14, paddingHorizontal: 40 },
-  emptyIcon: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
-  emptyIconEmoji: { fontSize: 36 },
-  emptyTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff", textAlign: "center" },
+  emptyIcon: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center" },
+  emptyIconEmoji: { fontSize: 34 },
+  emptyTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff", textAlign: "center" },
   emptySub: {
-    fontSize: 14, fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.45)", textAlign: "center", lineHeight: 21,
+    fontSize: 13, fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.45)", textAlign: "center", lineHeight: 20,
   },
   clearBtn: {
     marginTop: 4, borderRadius: 20, borderWidth: 1,
     borderColor: "rgba(108,59,255,0.5)",
-    paddingHorizontal: 24, paddingVertical: 11,
+    paddingHorizontal: 22, paddingVertical: 10,
   },
-  clearBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
+  clearBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
 
+  // ── Action buttons ───────────────────────────────────────────────────────────
   actions: {
     flexDirection: "row", justifyContent: "center", alignItems: "center",
-    gap: 20, paddingTop: 10, paddingHorizontal: 40,
+    gap: 18, paddingTop: 8, paddingHorizontal: 40,
   },
   passBtn: {
-    width: 62, height: 62, borderRadius: 31,
+    width: 56, height: 56, borderRadius: 28,
     backgroundColor: "rgba(255,59,48,0.1)",
     borderWidth: 2, borderColor: "rgba(255,59,48,0.35)",
     alignItems: "center", justifyContent: "center",
@@ -768,20 +737,20 @@ const ss = StyleSheet.create({
     shadowOpacity: 0.2, shadowRadius: 10, elevation: 4,
   },
   sparkBtn: {
-    width: 50, height: 50, borderRadius: 25, overflow: "hidden",
+    width: 46, height: 46, borderRadius: 23, overflow: "hidden",
     shadowColor: "#FF8C42", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4, shadowRadius: 12, elevation: 6,
+    shadowOpacity: 0.4, shadowRadius: 10, elevation: 5,
   },
   sparkGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
-  sparkIcon: { fontSize: 22, color: "#fff" },
+  sparkIcon: { fontSize: 20, color: "#fff" },
   likeBtn: {
-    width: 70, height: 70, borderRadius: 35, overflow: "hidden",
+    width: 64, height: 64, borderRadius: 32, overflow: "hidden",
     shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5, shadowRadius: 16, elevation: 8,
+    shadowOpacity: 0.5, shadowRadius: 14, elevation: 7,
   },
   likeBtnGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
 
-  // Match modal
+  // ── Match modal ──────────────────────────────────────────────────────────────
   modalOverlay: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
   matchBg: StyleSheet.absoluteFillObject,
   ring1: {
