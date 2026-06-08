@@ -79,13 +79,6 @@ export default function DiscoverScreen() {
     return list;
   }, [couplesWithDistance, liked, passed, radiusFilter, location.coords]);
 
-  // Simulate "who liked you" — couples not in your liked/passed yet
-  const whoLikedYou = useMemo(() => {
-    return MOCK_COUPLES.filter(
-      (c) => !liked.includes(c.id) && !passed.includes(c.id)
-    ).slice(0, 5);
-  }, [liked, passed]);
-
   function handleLike(coupleId: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const isMatch = likeCouple(coupleId);
@@ -147,14 +140,12 @@ export default function DiscoverScreen() {
   const topCards = remainingCouples.slice(0, 3);
   const nearbyCount = remainingCouples.length;
 
-  // Estimate header + sections height so card area can clip properly
+  // Estimate header + sections height so card area can fill the screen
   const HEADER_H = topPad + 64;
-  const WHO_LIKED_H = whoLikedYou.length > 0 ? 100 : 0;
-  const STORIES_H = 0;
   const GPS_H = location.status === "idle" && !showFilterPanel ? 42 : 0;
   const ACTIONS_H = insets.bottom + 108;
   const FILTER_H = showFilterPanel ? 140 : 0;
-  const cardAreaHeight = SCREEN_HEIGHT - HEADER_H - WHO_LIKED_H - STORIES_H - GPS_H - ACTIONS_H - FILTER_H;
+  const cardAreaHeight = SCREEN_HEIGHT - HEADER_H - GPS_H - ACTIONS_H - FILTER_H;
 
   return (
     <View style={[ss.container, { backgroundColor: "#0D0020" }]}>
@@ -301,114 +292,6 @@ export default function DiscoverScreen() {
           <Text style={ss.gpsBannerText}>Enable location to sort by distance</Text>
           <Feather name="chevron-right" size={13} color="#9B7BFF" />
         </TouchableOpacity>
-      )}
-
-      {/* ── WHO LIKED YOU row ── */}
-      {whoLikedYou.length > 0 && (
-        <View style={ss.wlySection}>
-          <View style={ss.wlyHeader}>
-            <View style={ss.wlyHeaderLeft}>
-              <View style={ss.wlyDot} />
-              <Text style={ss.wlyTitle}>
-                {whoLikedYou.length} couple{whoLikedYou.length !== 1 ? "s" : ""} liked you
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                if (!isPremium) {
-                  // Premium gate alert — future: navigate to paywall
-                }
-              }}
-              activeOpacity={0.8}
-            >
-              <LinearGradient
-                colors={["#6C3BFF", "#4A90E2"]}
-                style={ss.wlySeeAllBtn}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
-                <Text style={ss.wlySeeAllText}>
-                  {isPremium ? "See all" : "✦ Unlock"}
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={ss.wlyScroll}
-          >
-            {whoLikedYou.map((couple, idx) => {
-              const initials = couple.names[0][0] + couple.names[1][0];
-              return (
-                <TouchableOpacity
-                  key={couple.id}
-                  style={ss.wlyCard}
-                  activeOpacity={isPremium ? 0.85 : 1}
-                  onPress={() => {
-                    if (!isPremium) {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    }
-                  }}
-                >
-                  {/* Blurred avatar */}
-                  <View style={ss.wlyAvatarWrap}>
-                    <LinearGradient
-                      colors={couple.gradientColors as [string, string]}
-                      style={[ss.wlyAvatar, !isPremium && ss.wlyAvatarBlurred]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                    >
-                      {isPremium ? (
-                        <Text style={ss.wlyInitials}>{initials}</Text>
-                      ) : (
-                        <Text style={ss.wlyBlurInitials}>{initials}</Text>
-                      )}
-                    </LinearGradient>
-
-                    {/* Lock overlay for non-premium */}
-                    {!isPremium && (
-                      <View style={ss.wlyLockOverlay}>
-                        <View style={ss.wlyLockCircle}>
-                          <Feather name="lock" size={11} color="#fff" />
-                        </View>
-                      </View>
-                    )}
-
-                    {/* Heart badge */}
-                    <View style={[ss.wlyHeart, { backgroundColor: idx === 0 ? "#6C3BFF" : "#FF8C42" }]}>
-                      <Text style={ss.wlyHeartText}>♥</Text>
-                    </View>
-                  </View>
-
-                  <Text style={ss.wlyName} numberOfLines={1}>
-                    {isPremium ? couple.names[0] : "???"}
-                  </Text>
-                  <Text style={ss.wlyDist} numberOfLines={1}>
-                    {couple.distance}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-
-            {/* Premium upsell card */}
-            {!isPremium && (
-              <TouchableOpacity style={ss.wlyPremiumCard} activeOpacity={0.85}>
-                <LinearGradient
-                  colors={["rgba(108,59,255,0.2)", "rgba(74,144,226,0.2)"]}
-                  style={ss.wlyPremiumGrad}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <Text style={ss.wlyPremiumIcon}>✦</Text>
-                  <Text style={ss.wlyPremiumText}>See who{"\n"}liked you</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            )}
-          </ScrollView>
-        </View>
       )}
 
       {/* ── Card area — fixed height so cards never overflow into stories ── */}
@@ -704,63 +587,6 @@ const ss = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 8,
   },
   gpsBannerText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#9B7BFF", flex: 1 },
-
-  // Who Liked You
-  wlySection: { paddingBottom: 4 },
-  wlyHeader: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 16, marginBottom: 8,
-  },
-  wlyHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 7 },
-  wlyDot: {
-    width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF8C42",
-  },
-  wlyTitle: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
-  wlySeeAllBtn: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
-  wlySeeAllText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
-  wlyScroll: { paddingHorizontal: 14, gap: 10, paddingBottom: 2 },
-  wlyCard: { alignItems: "center", gap: 4, width: 64 },
-  wlyAvatarWrap: { position: "relative" },
-  wlyAvatar: {
-    width: 58, height: 58, borderRadius: 29,
-    alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "rgba(108,59,255,0.5)",
-  },
-  wlyAvatarBlurred: { opacity: 0.4 },
-  wlyInitials: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
-  wlyBlurInitials: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
-  wlyLockOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 29,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(10,0,32,0.55)",
-  },
-  wlyLockCircle: {
-    width: 22, height: 22, borderRadius: 11,
-    backgroundColor: "rgba(108,59,255,0.8)",
-    alignItems: "center", justifyContent: "center",
-  },
-  wlyHeart: {
-    position: "absolute", bottom: -2, right: -2,
-    width: 18, height: 18, borderRadius: 9,
-    alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "#0D0020",
-  },
-  wlyHeartText: { fontSize: 9, color: "#fff" },
-  wlyName: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.75)" },
-  wlyDist: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.4)" },
-  wlyPremiumCard: {
-    width: 64, alignItems: "center", justifyContent: "center",
-    borderRadius: 14, overflow: "hidden",
-  },
-  wlyPremiumGrad: {
-    width: 64, height: 58, borderRadius: 14,
-    alignItems: "center", justifyContent: "center", gap: 2,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
-  },
-  wlyPremiumIcon: { fontSize: 14, color: "#9B7BFF" },
-  wlyPremiumText: { fontSize: 9, fontFamily: "Inter_600SemiBold", color: "#9B7BFF", textAlign: "center", lineHeight: 13 },
 
   // Card area — explicit height so it never overflows into stories above
   cardArea: {
