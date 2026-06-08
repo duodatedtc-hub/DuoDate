@@ -10,6 +10,7 @@ import {
   Image,
   Platform,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -111,8 +112,25 @@ export default function ProfileScreen() {
 
   function handleSetting(label: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (label === "My Bookings") { router.push("/bookings"); return; }
-    Alert.alert(label, "This feature is coming in the next update.");
+    switch (label) {
+      case "Edit Profile":    router.push("/settings/edit-profile"); return;
+      case "My Bookings":     router.push("/bookings"); return;
+      case "Notifications":   router.push("/settings/notifications"); return;
+      case "Privacy & Safety":router.push("/legal/safety"); return;
+      case "Help & Support":  router.push("/help"); return;
+      default:                router.push("/help");
+    }
+  }
+
+  async function handleShare() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    try {
+      await Share.share({
+        message: `${profile!.name1} & ${profile!.name2} are on DuoDate — the premium app where couples meet other couples for double dates, social experiences and networking. Join us! ✦`,
+      });
+    } catch (_) {
+      // user dismissed the share sheet
+    }
   }
 
   function handleReset() {
@@ -228,8 +246,8 @@ export default function ProfileScreen() {
       <View style={s.quickActions}>
         {[
           { icon: "edit-2",  label: "Edit",    gradient: ["#6C3BFF", "#8B5CF6"] as [string,string], onPress: () => handleSetting("Edit Profile") },
-          { icon: "share-2", label: "Share",   gradient: ["#4A90E2", "#60A5FA"] as [string,string], onPress: () => Alert.alert("Share Profile", "Coming soon!") },
-          { icon: "star",    label: "Premium", gradient: ["#FF8C42", "#FFB347"] as [string,string], onPress: () => Alert.alert("DuoDate Premium", "Premium subscriptions launching soon — you'll be first to know!") },
+          { icon: "share-2", label: "Share",   gradient: ["#4A90E2", "#60A5FA"] as [string,string], onPress: handleShare },
+          { icon: "star",    label: "Premium", gradient: ["#FF8C42", "#FFB347"] as [string,string], onPress: () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/premium"); } },
           { icon: "users",   label: "Circles", gradient: ["#34C759", "#4ADE80"] as [string,string], onPress: () => router.push("/(tabs)/circles" as any) },
         ].map((action) => (
           <TouchableOpacity key={action.label} style={s.quickAction} onPress={action.onPress} activeOpacity={0.7}>
@@ -511,7 +529,7 @@ export default function ProfileScreen() {
 
             <TouchableOpacity
               style={s.premiumBtn}
-              onPress={() => Alert.alert("DuoDate Premium", "Premium subscriptions are launching soon. You'll be first to know!")}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/premium"); }}
               activeOpacity={0.85}
             >
               <LinearGradient colors={["#FFD700", "#FF8C42"]} style={s.premiumBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>

@@ -292,7 +292,11 @@ export default function DiscoverScreen() {
           </ScrollView>
 
           {/* Unlock / View all */}
-          <TouchableOpacity activeOpacity={0.85} style={ss.likedUnlockBtn}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={ss.likedUnlockBtn}
+            onPress={() => router.push("/premium")}
+          >
             <LinearGradient
               colors={["#6C3BFF", "#4A90E2"]}
               style={ss.likedUnlockGrad}

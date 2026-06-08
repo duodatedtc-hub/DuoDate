@@ -59,6 +59,7 @@ interface AppContextType {
   photos: string[];
   isPremium: boolean;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
+  updateProfile: (partial: Partial<MyProfile>) => void;
   likeCouple: (id: string) => boolean;
   passCouple: (id: string) => void;
   sendMessage: (coupleId: string, text: string) => void;
@@ -167,6 +168,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.CIRCLES, JSON.stringify(EMPTY_CIRCLES)),
       AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(MOCK_BOOKINGS)),
     ]);
+  }
+
+  function updateProfile(partial: Partial<MyProfile>) {
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...partial };
+      AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
+      return updated;
+    });
   }
 
   function likeCouple(id: string): boolean {
@@ -291,6 +301,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         photos,
         isPremium,
         setupProfile,
+        updateProfile,
         likeCouple,
         passCouple,
         sendMessage,

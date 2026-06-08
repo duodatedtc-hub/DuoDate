@@ -91,7 +91,11 @@ export default function FeedScreen() {
             <Text style={ss.wordmarkSpark}>✦</Text>
           </View>
           <View style={ss.headerActions}>
-            <TouchableOpacity style={ss.headerBtn} activeOpacity={0.8}>
+            <TouchableOpacity
+              style={ss.headerBtn}
+              activeOpacity={0.8}
+              onPress={() => router.push("/settings/notifications" as any)}
+            >
               <Feather name="bell" size={18} color="rgba(255,255,255,0.7)" />
               <View style={ss.notifDot} />
             </TouchableOpacity>
@@ -252,7 +256,7 @@ function FeedPostCard({
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={ss.actionBtn} activeOpacity={0.7}>
+        <TouchableOpacity style={ss.actionBtn} onPress={onProfilePress} activeOpacity={0.7}>
           <Feather name="message-circle" size={17} color="rgba(255,255,255,0.4)" />
           <Text style={ss.actionCount}>{post.comments}</Text>
         </TouchableOpacity>
