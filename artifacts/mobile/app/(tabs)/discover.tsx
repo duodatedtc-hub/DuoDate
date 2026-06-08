@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Animated,
   Dimensions,
+  Image,
   Modal,
   Platform,
   ScrollView,
@@ -33,10 +34,10 @@ const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 const RADIUS_OPTIONS = [
   { label: "0.5 mi", value: 0.5 },
-  { label: "1 mi", value: 1 },
-  { label: "2 mi", value: 2 },
-  { label: "5 mi", value: 5 },
-  { label: "Any", value: null },
+  { label: "1 mi",   value: 1 },
+  { label: "2 mi",   value: 2 },
+  { label: "5 mi",   value: 5 },
+  { label: "Any",    value: null },
 ] as const;
 
 type RadiusValue = 0.5 | 1 | 2 | 5 | null;
@@ -78,6 +79,13 @@ export default function DiscoverScreen() {
     }
     return list;
   }, [couplesWithDistance, liked, passed, radiusFilter, location.coords]);
+
+  // Couples that have "liked you" — not yet in your liked/passed list
+  const whoLikedYou = useMemo(() => {
+    return MOCK_COUPLES.filter(
+      (c) => !liked.includes(c.id) && !passed.includes(c.id)
+    ).slice(0, 6);
+  }, [liked, passed]);
 
   function handleLike(coupleId: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -140,17 +148,18 @@ export default function DiscoverScreen() {
   const topCards = remainingCouples.slice(0, 3);
   const nearbyCount = remainingCouples.length;
 
-  // Estimate header + sections height so card area can fill the screen
-  const HEADER_H = topPad + 64;
-  const GPS_H = location.status === "idle" && !showFilterPanel ? 42 : 0;
-  const ACTIONS_H = insets.bottom + 108;
-  const FILTER_H = showFilterPanel ? 140 : 0;
-  const cardAreaHeight = SCREEN_HEIGHT - HEADER_H - GPS_H - ACTIONS_H - FILTER_H;
+  // Height budget for card area
+  const HEADER_H   = topPad + 72;
+  const LIKED_H    = whoLikedYou.length > 0 ? 130 : 0;
+  const GPS_H      = location.status === "idle" && !showFilterPanel ? 42 : 0;
+  const ACTIONS_H  = insets.bottom + 108;
+  const FILTER_H   = showFilterPanel ? 140 : 0;
+  const cardAreaHeight = SCREEN_HEIGHT - HEADER_H - LIKED_H - GPS_H - ACTIONS_H - FILTER_H;
 
   return (
     <View style={[ss.container, { backgroundColor: "#0D0020" }]}>
 
-      {/* ── Gradient header ── */}
+      {/* ── Header ── */}
       <LinearGradient
         colors={["#1A0840", "#0D0020"]}
         style={[ss.headerGrad, { paddingTop: topPad }]}
@@ -158,6 +167,7 @@ export default function DiscoverScreen() {
         end={{ x: 0, y: 1 }}
       >
         <View style={ss.headerInner}>
+          <Text style={ss.discoverTitle}>Discover</Text>
           <View style={ss.headerRight}>
             {nearbyCount > 0 && (
               <View style={ss.nearbyPill}>
@@ -201,6 +211,96 @@ export default function DiscoverScreen() {
           </Text>
         </View>
       </LinearGradient>
+
+      {/* ── Who Liked You ── */}
+      {whoLikedYou.length > 0 && (
+        <View style={ss.likedSection}>
+          <View style={ss.likedHeader}>
+            <View style={ss.likedHeaderLeft}>
+              <View style={ss.likedDot} />
+              <Text style={ss.likedTitle}>
+                {whoLikedYou.length} couple{whoLikedYou.length !== 1 ? "s" : ""} liked you
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              }}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={["#6C3BFF", "#4A90E2"]}
+                style={ss.likedViewAll}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              >
+                <Text style={ss.likedViewAllText}>{isPremium ? "View All" : "✦ Unlock"}</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={ss.likedScroll}
+          >
+            {whoLikedYou.map((couple, idx) => {
+              const initials = couple.names[0][0] + couple.names[1][0];
+              return (
+                <TouchableOpacity
+                  key={couple.id}
+                  style={ss.likedCard}
+                  onPress={() => isPremium && router.push(`/couple/${couple.id}` as any)}
+                  activeOpacity={isPremium ? 0.85 : 1}
+                >
+                  <View style={ss.likedAvatarWrap}>
+                    {couple.photoUrl ? (
+                      <Image
+                        source={{ uri: couple.photoUrl }}
+                        style={[ss.likedAvatarPhoto, !isPremium && ss.likedAvatarBlur]}
+                      />
+                    ) : (
+                      <LinearGradient
+                        colors={couple.gradientColors as [string, string]}
+                        style={[ss.likedAvatarGrad, !isPremium && ss.likedAvatarBlur]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                      >
+                        <Text style={ss.likedInitials}>{initials}</Text>
+                      </LinearGradient>
+                    )}
+                    {!isPremium && (
+                      <View style={ss.likedLock}>
+                        <Feather name="lock" size={10} color="#fff" />
+                      </View>
+                    )}
+                    <View style={[ss.likedHeart, { backgroundColor: idx % 2 === 0 ? "#6C3BFF" : "#FF8C42" }]}>
+                      <Text style={ss.likedHeartText}>♥</Text>
+                    </View>
+                  </View>
+                  <Text style={ss.likedName} numberOfLines={1}>
+                    {isPremium ? couple.names[0] : "???"}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+
+            {!isPremium && (
+              <TouchableOpacity style={ss.likedUnlockCard} activeOpacity={0.85}>
+                <LinearGradient
+                  colors={["rgba(108,59,255,0.2)", "rgba(74,144,226,0.2)"]}
+                  style={ss.likedUnlockGrad}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <Text style={ss.likedUnlockIcon}>✦</Text>
+                  <Text style={ss.likedUnlockText}>See{"\n"}all</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            )}
+          </ScrollView>
+        </View>
+      )}
 
       {/* ── Filter panel ── */}
       {showFilterPanel && (
@@ -282,7 +382,7 @@ export default function DiscoverScreen() {
         </TouchableOpacity>
       )}
 
-      {/* ── Card area — fixed height so cards never overflow into stories ── */}
+      {/* ── Card area ── */}
       <View style={[ss.cardArea, { height: Math.max(cardAreaHeight, 280) }]}>
         {remainingCouples.length === 0 ? (
           <EmptyState
@@ -315,7 +415,6 @@ export default function DiscoverScreen() {
       {/* ── Action buttons ── */}
       {remainingCouples.length > 0 && (
         <View style={[ss.actions, { paddingBottom: insets.bottom + 10 }]}>
-          {/* Pass */}
           <TouchableOpacity
             style={ss.passBtn}
             onPress={() => handlePass(remainingCouples[0].id)}
@@ -324,7 +423,6 @@ export default function DiscoverScreen() {
             <Feather name="x" size={26} color="#FF3B30" />
           </TouchableOpacity>
 
-          {/* Super Spark */}
           <Animated.View style={{ transform: [{ scale: sparkAnim }] }}>
             <TouchableOpacity
               style={ss.sparkBtn}
@@ -342,7 +440,6 @@ export default function DiscoverScreen() {
             </TouchableOpacity>
           </Animated.View>
 
-          {/* Like */}
           <TouchableOpacity
             style={ss.likeBtn}
             onPress={() => handleLike(remainingCouples[0].id)}
@@ -387,27 +484,35 @@ export default function DiscoverScreen() {
             {matchCouple && (
               <View style={ss.matchAvatars}>
                 <View style={[ss.matchAvatar, ss.matchAvatarL]}>
-                  <LinearGradient
-                    colors={matchCouple.gradientColors as [string, string]}
-                    style={ss.matchAvatarGrad}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
-                    <Text style={ss.matchAvatarInitial}>{matchCouple.names[0][0]}</Text>
-                  </LinearGradient>
+                  {matchCouple.photoUrl ? (
+                    <Image source={{ uri: matchCouple.photoUrl }} style={ss.matchAvatarImg} />
+                  ) : (
+                    <LinearGradient
+                      colors={matchCouple.gradientColors as [string, string]}
+                      style={ss.matchAvatarGrad}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      <Text style={ss.matchAvatarInitial}>{matchCouple.names[0][0]}</Text>
+                    </LinearGradient>
+                  )}
                 </View>
                 <View style={ss.matchHeartCircle}>
                   <Text style={ss.matchHeartEmoji}>💜</Text>
                 </View>
                 <View style={[ss.matchAvatar, ss.matchAvatarR]}>
-                  <LinearGradient
-                    colors={[matchCouple.gradientColors[1], matchCouple.gradientColors[0]]}
-                    style={ss.matchAvatarGrad}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
-                    <Text style={ss.matchAvatarInitial}>{matchCouple.names[1][0]}</Text>
-                  </LinearGradient>
+                  {matchCouple.photoUrl ? (
+                    <Image source={{ uri: matchCouple.photoUrl }} style={ss.matchAvatarImg} />
+                  ) : (
+                    <LinearGradient
+                      colors={[matchCouple.gradientColors[1], matchCouple.gradientColors[0]]}
+                      style={ss.matchAvatarGrad}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      <Text style={ss.matchAvatarInitial}>{matchCouple.names[1][0]}</Text>
+                    </LinearGradient>
+                  )}
                 </View>
               </View>
             )}
@@ -491,6 +596,7 @@ function EmptyState({
 const ss = StyleSheet.create({
   container: { flex: 1 },
 
+  // Header
   headerGrad: { paddingHorizontal: 18, paddingBottom: 10 },
   headerInner: {
     flexDirection: "row",
@@ -498,18 +604,18 @@ const ss = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 10,
   },
-
+  discoverTitle: {
+    fontSize: 24,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+    letterSpacing: -0.3,
+  },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 10 },
   nearbyPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "rgba(52,199,89,0.12)",
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: "rgba(52,199,89,0.25)",
+    flexDirection: "row", alignItems: "center", gap: 5,
+    backgroundColor: "rgba(52,199,89,0.12)", borderRadius: 20,
+    paddingHorizontal: 10, paddingVertical: 5,
+    borderWidth: 1, borderColor: "rgba(52,199,89,0.25)",
   },
   nearbyDot: { width: 7, height: 7, borderRadius: 4 },
   nearbyText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.85)" },
@@ -527,6 +633,59 @@ const ss = StyleSheet.create({
   locationSubRow: { flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 4, paddingBottom: 2 },
   locationSubText: { fontSize: 12, fontFamily: "Inter_500Medium" },
 
+  // Who Liked You
+  likedSection: { paddingVertical: 8 },
+  likedHeader: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 16, marginBottom: 8,
+  },
+  likedHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 7 },
+  likedDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF8C42" },
+  likedTitle: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
+  likedViewAll: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
+  likedViewAllText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
+  likedScroll: { paddingHorizontal: 14, gap: 10, paddingBottom: 2 },
+  likedCard: { alignItems: "center", gap: 4, width: 58 },
+  likedAvatarWrap: { position: "relative" },
+  likedAvatarPhoto: {
+    width: 54, height: 54, borderRadius: 27,
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.5)",
+  },
+  likedAvatarGrad: {
+    width: 54, height: 54, borderRadius: 27,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.5)",
+  },
+  likedAvatarBlur: { opacity: 0.35 },
+  likedInitials: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#fff" },
+  likedLock: {
+    position: "absolute", top: "50%", left: "50%",
+    width: 20, height: 20, borderRadius: 10,
+    backgroundColor: "rgba(108,59,255,0.85)",
+    alignItems: "center", justifyContent: "center",
+    transform: [{ translateX: -10 }, { translateY: -10 }],
+  },
+  likedHeart: {
+    position: "absolute", bottom: -2, right: -2,
+    width: 16, height: 16, borderRadius: 8,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1.5, borderColor: "#0D0020",
+  },
+  likedHeartText: { fontSize: 8, color: "#fff" },
+  likedName: {
+    fontSize: 10, fontFamily: "Inter_600SemiBold",
+    color: "rgba(255,255,255,0.7)", textAlign: "center",
+  },
+  likedUnlockCard: { width: 54, alignItems: "center", justifyContent: "center", borderRadius: 12, overflow: "hidden" },
+  likedUnlockGrad: {
+    width: 54, height: 54, borderRadius: 12,
+    alignItems: "center", justifyContent: "center", gap: 2,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
+  },
+  likedUnlockIcon: { fontSize: 12, color: "#9B7BFF" },
+  likedUnlockText: { fontSize: 8, fontFamily: "Inter_700Bold", color: "#9B7BFF", textAlign: "center", lineHeight: 11 },
+
+  // Filter panel
   filterPanel: {
     marginHorizontal: 14, marginBottom: 8,
     backgroundColor: "#1A0840", borderRadius: 18, padding: 14,
@@ -573,7 +732,7 @@ const ss = StyleSheet.create({
   },
   gpsBannerText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#9B7BFF", flex: 1 },
 
-  // Card area — explicit height so it never overflows into stories above
+  // Card area
   cardArea: {
     overflow: "hidden",
     alignItems: "center",
@@ -622,6 +781,7 @@ const ss = StyleSheet.create({
   },
   likeBtnGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
 
+  // Match modal
   modalOverlay: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
   matchBg: StyleSheet.absoluteFillObject,
   ring1: {
@@ -647,6 +807,7 @@ const ss = StyleSheet.create({
   },
   matchAvatarL: { zIndex: 2, marginRight: -14 },
   matchAvatarR: { zIndex: 1, marginLeft: -14 },
+  matchAvatarImg: { width: "100%", height: "100%", resizeMode: "cover" },
   matchAvatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
   matchAvatarInitial: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#fff" },
   matchHeartCircle: {

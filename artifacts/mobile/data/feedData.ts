@@ -2,12 +2,14 @@ export interface FeedPost {
   id: string;
   coupleId: string;
   coupleNames: [string, string];
+  couplePhotoUrl?: string;
   gradientColors: [string, string];
   type: "experience" | "venue_review" | "date_night" | "travel" | "networking";
   content: string;
   emoji: string;
   venue?: string;
   tag: string;
+  mediaUrl?: string;
   likes: number;
   comments: number;
   saved: number;
@@ -18,13 +20,15 @@ export const FEED_POSTS: FeedPost[] = [
   {
     id: "fp1",
     coupleId: "c1",
-    coupleNames: ["Marcus", "Priya"],
+    coupleNames: ["Marcus", "Sofia"],
+    couplePhotoUrl: "https://picsum.photos/seed/couple-brixton/600/760",
     gradientColors: ["#6C3BFF", "#4A90E2"],
     type: "venue_review",
     content: "Absolutely loved Sky Garden Bar last night 🌿 The rooftop views over London are unreal at sunset. The cocktail menu is premium and the vibe is perfect for a date night. Highly recommend the Brixton Fizz!",
     emoji: "🍸",
     venue: "Sky Garden Bar, Brixton",
     tag: "Venue Review",
+    mediaUrl: "https://picsum.photos/seed/bar-skyg/700/420",
     likes: 47,
     comments: 12,
     saved: 8,
@@ -33,13 +37,15 @@ export const FEED_POSTS: FeedPost[] = [
   {
     id: "fp2",
     coupleId: "c3",
-    coupleNames: ["Sophia", "Daniel"],
-    gradientColors: ["#F093FB", "#F5576C"],
+    coupleNames: ["Aisha", "Tom"],
+    couplePhotoUrl: "https://picsum.photos/seed/couple-peckham/600/760",
+    gradientColors: ["#FF6B6B", "#FFA07A"],
     type: "date_night",
     content: "Just finished our pottery class in Peckham and we are OBSESSED ✨ Turns out we're both terrible at it but had the best laugh. The instructor is incredibly patient and the studio has such a warm, creative energy.",
     emoji: "🏺",
     venue: "Peckham Pottery Studio",
     tag: "Date Night",
+    mediaUrl: "https://picsum.photos/seed/pottery-pk/700/420",
     likes: 63,
     comments: 19,
     saved: 14,
@@ -48,13 +54,15 @@ export const FEED_POSTS: FeedPost[] = [
   {
     id: "fp3",
     coupleId: "c5",
-    coupleNames: ["Aisha", "James"],
-    gradientColors: ["#4facfe", "#00f2fe"],
+    coupleNames: ["Zara", "Daniel"],
+    couplePhotoUrl: "https://picsum.photos/seed/couple-hernehil/600/760",
+    gradientColors: ["#9B59B6", "#8E44AD"],
     type: "networking",
     content: "Just wrapped an incredible evening at Canopy Market with four other couples we met through DuoDate. Went from strangers to exchanging business cards over artisan coffee. This platform is genuinely changing how we network 🤝",
     emoji: "🤝",
     venue: "Canopy Market, King's Cross",
     tag: "Networking",
+    mediaUrl: "https://picsum.photos/seed/market-canopy/700/420",
     likes: 91,
     comments: 31,
     saved: 22,
@@ -63,13 +71,15 @@ export const FEED_POSTS: FeedPost[] = [
   {
     id: "fp4",
     coupleId: "c2",
-    coupleNames: ["Zara", "Tom"],
-    gradientColors: ["#43e97b", "#38f9d7"],
+    coupleNames: ["Priya", "James"],
+    couplePhotoUrl: "https://picsum.photos/seed/couple-clapham/600/760",
+    gradientColors: ["#FF8C42", "#FFB347"],
     type: "experience",
     content: "Completed the South Bank Food Tour experience and honestly it's the best £40 we've spent in ages. Eight stops, incredible food, brilliant guide. We discovered three spots we're already planning to go back to 🥘",
     emoji: "🍽️",
     venue: "South Bank, London",
     tag: "Experience",
+    mediaUrl: "https://picsum.photos/seed/food-southbank/700/420",
     likes: 38,
     comments: 9,
     saved: 17,
@@ -78,12 +88,14 @@ export const FEED_POSTS: FeedPost[] = [
   {
     id: "fp5",
     coupleId: "c6",
-    coupleNames: ["Lily", "Ben"],
-    gradientColors: ["#fa709a", "#fee140"],
+    coupleNames: ["Sophie", "Kwame"],
+    couplePhotoUrl: "https://picsum.photos/seed/couple-dulwich/600/760",
+    gradientColors: ["#F39C12", "#E67E22"],
     type: "travel",
     content: "Day trip to Brighton with our favourite double date couple from DuoDate 🌊 Four people, one amazing day. The food, the sea, the laughs — this is exactly what the app promised and delivered. South London to South Coast ☀️",
     emoji: "🌊",
     tag: "Travel",
+    mediaUrl: "https://picsum.photos/seed/beach-brighton/700/420",
     likes: 124,
     comments: 44,
     saved: 36,
@@ -92,13 +104,15 @@ export const FEED_POSTS: FeedPost[] = [
   {
     id: "fp6",
     coupleId: "c4",
-    coupleNames: ["Oliver", "Elena"],
-    gradientColors: ["#a18cd1", "#fbc2eb"],
+    coupleNames: ["Oliver", "Amara"],
+    couplePhotoUrl: "https://picsum.photos/seed/couple-battersea/600/760",
+    gradientColors: ["#2ECC71", "#1ABC9C"],
     type: "venue_review",
     content: "Brought three couples from our DuoDate social circle to Hutong at The Shard last month 🏯 The view on the 33rd floor is jaw-dropping. Premium experience, premium people. Building a real community through this app.",
     emoji: "🏯",
     venue: "Hutong, The Shard",
     tag: "Venue Review",
+    mediaUrl: "https://picsum.photos/seed/shard-dining/700/420",
     likes: 156,
     comments: 52,
     saved: 41,
@@ -107,13 +121,15 @@ export const FEED_POSTS: FeedPost[] = [
   {
     id: "fp7",
     coupleId: "c7",
-    coupleNames: ["Mia", "Leo"],
-    gradientColors: ["#30cfd0", "#330867"],
+    coupleNames: ["Leila", "Noah"],
+    couplePhotoUrl: "https://picsum.photos/seed/couple-stockwel/600/760",
+    gradientColors: ["#3498DB", "#2980B9"],
     type: "date_night",
     content: "Secret Cinema night → late dinner at Borough Market → spontaneous walk across Millennium Bridge. Sometimes the unplanned evenings are the best ones 🌉 If you haven't done Secret Cinema yet, run don't walk.",
     emoji: "🎬",
     venue: "Borough Market + Southbank",
     tag: "Date Night",
+    mediaUrl: "https://picsum.photos/seed/cinema-night/700/420",
     likes: 78,
     comments: 23,
     saved: 19,
@@ -122,12 +138,14 @@ export const FEED_POSTS: FeedPost[] = [
   {
     id: "fp8",
     coupleId: "c8",
-    coupleNames: ["Grace", "Noah"],
-    gradientColors: ["#f6d365", "#fda085"],
+    coupleNames: ["Chloe", "Raj"],
+    couplePhotoUrl: "https://picsum.photos/seed/couple-streatm/600/760",
+    gradientColors: ["#1C2833", "#2C3E50"],
     type: "networking",
     content: "Hosted our first games night as a DuoDate Host! 8 couples, board games, homemade cocktails, and the most amazing conversations. Officially hooked on hosting. If you're thinking about applying for Host status — do it 🎮",
     emoji: "🎮",
     tag: "Games Night Host",
+    mediaUrl: "https://picsum.photos/seed/games-night/700/420",
     likes: 203,
     comments: 67,
     saved: 55,

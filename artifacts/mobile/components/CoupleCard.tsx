@@ -4,6 +4,7 @@ import React, { useRef } from "react";
 import {
   Animated,
   Dimensions,
+  Image,
   PanResponder,
   Platform,
   StyleSheet,
@@ -68,7 +69,6 @@ export default function CoupleCard({
 
   const panResponder = useRef(
     PanResponder.create({
-      // Only capture gesture once the user actually starts moving (not on tap)
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: (_evt, gesture) => {
         if (!isTop) return false;
@@ -110,22 +110,12 @@ export default function CoupleCard({
   ).current;
 
   const cardStyle = isTop
-    ? {
-        transform: [
-          { translateX: position.x },
-          { translateY: position.y },
-          { rotate },
-        ],
-      }
-    : {
-        transform: [
-          { scale: 1 - stackIndex * 0.04 },
-          { translateY: stackIndex * 12 },
-        ],
-      };
+    ? { transform: [{ translateX: position.x }, { translateY: position.y }, { rotate }] }
+    : { transform: [{ scale: 1 - stackIndex * 0.04 }, { translateY: stackIndex * 12 }] };
 
   const initial1 = couple.names[0][0].toUpperCase();
   const initial2 = couple.names[1][0].toUpperCase();
+  const hasPhoto = !!couple.photoUrl;
 
   const compatColor =
     compatScore == null ? "#6C3BFF"
@@ -138,18 +128,32 @@ export default function CoupleCard({
       style={[ss.card, cardStyle]}
       {...(isTop ? panResponder.panHandlers : {})}
     >
-      {/* Background gradient */}
+      {/* Background: real photo or gradient */}
+      {hasPhoto ? (
+        <Image
+          source={{ uri: couple.photoUrl }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+        />
+      ) : (
+        <LinearGradient
+          colors={[couple.gradientColors[0] + "EE", couple.gradientColors[1] + "EE", "#0A0020"]}
+          style={StyleSheet.absoluteFill}
+          start={{ x: 0.2, y: 0 }}
+          end={{ x: 0.8, y: 1 }}
+        />
+      )}
+
+      {/* Dark overlay — always present, stronger when photo is shown */}
       <LinearGradient
-        colors={[couple.gradientColors[0] + "EE", couple.gradientColors[1] + "EE", "#0A0020"]}
-        style={StyleSheet.absoluteFill}
-        start={{ x: 0.2, y: 0 }}
-        end={{ x: 0.8, y: 1 }}
-      />
-      <LinearGradient
-        colors={["rgba(255,255,255,0.08)", "transparent"]}
-        style={ss.topGlow}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
+        colors={
+          hasPhoto
+            ? ["rgba(0,0,0,0.08)", "rgba(0,0,0,0.12)", "rgba(10,0,32,0.92)"]
+            : ["rgba(255,255,255,0.08)", "transparent"]
+        }
+        style={hasPhoto ? StyleSheet.absoluteFill : ss.topGlow}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
       />
 
       {/* Swipe stamps */}
@@ -164,7 +168,7 @@ export default function CoupleCard({
         </>
       )}
 
-      {/* Top bar: compat + verified + view-profile button */}
+      {/* Top bar: compat + verified + view-profile */}
       <View style={ss.topBar}>
         {compatScore != null && (
           <View style={[ss.compatPill, { backgroundColor: compatColor + "22", borderColor: compatColor + "55" }]}>
@@ -179,66 +183,64 @@ export default function CoupleCard({
             <Text style={ss.verifiedPillText}>Verified</Text>
           </View>
         )}
-        {/* View profile tap target */}
         {onPress && isTop && (
-          <TouchableOpacity
-            style={ss.viewProfileBtn}
-            onPress={onPress}
-            activeOpacity={0.8}
-          >
+          <TouchableOpacity style={ss.viewProfileBtn} onPress={onPress} activeOpacity={0.8}>
             <Feather name="chevron-up" size={14} color="rgba(255,255,255,0.9)" />
             <Text style={ss.viewProfileText}>Profile</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Couple avatars */}
-      <View style={ss.avatarsRow}>
-        <View style={[ss.avatarWrap, ss.avatarLeft]}>
-          <LinearGradient
-            colors={[couple.gradientColors[0], couple.gradientColors[1]]}
-            style={ss.avatarGrad}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <Text style={ss.avatarInitial}>{initial1}</Text>
-          </LinearGradient>
-          <View style={ss.avatarNameTag}>
-            <Text style={ss.avatarNameText}>{couple.names[0]}</Text>
+      {/* Avatar initials row — only when no real photo */}
+      {!hasPhoto && (
+        <>
+          <View style={ss.avatarsRow}>
+            <View style={[ss.avatarWrap, ss.avatarLeft]}>
+              <LinearGradient
+                colors={[couple.gradientColors[0], couple.gradientColors[1]]}
+                style={ss.avatarGrad}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <Text style={ss.avatarInitial}>{initial1}</Text>
+              </LinearGradient>
+              <View style={ss.avatarNameTag}>
+                <Text style={ss.avatarNameText}>{couple.names[0]}</Text>
+              </View>
+            </View>
+
+            <View style={ss.connector}>
+              <Text style={ss.connectorHeart}>♥</Text>
+            </View>
+
+            <View style={[ss.avatarWrap, ss.avatarRight]}>
+              <LinearGradient
+                colors={[couple.gradientColors[1], couple.gradientColors[0]]}
+                style={ss.avatarGrad}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              >
+                <Text style={ss.avatarInitial}>{initial2}</Text>
+              </LinearGradient>
+              <View style={ss.avatarNameTag}>
+                <Text style={ss.avatarNameText}>{couple.names[1]}</Text>
+              </View>
+            </View>
           </View>
-        </View>
 
-        <View style={ss.connector}>
-          <Text style={ss.connectorHeart}>♥</Text>
-        </View>
-
-        <View style={[ss.avatarWrap, ss.avatarRight]}>
-          <LinearGradient
-            colors={[couple.gradientColors[1], couple.gradientColors[0]]}
-            style={ss.avatarGrad}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <Text style={ss.avatarInitial}>{initial2}</Text>
-          </LinearGradient>
-          <View style={ss.avatarNameTag}>
-            <Text style={ss.avatarNameText}>{couple.names[1]}</Text>
+          <View style={ss.vibeCentre}>
+            <Text style={ss.vibeEmoji}>✦</Text>
+            <Text style={ss.vibeCentreText}>{couple.vibe}</Text>
+            {couple.streakDays > 0 && (
+              <View style={ss.streakPill}>
+                <Text style={ss.streakPillText}>🔥 {couple.streakDays}d</Text>
+              </View>
+            )}
           </View>
-        </View>
-      </View>
+        </>
+      )}
 
-      {/* Vibe */}
-      <View style={ss.vibeCentre}>
-        <Text style={ss.vibeEmoji}>✦</Text>
-        <Text style={ss.vibeCentreText}>{couple.vibe}</Text>
-        {couple.streakDays > 0 && (
-          <View style={ss.streakPill}>
-            <Text style={ss.streakPillText}>🔥 {couple.streakDays}d</Text>
-          </View>
-        )}
-      </View>
-
-      {/* Glass panel */}
+      {/* Glass info panel — always at bottom */}
       <View style={ss.glassPanel}>
         <LinearGradient
           colors={["rgba(10,0,32,0.0)", "rgba(10,0,32,0.82)", "rgba(10,0,32,0.97)"]}
@@ -302,6 +304,12 @@ export default function CoupleCard({
                 </View>
               ) : null;
             })}
+            {/* Vibe pill in glass panel when photo is present */}
+            {hasPhoto && (
+              <View style={ss.vibePill}>
+                <Text style={ss.vibePillText}>✦ {couple.vibe}</Text>
+              </View>
+            )}
           </View>
         </View>
       </View>
@@ -370,29 +378,17 @@ const ss = StyleSheet.create({
   },
   verifiedPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#4A90E2" },
   viewProfileBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    flexDirection: "row", alignItems: "center", gap: 3,
+    paddingHorizontal: 10, paddingVertical: 5,
     borderRadius: 20,
     backgroundColor: "rgba(255,255,255,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
   },
-  viewProfileText: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    color: "rgba(255,255,255,0.9)",
-  },
+  viewProfileText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.9)" },
 
   avatarsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 54,
-    gap: 0,
-    zIndex: 5,
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    marginTop: 54, gap: 0, zIndex: 5,
   },
   avatarWrap: { alignItems: "center", gap: 6 },
   avatarLeft: { marginRight: -10, zIndex: 2 },
@@ -441,7 +437,7 @@ const ss = StyleSheet.create({
   glassPanel: {
     position: "absolute",
     bottom: 0, left: 0, right: 0,
-    height: 210,
+    height: 220,
   },
   glassFade: { ...StyleSheet.absoluteFillObject },
   panelContent: {
@@ -487,7 +483,7 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(255,255,255,0.18)",
   },
   chipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.9)" },
-  matchTypesRow: { flexDirection: "row", gap: 6 },
+  matchTypesRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   matchTypePill: {
     flexDirection: "row", alignItems: "center", gap: 4,
     backgroundColor: "rgba(108,59,255,0.25)", borderRadius: 20,
@@ -495,4 +491,10 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(108,59,255,0.4)",
   },
   matchTypePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.85)" },
+  vibePill: {
+    backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 20,
+    paddingHorizontal: 10, paddingVertical: 4,
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+  },
+  vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.8)", fontStyle: "italic" },
 });

@@ -14,6 +14,7 @@ export interface Couple {
   streakDays: number;
   lat: number;
   lng: number;
+  photoUrl?: string;
 }
 
 export interface Experience {
@@ -55,6 +56,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 14,
     lat: 51.4613,
     lng: -0.1156,
+    photoUrl: "https://picsum.photos/seed/couple-brixton/600/760",
   },
   {
     id: "c2",
@@ -72,6 +74,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 42,
     lat: 51.4617,
     lng: -0.1381,
+    photoUrl: "https://picsum.photos/seed/couple-clapham/600/760",
   },
   {
     id: "c3",
@@ -89,6 +92,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 7,
     lat: 51.4736,
     lng: -0.0695,
+    photoUrl: "https://picsum.photos/seed/couple-peckham/600/760",
   },
   {
     id: "c4",
@@ -106,6 +110,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 28,
     lat: 51.4780,
     lng: -0.1612,
+    photoUrl: "https://picsum.photos/seed/couple-battersea/600/760",
   },
   {
     id: "c5",
@@ -123,6 +128,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 21,
     lat: 51.4516,
     lng: -0.0994,
+    photoUrl: "https://picsum.photos/seed/couple-hernehil/600/760",
   },
   {
     id: "c6",
@@ -140,6 +146,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 9,
     lat: 51.4408,
     lng: -0.0886,
+    photoUrl: "https://picsum.photos/seed/couple-dulwich/600/760",
   },
   {
     id: "c7",
@@ -157,6 +164,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 3,
     lat: 51.4723,
     lng: -0.1245,
+    photoUrl: "https://picsum.photos/seed/couple-stockwel/600/760",
   },
   {
     id: "c8",
@@ -174,6 +182,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 56,
     lat: 51.4240,
     lng: -0.1271,
+    photoUrl: "https://picsum.photos/seed/couple-streatm/600/760",
   },
 ];
 
@@ -326,46 +335,25 @@ export const INITIAL_CONVERSATIONS: Record<string, MessageItem[]> = {
 };
 
 export const ALL_INTERESTS = [
-  "Food",
-  "Travel",
-  "Board Games",
-  "Photography",
-  "Wine",
-  "Fitness",
-  "Brunch",
-  "Business",
-  "Yoga",
-  "Art",
-  "Music",
-  "Cocktails",
-  "Cooking",
-  "Cycling",
-  "Running",
-  "Hiking",
-  "Dogs",
-  "Pubs",
-  "Markets",
-  "Nightlife",
-  "Film",
-  "Coffee",
-  "Theatre",
-  "Tech",
-  "Reading",
-  "Wellness",
+  "Food", "Travel", "Board Games", "Photography", "Wine",
+  "Fitness", "Brunch", "Business", "Yoga", "Art",
+  "Music", "Cocktails", "Cooking", "Cycling", "Running",
+  "Hiking", "Dogs", "Pubs", "Markets", "Nightlife",
+  "Film", "Coffee", "Theatre", "Tech", "Reading", "Wellness",
 ];
 
 export const VIBES = [
-  { label: "Social Explorers", icon: "compass" },
-  { label: "Power Networkers", icon: "briefcase" },
-  { label: "Creative Souls", icon: "feather" },
-  { label: "Weekend Warriors", icon: "activity" },
-  { label: "Homebodies", icon: "home" },
-  { label: "Foodies", icon: "coffee" },
+  { label: "Social Explorers",  icon: "compass" },
+  { label: "Power Networkers",  icon: "briefcase" },
+  { label: "Creative Souls",    icon: "feather" },
+  { label: "Weekend Warriors",  icon: "activity" },
+  { label: "Homebodies",        icon: "home" },
+  { label: "Foodies",           icon: "coffee" },
 ];
 
 export const ACHIEVEMENTS = [
-  { id: "a1", title: "Weekend Explorers", description: "Attended 3 experiences", earned: true },
-  { id: "a2", title: "Social Butterflies", description: "Made 5 connections", earned: true },
-  { id: "a3", title: "Games Night Pros", description: "Won 2 game nights", earned: false },
-  { id: "a4", title: "Top Networkers", description: "10 networking events", earned: false },
+  { id: "a1", title: "Weekend Explorers",  description: "Attended 3 experiences",  earned: true },
+  { id: "a2", title: "Social Butterflies", description: "Made 5 connections",       earned: true },
+  { id: "a3", title: "Games Night Pros",   description: "Won 2 game nights",        earned: false },
+  { id: "a4", title: "Top Networkers",     description: "10 networking events",     earned: false },
 ];
