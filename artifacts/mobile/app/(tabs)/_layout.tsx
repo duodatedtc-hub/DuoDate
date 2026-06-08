@@ -12,12 +12,12 @@ function NativeTabLayout() {
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
+        <Icon sf={{ default: "house", selected: "house.fill" }} />
+        <Label>Feed</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="discover">
         <Icon sf={{ default: "safari", selected: "safari.fill" }} />
         <Label>Discover</Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="matches">
-        <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
-        <Label>Social</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="experiences">
         <Icon sf={{ default: "star", selected: "star.fill" }} />
@@ -77,24 +77,24 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
+          title: "Feed",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="house" tintColor={color} size={24} />
+            ) : (
+              <Feather name="home" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="discover"
+        options={{
           title: "Discover",
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="safari" tintColor={color} size={24} />
             ) : (
               <Feather name="compass" size={22} color={color} />
-            ),
-        }}
-      />
-      <Tabs.Screen
-        name="matches"
-        options={{
-          title: "Social",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="person.2" tintColor={color} size={24} />
-            ) : (
-              <Feather name="users" size={22} color={color} />
             ),
         }}
       />
@@ -134,6 +134,7 @@ function ClassicTabLayout() {
             ),
         }}
       />
+      <Tabs.Screen name="matches" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -1,10 +1,13 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
   Alert,
+  Image,
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -19,20 +22,36 @@ import type { AccountType } from "@/context/AppContext";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 
-const TOTAL_STEPS = 6;
+const TOTAL_STEPS = 9;
 
 const AVAILABILITY_OPTIONS = [
-  "Monday Evening",
-  "Tuesday Evening",
-  "Wednesday Evening",
-  "Thursday Evening",
-  "Friday Evening",
-  "Saturday Morning",
-  "Saturday Afternoon",
-  "Saturday Evening",
-  "Sunday Brunch",
-  "Sunday Afternoon",
+  "Monday Evening", "Tuesday Evening", "Wednesday Evening", "Thursday Evening",
+  "Friday Evening", "Saturday Morning", "Saturday Afternoon", "Saturday Evening",
+  "Sunday Brunch", "Sunday Afternoon",
 ];
+
+function isValidEmail(e: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
+}
+
+function parseDate(dob: string): Date | null {
+  const parts = dob.replace(/[./]/g, "-").split("-");
+  if (parts.length !== 3) return null;
+  const [d, m, y] = parts.map(Number);
+  if (!d || !m || !y) return null;
+  const date = new Date(y, m - 1, d);
+  if (isNaN(date.getTime())) return null;
+  return date;
+}
+
+function isAdult(dob: string): boolean {
+  const date = parseDate(dob);
+  if (!date) return false;
+  const today = new Date();
+  const age = today.getFullYear() - date.getFullYear() -
+    (today < new Date(today.getFullYear(), date.getMonth(), date.getDate()) ? 1 : 0);
+  return age >= 18;
+}
 
 export default function OnboardingScreen() {
   const colors = useColors();
@@ -42,29 +61,91 @@ export default function OnboardingScreen() {
 
   const [step, setStep] = useState(1);
   const [accountType, setAccountType] = useState<AccountType>("couple");
+  const [groupName, setGroupName] = useState("");
   const [name1, setName1] = useState("");
   const [name2, setName2] = useState("");
+  const [email1, setEmail1] = useState("");
+  const [email2, setEmail2] = useState("");
+  const [dob1, setDob1] = useState("");
+  const [dob2, setDob2] = useState("");
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [selectedVibe, setSelectedVibe] = useState("");
   const [selectedMatchTypes, setSelectedMatchTypes] = useState<string[]>([]);
   const [selectedAvailability, setSelectedAvailability] = useState<string[]>([]);
 
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+
   function goNext() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
     if (step === 2) {
       if (!name1.trim() || !name2.trim()) {
         Alert.alert("Missing Names", "Please enter both names to continue.");
         return;
       }
+      if (accountType === "group" && !groupName.trim()) {
+        Alert.alert("Group Name", "Please enter your group name.");
+        return;
+      }
     }
-    if (step === 3 && selectedInterests.length < 3) {
+
+    if (step === 3) {
+      if (!isValidEmail(email1)) {
+        Alert.alert("Invalid Email", `Please enter a valid email address for ${name1 || "Person 1"}.`);
+        return;
+      }
+      if (!isValidEmail(email2)) {
+        Alert.alert("Invalid Email", `Please enter a valid email address for ${name2 || "Person 2"}.`);
+        return;
+      }
+    }
+
+    if (step === 4) {
+      if (!dob1.trim()) {
+        Alert.alert("Date of Birth Required", `Please enter ${name1 || "Person 1"}'s date of birth.`);
+        return;
+      }
+      if (!dob2.trim()) {
+        Alert.alert("Date of Birth Required", `Please enter ${name2 || "Person 2"}'s date of birth.`);
+        return;
+      }
+      if (!isAdult(dob1)) {
+        Alert.alert("Age Requirement", `DuoDate is strictly 18+. ${name1 || "Person 1"} must be 18 or older to join.`);
+        return;
+      }
+      if (!isAdult(dob2)) {
+        Alert.alert("Age Requirement", `DuoDate is strictly 18+. ${name2 || "Person 2"} must be 18 or older to join.`);
+        return;
+      }
+    }
+
+    if (step === 5 && !profilePhoto) {
+      Alert.alert(
+        "Profile Photo Required",
+        "Profiles with photos receive significantly more engagement and create a safer community. Please add a photo to continue.",
+        [
+          { text: "Add Photo", onPress: () => {} },
+          { text: "Skip for now", onPress: () => advanceStep(), style: "cancel" },
+        ]
+      );
+      return;
+    }
+
+    if (step === 6 && selectedInterests.length < 3) {
       Alert.alert("Select Interests", "Please select at least 3 interests.");
       return;
     }
-    if (step === 4 && !selectedVibe) {
+
+    if (step === 7 && !selectedVibe) {
       Alert.alert("Choose Your Vibe", "Please select a vibe that describes you.");
       return;
     }
+
+    advanceStep();
+  }
+
+  function advanceStep() {
     if (step < TOTAL_STEPS) {
       setStep((s) => s + 1);
     } else {
@@ -80,6 +161,12 @@ export default function OnboardingScreen() {
     await setupProfile({
       name1: name1.trim(),
       name2: name2.trim(),
+      email1: email1.trim() || undefined,
+      email2: email2.trim() || undefined,
+      dob1: dob1.trim() || undefined,
+      dob2: dob2.trim() || undefined,
+      groupName: accountType === "group" ? groupName.trim() : undefined,
+      profilePhoto: profilePhoto ?? undefined,
       interests: selectedInterests,
       vibe: selectedVibe,
       matchTypes: selectedMatchTypes,
@@ -111,105 +198,147 @@ export default function OnboardingScreen() {
     );
   }
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const stepLabels = [
+    "Account", "Names", "Emails", "Age", "Photo",
+    "Interests", "Vibe", "Goals", "Availability"
+  ];
 
   return (
-    <View style={[styles.container, { paddingTop: topPad }]}>
-      <LinearGradient
-        colors={["#4A1FBF", "#6C3BFF", "#4A90E2"]}
-        style={StyleSheet.absoluteFill}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      />
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <View style={[styles.container, { paddingTop: topPad }]}>
+        <LinearGradient
+          colors={["#4A1FBF", "#6C3BFF", "#4A90E2"]}
+          style={StyleSheet.absoluteFill}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        />
 
-      <View style={styles.header}>
-        {step > 1 && (
-          <TouchableOpacity style={styles.backButton} onPress={goBack}>
-            <Feather name="arrow-left" size={22} color="#fff" />
-          </TouchableOpacity>
-        )}
-        <View style={styles.progressContainer}>
-          {Array.from({ length: TOTAL_STEPS }, (_, i) => (
-            <View
-              key={i}
-              style={[
-                styles.progressDot,
-                { backgroundColor: i + 1 <= step ? "#fff" : "rgba(255,255,255,0.3)" },
-                i + 1 === step && styles.progressDotActive,
-              ]}
+        <View style={styles.header}>
+          {step > 1 && (
+            <TouchableOpacity style={styles.backButton} onPress={goBack}>
+              <Feather name="arrow-left" size={22} color="#fff" />
+            </TouchableOpacity>
+          )}
+          <View style={styles.progressContainer}>
+            {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+              <View
+                key={i}
+                style={[
+                  styles.progressDot,
+                  { backgroundColor: i + 1 <= step ? "#fff" : "rgba(255,255,255,0.3)" },
+                  i + 1 === step && styles.progressDotActive,
+                ]}
+              />
+            ))}
+          </View>
+          <View style={styles.stepLabelWrap}>
+            <Text style={styles.stepLabel}>{stepLabels[step - 1]}</Text>
+          </View>
+        </View>
+
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {step === 1 && (
+            <StepAccountType
+              selected={accountType}
+              onSelect={(t) => { Haptics.selectionAsync(); setAccountType(t); }}
             />
-          ))}
+          )}
+          {step === 2 && (
+            <StepNames
+              colors={colors}
+              accountType={accountType}
+              groupName={groupName}
+              name1={name1}
+              name2={name2}
+              onGroupName={setGroupName}
+              onName1={setName1}
+              onName2={setName2}
+            />
+          )}
+          {step === 3 && (
+            <StepEmails
+              accountType={accountType}
+              name1={name1}
+              name2={name2}
+              email1={email1}
+              email2={email2}
+              onEmail1={setEmail1}
+              onEmail2={setEmail2}
+            />
+          )}
+          {step === 4 && (
+            <StepAgeVerification
+              accountType={accountType}
+              name1={name1}
+              name2={name2}
+              dob1={dob1}
+              dob2={dob2}
+              onDob1={setDob1}
+              onDob2={setDob2}
+            />
+          )}
+          {step === 5 && (
+            <StepProfilePhoto
+              accountType={accountType}
+              photo={profilePhoto}
+              onPhoto={setProfilePhoto}
+            />
+          )}
+          {step === 6 && (
+            <StepInterests
+              colors={colors}
+              accountType={accountType}
+              selected={selectedInterests}
+              onToggle={toggleInterest}
+            />
+          )}
+          {step === 7 && (
+            <StepVibe
+              colors={colors}
+              accountType={accountType}
+              selected={selectedVibe}
+              onSelect={(v) => { Haptics.selectionAsync(); setSelectedVibe(v); }}
+            />
+          )}
+          {step === 8 && (
+            <StepGoals
+              colors={colors}
+              accountType={accountType}
+              selected={selectedMatchTypes}
+              onToggle={toggleMatchType}
+            />
+          )}
+          {step === 9 && (
+            <StepAvailability
+              selected={selectedAvailability}
+              onToggle={toggleAvailability}
+            />
+          )}
+        </ScrollView>
+
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
+          <TouchableOpacity style={styles.nextButton} onPress={goNext} activeOpacity={0.85}>
+            <Text style={styles.nextText}>
+              {step === TOTAL_STEPS ? "Let's Go 🎉" : "Continue"}
+            </Text>
+            <Feather name={step === TOTAL_STEPS ? "check" : "arrow-right"} size={20} color="#6C3BFF" />
+          </TouchableOpacity>
+          {step === 9 && (
+            <TouchableOpacity onPress={handleFinish} style={styles.skipLink}>
+              <Text style={styles.skipText}>Skip for now</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {step === 1 && (
-          <StepAccountType
-            selected={accountType}
-            onSelect={(t) => { Haptics.selectionAsync(); setAccountType(t); }}
-          />
-        )}
-        {step === 2 && (
-          <StepNames
-            colors={colors}
-            accountType={accountType}
-            name1={name1}
-            name2={name2}
-            onName1={setName1}
-            onName2={setName2}
-          />
-        )}
-        {step === 3 && (
-          <StepInterests
-            colors={colors}
-            accountType={accountType}
-            selected={selectedInterests}
-            onToggle={toggleInterest}
-          />
-        )}
-        {step === 4 && (
-          <StepVibe
-            colors={colors}
-            accountType={accountType}
-            selected={selectedVibe}
-            onSelect={(v) => { Haptics.selectionAsync(); setSelectedVibe(v); }}
-          />
-        )}
-        {step === 5 && (
-          <StepGoals
-            colors={colors}
-            accountType={accountType}
-            selected={selectedMatchTypes}
-            onToggle={toggleMatchType}
-          />
-        )}
-        {step === 6 && (
-          <StepAvailability
-            selected={selectedAvailability}
-            onToggle={toggleAvailability}
-          />
-        )}
-      </ScrollView>
-
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
-        <TouchableOpacity style={styles.nextButton} onPress={goNext} activeOpacity={0.85}>
-          <Text style={styles.nextText}>
-            {step === TOTAL_STEPS ? "Let's Go 🎉" : "Continue"}
-          </Text>
-          <Feather name={step === TOTAL_STEPS ? "check" : "arrow-right"} size={20} color="#6C3BFF" />
-        </TouchableOpacity>
-        {step === 6 && (
-          <TouchableOpacity onPress={handleFinish} style={styles.skipLink}>
-            <Text style={styles.skipText}>Skip for now</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -218,78 +347,119 @@ function StepAccountType({ selected, onSelect }: {
   onSelect: (t: AccountType) => void;
 }) {
   return (
-    <View style={stepStyles.container}>
-      <Text style={stepStyles.title}>Welcome to DuoDate ✦</Text>
-      <Text style={stepStyles.subtitle}>
+    <View style={step.container}>
+      <Text style={step.title}>Welcome to DuoDate ✦</Text>
+      <Text style={step.subtitle}>
         The premium social platform for building real connections. How are you joining?
       </Text>
-      <View style={stepStyles.accountTypeGrid}>
-        <TouchableOpacity
-          style={[stepStyles.accountCard, selected === "couple" && stepStyles.accountCardActive]}
-          onPress={() => onSelect("couple")}
-          activeOpacity={0.8}
-        >
-          <Text style={stepStyles.accountEmoji}>💑</Text>
-          <Text style={[stepStyles.accountTitle, selected === "couple" && stepStyles.accountTitleActive]}>
-            Couple Account
-          </Text>
-          <Text style={[stepStyles.accountDesc, selected === "couple" && stepStyles.accountDescActive]}>
-            Two partners joining together to meet other couples for double dates, social events and experiences.
-          </Text>
-          {selected === "couple" && (
-            <View style={stepStyles.accountCheck}>
-              <Feather name="check" size={14} color="#6C3BFF" />
+      <View style={step.accountTypeGrid}>
+        {([
+          {
+            type: "couple" as AccountType,
+            emoji: "💑",
+            title: "Couple Account",
+            desc: "Two partners joining together to meet other couples for double dates, social events and experiences.",
+            badge: null,
+          },
+          {
+            type: "friends" as AccountType,
+            emoji: "👯",
+            title: "Friends Account",
+            desc: "Two friends, business partners, or travel companions joining to build social connections together.",
+            badge: null,
+          },
+          {
+            type: "group" as AccountType,
+            emoji: "🎉",
+            title: "Group Account",
+            desc: "Up to 5 people. Perfect for friendship groups, entrepreneur networks, activity groups and more.",
+            badge: "£25 one-time fee",
+          },
+        ] as const).map(({ type, emoji, title, desc, badge }) => (
+          <TouchableOpacity
+            key={type}
+            style={[step.accountCard, selected === type && step.accountCardActive]}
+            onPress={() => onSelect(type)}
+            activeOpacity={0.8}
+          >
+            <View style={step.accountCardTop}>
+              <Text style={step.accountEmoji}>{emoji}</Text>
+              {badge && (
+                <View style={step.feeBadge}>
+                  <Text style={step.feeBadgeText}>{badge}</Text>
+                </View>
+              )}
             </View>
-          )}
-        </TouchableOpacity>
+            <Text style={[step.accountTitle, selected === type && step.accountTitleActive]}>
+              {title}
+            </Text>
+            <Text style={[step.accountDesc, selected === type && step.accountDescActive]}>
+              {desc}
+            </Text>
+            {selected === type && (
+              <View style={step.accountCheck}>
+                <Feather name="check" size={14} color="#6C3BFF" />
+              </View>
+            )}
+          </TouchableOpacity>
+        ))}
 
-        <TouchableOpacity
-          style={[stepStyles.accountCard, selected === "friends" && stepStyles.accountCardActive]}
-          onPress={() => onSelect("friends")}
-          activeOpacity={0.8}
-        >
-          <Text style={stepStyles.accountEmoji}>👯</Text>
-          <Text style={[stepStyles.accountTitle, selected === "friends" && stepStyles.accountTitleActive]}>
-            Friends Account
-          </Text>
-          <Text style={[stepStyles.accountDesc, selected === "friends" && stepStyles.accountDescActive]}>
-            Two friends, business partners, or travel companions joining to build social connections together.
-          </Text>
-          {selected === "friends" && (
-            <View style={stepStyles.accountCheck}>
-              <Feather name="check" size={14} color="#6C3BFF" />
-            </View>
-          )}
-        </TouchableOpacity>
+        {selected === "group" && (
+          <View style={step.groupInfoCard}>
+            <Feather name="info" size={14} color="rgba(255,255,255,0.7)" />
+            <Text style={step.groupInfoText}>
+              Payment will be processed via Stripe after account creation. Your group receives verification eligibility and full social access.
+            </Text>
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
-function StepNames({ colors, accountType, name1, name2, onName1, onName2 }: {
+function StepNames({ colors, accountType, groupName, name1, name2, onGroupName, onName1, onName2 }: {
   colors: ReturnType<typeof useColors>;
   accountType: AccountType;
+  groupName: string;
   name1: string;
   name2: string;
+  onGroupName: (v: string) => void;
   onName1: (v: string) => void;
   onName2: (v: string) => void;
 }) {
-  const label1 = accountType === "friends" ? "Friend 1" : "Partner 1";
-  const label2 = accountType === "friends" ? "Friend 2" : "Partner 2";
-  const title = accountType === "friends" ? "Your Names" : "Your Names";
-  const subtitle = accountType === "friends"
+  const label1 = accountType === "friends" ? "Friend 1" : accountType === "group" ? "Group Leader" : "Partner 1";
+  const label2 = accountType === "friends" ? "Friend 2" : accountType === "group" ? "Member 2" : "Partner 2";
+  const title = accountType === "group" ? "Your Group" : "Your Names";
+  const subtitle = accountType === "group"
+    ? "Give your group a name and add your first two members. You can invite more after setup."
+    : accountType === "friends"
     ? "Enter both your names — this is how you'll appear to others."
     : "Enter both partner names — this is how you'll appear to other couples.";
 
   return (
-    <View style={stepStyles.container}>
-      <Text style={stepStyles.title}>{title}</Text>
-      <Text style={stepStyles.subtitle}>{subtitle}</Text>
+    <View style={step.container}>
+      <Text style={step.title}>{title}</Text>
+      <Text style={step.subtitle}>{subtitle}</Text>
 
-      <View style={stepStyles.inputGroup}>
-        <Text style={stepStyles.inputLabel}>{label1}</Text>
+      {accountType === "group" && (
+        <View style={step.inputGroup}>
+          <Text style={step.inputLabel}>Group Name</Text>
+          <TextInput
+            style={step.input}
+            placeholder="e.g. The Clapham Crew"
+            placeholderTextColor="rgba(255,255,255,0.5)"
+            value={groupName}
+            onChangeText={onGroupName}
+            autoCapitalize="words"
+            returnKeyType="next"
+          />
+        </View>
+      )}
+
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>{label1}</Text>
         <TextInput
-          style={stepStyles.input}
+          style={step.input}
           placeholder="First name"
           placeholderTextColor="rgba(255,255,255,0.5)"
           value={name1}
@@ -299,10 +469,10 @@ function StepNames({ colors, accountType, name1, name2, onName1, onName2 }: {
         />
       </View>
 
-      <View style={stepStyles.inputGroup}>
-        <Text style={stepStyles.inputLabel}>{label2}</Text>
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>{label2}</Text>
         <TextInput
-          style={stepStyles.input}
+          style={step.input}
           placeholder="First name"
           placeholderTextColor="rgba(255,255,255,0.5)"
           value={name2}
@@ -310,6 +480,278 @@ function StepNames({ colors, accountType, name1, name2, onName1, onName2 }: {
           autoCapitalize="words"
           returnKeyType="done"
         />
+      </View>
+
+      {accountType === "group" && (
+        <View style={step.groupMemberNote}>
+          <Feather name="users" size={13} color="rgba(255,255,255,0.5)" />
+          <Text style={step.groupMemberNoteText}>Members 3-5 can be added from your profile after setup.</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function StepEmails({ accountType, name1, name2, email1, email2, onEmail1, onEmail2 }: {
+  accountType: AccountType;
+  name1: string;
+  name2: string;
+  email1: string;
+  email2: string;
+  onEmail1: (v: string) => void;
+  onEmail2: (v: string) => void;
+}) {
+  const label1 = name1.trim() || (accountType === "group" ? "Group Leader" : "Person 1");
+  const label2 = name2.trim() || (accountType === "group" ? "Member 2" : "Person 2");
+
+  return (
+    <View style={step.container}>
+      <Text style={step.title}>Email Addresses 📧</Text>
+      <Text style={step.subtitle}>
+        Each member needs their own email for account recovery, security, and personalised notifications.
+      </Text>
+
+      <View style={step.emailInfoCard}>
+        <Feather name="shield" size={16} color="rgba(255,255,255,0.7)" />
+        <Text style={step.emailInfoText}>
+          Emails are stored securely and never shared with other users. Required for account recovery and future individual login access.
+        </Text>
+      </View>
+
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>{label1}'s Email</Text>
+        <TextInput
+          style={step.input}
+          placeholder="email@example.com"
+          placeholderTextColor="rgba(255,255,255,0.5)"
+          value={email1}
+          onChangeText={onEmail1}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="next"
+        />
+        {email1.length > 0 && (
+          <View style={step.emailValid}>
+            <Feather
+              name={isValidEmail(email1) ? "check-circle" : "alert-circle"}
+              size={13}
+              color={isValidEmail(email1) ? "#34C759" : "#FF8C42"}
+            />
+            <Text style={[step.emailValidText, { color: isValidEmail(email1) ? "#34C759" : "#FF8C42" }]}>
+              {isValidEmail(email1) ? "Valid email" : "Enter a valid email"}
+            </Text>
+          </View>
+        )}
+      </View>
+
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>{label2}'s Email</Text>
+        <TextInput
+          style={step.input}
+          placeholder="email@example.com"
+          placeholderTextColor="rgba(255,255,255,0.5)"
+          value={email2}
+          onChangeText={onEmail2}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="done"
+        />
+        {email2.length > 0 && (
+          <View style={step.emailValid}>
+            <Feather
+              name={isValidEmail(email2) ? "check-circle" : "alert-circle"}
+              size={13}
+              color={isValidEmail(email2) ? "#34C759" : "#FF8C42"}
+            />
+            <Text style={[step.emailValidText, { color: isValidEmail(email2) ? "#34C759" : "#FF8C42" }]}>
+              {isValidEmail(email2) ? "Valid email" : "Enter a valid email"}
+            </Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, onDob2 }: {
+  accountType: AccountType;
+  name1: string;
+  name2: string;
+  dob1: string;
+  dob2: string;
+  onDob1: (v: string) => void;
+  onDob2: (v: string) => void;
+}) {
+  const label1 = name1.trim() || "Person 1";
+  const label2 = name2.trim() || "Person 2";
+  const adult1 = dob1.length >= 8 && isAdult(dob1);
+  const adult2 = dob2.length >= 8 && isAdult(dob2);
+  const bothVerified = adult1 && adult2;
+
+  return (
+    <View style={step.container}>
+      <View style={step.ageHeaderRow}>
+        <View style={step.ageBadge}>
+          <Text style={step.ageBadgeText}>18+</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={step.title}>Age Verification</Text>
+        </View>
+      </View>
+      <Text style={step.subtitle}>
+        DuoDate is strictly for adults 18 and over. Please enter both dates of birth to confirm eligibility.
+      </Text>
+
+      <View style={step.ageNotice}>
+        <Feather name="lock" size={14} color="rgba(255,255,255,0.6)" />
+        <Text style={step.ageNoticeText}>
+          Future-ready for Stripe Identity, Persona, and Veriff verification. Your data is encrypted and secure.
+        </Text>
+      </View>
+
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>{label1}'s Date of Birth</Text>
+        <TextInput
+          style={step.input}
+          placeholder="DD-MM-YYYY"
+          placeholderTextColor="rgba(255,255,255,0.5)"
+          value={dob1}
+          onChangeText={onDob1}
+          keyboardType="numbers-and-punctuation"
+          returnKeyType="next"
+          maxLength={10}
+        />
+        {dob1.length >= 8 && (
+          <View style={step.emailValid}>
+            <Feather
+              name={adult1 ? "check-circle" : "alert-circle"}
+              size={13}
+              color={adult1 ? "#34C759" : "#FF3B30"}
+            />
+            <Text style={[step.emailValidText, { color: adult1 ? "#34C759" : "#FF3B30" }]}>
+              {adult1 ? "18+ Verified ✓" : "Must be 18 or older"}
+            </Text>
+          </View>
+        )}
+      </View>
+
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>{label2}'s Date of Birth</Text>
+        <TextInput
+          style={step.input}
+          placeholder="DD-MM-YYYY"
+          placeholderTextColor="rgba(255,255,255,0.5)"
+          value={dob2}
+          onChangeText={onDob2}
+          keyboardType="numbers-and-punctuation"
+          returnKeyType="done"
+          maxLength={10}
+        />
+        {dob2.length >= 8 && (
+          <View style={step.emailValid}>
+            <Feather
+              name={adult2 ? "check-circle" : "alert-circle"}
+              size={13}
+              color={adult2 ? "#34C759" : "#FF3B30"}
+            />
+            <Text style={[step.emailValidText, { color: adult2 ? "#34C759" : "#FF3B30" }]}>
+              {adult2 ? "18+ Verified ✓" : "Must be 18 or older"}
+            </Text>
+          </View>
+        )}
+      </View>
+
+      {bothVerified && (
+        <View style={step.bothVerifiedCard}>
+          <Text style={step.bothVerifiedEmoji}>✓</Text>
+          <Text style={step.bothVerifiedText}>Both members are 18+ verified</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function StepProfilePhoto({ accountType, photo, onPhoto }: {
+  accountType: AccountType;
+  photo: string | null;
+  onPhoto: (uri: string) => void;
+}) {
+  async function pickPhoto() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      onPhoto(result.assets[0].uri);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  }
+
+  const isGroup = accountType === "group";
+
+  return (
+    <View style={step.container}>
+      <Text style={step.title}>{isGroup ? "Group Photo 📸" : "Profile Photo 📸"}</Text>
+      <Text style={step.subtitle}>
+        Profiles with photos receive significantly more engagement and create a safer community.
+      </Text>
+
+      <View style={step.photoUploadArea}>
+        <TouchableOpacity style={step.photoPicker} onPress={pickPhoto} activeOpacity={0.85}>
+          {photo ? (
+            <>
+              <Image source={{ uri: photo }} style={step.photoPreview} />
+              <View style={step.photoEditBadge}>
+                <Feather name="edit-2" size={14} color="#fff" />
+              </View>
+            </>
+          ) : (
+            <View style={step.photoPlaceholder}>
+              <LinearGradient
+                colors={["rgba(108,59,255,0.3)", "rgba(74,144,226,0.3)"]}
+                style={StyleSheet.absoluteFill}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+              />
+              <Feather name="camera" size={38} color="rgba(255,255,255,0.6)" />
+              <Text style={step.photoPlaceholderText}>
+                {isGroup ? "Add group photo" : "Add your photo"}
+              </Text>
+              <Text style={step.photoPlaceholderSub}>Tap to choose from library</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        {photo && (
+          <View style={step.photoSuccessRow}>
+            <Feather name="check-circle" size={16} color="#34C759" />
+            <Text style={step.photoSuccessText}>
+              {isGroup ? "Group photo added!" : "Photo added!"} Looking great.
+            </Text>
+          </View>
+        )}
+      </View>
+
+      <View style={step.photoWhyCard}>
+        <View style={step.photoWhyRow}>
+          <Feather name="trending-up" size={14} color="rgba(255,255,255,0.7)" />
+          <Text style={step.photoWhyText}>
+            <Text style={{ fontFamily: "Inter_700Bold" }}>3× more matches</Text> with a profile photo
+          </Text>
+        </View>
+        <View style={step.photoWhyRow}>
+          <Feather name="shield" size={14} color="rgba(255,255,255,0.7)" />
+          <Text style={step.photoWhyText}>Helps verify you're a real person</Text>
+        </View>
+        <View style={step.photoWhyRow}>
+          <Feather name="eye-off" size={14} color="rgba(255,255,255,0.7)" />
+          <Text style={step.photoWhyText}>Only visible to matched couples</Text>
+        </View>
       </View>
     </View>
   );
@@ -322,22 +764,23 @@ function StepInterests({ colors, accountType, selected, onToggle }: {
   onToggle: (i: string) => void;
 }) {
   return (
-    <View style={stepStyles.container}>
-      <Text style={stepStyles.title}>Your Interests</Text>
-      <Text style={stepStyles.subtitle}>
-        Select at least 3 things you love {accountType === "friends" ? "doing together" : "as a couple"}.
+    <View style={step.container}>
+      <Text style={step.title}>Your Interests</Text>
+      <Text style={step.subtitle}>
+        Select at least 3 things you love{" "}
+        {accountType === "group" ? "as a group" : accountType === "friends" ? "doing together" : "as a couple"}.
       </Text>
-      <View style={stepStyles.grid}>
+      <View style={step.grid}>
         {ALL_INTERESTS.map((interest) => {
           const active = selected.includes(interest);
           return (
             <TouchableOpacity
               key={interest}
-              style={[stepStyles.chip, active && stepStyles.chipActive]}
+              style={[step.chip, active && step.chipActive]}
               onPress={() => onToggle(interest)}
               activeOpacity={0.8}
             >
-              <Text style={[stepStyles.chipText, active && stepStyles.chipTextActive]}>
+              <Text style={[step.chipText, active && step.chipTextActive]}>
                 {interest}
               </Text>
             </TouchableOpacity>
@@ -355,18 +798,19 @@ function StepVibe({ colors, accountType, selected, onSelect }: {
   onSelect: (v: string) => void;
 }) {
   return (
-    <View style={stepStyles.container}>
-      <Text style={stepStyles.title}>Your Vibe</Text>
-      <Text style={stepStyles.subtitle}>
-        What best describes you {accountType === "friends" ? "as a duo" : "as a couple"}?
+    <View style={step.container}>
+      <Text style={step.title}>Your Vibe</Text>
+      <Text style={step.subtitle}>
+        What best describes you{" "}
+        {accountType === "group" ? "as a group" : accountType === "friends" ? "as a duo" : "as a couple"}?
       </Text>
-      <View style={stepStyles.vibeGrid}>
+      <View style={step.vibeGrid}>
         {VIBES.map((vibe) => {
           const active = selected === vibe.label;
           return (
             <TouchableOpacity
               key={vibe.label}
-              style={[stepStyles.vibeCard, active && stepStyles.vibeCardActive]}
+              style={[step.vibeCard, active && step.vibeCardActive]}
               onPress={() => onSelect(vibe.label)}
               activeOpacity={0.8}
             >
@@ -375,7 +819,7 @@ function StepVibe({ colors, accountType, selected, onSelect }: {
                 size={28}
                 color={active ? "#6C3BFF" : "rgba(255,255,255,0.7)"}
               />
-              <Text style={[stepStyles.vibeLabel, active && stepStyles.vibeLabelActive]}>
+              <Text style={[step.vibeLabel, active && step.vibeLabelActive]}>
                 {vibe.label}
               </Text>
             </TouchableOpacity>
@@ -387,10 +831,10 @@ function StepVibe({ colors, accountType, selected, onSelect }: {
 }
 
 const GOAL_OPTIONS = [
-  { id: "social", label: "Social Meetups", icon: "users", desc: "Group socials and community events" },
-  { id: "double-date", label: "Double Dates", icon: "heart", desc: "Dinner, drinks, and experiences for two" },
-  { id: "friendship", label: "Long-Term Friends", icon: "smile", desc: "Building your social circle" },
-  { id: "networking", label: "Networking", icon: "briefcase", desc: "Professional connections and business" },
+  { id: "social",       label: "Social Meetups",     icon: "users",     desc: "Group socials and community events" },
+  { id: "double-date",  label: "Double Dates",        icon: "heart",     desc: "Dinner, drinks, and experiences for two" },
+  { id: "friendship",   label: "Long-Term Friends",   icon: "smile",     desc: "Building your social circle" },
+  { id: "networking",   label: "Networking",          icon: "briefcase", desc: "Professional connections and business" },
 ];
 
 function StepGoals({ colors, accountType, selected, onToggle }: {
@@ -400,24 +844,24 @@ function StepGoals({ colors, accountType, selected, onToggle }: {
   onToggle: (v: string) => void;
 }) {
   return (
-    <View style={stepStyles.container}>
-      <Text style={stepStyles.title}>What Are You Here For?</Text>
-      <Text style={stepStyles.subtitle}>Select everything that applies — you can update this anytime.</Text>
+    <View style={step.container}>
+      <Text style={step.title}>What Are You Here For?</Text>
+      <Text style={step.subtitle}>Select everything that applies — you can update this anytime.</Text>
       {GOAL_OPTIONS.map((goal) => {
         const active = selected.includes(goal.id);
         return (
           <TouchableOpacity
             key={goal.id}
-            style={[stepStyles.goalRow, active && stepStyles.goalRowActive]}
+            style={[step.goalRow, active && step.goalRowActive]}
             onPress={() => onToggle(goal.id)}
             activeOpacity={0.8}
           >
-            <View style={[stepStyles.goalIcon, active && stepStyles.goalIconActive]}>
+            <View style={[step.goalIcon, active && step.goalIconActive]}>
               <Feather name={goal.icon as "users"} size={22} color={active ? "#6C3BFF" : "rgba(255,255,255,0.8)"} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[stepStyles.goalLabel, active && stepStyles.goalLabelActive]}>{goal.label}</Text>
-              <Text style={[stepStyles.goalDesc, active && stepStyles.goalDescActive]}>{goal.desc}</Text>
+              <Text style={[step.goalLabel, active && step.goalLabelActive]}>{goal.label}</Text>
+              <Text style={[step.goalDesc, active && step.goalDescActive]}>{goal.desc}</Text>
             </View>
             {active && <Feather name="check" size={18} color="#6C3BFF" />}
           </TouchableOpacity>
@@ -432,18 +876,18 @@ function StepAvailability({ selected, onToggle }: {
   onToggle: (slot: string) => void;
 }) {
   return (
-    <View style={stepStyles.container}>
-      <Text style={stepStyles.title}>When Are You Free? 📅</Text>
-      <Text style={stepStyles.subtitle}>
+    <View style={step.container}>
+      <Text style={step.title}>When Are You Free? 📅</Text>
+      <Text style={step.subtitle}>
         We'll prioritise matching you with couples who share your availability. Select all that apply.
       </Text>
-      <View style={stepStyles.availabilityGrid}>
+      <View style={step.availabilityGrid}>
         {AVAILABILITY_OPTIONS.map((slot) => {
           const active = selected.includes(slot);
           return (
             <TouchableOpacity
               key={slot}
-              style={[stepStyles.availSlot, active && stepStyles.availSlotActive]}
+              style={[step.availSlot, active && step.availSlotActive]}
               onPress={() => onToggle(slot)}
               activeOpacity={0.8}
             >
@@ -452,7 +896,7 @@ function StepAvailability({ selected, onToggle }: {
                 size={16}
                 color={active ? "#6C3BFF" : "rgba(255,255,255,0.6)"}
               />
-              <Text style={[stepStyles.availText, active && stepStyles.availTextActive]}>
+              <Text style={[step.availText, active && step.availTextActive]}>
                 {slot}
               </Text>
             </TouchableOpacity>
@@ -460,9 +904,9 @@ function StepAvailability({ selected, onToggle }: {
         })}
       </View>
       {selected.length > 0 && (
-        <View style={stepStyles.availSummary}>
+        <View style={step.availSummary}>
           <Feather name="clock" size={14} color="rgba(255,255,255,0.7)" />
-          <Text style={stepStyles.availSummaryText}>
+          <Text style={step.availSummaryText}>
             {selected.length} slot{selected.length !== 1 ? "s" : ""} selected — great for matching!
           </Text>
         </View>
@@ -471,92 +915,119 @@ function StepAvailability({ selected, onToggle }: {
   );
 }
 
-const stepStyles = StyleSheet.create({
+const step = StyleSheet.create({
   container: { gap: 20 },
-  title: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
-    color: "#ffffff",
-    lineHeight: 34,
-  },
-  subtitle: {
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.75)",
-    lineHeight: 22,
-  },
+  title: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#ffffff", lineHeight: 34 },
+  subtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.75)", lineHeight: 22 },
 
   // Account type
   accountTypeGrid: { gap: 14 },
   accountCard: {
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 20,
-    padding: 20,
-    gap: 8,
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.2)",
-    position: "relative",
+    backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 20, padding: 20, gap: 8,
+    borderWidth: 2, borderColor: "rgba(255,255,255,0.2)", position: "relative",
   },
-  accountCardActive: {
-    backgroundColor: "rgba(255,255,255,0.95)",
-    borderColor: "#ffffff",
-  },
+  accountCardActive: { backgroundColor: "rgba(255,255,255,0.95)", borderColor: "#ffffff" },
+  accountCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   accountEmoji: { fontSize: 36 },
-  accountTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
-    color: "#ffffff",
+  feeBadge: {
+    backgroundColor: "rgba(255,140,66,0.25)", borderRadius: 10,
+    paddingHorizontal: 10, paddingVertical: 4,
+    borderWidth: 1, borderColor: "rgba(255,140,66,0.4)",
   },
+  feeBadgeText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#FF8C42" },
+  accountTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#ffffff" },
   accountTitleActive: { color: "#2D1B7A" },
-  accountDesc: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.7)",
-    lineHeight: 19,
-  },
+  accountDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)", lineHeight: 19 },
   accountDescActive: { color: "#4A3D8A" },
   accountCheck: {
-    position: "absolute",
-    top: 16,
-    right: 16,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "rgba(108,59,255,0.15)",
-    alignItems: "center",
-    justifyContent: "center",
+    position: "absolute", top: 16, right: 16,
+    width: 24, height: 24, borderRadius: 12,
+    backgroundColor: "rgba(108,59,255,0.15)", alignItems: "center", justifyContent: "center",
   },
+  groupInfoCard: {
+    flexDirection: "row", gap: 10, alignItems: "flex-start",
+    backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.15)",
+  },
+  groupInfoText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.65)", lineHeight: 18, flex: 1 },
 
   // Names
   inputGroup: { gap: 8 },
-  inputLabel: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-    color: "rgba(255,255,255,0.7)",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-  },
+  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.7)", textTransform: "uppercase", letterSpacing: 1 },
   input: {
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    fontFamily: "Inter_400Regular",
-    color: "#ffffff",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)",
+    backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 14,
+    paddingHorizontal: 16, paddingVertical: 14,
+    fontSize: 16, fontFamily: "Inter_400Regular", color: "#ffffff",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
   },
+  groupMemberNote: {
+    flexDirection: "row", gap: 8, alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 10, padding: 10,
+  },
+  groupMemberNoteText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)", flex: 1 },
+
+  // Emails
+  emailInfoCard: {
+    flexDirection: "row", gap: 10, alignItems: "flex-start",
+    backgroundColor: "rgba(52,199,89,0.1)", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(52,199,89,0.25)",
+  },
+  emailInfoText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)", lineHeight: 18, flex: 1 },
+  emailValid: { flexDirection: "row", alignItems: "center", gap: 6 },
+  emailValidText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+
+  // Age verification
+  ageHeaderRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: -8 },
+  ageBadge: {
+    backgroundColor: "#FF8C42", borderRadius: 10,
+    paddingHorizontal: 10, paddingVertical: 5,
+  },
+  ageBadgeText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+  ageNotice: {
+    flexDirection: "row", gap: 10, alignItems: "flex-start",
+    backgroundColor: "rgba(108,59,255,0.1)", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.2)",
+  },
+  ageNoticeText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.65)", lineHeight: 18, flex: 1 },
+  bothVerifiedCard: {
+    flexDirection: "row", gap: 10, alignItems: "center",
+    backgroundColor: "rgba(52,199,89,0.15)", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(52,199,89,0.3)",
+  },
+  bothVerifiedEmoji: { fontSize: 18, color: "#34C759", fontFamily: "Inter_700Bold" },
+  bothVerifiedText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#34C759" },
+
+  // Profile photo
+  photoUploadArea: { alignItems: "center", gap: 14 },
+  photoPicker: {
+    width: 160, height: 160, borderRadius: 80,
+    overflow: "hidden", position: "relative",
+  },
+  photoPreview: { width: 160, height: 160, borderRadius: 80 },
+  photoEditBadge: {
+    position: "absolute", bottom: 8, right: 8,
+    width: 32, height: 32, borderRadius: 16,
+    backgroundColor: "#6C3BFF", alignItems: "center", justifyContent: "center",
+    borderWidth: 2, borderColor: "#fff",
+  },
+  photoPlaceholder: {
+    flex: 1, alignItems: "center", justifyContent: "center", gap: 8,
+    borderWidth: 2, borderColor: "rgba(255,255,255,0.25)", borderRadius: 80,
+    borderStyle: "dashed",
+  },
+  photoPlaceholderText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.7)", textAlign: "center" },
+  photoPlaceholderSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.4)", textAlign: "center" },
+  photoSuccessRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  photoSuccessText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#34C759" },
+  photoWhyCard: { backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 16, padding: 16, gap: 10 },
+  photoWhyRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  photoWhyText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)", flex: 1 },
 
   // Interests
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)",
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.15)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
   },
   chipActive: { backgroundColor: "#ffffff", borderColor: "#ffffff" },
   chipText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.85)" },
@@ -565,15 +1036,9 @@ const stepStyles = StyleSheet.create({
   // Vibe
   vibeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   vibeCard: {
-    width: "47%",
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderRadius: 16,
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    alignItems: "center",
-    gap: 10,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
+    width: "47%", backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 16,
+    paddingVertical: 20, paddingHorizontal: 16, alignItems: "center", gap: 10,
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
   },
   vibeCardActive: { backgroundColor: "#ffffff", borderColor: "#ffffff" },
   vibeLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.85)", textAlign: "center" },
@@ -581,24 +1046,12 @@ const stepStyles = StyleSheet.create({
 
   // Goals
   goalRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
+    flexDirection: "row", alignItems: "center", gap: 14, padding: 16,
+    borderRadius: 16, backgroundColor: "rgba(255,255,255,0.1)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
   },
   goalRowActive: { backgroundColor: "rgba(255,255,255,0.9)", borderColor: "#ffffff" },
-  goalIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  goalIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
   goalIconActive: { backgroundColor: "rgba(108,59,255,0.15)" },
   goalLabel: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.9)" },
   goalLabelActive: { color: "#0A0A0A" },
@@ -608,26 +1061,16 @@ const stepStyles = StyleSheet.create({
   // Availability
   availabilityGrid: { gap: 8 },
   availSlot: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
+    flexDirection: "row", alignItems: "center", gap: 12, padding: 14,
+    borderRadius: 14, backgroundColor: "rgba(255,255,255,0.1)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
   },
   availSlotActive: { backgroundColor: "rgba(255,255,255,0.9)", borderColor: "#ffffff" },
   availText: { fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.85)" },
   availTextActive: { color: "#2D1B7A" },
   availSummary: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    flexDirection: "row", alignItems: "center", gap: 6,
+    backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
   },
   availSummaryText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)" },
 });
@@ -635,63 +1078,30 @@ const stepStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    paddingHorizontal: 20,
-    paddingBottom: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
+    paddingHorizontal: 20, paddingBottom: 10,
+    flexDirection: "row", alignItems: "center", gap: 12,
   },
   backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 36, height: 36, borderRadius: 18,
     backgroundColor: "rgba(255,255,255,0.2)",
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center", justifyContent: "center",
   },
-  progressContainer: {
-    flex: 1,
-    flexDirection: "row",
-    gap: 5,
-  },
-  progressDot: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-  },
+  progressContainer: { flex: 1, flexDirection: "row", gap: 3 },
+  progressDot: { flex: 1, height: 4, borderRadius: 2 },
   progressDotActive: { flex: 2 },
+  stepLabelWrap: {
+    backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 10,
+    paddingHorizontal: 10, paddingVertical: 4,
+  },
+  stepLabel: { fontSize: 11, fontFamily: "Inter_700Bold", color: "rgba(255,255,255,0.8)", textTransform: "uppercase", letterSpacing: 0.5 },
   scroll: { flex: 1 },
-  scrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 20,
-  },
-  footer: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    gap: 8,
-  },
+  scrollContent: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 20 },
+  footer: { paddingHorizontal: 24, paddingTop: 12, gap: 8 },
   nextButton: {
-    backgroundColor: "#ffffff",
-    borderRadius: 16,
-    paddingVertical: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
+    backgroundColor: "#ffffff", borderRadius: 16, paddingVertical: 16,
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
   },
-  nextText: {
-    fontSize: 17,
-    fontFamily: "Inter_700Bold",
-    color: "#6C3BFF",
-  },
-  skipLink: {
-    alignItems: "center",
-    paddingVertical: 6,
-  },
-  skipText: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.55)",
-  },
+  nextText: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#6C3BFF" },
+  skipLink: { alignItems: "center", paddingVertical: 6 },
+  skipText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.55)" },
 });

@@ -1,0 +1,403 @@
+DUODATE APP ENHANCEMENT & OPTIMISATION UPDATE
+
+IMPORTANT:
+
+This update applies to the existing DuoDate application.
+
+Do NOT remove any existing functionality.
+
+Maintain all current features, user accounts, matching systems, social feeds, stories, messaging, entrepreneur features, premium memberships, circles, passport, bookings, and verification systems.
+
+The purpose of this update is to improve onboarding, monetisation, user quality, engagement, visual consistency, and mobile responsiveness.
+
+---
+
+NEW ACCOUNT TYPE
+
+ADD:
+
+GROUP ACCOUNT
+
+Users can create a shared group profile for up to 5 people.
+
+Examples:
+
+- Friendship Groups
+- Entrepreneur Groups
+- Networking Groups
+- Activity Groups
+- Travel Groups
+
+Maximum Members:
+5
+
+One-Time Creation Fee:
+£25
+
+Payment processed through Stripe during account creation.
+
+After payment:
+
+- Group profile becomes active
+- Group receives verification eligibility
+- Group can access all social features
+
+---
+
+ACCOUNT MANAGEMENT
+
+Each account type:
+
+- Couple Account
+- Friends Account
+- Group Account
+
+must have one Primary Account Holder.
+
+The Primary Account Holder controls:
+
+- Billing
+- Membership management
+- Verification management
+- Group invitations
+
+---
+
+EMAIL REQUIREMENTS
+
+Every individual user must provide an email address.
+
+Even within shared accounts.
+
+Example:
+
+Couple Account
+
+Partner 1:
+email required
+
+Partner 2:
+email required
+
+Group Account
+
+All 5 members:
+email required
+
+Purpose:
+
+- Account recovery
+- Security
+- Future login access
+- Notifications
+- Verification
+
+Store all member email addresses securely.
+
+---
+
+LOGIN STRUCTURE
+
+Primary email remains the master account.
+
+Secondary member emails are linked users.
+
+Allow future functionality for:
+
+- Individual login access
+- Device-specific notifications
+- Individual verification
+
+---
+
+MANDATORY PROFILE IMAGE
+
+Require profile image upload during onboarding.
+
+Users cannot complete account creation without:
+
+- Profile photo
+  or
+- Group profile photo
+
+Display onboarding message:
+
+"Profiles with photos receive significantly more engagement and create a safer community."
+
+---
+
+AGE VERIFICATION
+
+DuoDate is strictly 18+.
+
+Implement mandatory age verification during signup.
+
+Users must confirm:
+
+Date of Birth
+
+Minimum Age:
+18
+
+Create age verification flow.
+
+Future-ready for:
+
+- Stripe Identity
+- Persona
+- Sumsub
+- Veriff
+
+Display:
+
+18+ Verified Badge
+
+once verified.
+
+---
+
+FEED BECOMES PRIMARY HOME PAGE
+
+When users open the app they should land directly on:
+
+HOME FEED
+
+The Feed becomes the default landing page.
+
+Purpose:
+
+- Increase engagement
+- Increase retention
+- Encourage daily usage
+- Improve content discovery
+
+---
+
+FEED PAGE UPDATES
+
+Maintain all existing Feed functionality.
+
+ADD:
+
+Live Stories Section
+
+Move the current Live Stories component from Discover Page.
+
+Place at top of Feed.
+
+Layout:
+
+1. Stories
+2. Likes You
+3. Feed Content
+
+Stories should function similarly to Instagram.
+
+Allow:
+
+- Story viewing
+- Story reactions
+- Story replies
+
+---
+
+LIKES YOU SECTION
+
+Keep existing functionality.
+
+Reduce visual footprint.
+
+Display smaller cards.
+
+Maintain:
+
+- Profile image
+- Name
+- Match percentage
+
+Add:
+
+View All button.
+
+---
+
+MAIN FEED
+
+Display:
+
+- Matched Couples
+- Circle Members
+- Friends Accounts
+- Group Accounts
+- Entrepreneur Accounts
+
+Support:
+
+- Photos
+- Videos
+- Stories
+- Marketplace Posts
+- Business Promotions
+- Venue Posts
+
+Every post should include:
+
+❤️ Like
+
+💬 Comment
+
+✉ Message
+
+Clicking:
+
+- Username
+- Profile Image
+- Post Header
+
+should open profile instantly.
+
+---
+
+DISCOVER PAGE
+
+Maintain all existing functionality.
+
+DO NOT REMOVE:
+
+- Matching
+- Swipe Cards
+- Recommendations
+- Filters
+
+ONLY CHANGE:
+
+Remove Live Stories section.
+
+Everything else remains unchanged.
+
+---
+
+UNLIMITED MEDIA UPLOADS
+
+Allow:
+
+Unlimited Images
+
+Unlimited Videos
+
+For:
+
+- Feed Posts
+- Profile Galleries
+- Stories
+- Entrepreneur Posts
+
+Implement efficient cloud storage architecture.
+
+Optimise:
+
+- Compression
+- Streaming
+- Lazy Loading
+
+to maintain performance.
+
+---
+
+PROFILE GALLERY EXPANSION
+
+Users can upload:
+
+Photos
+
+Videos
+
+Albums
+
+Story Highlights
+
+Create Instagram-style profile galleries.
+
+---
+
+DESIGN CONSISTENCY
+
+Apply Discover Page colour palette and design language throughout the entire app.
+
+Use consistent:
+
+- Colours
+- Cards
+- Buttons
+- Typography
+- Shadows
+- Border Radius
+- Navigation Elements
+
+Create a single unified visual identity.
+
+---
+
+MOBILE RESPONSIVENESS
+
+Perform full mobile optimisation.
+
+Priority:
+
+Discover Page
+
+Current layout issues must be fixed.
+
+Requirements:
+
+- Proper spacing
+- Responsive cards
+- Consistent alignment
+- No horizontal overflow
+- Correct image scaling
+- Smooth scrolling
+
+Optimise for:
+
+- iPhone
+- Android
+- Tablets
+
+---
+
+PERFORMANCE OPTIMISATION
+
+Implement:
+
+- Lazy loading
+- Infinite scrolling
+- Image optimisation
+- Video optimisation
+- Feed caching
+
+Maintain fast load speeds.
+
+---
+
+SUCCESS METRIC
+
+When a user opens DuoDate they should immediately see:
+
+- Stories
+- Likes
+- Posts
+- Activity
+
+without needing to navigate elsewhere.
+
+The app should feel like a premium social platform first, while preserving all matching, networking, and future booking functionality.
+
+Primary goals:
+
+- Higher engagement
+- More daily active users
+- More content creation
+- Better user quality
+- Improved retention
+- Increased premium conversions
+- Increased future booking opportunities

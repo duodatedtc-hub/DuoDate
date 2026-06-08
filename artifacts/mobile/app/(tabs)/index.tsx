@@ -2,12 +2,9 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useState } from "react";
 import {
-  ActivityIndicator,
-  Animated,
-  Dimensions,
-  Modal,
+  FlatList,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,157 +13,72 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import CoupleCard from "@/components/CoupleCard";
 import StoryRing from "@/components/StoryRing";
 import StoryViewer from "@/components/StoryViewer";
 import { useApp } from "@/context/AppContext";
 import { MOCK_COUPLES, type Couple } from "@/data/mockData";
-import {
-  distanceMiles,
-  formatDistance,
-  useLocation,
-} from "@/hooks/useLocation";
+import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { calcCompatibility } from "@/hooks/useCompatibility";
 import { useColors } from "@/hooks/useColors";
-import { useNotifications } from "@/hooks/useNotifications";
-import NotificationPrompt from "@/components/NotificationPrompt";
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
+const TAG_COLORS: Record<string, string> = {
+  experience:   "#6C3BFF",
+  venue_review: "#4A90E2",
+  date_night:   "#FF8C42",
+  travel:       "#34C759",
+  networking:   "#FF3B30",
+};
 
-const RADIUS_OPTIONS = [
-  { label: "0.5 mi", value: 0.5 },
-  { label: "1 mi", value: 1 },
-  { label: "2 mi", value: 2 },
-  { label: "5 mi", value: 5 },
-  { label: "Any", value: null },
-] as const;
-
-type RadiusValue = 0.5 | 1 | 2 | 5 | null;
-
-export default function DiscoverScreen() {
+export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, liked, passed, likeCouple, passCouple, isPremium } = useApp();
-  const location = useLocation();
-  const notif = useNotifications();
+  const { profile, liked, passed, matches, isPremium } = useApp();
 
-  const [matchModalCouple, setMatchModalCouple] = useState<string | null>(null);
-  const [radiusFilter, setRadiusFilter] = useState<RadiusValue>(null);
-  const [showFilterPanel, setShowFilterPanel] = useState(false);
-  const matchAnim = useRef(new Animated.Value(0)).current;
-  const sparkAnim = useRef(new Animated.Value(1)).current;
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
-
-  const couplesWithDistance = useMemo(() => {
-    return MOCK_COUPLES.map((c) => {
-      const gpsDistance = location.coords
-        ? distanceMiles(location.coords.lat, location.coords.lng, c.lat, c.lng)
-        : null;
-      return { ...c, gpsDistance };
-    });
-  }, [location.coords]);
-
-  const remainingCouples = useMemo(() => {
-    let list = couplesWithDistance.filter(
-      (c) => !liked.includes(c.id) && !passed.includes(c.id)
-    );
-    if (radiusFilter !== null && location.coords) {
-      list = list.filter(
-        (c) => c.gpsDistance !== null && c.gpsDistance <= radiusFilter
-      );
-    }
-    if (location.coords) {
-      list.sort((a, b) => (a.gpsDistance ?? 999) - (b.gpsDistance ?? 999));
-    }
-    return list;
-  }, [couplesWithDistance, liked, passed, radiusFilter, location.coords]);
-
-  // Simulate "who liked you" — couples not in your liked/passed yet
-  const whoLikedYou = useMemo(() => {
-    return MOCK_COUPLES.filter(
-      (c) => !liked.includes(c.id) && !passed.includes(c.id)
-    ).slice(0, 5);
-  }, [liked, passed]);
-
-  function handleLike(coupleId: string) {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const isMatch = likeCouple(coupleId);
-    if (isMatch) showMatchModal(coupleId);
-  }
-
-  function handlePass(coupleId: string) {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    passCouple(coupleId);
-  }
-
-  function handleSpark(coupleId: string) {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Animated.sequence([
-      Animated.timing(sparkAnim, { toValue: 1.3, duration: 140, useNativeDriver: true }),
-      Animated.spring(sparkAnim, { toValue: 1, useNativeDriver: true, friction: 4 }),
-    ]).start();
-    const isMatch = likeCouple(coupleId);
-    if (isMatch) showMatchModal(coupleId);
-  }
-
-  function showMatchModal(coupleId: string) {
-    setMatchModalCouple(coupleId);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Animated.spring(matchAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-      friction: 5,
-      tension: 80,
-    }).start();
-  }
-
-  function closeMatchModal() {
-    Animated.timing(matchAnim, {
-      toValue: 0,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => {
-      setMatchModalCouple(null);
-      if (!notif.hasShownPrompt && notif.permStatus !== "granted") {
-        setTimeout(() => notif.showPrompt(), 600);
-      }
-    });
-  }
-
-  function handleLocationRequest() {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    location.requestLocation();
-  }
-
-  function handleRadiusSelect(value: RadiusValue) {
-    Haptics.selectionAsync();
-    setRadiusFilter(value);
-    setShowFilterPanel(false);
-  }
+  const [postLikes, setPostLikes] = useState<Set<string>>(new Set());
+  const [postSaves, setPostSaves] = useState<Set<string>>(new Set());
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
-  const matchCouple = MOCK_COUPLES.find((c) => c.id === matchModalCouple);
-  const topCards = remainingCouples.slice(0, 3);
-  const nearbyCount = remainingCouples.length;
 
-  // Estimate header + sections height so card area can clip properly
-  const HEADER_H = topPad + 64;
-  const WHO_LIKED_H = whoLikedYou.length > 0 ? 100 : 0;
-  const STORIES_H = 98;
-  const GPS_H = location.status === "idle" && !showFilterPanel ? 42 : 0;
-  const ACTIONS_H = insets.bottom + 108;
-  const FILTER_H = showFilterPanel ? 140 : 0;
-  const cardAreaHeight = SCREEN_HEIGHT - HEADER_H - WHO_LIKED_H - STORIES_H - GPS_H - ACTIONS_H - FILTER_H;
+  const whoLikedYou = MOCK_COUPLES.filter(
+    (c) => !liked.includes(c.id) && !passed.includes(c.id)
+  ).slice(0, 6);
 
-  return (
-    <View style={[ss.container, { backgroundColor: "#0D0020" }]}>
+  function togglePostLike(id: string) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPostLikes((prev) => {
+      const n = new Set(prev);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  }
 
-      {/* ── Gradient header ── */}
+  function togglePostSave(id: string) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPostSaves((prev) => {
+      const n = new Set(prev);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  }
+
+  function handleMessage(coupleId: string) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (matches.includes(coupleId)) {
+      router.push(`/chat/${coupleId}`);
+    } else {
+      router.push(`/couple/${coupleId}`);
+    }
+  }
+
+  const header = (
+    <>
+      {/* ── Header ── */}
       <LinearGradient
         colors={["#1A0840", "#0D0020"]}
-        style={[ss.headerGrad, { paddingTop: topPad }]}
+        style={[ss.header, { paddingTop: topPad }]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
       >
@@ -182,240 +94,20 @@ export default function DiscoverScreen() {
             </LinearGradient>
             <Text style={ss.wordmarkSpark}>✦</Text>
           </View>
-
-          <View style={ss.headerRight}>
-            {nearbyCount > 0 && (
-              <View style={ss.nearbyPill}>
-                <View style={[ss.nearbyDot, { backgroundColor: "#34C759" }]} />
-                <Text style={ss.nearbyText}>{nearbyCount} nearby</Text>
-              </View>
-            )}
-            <TouchableOpacity
-              style={[ss.filterIconBtn, radiusFilter !== null && ss.filterIconBtnActive]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setShowFilterPanel((v) => !v);
-              }}
-              activeOpacity={0.8}
-            >
-              <Feather
-                name="sliders"
-                size={17}
-                color={radiusFilter !== null ? "#fff" : "rgba(255,255,255,0.7)"}
-              />
-              {radiusFilter !== null && <View style={ss.filterActiveDot} />}
+          <View style={ss.headerActions}>
+            <TouchableOpacity style={ss.headerBtn} activeOpacity={0.8}>
+              <Feather name="bell" size={18} color="rgba(255,255,255,0.7)" />
+              <View style={ss.notifDot} />
+            </TouchableOpacity>
+            <TouchableOpacity style={ss.headerBtn} activeOpacity={0.8} onPress={() => router.push("/(tabs)/messages" as any)}>
+              <Feather name="send" size={18} color="rgba(255,255,255,0.7)" />
             </TouchableOpacity>
           </View>
         </View>
-
-        <View style={ss.locationSubRow}>
-          <Feather
-            name="map-pin"
-            size={11}
-            color={location.status === "granted" ? "#6C3BFF" : "rgba(255,255,255,0.4)"}
-          />
-          <Text style={[
-            ss.locationSubText,
-            { color: location.status === "granted" ? "#9B7BFF" : "rgba(255,255,255,0.4)" }
-          ]}>
-            {location.status === "granted" && radiusFilter !== null
-              ? `Within ${radiusFilter} mi · South London`
-              : location.status === "granted"
-              ? "South London · Sorted by distance"
-              : "South London"}
-          </Text>
-        </View>
+        <Text style={ss.headerSub}>South London · What's happening</Text>
       </LinearGradient>
 
-      {/* ── Filter panel ── */}
-      {showFilterPanel && (
-        <View style={ss.filterPanel}>
-          {location.status !== "granted" ? (
-            <TouchableOpacity style={ss.locBannerBtn} onPress={handleLocationRequest} activeOpacity={0.8}>
-              <LinearGradient
-                colors={["rgba(108,59,255,0.15)", "rgba(74,144,226,0.15)"]}
-                style={ss.locBannerGrad}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
-                <Feather name="navigation" size={14} color="#9B7BFF" />
-                <Text style={ss.locBannerText}>
-                  {location.status === "denied" && !location.canAskAgain
-                    ? "Location access denied — open Settings"
-                    : "Tap to enable live location sorting"}
-                </Text>
-                {location.status !== "denied" && (
-                  <Feather name="chevron-right" size={14} color="#9B7BFF" />
-                )}
-              </LinearGradient>
-            </TouchableOpacity>
-          ) : (
-            <View style={ss.locGrantedRow}>
-              <Feather name="check-circle" size={13} color="#34C759" />
-              <Text style={[ss.locGrantedText, { color: "#34C759" }]}>Using your live location</Text>
-            </View>
-          )}
-          <Text style={ss.filterSectionLabel}>DISTANCE RADIUS</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={ss.radiusChips}
-          >
-            {RADIUS_OPTIONS.map((opt) => {
-              const active = radiusFilter === opt.value;
-              const disabled = opt.value !== null && location.status !== "granted";
-              return (
-                <TouchableOpacity
-                  key={String(opt.value)}
-                  style={[ss.radiusChip, active && ss.radiusChipActive, disabled && { opacity: 0.35 }]}
-                  onPress={() => !disabled && handleRadiusSelect(opt.value as RadiusValue)}
-                  activeOpacity={disabled ? 1 : 0.8}
-                >
-                  {active ? (
-                    <LinearGradient
-                      colors={["#6C3BFF", "#4A90E2"]}
-                      style={ss.radiusChipGrad}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                    >
-                      <Text style={[ss.radiusChipText, { color: "#fff" }]}>{opt.label}</Text>
-                    </LinearGradient>
-                  ) : (
-                    <Text style={ss.radiusChipText}>{opt.label}</Text>
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
-      )}
-
-      {/* ── GPS requesting ── */}
-      {location.status === "requesting" && (
-        <View style={ss.requestingRow}>
-          <ActivityIndicator size="small" color="#6C3BFF" />
-          <Text style={ss.requestingText}>Getting your location…</Text>
-        </View>
-      )}
-
-      {/* ── GPS nudge banner ── */}
-      {!showFilterPanel && location.status === "idle" && (
-        <TouchableOpacity style={ss.gpsBanner} onPress={handleLocationRequest} activeOpacity={0.85}>
-          <Feather name="navigation" size={13} color="#9B7BFF" />
-          <Text style={ss.gpsBannerText}>Enable location to sort by distance</Text>
-          <Feather name="chevron-right" size={13} color="#9B7BFF" />
-        </TouchableOpacity>
-      )}
-
-      {/* ── WHO LIKED YOU row ── */}
-      {whoLikedYou.length > 0 && (
-        <View style={ss.wlySection}>
-          <View style={ss.wlyHeader}>
-            <View style={ss.wlyHeaderLeft}>
-              <View style={ss.wlyDot} />
-              <Text style={ss.wlyTitle}>
-                {whoLikedYou.length} couple{whoLikedYou.length !== 1 ? "s" : ""} liked you
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                if (!isPremium) {
-                  // Premium gate alert — future: navigate to paywall
-                }
-              }}
-              activeOpacity={0.8}
-            >
-              <LinearGradient
-                colors={["#6C3BFF", "#4A90E2"]}
-                style={ss.wlySeeAllBtn}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
-                <Text style={ss.wlySeeAllText}>
-                  {isPremium ? "See all" : "✦ Unlock"}
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={ss.wlyScroll}
-          >
-            {whoLikedYou.map((couple, idx) => {
-              const initials = couple.names[0][0] + couple.names[1][0];
-              return (
-                <TouchableOpacity
-                  key={couple.id}
-                  style={ss.wlyCard}
-                  activeOpacity={isPremium ? 0.85 : 1}
-                  onPress={() => {
-                    if (!isPremium) {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    }
-                  }}
-                >
-                  {/* Blurred avatar */}
-                  <View style={ss.wlyAvatarWrap}>
-                    <LinearGradient
-                      colors={couple.gradientColors as [string, string]}
-                      style={[ss.wlyAvatar, !isPremium && ss.wlyAvatarBlurred]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                    >
-                      {isPremium ? (
-                        <Text style={ss.wlyInitials}>{initials}</Text>
-                      ) : (
-                        <Text style={ss.wlyBlurInitials}>{initials}</Text>
-                      )}
-                    </LinearGradient>
-
-                    {/* Lock overlay for non-premium */}
-                    {!isPremium && (
-                      <View style={ss.wlyLockOverlay}>
-                        <View style={ss.wlyLockCircle}>
-                          <Feather name="lock" size={11} color="#fff" />
-                        </View>
-                      </View>
-                    )}
-
-                    {/* Heart badge */}
-                    <View style={[ss.wlyHeart, { backgroundColor: idx === 0 ? "#6C3BFF" : "#FF8C42" }]}>
-                      <Text style={ss.wlyHeartText}>♥</Text>
-                    </View>
-                  </View>
-
-                  <Text style={ss.wlyName} numberOfLines={1}>
-                    {isPremium ? couple.names[0] : "???"}
-                  </Text>
-                  <Text style={ss.wlyDist} numberOfLines={1}>
-                    {couple.distance}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-
-            {/* Premium upsell card */}
-            {!isPremium && (
-              <TouchableOpacity style={ss.wlyPremiumCard} activeOpacity={0.85}>
-                <LinearGradient
-                  colors={["rgba(108,59,255,0.2)", "rgba(74,144,226,0.2)"]}
-                  style={ss.wlyPremiumGrad}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <Text style={ss.wlyPremiumIcon}>✦</Text>
-                  <Text style={ss.wlyPremiumText}>See who{"\n"}liked you</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            )}
-          </ScrollView>
-        </View>
-      )}
-
-      {/* ── Stories row ── */}
+      {/* ── Stories ── */}
       <View style={ss.storiesSection}>
         <ScrollView
           horizontal
@@ -433,464 +125,359 @@ export default function DiscoverScreen() {
         </ScrollView>
       </View>
 
-      {/* ── Card area — fixed height so cards never overflow into stories ── */}
-      <View style={[ss.cardArea, { height: Math.max(cardAreaHeight, 280) }]}>
-        {remainingCouples.length === 0 ? (
-          <EmptyState
-            radiusFilter={radiusFilter}
-            onClear={() => { Haptics.selectionAsync(); setRadiusFilter(null); }}
-          />
-        ) : (
-          [...topCards].reverse().map((couple, reversedIdx) => {
-            const stackIndex = topCards.length - 1 - reversedIdx;
-            const compatScore = profile ? calcCompatibility(profile, couple) : null;
-            return (
-              <CoupleCard
-                key={couple.id}
-                couple={couple}
-                isTop={stackIndex === 0}
-                stackIndex={stackIndex}
-                onLike={() => handleLike(couple.id)}
-                onPass={() => handlePass(couple.id)}
-                onPress={stackIndex === 0 ? () => router.push(`/couple/${couple.id}`) : undefined}
-                liveDistance={
-                  couple.gpsDistance !== null ? formatDistance(couple.gpsDistance) : null
-                }
-                compatScore={compatScore}
-              />
-            );
-          })
-        )}
-      </View>
-
-      {/* ── Action buttons ── */}
-      {remainingCouples.length > 0 && (
-        <View style={[ss.actions, { paddingBottom: insets.bottom + 10 }]}>
-          {/* Pass */}
-          <TouchableOpacity
-            style={ss.passBtn}
-            onPress={() => handlePass(remainingCouples[0].id)}
-            activeOpacity={0.8}
-          >
-            <Feather name="x" size={26} color="#FF3B30" />
-          </TouchableOpacity>
-
-          {/* Super Spark */}
-          <Animated.View style={{ transform: [{ scale: sparkAnim }] }}>
+      {/* ── Liked You (compact) ── */}
+      {whoLikedYou.length > 0 && (
+        <View style={ss.likedSection}>
+          <View style={ss.likedHeader}>
+            <View style={ss.likedHeaderLeft}>
+              <View style={ss.likedDot} />
+              <Text style={ss.likedTitle}>
+                {whoLikedYou.length} couple{whoLikedYou.length !== 1 ? "s" : ""} liked you
+              </Text>
+            </View>
             <TouchableOpacity
-              style={ss.sparkBtn}
-              onPress={() => handleSpark(remainingCouples[0].id)}
+              onPress={() => { Haptics.selectionAsync(); router.push("/(tabs)/discover" as any); }}
               activeOpacity={0.8}
             >
               <LinearGradient
-                colors={["#FF8C42", "#FFB347"]}
-                style={ss.sparkGrad}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-              >
-                <Text style={ss.sparkIcon}>✦</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </Animated.View>
-
-          {/* Like */}
-          <TouchableOpacity
-            style={ss.likeBtn}
-            onPress={() => handleLike(remainingCouples[0].id)}
-            activeOpacity={0.8}
-          >
-            <LinearGradient
-              colors={["#6C3BFF", "#4A90E2"]}
-              style={ss.likeBtnGrad}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
-              <Feather name="heart" size={26} color="#fff" />
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* ── Match modal ── */}
-      <Modal visible={!!matchModalCouple} transparent animationType="fade">
-        <View style={ss.modalOverlay}>
-          <LinearGradient
-            colors={["rgba(108,59,255,0.92)", "rgba(10,0,32,0.97)"]}
-            style={ss.matchBg}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-          />
-          <View style={ss.ring1} />
-          <View style={ss.ring2} />
-
-          <Animated.View
-            style={[
-              ss.matchCard,
-              {
-                transform: [
-                  { scale: matchAnim.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) },
-                  { translateY: matchAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) },
-                ],
-                opacity: matchAnim,
-              },
-            ]}
-          >
-            {matchCouple && (
-              <View style={ss.matchAvatars}>
-                <View style={[ss.matchAvatar, ss.matchAvatarL]}>
-                  <LinearGradient
-                    colors={matchCouple.gradientColors as [string, string]}
-                    style={ss.matchAvatarGrad}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
-                    <Text style={ss.matchAvatarInitial}>{matchCouple.names[0][0]}</Text>
-                  </LinearGradient>
-                </View>
-                <View style={ss.matchHeartCircle}>
-                  <Text style={ss.matchHeartEmoji}>💜</Text>
-                </View>
-                <View style={[ss.matchAvatar, ss.matchAvatarR]}>
-                  <LinearGradient
-                    colors={[matchCouple.gradientColors[1], matchCouple.gradientColors[0]]}
-                    style={ss.matchAvatarGrad}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
-                    <Text style={ss.matchAvatarInitial}>{matchCouple.names[1][0]}</Text>
-                  </LinearGradient>
-                </View>
-              </View>
-            )}
-
-            <Text style={ss.matchSparkText}>✦  It's a Double Match!  ✦</Text>
-
-            {matchCouple && (
-              <Text style={ss.matchSub}>
-                You and{" "}
-                <Text style={{ color: "#9B7BFF", fontFamily: "Inter_700Bold" }}>
-                  {matchCouple.names[0]} & {matchCouple.names[1]}
-                </Text>
-                {"\n"}both swiped right on each other.
-              </Text>
-            )}
-
-            <TouchableOpacity style={ss.matchChatBtn} onPress={closeMatchModal} activeOpacity={0.85}>
-              <LinearGradient
                 colors={["#6C3BFF", "#4A90E2"]}
-                style={ss.matchChatGrad}
+                style={ss.likedViewAll}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
               >
-                <Feather name="message-circle" size={18} color="#fff" />
-                <Text style={ss.matchChatText}>Start Chatting</Text>
+                <Text style={ss.likedViewAllText}>{isPremium ? "View All" : "✦ Unlock"}</Text>
               </LinearGradient>
             </TouchableOpacity>
+          </View>
 
-            <TouchableOpacity onPress={closeMatchModal} style={ss.matchSkip}>
-              <Text style={ss.matchSkipText}>Keep Discovering</Text>
-            </TouchableOpacity>
-          </Animated.View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ss.likedScroll}>
+            {whoLikedYou.map((couple, idx) => {
+              const initials = couple.names[0][0] + couple.names[1][0];
+              const compatScore = profile ? calcCompatibility(profile, couple) : null;
+              return (
+                <TouchableOpacity
+                  key={couple.id}
+                  style={ss.likedCard}
+                  onPress={() => isPremium && router.push(`/couple/${couple.id}` as any)}
+                  activeOpacity={isPremium ? 0.85 : 1}
+                >
+                  <View style={ss.likedAvatarWrap}>
+                    <LinearGradient
+                      colors={couple.gradientColors as [string, string]}
+                      style={[ss.likedAvatar, !isPremium && ss.likedAvatarBlur]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      <Text style={ss.likedInitials}>{initials}</Text>
+                    </LinearGradient>
+                    {!isPremium && (
+                      <View style={ss.likedLock}>
+                        <Feather name="lock" size={10} color="#fff" />
+                      </View>
+                    )}
+                    <View style={[ss.likedHeart, { backgroundColor: idx % 2 === 0 ? "#6C3BFF" : "#FF8C42" }]}>
+                      <Text style={ss.likedHeartText}>♥</Text>
+                    </View>
+                  </View>
+                  <Text style={ss.likedName} numberOfLines={1}>
+                    {isPremium ? couple.names[0] : "???"}
+                  </Text>
+                  {isPremium && compatScore !== null && (
+                    <Text style={ss.likedCompat}>{compatScore}%</Text>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+            {!isPremium && (
+              <TouchableOpacity style={ss.likedUnlockCard} activeOpacity={0.85}>
+                <LinearGradient
+                  colors={["rgba(108,59,255,0.2)", "rgba(74,144,226,0.2)"]}
+                  style={ss.likedUnlockGrad}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <Text style={ss.likedUnlockIcon}>✦</Text>
+                  <Text style={ss.likedUnlockText}>See{"\n"}all</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            )}
+          </ScrollView>
         </View>
-      </Modal>
+      )}
 
-      <NotificationPrompt
-        visible={notif.isVisible}
-        trigger="match"
-        onAllow={notif.requestPermission}
-        onDismiss={notif.dismiss}
+      {/* ── Feed section header ── */}
+      <View style={ss.feedSectionHeader}>
+        <View style={ss.feedSectionLine} />
+        <Text style={ss.feedSectionTitle}>Community Feed</Text>
+        <View style={ss.feedSectionLine} />
+      </View>
+    </>
+  );
+
+  return (
+    <View style={[ss.container, { backgroundColor: "#0D0020" }]}>
+      <FlatList
+        data={FEED_POSTS}
+        keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[ss.list, { paddingBottom: insets.bottom + 100 }]}
+        ListHeaderComponent={header}
+        renderItem={({ item }) => (
+          <FeedPostCard
+            post={item}
+            isLiked={postLikes.has(item.id)}
+            isSaved={postSaves.has(item.id)}
+            isMatch={matches.includes(item.coupleId)}
+            onLike={() => togglePostLike(item.id)}
+            onSave={() => togglePostSave(item.id)}
+            onMessage={() => handleMessage(item.coupleId)}
+            onProfilePress={() => router.push(`/couple/${item.coupleId}` as any)}
+          />
+        )}
+        ListFooterComponent={
+          <View style={ss.feedFooter}>
+            <Text style={ss.feedFooterText}>✦ You're all caught up! Check back tomorrow.</Text>
+          </View>
+        }
       />
 
       <StoryViewer
         couple={activeStory}
         onClose={() => setActiveStory(null)}
-        onViewed={(coupleId) =>
-          setViewedStories((prev) => new Set([...prev, coupleId]))
-        }
+        onViewed={(coupleId) => setViewedStories((prev) => new Set([...prev, coupleId]))}
       />
     </View>
   );
 }
 
-function EmptyState({
-  radiusFilter,
-  onClear,
+function FeedPostCard({
+  post,
+  isLiked,
+  isSaved,
+  isMatch,
+  onLike,
+  onSave,
+  onMessage,
+  onProfilePress,
 }: {
-  radiusFilter: RadiusValue;
-  onClear: () => void;
+  post: FeedPost;
+  isLiked: boolean;
+  isSaved: boolean;
+  isMatch: boolean;
+  onLike: () => void;
+  onSave: () => void;
+  onMessage: () => void;
+  onProfilePress: () => void;
 }) {
+  const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
+  const tagColor = TAG_COLORS[post.type] ?? "#6C3BFF";
+
   return (
-    <View style={ss.emptyState}>
-      <LinearGradient
-        colors={["#6C3BFF", "#4A90E2"]}
-        style={ss.emptyIcon}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      >
-        <Text style={ss.emptyIconEmoji}>💜</Text>
-      </LinearGradient>
-      <Text style={ss.emptyTitle}>
-        {radiusFilter !== null ? `No couples within ${radiusFilter} mi` : "You've seen everyone!"}
-      </Text>
-      <Text style={ss.emptySub}>
-        {radiusFilter !== null
-          ? "Try increasing your distance radius in the filter."
-          : "Check back tomorrow — new couples join daily."}
-      </Text>
-      {radiusFilter !== null && (
-        <TouchableOpacity style={ss.clearBtn} onPress={onClear} activeOpacity={0.8}>
-          <Text style={ss.clearBtnText}>Clear Filter</Text>
-        </TouchableOpacity>
+    <View style={ss.postCard}>
+      {/* Header — tappable to open profile */}
+      <TouchableOpacity style={ss.postHeader} onPress={onProfilePress} activeOpacity={0.8}>
+        <LinearGradient
+          colors={post.gradientColors as [string, string]}
+          style={ss.postAvatar}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <Text style={ss.postAvatarText}>{initials}</Text>
+        </LinearGradient>
+        <View style={{ flex: 1 }}>
+          <Text style={ss.postNames}>
+            {post.coupleNames[0]} & {post.coupleNames[1]}
+          </Text>
+          <View style={ss.postMetaRow}>
+            <View style={[ss.postTag, { backgroundColor: tagColor + "22" }]}>
+              <Text style={[ss.postTagText, { color: tagColor }]}>{post.tag}</Text>
+            </View>
+            <Text style={ss.postTime}>{post.timeAgo}</Text>
+          </View>
+        </View>
+        <Text style={ss.postEmoji}>{post.emoji}</Text>
+      </TouchableOpacity>
+
+      {/* Content */}
+      <Text style={ss.postContent}>{post.content}</Text>
+
+      {/* Venue chip */}
+      {post.venue && (
+        <View style={ss.venueRow}>
+          <Feather name="map-pin" size={11} color="#9B7BFF" />
+          <Text style={ss.venueText}>{post.venue}</Text>
+        </View>
       )}
+
+      {/* Actions */}
+      <View style={ss.postActions}>
+        <TouchableOpacity style={ss.actionBtn} onPress={onLike} activeOpacity={0.7}>
+          <Feather name="heart" size={17} color={isLiked ? "#FF3B30" : "rgba(255,255,255,0.4)"} />
+          <Text style={[ss.actionCount, isLiked && { color: "#FF3B30" }]}>
+            {post.likes + (isLiked ? 1 : 0)}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={ss.actionBtn} activeOpacity={0.7}>
+          <Feather name="message-circle" size={17} color="rgba(255,255,255,0.4)" />
+          <Text style={ss.actionCount}>{post.comments}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={ss.actionBtn} onPress={onMessage} activeOpacity={0.7}>
+          <Feather
+            name="send"
+            size={17}
+            color={isMatch ? "#6C3BFF" : "rgba(255,255,255,0.4)"}
+          />
+          <Text style={[ss.actionCount, isMatch && { color: "#9B7BFF" }]}>
+            {isMatch ? "Message" : "Connect"}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={[ss.actionBtn, ss.actionBtnRight]} onPress={onSave} activeOpacity={0.7}>
+          <Feather name="bookmark" size={17} color={isSaved ? "#FF8C42" : "rgba(255,255,255,0.4)"} />
+          <Text style={[ss.actionCount, isSaved && { color: "#FF8C42" }]}>
+            {post.saved + (isSaved ? 1 : 0)}
+          </Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
 
 const ss = StyleSheet.create({
   container: { flex: 1 },
+  list: { gap: 0 },
 
-  headerGrad: { paddingHorizontal: 18, paddingBottom: 10 },
+  // Header
+  header: { paddingHorizontal: 18, paddingBottom: 12 },
   headerInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingTop: 10,
   },
   wordmark: { flexDirection: "row", alignItems: "center", gap: 6 },
   wordmarkGrad: { borderRadius: 4, paddingHorizontal: 2, paddingVertical: 1 },
   wordmarkText: { fontSize: 26, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: -0.5 },
   wordmarkSpark: { fontSize: 16, color: "#FF8C42" },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: 10 },
-  nearbyPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "rgba(52,199,89,0.12)",
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: "rgba(52,199,89,0.25)",
-  },
-  nearbyDot: { width: 7, height: 7, borderRadius: 4 },
-  nearbyText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.85)" },
-  filterIconBtn: {
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  headerBtn: {
     width: 38, height: 38, borderRadius: 19,
     backgroundColor: "rgba(255,255,255,0.08)",
     borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
     alignItems: "center", justifyContent: "center",
+    position: "relative",
   },
-  filterIconBtnActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
-  filterActiveDot: {
-    position: "absolute", top: 6, right: 6,
-    width: 7, height: 7, borderRadius: 4, backgroundColor: "#FF8C42",
+  notifDot: {
+    position: "absolute", top: 7, right: 7,
+    width: 7, height: 7, borderRadius: 4,
+    backgroundColor: "#FF8C42",
+    borderWidth: 1.5, borderColor: "#1A0840",
   },
-  locationSubRow: { flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 4, paddingBottom: 2 },
-  locationSubText: { fontSize: 12, fontFamily: "Inter_500Medium" },
-
-  filterPanel: {
-    marginHorizontal: 14, marginBottom: 8,
-    backgroundColor: "#1A0840", borderRadius: 18, padding: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.25)", gap: 10,
-    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2, shadowRadius: 12, elevation: 6,
+  headerSub: {
+    fontSize: 12, fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.35)", marginTop: 4,
   },
-  locBannerBtn: { borderRadius: 12, overflow: "hidden" },
-  locBannerGrad: {
-    flexDirection: "row", alignItems: "center", gap: 8,
-    paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.25)",
-  },
-  locBannerText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#9B7BFF", flex: 1 },
-  locGrantedRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  locGrantedText: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  filterSectionLabel: {
-    fontSize: 10, fontFamily: "Inter_700Bold",
-    letterSpacing: 1.5, color: "rgba(255,255,255,0.35)", textTransform: "uppercase",
-  },
-  radiusChips: { gap: 8, flexDirection: "row", paddingBottom: 2 },
-  radiusChip: {
-    borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", overflow: "hidden",
-  },
-  radiusChipActive: { borderColor: "#6C3BFF" },
-  radiusChipGrad: { paddingHorizontal: 16, paddingVertical: 9 },
-  radiusChipText: {
-    paddingHorizontal: 16, paddingVertical: 9,
-    fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.7)",
-  },
-
-  requestingRow: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 8, paddingVertical: 6,
-  },
-  requestingText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)" },
-  gpsBanner: {
-    flexDirection: "row", alignItems: "center", gap: 8,
-    marginHorizontal: 14, marginBottom: 4,
-    borderRadius: 12, borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.2)",
-    backgroundColor: "rgba(108,59,255,0.06)",
-    paddingHorizontal: 14, paddingVertical: 8,
-  },
-  gpsBannerText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#9B7BFF", flex: 1 },
-
-  // Who Liked You
-  wlySection: { paddingBottom: 4 },
-  wlyHeader: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 16, marginBottom: 8,
-  },
-  wlyHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 7 },
-  wlyDot: {
-    width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF8C42",
-  },
-  wlyTitle: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
-  wlySeeAllBtn: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
-  wlySeeAllText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
-  wlyScroll: { paddingHorizontal: 14, gap: 10, paddingBottom: 2 },
-  wlyCard: { alignItems: "center", gap: 4, width: 64 },
-  wlyAvatarWrap: { position: "relative" },
-  wlyAvatar: {
-    width: 58, height: 58, borderRadius: 29,
-    alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "rgba(108,59,255,0.5)",
-  },
-  wlyAvatarBlurred: { opacity: 0.4 },
-  wlyInitials: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
-  wlyBlurInitials: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
-  wlyLockOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: 29,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(10,0,32,0.55)",
-  },
-  wlyLockCircle: {
-    width: 22, height: 22, borderRadius: 11,
-    backgroundColor: "rgba(108,59,255,0.8)",
-    alignItems: "center", justifyContent: "center",
-  },
-  wlyHeart: {
-    position: "absolute", bottom: -2, right: -2,
-    width: 18, height: 18, borderRadius: 9,
-    alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "#0D0020",
-  },
-  wlyHeartText: { fontSize: 9, color: "#fff" },
-  wlyName: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.75)" },
-  wlyDist: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.4)" },
-  wlyPremiumCard: {
-    width: 64, alignItems: "center", justifyContent: "center",
-    borderRadius: 14, overflow: "hidden",
-  },
-  wlyPremiumGrad: {
-    width: 64, height: 58, borderRadius: 14,
-    alignItems: "center", justifyContent: "center", gap: 2,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
-  },
-  wlyPremiumIcon: { fontSize: 14, color: "#9B7BFF" },
-  wlyPremiumText: { fontSize: 9, fontFamily: "Inter_600SemiBold", color: "#9B7BFF", textAlign: "center", lineHeight: 13 },
 
   // Stories
-  storiesSection: { paddingTop: 6 },
+  storiesSection: { paddingVertical: 8 },
   storiesContent: {
-    paddingHorizontal: 14, paddingBottom: 8, gap: 10,
+    paddingHorizontal: 14, paddingBottom: 4, gap: 10,
     flexDirection: "row", alignItems: "center",
   },
 
-  // Card area — explicit height so it never overflows into stories above
-  cardArea: {
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 14,
+  // Liked You (compact)
+  likedSection: { paddingBottom: 8 },
+  likedHeader: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 16, marginBottom: 10,
   },
-
-  emptyState: { alignItems: "center", gap: 14, paddingHorizontal: 40 },
-  emptyIcon: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
-  emptyIconEmoji: { fontSize: 36 },
-  emptyTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff", textAlign: "center" },
-  emptySub: {
-    fontSize: 14, fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.45)", textAlign: "center", lineHeight: 21,
-  },
-  clearBtn: {
-    marginTop: 4, borderRadius: 20, borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.5)",
-    paddingHorizontal: 24, paddingVertical: 11,
-  },
-  clearBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
-
-  actions: {
-    flexDirection: "row", justifyContent: "center", alignItems: "center",
-    gap: 20, paddingTop: 10, paddingHorizontal: 40,
-  },
-  passBtn: {
-    width: 62, height: 62, borderRadius: 31,
-    backgroundColor: "rgba(255,59,48,0.1)",
-    borderWidth: 2, borderColor: "rgba(255,59,48,0.35)",
+  likedHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 7 },
+  likedDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF8C42" },
+  likedTitle: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
+  likedViewAll: { borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
+  likedViewAllText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
+  likedScroll: { paddingHorizontal: 14, gap: 10, paddingBottom: 2 },
+  likedCard: { alignItems: "center", gap: 4, width: 56 },
+  likedAvatarWrap: { position: "relative" },
+  likedAvatar: {
+    width: 52, height: 52, borderRadius: 26,
     alignItems: "center", justifyContent: "center",
-    shadowColor: "#FF3B30", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2, shadowRadius: 10, elevation: 4,
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.5)",
   },
-  sparkBtn: {
-    width: 50, height: 50, borderRadius: 25, overflow: "hidden",
-    shadowColor: "#FF8C42", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4, shadowRadius: 12, elevation: 6,
+  likedAvatarBlur: { opacity: 0.35 },
+  likedInitials: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#fff" },
+  likedLock: {
+    position: "absolute",
+    top: "50%", left: "50%",
+    width: 20, height: 20, borderRadius: 10,
+    backgroundColor: "rgba(108,59,255,0.85)",
+    alignItems: "center", justifyContent: "center",
+    transform: [{ translateX: -10 }, { translateY: -10 }],
   },
-  sparkGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
-  sparkIcon: { fontSize: 22, color: "#fff" },
-  likeBtn: {
-    width: 70, height: 70, borderRadius: 35, overflow: "hidden",
-    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5, shadowRadius: 16, elevation: 8,
+  likedHeart: {
+    position: "absolute", bottom: -2, right: -2,
+    width: 16, height: 16, borderRadius: 8,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1.5, borderColor: "#0D0020",
   },
-  likeBtnGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
-
-  modalOverlay: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 28 },
-  matchBg: StyleSheet.absoluteFillObject,
-  ring1: {
-    position: "absolute", width: 360, height: 360, borderRadius: 180,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.15)", alignSelf: "center", top: "25%",
-  },
-  ring2: {
-    position: "absolute", width: 220, height: 220, borderRadius: 110,
-    borderWidth: 1, borderColor: "rgba(74,144,226,0.12)", alignSelf: "center", top: "30%",
-  },
-  matchCard: {
-    width: "100%", backgroundColor: "rgba(26,8,64,0.97)", borderRadius: 28,
-    paddingHorizontal: 28, paddingVertical: 32,
-    alignItems: "center", gap: 14,
+  likedHeartText: { fontSize: 8, color: "#fff" },
+  likedName: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.7)", textAlign: "center" },
+  likedCompat: { fontSize: 10, fontFamily: "Inter_700Bold", color: "#9B7BFF", textAlign: "center" },
+  likedUnlockCard: { width: 56, alignItems: "center", justifyContent: "center", borderRadius: 12, overflow: "hidden" },
+  likedUnlockGrad: {
+    width: 56, height: 52, borderRadius: 12,
+    alignItems: "center", justifyContent: "center", gap: 2,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
-    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.5, shadowRadius: 32, elevation: 20,
   },
-  matchAvatars: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
-  matchAvatar: {
-    width: 74, height: 74, borderRadius: 37, overflow: "hidden",
-    borderWidth: 3, borderColor: "rgba(108,59,255,0.5)",
+  likedUnlockIcon: { fontSize: 12, color: "#9B7BFF" },
+  likedUnlockText: { fontSize: 8, fontFamily: "Inter_700Bold", color: "#9B7BFF", textAlign: "center", lineHeight: 11 },
+
+  // Feed section header
+  feedSectionHeader: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    paddingHorizontal: 16, paddingVertical: 12,
   },
-  matchAvatarL: { zIndex: 2, marginRight: -14 },
-  matchAvatarR: { zIndex: 1, marginLeft: -14 },
-  matchAvatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
-  matchAvatarInitial: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#fff" },
-  matchHeartCircle: {
-    width: 36, height: 36, borderRadius: 18, backgroundColor: "#1A0840",
-    alignItems: "center", justifyContent: "center", zIndex: 3,
-    borderWidth: 2, borderColor: "rgba(108,59,255,0.4)",
+  feedSectionLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: "rgba(255,255,255,0.1)" },
+  feedSectionTitle: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 1.2, color: "rgba(255,255,255,0.35)", textTransform: "uppercase" },
+
+  // Post card
+  postCard: {
+    marginHorizontal: 14, marginBottom: 14,
+    backgroundColor: "#140830", borderRadius: 20, padding: 16, gap: 12,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.15)",
+    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12, shadowRadius: 12, elevation: 4,
   },
-  matchHeartEmoji: { fontSize: 16 },
-  matchSparkText: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: 0.2 },
-  matchSub: {
-    fontSize: 15, fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.6)", textAlign: "center", lineHeight: 23,
+  postHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
+  postAvatar: {
+    width: 44, height: 44, borderRadius: 22,
+    alignItems: "center", justifyContent: "center", flexShrink: 0,
   },
-  matchChatBtn: { width: "100%", borderRadius: 16, overflow: "hidden", marginTop: 8 },
-  matchChatGrad: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 8, paddingVertical: 16,
+  postAvatarText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  postNames: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+  postMetaRow: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 3 },
+  postTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
+  postTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  postTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.35)" },
+  postEmoji: { fontSize: 22 },
+  postContent: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.82)", lineHeight: 22 },
+  venueRow: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    backgroundColor: "rgba(108,59,255,0.1)", borderRadius: 10,
+    paddingHorizontal: 10, paddingVertical: 7,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.2)",
   },
-  matchChatText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
-  matchSkip: { paddingVertical: 6 },
-  matchSkipText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.35)" },
+  venueText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#9B7BFF" },
+  postActions: {
+    flexDirection: "row", alignItems: "center",
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.08)",
+    paddingTop: 12, gap: 0,
+  },
+  actionBtn: { flexDirection: "row", alignItems: "center", gap: 5, marginRight: 18 },
+  actionBtnRight: { marginRight: 0, marginLeft: "auto" },
+  actionCount: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.4)" },
+
+  feedFooter: { alignItems: "center", paddingVertical: 24 },
+  feedFooterText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.2)" },
 });

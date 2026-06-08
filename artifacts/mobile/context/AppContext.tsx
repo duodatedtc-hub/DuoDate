@@ -7,7 +7,7 @@ import {
 } from "@/data/mockData";
 import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
 
-export type AccountType = "couple" | "friends";
+export type AccountType = "couple" | "friends" | "group";
 export type CircleCategory = "social" | "business" | "activity";
 
 export interface Circles {
@@ -32,6 +32,12 @@ const STORAGE_KEYS = {
 export interface MyProfile {
   name1: string;
   name2: string;
+  email1?: string;
+  email2?: string;
+  dob1?: string;
+  dob2?: string;
+  groupName?: string;
+  profilePhoto?: string;
   interests: string[];
   vibe: string;
   matchTypes: string[];
