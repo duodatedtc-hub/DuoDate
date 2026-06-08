@@ -32,8 +32,12 @@ export default function CirclesScreen() {
   const router = useRouter();
   const topPad = Platform.OS === "web" ? 52 : insets.top;
 
-  const { circleRooms, createCircleRoom } = useApp();
+  const { circleRooms, suggestedCircles, createCircleRoom, joinCircle } = useApp();
   const [showCreate, setShowCreate] = useState(false);
+
+  // Group the couple's own circles by type so Social vs Business read clearly.
+  const socialCircles = circleRooms.filter((c) => c.type === "social");
+  const businessCircles = circleRooms.filter((c) => c.type === "business");
 
   // create-form state
   const [name, setName] = useState("");
@@ -59,6 +63,11 @@ export default function CirclesScreen() {
   function openCircle(id: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push(`/circle/${id}`);
+  }
+
+  function handleJoin(id: string) {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    joinCircle(id);
   }
 
   return (
@@ -93,12 +102,46 @@ export default function CirclesScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[ss.scroll, { paddingBottom: insets.bottom + 110 }]}
       >
-        {circleRooms.length === 0 ? (
+        {circleRooms.length === 0 && suggestedCircles.length === 0 ? (
           <EmptyState onCreate={openCreate} />
         ) : (
-          circleRooms.map((circle) => (
-            <CircleRow key={circle.id} circle={circle} onPress={() => openCircle(circle.id)} />
-          ))
+          <>
+            {circleRooms.length === 0 ? (
+              <EmptyState onCreate={openCreate} compact />
+            ) : (
+              <>
+                {socialCircles.length > 0 && (
+                  <View style={ss.section}>
+                    <SectionHeader type="social" count={socialCircles.length} />
+                    {socialCircles.map((circle) => (
+                      <CircleRow key={circle.id} circle={circle} onPress={() => openCircle(circle.id)} />
+                    ))}
+                  </View>
+                )}
+                {businessCircles.length > 0 && (
+                  <View style={ss.section}>
+                    <SectionHeader type="business" count={businessCircles.length} />
+                    {businessCircles.map((circle) => (
+                      <CircleRow key={circle.id} circle={circle} onPress={() => openCircle(circle.id)} />
+                    ))}
+                  </View>
+                )}
+              </>
+            )}
+
+            {suggestedCircles.length > 0 && (
+              <View style={ss.section}>
+                <View style={ss.suggestedHead}>
+                  <Feather name="compass" size={15} color="#9B7BFF" />
+                  <Text style={ss.suggestedTitle}>Suggested Circles</Text>
+                </View>
+                <Text style={ss.suggestedSub}>Public circles you can join right now</Text>
+                {suggestedCircles.map((circle) => (
+                  <SuggestedRow key={circle.id} circle={circle} onJoin={() => handleJoin(circle.id)} />
+                ))}
+              </View>
+            )}
+          </>
         )}
       </ScrollView>
 
@@ -203,6 +246,23 @@ export default function CirclesScreen() {
   );
 }
 
+// ─── Section header ──────────────────────────────────────────────────────────
+
+function SectionHeader({ type, count }: { type: CircleType; count: number }) {
+  const meta = TYPE_META[type];
+  return (
+    <View style={ss.sectionHead}>
+      <LinearGradient colors={meta.gradient} style={ss.sectionIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+        <Feather name={meta.icon as any} size={13} color="#fff" />
+      </LinearGradient>
+      <Text style={ss.sectionTitle}>{meta.label}</Text>
+      <View style={[ss.sectionCount, { backgroundColor: meta.gradient[0] + "22" }]}>
+        <Text style={[ss.sectionCountText, { color: meta.gradient[0] }]}>{count}</Text>
+      </View>
+    </View>
+  );
+}
+
 // ─── Circle row ──────────────────────────────────────────────────────────────
 
 function CircleRow({ circle, onPress }: { circle: CircleRoom; onPress: () => void }) {
@@ -238,9 +298,54 @@ function CircleRow({ circle, onPress }: { circle: CircleRoom; onPress: () => voi
   );
 }
 
+// ─── Suggested row ───────────────────────────────────────────────────────────
+
+function SuggestedRow({ circle, onJoin }: { circle: CircleRoom; onJoin: () => void }) {
+  const meta = TYPE_META[circle.type];
+  return (
+    <View style={ss.suggestRow}>
+      <LinearGradient colors={meta.gradient} style={ss.rowIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+        <Feather name={meta.icon as any} size={20} color="#fff" />
+      </LinearGradient>
+
+      <View style={ss.rowMid}>
+        <Text style={ss.rowName} numberOfLines={1}>{circle.name}</Text>
+        {circle.description ? (
+          <Text style={ss.suggestDesc} numberOfLines={2}>{circle.description}</Text>
+        ) : null}
+        <View style={ss.rowMeta}>
+          <View style={[ss.tag, { backgroundColor: meta.gradient[0] + "20" }]}>
+            <Text style={[ss.tagText, { color: meta.gradient[0] }]}>{meta.label}</Text>
+          </View>
+          <Text style={ss.rowMembers}>{circle.memberCount} member{circle.memberCount !== 1 ? "s" : ""}</Text>
+        </View>
+      </View>
+
+      <TouchableOpacity style={ss.joinBtn} onPress={onJoin} activeOpacity={0.85}>
+        <Feather name="plus" size={13} color="#9B7BFF" />
+        <Text style={ss.joinText}>Join</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 // ─── Empty state ─────────────────────────────────────────────────────────────
 
-function EmptyState({ onCreate }: { onCreate: () => void }) {
+function EmptyState({ onCreate, compact }: { onCreate: () => void; compact?: boolean }) {
+  if (compact) {
+    return (
+      <View style={ss.emptyCompact}>
+        <Text style={ss.emptyCompactTitle}>You haven't joined any circles yet</Text>
+        <Text style={ss.emptyCompactSub}>Create one below, or join a suggested circle.</Text>
+        <TouchableOpacity style={ss.emptyBtn} onPress={onCreate} activeOpacity={0.85}>
+          <LinearGradient colors={["#6C3BFF", "#4A90E2"]} style={ss.emptyBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+            <Feather name="plus" size={16} color="#fff" />
+            <Text style={ss.emptyBtnText}>Create a circle</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
+    );
+  }
   return (
     <View style={ss.empty}>
       <LinearGradient colors={["#6C3BFF", "#4A90E2"]} style={ss.emptyIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
@@ -274,7 +379,33 @@ const ss = StyleSheet.create({
   createBtnGrad: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 9 },
   createBtnText: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
 
-  scroll: { padding: 16, gap: 10 },
+  scroll: { padding: 16, gap: 22 },
+
+  // Sections
+  section: { gap: 10 },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2 },
+  sectionIcon: { width: 24, height: 24, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: -0.2 },
+  sectionCount: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 1, minWidth: 20, alignItems: "center" },
+  sectionCountText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+
+  // Suggested
+  suggestedHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  suggestedTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: -0.2 },
+  suggestedSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.4)", marginTop: -4, marginBottom: 2 },
+  suggestRow: {
+    flexDirection: "row", alignItems: "center", gap: 14,
+    backgroundColor: "#140830", borderRadius: 18, padding: 14,
+    borderWidth: 1, borderColor: "rgba(155,123,255,0.18)",
+  },
+  suggestDesc: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)", lineHeight: 17 },
+  joinBtn: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    backgroundColor: "rgba(155,123,255,0.14)", borderRadius: 12,
+    paddingHorizontal: 12, paddingVertical: 8,
+    borderWidth: 1, borderColor: "rgba(155,123,255,0.35)",
+  },
+  joinText: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#9B7BFF" },
 
   // Circle row
   row: {
@@ -299,6 +430,14 @@ const ss = StyleSheet.create({
   emptyBtn: { borderRadius: 16, overflow: "hidden", marginTop: 6 },
   emptyBtnGrad: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingVertical: 14 },
   emptyBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+
+  // Compact empty state (shown above suggestions)
+  emptyCompact: {
+    backgroundColor: "#140830", borderRadius: 18, padding: 18, gap: 6, alignItems: "center",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.15)",
+  },
+  emptyCompactTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff", textAlign: "center" },
+  emptyCompactSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.45)", textAlign: "center", marginBottom: 4 },
 
   // Modal
   modalRoot: { flex: 1, justifyContent: "flex-end" },

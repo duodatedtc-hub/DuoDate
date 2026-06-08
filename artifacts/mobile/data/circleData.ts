@@ -7,6 +7,7 @@ export interface CircleRoom {
   type: CircleType;
   visibility: CircleVisibility;
   memberCount: number;
+  description?: string;
 }
 
 export interface CircleMessage {
@@ -21,6 +22,19 @@ export interface CircleMessage {
 export const INITIAL_CIRCLE_ROOMS: CircleRoom[] = [
   { id: "c1", name: "South London Socialites", type: "social", visibility: "public", memberCount: 6 },
   { id: "c2", name: "Brixton Founders", type: "business", visibility: "private", memberCount: 10 },
+];
+
+/**
+ * Public circles a couple can discover and join. Private circles are NEVER
+ * suggested — they require an invite from the circle admin, so they are
+ * intentionally excluded from this pool.
+ */
+export const SUGGESTED_CIRCLE_ROOMS: CircleRoom[] = [
+  { id: "s1", name: "Clapham Date Night Club", type: "social", visibility: "public", memberCount: 24, description: "Couples swapping the best date spots across Clapham & Battersea." },
+  { id: "s2", name: "Peckham Creatives", type: "social", visibility: "public", memberCount: 18, description: "Art, music & gallery nights for creative couples in SE15." },
+  { id: "s3", name: "South London Foodies", type: "social", visibility: "public", memberCount: 41, description: "Restaurant crawls, supper clubs and tasting menus." },
+  { id: "s4", name: "Founders & Partners", type: "business", visibility: "public", memberCount: 15, description: "Couples building businesses — intros, advice and accountability." },
+  { id: "s5", name: "Brixton Property Network", type: "business", visibility: "public", memberCount: 12, description: "Investors and first-time buyers sharing South London deals." },
 ];
 
 const now = Date.now();

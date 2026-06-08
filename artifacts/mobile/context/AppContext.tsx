@@ -9,6 +9,7 @@ import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
 import {
   INITIAL_CIRCLE_ROOMS,
   INITIAL_CIRCLE_MESSAGES,
+  SUGGESTED_CIRCLE_ROOMS,
   type CircleRoom,
   type CircleType,
   type CircleVisibility,
@@ -45,6 +46,7 @@ const STORAGE_KEYS = {
   CIRCLE_ROOMS:  "@duodate:circleRooms",
   CIRCLE_MSGS:   "@duodate:circleMessages",
   USER_POSTS:    "@duodate:userPosts",
+  SUGGESTED:     "@duodate:suggestedCircles",
 };
 
 export interface MyProfile {
@@ -77,6 +79,7 @@ interface AppContextType {
   photos: string[];
   circleRooms: CircleRoom[];
   circleMessages: Record<string, CircleMessage[]>;
+  suggestedCircles: CircleRoom[];
   userPosts: UserPost[];
   isPremium: boolean;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
@@ -94,6 +97,7 @@ interface AppContextType {
   removePhoto: (uri: string) => void;
   createCircleRoom: (input: { name: string; type: CircleType; visibility: CircleVisibility }) => string;
   sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
+  joinCircle: (circleId: string) => void;
   addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" } }) => void;
 }
 
@@ -116,6 +120,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [photos, setPhotos] = useState<string[]>([]);
   const [circleRooms, setCircleRooms] = useState<CircleRoom[]>(INITIAL_CIRCLE_ROOMS);
   const [circleMessages, setCircleMessages] = useState<Record<string, CircleMessage[]>>(INITIAL_CIRCLE_MESSAGES);
+  const [suggestedCircles, setSuggestedCircles] = useState<CircleRoom[]>(SUGGESTED_CIRCLE_ROOMS);
   const [userPosts, setUserPosts] = useState<UserPost[]>([]);
 
   const isPremium = false;
@@ -129,7 +134,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const [
         profileStr, likedStr, passedStr, matchesStr,
         conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr, photosStr,
-        circleRoomsStr, circleMsgsStr, userPostsStr,
+        circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
         AsyncStorage.getItem(STORAGE_KEYS.LIKED),
@@ -144,6 +149,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.CIRCLE_ROOMS),
         AsyncStorage.getItem(STORAGE_KEYS.CIRCLE_MSGS),
         AsyncStorage.getItem(STORAGE_KEYS.USER_POSTS),
+        AsyncStorage.getItem(STORAGE_KEYS.SUGGESTED),
       ]);
 
       if (profileStr) {
@@ -160,6 +166,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (circleRoomsStr) setCircleRooms(JSON.parse(circleRoomsStr));
       if (circleMsgsStr) setCircleMessages(JSON.parse(circleMsgsStr));
       if (userPostsStr) setUserPosts(JSON.parse(userPostsStr));
+      if (suggestedStr) {
+        const parsedSuggested: CircleRoom[] = JSON.parse(suggestedStr);
+        // Private circles require an admin invite and must never be suggested.
+        setSuggestedCircles(parsedSuggested.filter((c) => c.visibility === "public"));
+      }
 
       const today = new Date().toDateString();
       if (streakStr && lastOpenStr) {
@@ -355,6 +366,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_MSGS, JSON.stringify(updated));
   }
 
+  function joinCircle(circleId: string) {
+    const target = suggestedCircles.find((c) => c.id === circleId);
+    if (!target) return;
+
+    // Private circles require an admin invite — never joinable from suggestions.
+    if (target.visibility !== "public") {
+      const remaining = suggestedCircles.filter((c) => c.id !== circleId);
+      setSuggestedCircles(remaining);
+      AsyncStorage.setItem(STORAGE_KEYS.SUGGESTED, JSON.stringify(remaining));
+      return;
+    }
+
+    // Guard against double taps / stale state creating duplicate memberships.
+    if (circleRooms.some((r) => r.id === circleId)) {
+      const remaining = suggestedCircles.filter((c) => c.id !== circleId);
+      setSuggestedCircles(remaining);
+      AsyncStorage.setItem(STORAGE_KEYS.SUGGESTED, JSON.stringify(remaining));
+      return;
+    }
+
+    const joined: CircleRoom = { ...target, memberCount: target.memberCount + 1 };
+    const updatedRooms = [joined, ...circleRooms];
+    setCircleRooms(updatedRooms);
+    AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_ROOMS, JSON.stringify(updatedRooms));
+
+    const remaining = suggestedCircles.filter((c) => c.id !== circleId);
+    setSuggestedCircles(remaining);
+    AsyncStorage.setItem(STORAGE_KEYS.SUGGESTED, JSON.stringify(remaining));
+
+    if (!circleMessages[circleId]) {
+      const welcome: CircleMessage = {
+        id: Date.now().toString(),
+        text: `You joined “${target.name}”. Say hello to the circle! ✦`,
+        senderId: "system",
+        senderName: "DuoDate",
+        timestamp: new Date().toISOString(),
+      };
+      const updatedMsgs = { ...circleMessages, [circleId]: [welcome] };
+      setCircleMessages(updatedMsgs);
+      AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_MSGS, JSON.stringify(updatedMsgs));
+    }
+  }
+
   function addUserPost(post: { caption: string; media: { uri: string; kind: "image" | "video" } }) {
     const newPost: UserPost = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
@@ -382,6 +436,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         photos,
         circleRooms,
         circleMessages,
+        suggestedCircles,
         userPosts,
         isPremium,
         setupProfile,
@@ -399,6 +454,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         removePhoto,
         createCircleRoom,
         sendCircleMessage,
+        joinCircle,
         addUserPost,
       }}
     >
