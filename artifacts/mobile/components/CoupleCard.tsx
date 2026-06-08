@@ -16,7 +16,7 @@ import type { Couple } from "@/data/mockData";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.28;
-const CARD_HEIGHT = Platform.OS === "web" ? 460 : 490;
+const CARD_HEIGHT = Platform.OS === "web" ? 400 : 430;
 
 const MATCH_TYPE_META: Record<string, { label: string; icon: string }> = {
   "double-date": { label: "Double Date", icon: "coffee" },
