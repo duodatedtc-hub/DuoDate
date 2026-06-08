@@ -20,6 +20,7 @@ import MediaView from "@/components/MediaView";
 import StoryRing from "@/components/StoryRing";
 import StoryViewer from "@/components/StoryViewer";
 import MyStoryViewer from "@/components/MyStoryViewer";
+import PostComments from "@/components/PostComments";
 import { useApp, STORY_TTL_MS, type UserPost } from "@/context/AppContext";
 import { MOCK_COUPLES, type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
@@ -42,11 +43,12 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, userPosts, addUserPost, profile, myStory, addStorySegment } = useApp();
+  const { matches, userPosts, addUserPost, profile, myStory, addStorySegment, postComments, addPostComment } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
   const [myStoryOpen, setMyStoryOpen] = useState(false);
+  const [commentsPost, setCommentsPost] = useState<FeedPost | null>(null);
   const [postLikes, setPostLikes] = useState<Set<string>>(new Set());
   const [postSaves, setPostSaves] = useState<Set<string>>(new Set());
 
@@ -293,10 +295,12 @@ export default function FeedScreen() {
               isLiked={postLikes.has(item.post.id)}
               isSaved={postSaves.has(item.post.id)}
               isMatch={matches.includes(item.post.coupleId)}
+              commentCount={item.post.comments + (postComments[item.post.id]?.length ?? 0)}
               onLike={() => togglePostLike(item.post.id)}
               onSave={() => togglePostSave(item.post.id)}
               onMessage={() => handleMessage(item.post.coupleId)}
               onProfilePress={() => router.push(`/couple/${item.post.coupleId}` as any)}
+              onOpenComments={() => setCommentsPost(item.post)}
             />
           )
         }
@@ -318,6 +322,14 @@ export default function FeedScreen() {
         authorName={myName}
         visible={myStoryOpen}
         onClose={() => setMyStoryOpen(false)}
+      />
+
+      <PostComments
+        visible={commentsPost !== null}
+        onClose={() => setCommentsPost(null)}
+        comments={commentsPost ? (postComments[commentsPost.id] ?? []) : []}
+        coupleNames={commentsPost ? `${commentsPost.coupleNames[0]} & ${commentsPost.coupleNames[1]}` : ""}
+        onAdd={(text) => { if (commentsPost) addPostComment(commentsPost.id, text); }}
       />
 
       {/* ── Post composer modal ── */}
@@ -444,19 +456,23 @@ function FeedPostCard({
   isLiked,
   isSaved,
   isMatch,
+  commentCount,
   onLike,
   onSave,
   onMessage,
   onProfilePress,
+  onOpenComments,
 }: {
   post: FeedPost;
   isLiked: boolean;
   isSaved: boolean;
   isMatch: boolean;
+  commentCount: number;
   onLike: () => void;
   onSave: () => void;
   onMessage: () => void;
   onProfilePress: () => void;
+  onOpenComments: () => void;
 }) {
   const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
   const tagColor = TAG_COLORS[post.type] ?? "#6C3BFF";
@@ -529,10 +545,12 @@ function FeedPostCard({
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={ss.actionBtn} onPress={onProfilePress} activeOpacity={0.7}>
-          <Feather name="message-circle" size={17} color="rgba(255,255,255,0.4)" />
-          <Text style={ss.actionCount}>{post.comments}</Text>
-        </TouchableOpacity>
+        {isMatch && (
+          <TouchableOpacity style={ss.actionBtn} onPress={onOpenComments} activeOpacity={0.7}>
+            <Feather name="message-circle" size={17} color="rgba(255,255,255,0.4)" />
+            <Text style={ss.actionCount}>{commentCount}</Text>
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity style={ss.actionBtn} onPress={onMessage} activeOpacity={0.7}>
           <Feather

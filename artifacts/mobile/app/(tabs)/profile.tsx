@@ -1,6 +1,5 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
@@ -20,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
 import { ACHIEVEMENTS } from "@/data/mockData";
+import { captureMedia, pickMedia } from "@/utils/media";
 
 const SW = Dimensions.get("window").width;
 const MEDIA_GAP = 4;
@@ -79,27 +79,30 @@ export default function ProfileScreen() {
   const accountEmoji = profile.accountType === "friends" ? "👯" :
                        profile.accountType === "group"   ? "🎉"   : "💑";
 
-  async function handleAddMedia() {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Permission needed", "Please allow photo/video library access.");
-      return;
-    }
+  async function addFromSource(source: "camera" | "library") {
     setMediaLoading(true);
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.All,
-        allowsEditing: false,
-        quality: 0.85,
-      });
-      if (!result.canceled && result.assets[0]) {
-        addPhoto(result.assets[0].uri);
+      const media = source === "camera" ? await captureMedia() : await pickMedia();
+      if (media) {
+        addPhoto(media.uri);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
     } finally {
       setMediaLoading(false);
     }
+  }
+
+  function handleAddMedia() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(
+      "Add to your profile",
+      "Take a new photo or video with your camera, or choose one from your library.",
+      [
+        { text: "Take Photo / Video", onPress: () => addFromSource("camera") },
+        { text: "Choose from Library", onPress: () => addFromSource("library") },
+        { text: "Cancel", style: "cancel" },
+      ],
+    );
   }
 
   function handleLongPressMedia(uri: string) {

@@ -678,8 +678,28 @@ function StepProfilePhoto({ accountType, photo, onPhoto }: {
   photo: string | null;
   onPhoto: (uri: string) => void;
 }) {
-  async function pickPhoto() {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  async function takePhoto() {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        "Camera access needed",
+        "Enable camera access for DuoDate in your device settings to take a photo.",
+      );
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      onPhoto(result.assets[0].uri);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  }
+
+  async function choosePhoto() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
@@ -690,6 +710,15 @@ function StepProfilePhoto({ accountType, photo, onPhoto }: {
       onPhoto(result.assets[0].uri);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
+  }
+
+  function pickPhoto() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert("Add Photo", "Take a new photo with your camera, or choose one from your library.", [
+      { text: "Take Photo", onPress: takePhoto },
+      { text: "Choose from Library", onPress: choosePhoto },
+      { text: "Cancel", style: "cancel" },
+    ]);
   }
 
   const isGroup = accountType === "group";

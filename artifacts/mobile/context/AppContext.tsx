@@ -41,6 +41,14 @@ export interface StorySegment {
 /** Stories are "live" for 24h, like a typical social story. */
 export const STORY_TTL_MS = 24 * 60 * 60 * 1000;
 
+export interface PostComment {
+  id: string;
+  postId: string;
+  author: string;
+  text: string;
+  timestamp: string;
+}
+
 const STORAGE_KEYS = {
   PROFILE:       "@duodate:profile",
   LIKED:         "@duodate:liked",
@@ -57,6 +65,7 @@ const STORAGE_KEYS = {
   USER_POSTS:    "@duodate:userPosts",
   SUGGESTED:     "@duodate:suggestedCircles",
   MY_STORY:      "@duodate:myStory",
+  POST_COMMENTS: "@duodate:postComments",
 };
 
 export interface MyProfile {
@@ -92,6 +101,7 @@ interface AppContextType {
   suggestedCircles: CircleRoom[];
   userPosts: UserPost[];
   myStory: StorySegment[];
+  postComments: Record<string, PostComment[]>;
   isPremium: boolean;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
   updateProfile: (partial: Partial<MyProfile>) => void;
@@ -111,6 +121,7 @@ interface AppContextType {
   joinCircle: (circleId: string) => void;
   addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" } }) => void;
   addStorySegment: (media: { uri: string; kind: "image" | "video" }) => void;
+  addPostComment: (postId: string, text: string) => void;
 }
 
 const EMPTY_CIRCLES: Circles = { social: [], business: [], activity: [] };
@@ -135,6 +146,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [suggestedCircles, setSuggestedCircles] = useState<CircleRoom[]>(SUGGESTED_CIRCLE_ROOMS);
   const [userPosts, setUserPosts] = useState<UserPost[]>([]);
   const [myStory, setMyStory] = useState<StorySegment[]>([]);
+  const [postComments, setPostComments] = useState<Record<string, PostComment[]>>({});
 
   const isPremium = false;
 
@@ -147,7 +159,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const [
         profileStr, likedStr, passedStr, matchesStr,
         conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr, photosStr,
-        circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr, myStoryStr,
+        circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr, myStoryStr, postCommentsStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
         AsyncStorage.getItem(STORAGE_KEYS.LIKED),
@@ -164,6 +176,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.USER_POSTS),
         AsyncStorage.getItem(STORAGE_KEYS.SUGGESTED),
         AsyncStorage.getItem(STORAGE_KEYS.MY_STORY),
+        AsyncStorage.getItem(STORAGE_KEYS.POST_COMMENTS),
       ]);
 
       if (profileStr) {
@@ -194,6 +207,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           AsyncStorage.setItem(STORAGE_KEYS.MY_STORY, JSON.stringify(live));
         }
       }
+      if (postCommentsStr) setPostComments(JSON.parse(postCommentsStr));
 
       const today = new Date().toDateString();
       if (streakStr && lastOpenStr) {
@@ -460,6 +474,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  function addPostComment(postId: string, text: string) {
+    const author = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
+    const comment: PostComment = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      postId,
+      author,
+      text,
+      timestamp: new Date().toISOString(),
+    };
+    setPostComments((prev) => {
+      const updated = { ...prev, [postId]: [...(prev[postId] ?? []), comment] };
+      AsyncStorage.setItem(STORAGE_KEYS.POST_COMMENTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
   return (
     <AppContext.Provider
       value={{
@@ -478,6 +508,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         suggestedCircles,
         userPosts,
         myStory,
+        postComments,
         isPremium,
         setupProfile,
         updateProfile,
@@ -497,6 +528,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         joinCircle,
         addUserPost,
         addStorySegment,
+        addPostComment,
       }}
     >
       {children}
