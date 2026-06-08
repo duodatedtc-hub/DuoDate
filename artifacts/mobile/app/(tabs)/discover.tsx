@@ -158,18 +158,6 @@ export default function DiscoverScreen() {
         end={{ x: 0, y: 1 }}
       >
         <View style={ss.headerInner}>
-          <View style={ss.wordmark}>
-            <LinearGradient
-              colors={["#6C3BFF", "#4A90E2"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={ss.wordmarkGrad}
-            >
-              <Text style={ss.wordmarkText}>DuoDate</Text>
-            </LinearGradient>
-            <Text style={ss.wordmarkSpark}>✦</Text>
-          </View>
-
           <View style={ss.headerRight}>
             {nearbyCount > 0 && (
               <View style={ss.nearbyPill}>
@@ -510,10 +498,7 @@ const ss = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 10,
   },
-  wordmark: { flexDirection: "row", alignItems: "center", gap: 6 },
-  wordmarkGrad: { borderRadius: 4, paddingHorizontal: 2, paddingVertical: 1 },
-  wordmarkText: { fontSize: 26, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: -0.5 },
-  wordmarkSpark: { fontSize: 16, color: "#FF8C42" },
+
   headerRight: { flexDirection: "row", alignItems: "center", gap: 10 },
   nearbyPill: {
     flexDirection: "row",
