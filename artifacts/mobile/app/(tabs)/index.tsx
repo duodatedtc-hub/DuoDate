@@ -19,7 +19,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
 import StoryRing from "@/components/StoryRing";
 import StoryViewer from "@/components/StoryViewer";
-import { useApp, type UserPost } from "@/context/AppContext";
+import MyStoryViewer from "@/components/MyStoryViewer";
+import { useApp, STORY_TTL_MS, type UserPost } from "@/context/AppContext";
 import { MOCK_COUPLES, type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { useColors } from "@/hooks/useColors";
@@ -41,10 +42,11 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, userPosts, addUserPost, profile } = useApp();
+  const { matches, userPosts, addUserPost, profile, myStory, addStorySegment } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
+  const [myStoryOpen, setMyStoryOpen] = useState(false);
   const [postLikes, setPostLikes] = useState<Set<string>>(new Set());
   const [postSaves, setPostSaves] = useState<Set<string>>(new Set());
 
@@ -61,6 +63,14 @@ export default function FeedScreen() {
     ...FEED_POSTS.map((post) => ({ kind: "feed" as const, post })),
   ];
 
+  const liveStory = myStory.filter(
+    (s) => Date.now() - new Date(s.timestamp).getTime() < STORY_TTL_MS,
+  );
+  const hasStory = liveStory.length > 0;
+  const myInitials = profile
+    ? (profile.name1[0] ?? "Y").toUpperCase() + (profile.name2[0] ?? "P").toUpperCase()
+    : "YP";
+
   async function startCapture() {
     const media = await captureMedia();
     if (media) {
@@ -68,6 +78,21 @@ export default function FeedScreen() {
       setDraftCaption("");
       setComposerOpen(true);
     }
+  }
+
+  // The header camera posts straight to Your Story (not the community feed).
+  async function postToStory() {
+    const media = await captureMedia();
+    if (media) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      addStorySegment({ uri: media.uri, kind: media.kind });
+    }
+  }
+
+  function handleMyStoryPress() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (hasStory) setMyStoryOpen(true);
+    else postToStory();
   }
 
   async function startPick() {
@@ -146,7 +171,7 @@ export default function FeedScreen() {
             <TouchableOpacity
               style={ss.headerBtn}
               activeOpacity={0.8}
-              onPress={startCapture}
+              onPress={postToStory}
             >
               <Feather name="camera" size={18} color="rgba(255,255,255,0.7)" />
             </TouchableOpacity>
@@ -176,6 +201,50 @@ export default function FeedScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={ss.storiesContent}
         >
+          {/* Your Story — posted via the header camera */}
+          <TouchableOpacity
+            style={ss.myStoryContainer}
+            activeOpacity={0.8}
+            onPress={handleMyStoryPress}
+          >
+            {hasStory ? (
+              <LinearGradient
+                colors={["#6C3BFF", "#FF8C42", "#4A90E2"]}
+                style={ss.myStoryRing}
+                start={{ x: 0, y: 1 }}
+                end={{ x: 1, y: 0 }}
+              >
+                <View style={ss.myStoryInner}>
+                  <LinearGradient
+                    colors={["#6C3BFF", "#4A90E2"]}
+                    style={ss.myStoryAvatar}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={ss.myStoryInitials}>{myInitials}</Text>
+                  </LinearGradient>
+                </View>
+              </LinearGradient>
+            ) : (
+              <View style={ss.myStoryRingEmpty}>
+                <View style={ss.myStoryInner}>
+                  <LinearGradient
+                    colors={["#6C3BFF", "#4A90E2"]}
+                    style={ss.myStoryAvatar}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={ss.myStoryInitials}>{myInitials}</Text>
+                  </LinearGradient>
+                </View>
+              </View>
+            )}
+            <View style={ss.myStoryAddBadge}>
+              <Feather name="plus" size={12} color="#fff" />
+            </View>
+            <Text style={ss.myStoryLabel} numberOfLines={1}>Your Story</Text>
+          </TouchableOpacity>
+
           {MOCK_COUPLES.map((couple) => (
             <StoryRing
               key={couple.id}
@@ -242,6 +311,13 @@ export default function FeedScreen() {
         couple={activeStory}
         onClose={() => setActiveStory(null)}
         onViewed={(coupleId) => setViewedStories((prev) => new Set([...prev, coupleId]))}
+      />
+
+      <MyStoryViewer
+        segments={liveStory}
+        authorName={myName}
+        visible={myStoryOpen}
+        onClose={() => setMyStoryOpen(false)}
       />
 
       {/* ── Post composer modal ── */}
@@ -514,6 +590,40 @@ const ss = StyleSheet.create({
   storiesContent: {
     paddingHorizontal: 14, paddingBottom: 4, gap: 10,
     flexDirection: "row", alignItems: "center",
+  },
+
+  // Your Story ring
+  myStoryContainer: { alignItems: "center", gap: 5, width: 80 },
+  myStoryRing: {
+    width: 72, height: 72, borderRadius: 36,
+    alignItems: "center", justifyContent: "center",
+  },
+  myStoryRingEmpty: {
+    width: 72, height: 72, borderRadius: 36,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 2, borderColor: "rgba(255,255,255,0.18)",
+    borderStyle: "dashed",
+  },
+  myStoryInner: {
+    width: 67, height: 67, borderRadius: 34,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "#0D0020", overflow: "hidden",
+  },
+  myStoryAvatar: {
+    width: 62, height: 62, borderRadius: 31,
+    alignItems: "center", justifyContent: "center",
+  },
+  myStoryInitials: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
+  myStoryAddBadge: {
+    position: "absolute", bottom: 22, right: 10,
+    width: 22, height: 22, borderRadius: 11,
+    backgroundColor: "#6C3BFF",
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 2, borderColor: "#0D0020",
+  },
+  myStoryLabel: {
+    fontSize: 11, fontFamily: "Inter_500Medium",
+    color: "#fff", textAlign: "center", maxWidth: 76,
   },
 
   // Composer strip

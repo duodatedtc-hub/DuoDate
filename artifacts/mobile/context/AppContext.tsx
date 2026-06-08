@@ -32,6 +32,15 @@ export interface UserPost {
   timestamp: string;
 }
 
+export interface StorySegment {
+  id: string;
+  media: { uri: string; kind: "image" | "video" };
+  timestamp: string;
+}
+
+/** Stories are "live" for 24h, like a typical social story. */
+export const STORY_TTL_MS = 24 * 60 * 60 * 1000;
+
 const STORAGE_KEYS = {
   PROFILE:       "@duodate:profile",
   LIKED:         "@duodate:liked",
@@ -47,6 +56,7 @@ const STORAGE_KEYS = {
   CIRCLE_MSGS:   "@duodate:circleMessages",
   USER_POSTS:    "@duodate:userPosts",
   SUGGESTED:     "@duodate:suggestedCircles",
+  MY_STORY:      "@duodate:myStory",
 };
 
 export interface MyProfile {
@@ -81,6 +91,7 @@ interface AppContextType {
   circleMessages: Record<string, CircleMessage[]>;
   suggestedCircles: CircleRoom[];
   userPosts: UserPost[];
+  myStory: StorySegment[];
   isPremium: boolean;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
   updateProfile: (partial: Partial<MyProfile>) => void;
@@ -99,6 +110,7 @@ interface AppContextType {
   sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
   joinCircle: (circleId: string) => void;
   addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" } }) => void;
+  addStorySegment: (media: { uri: string; kind: "image" | "video" }) => void;
 }
 
 const EMPTY_CIRCLES: Circles = { social: [], business: [], activity: [] };
@@ -122,6 +134,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [circleMessages, setCircleMessages] = useState<Record<string, CircleMessage[]>>(INITIAL_CIRCLE_MESSAGES);
   const [suggestedCircles, setSuggestedCircles] = useState<CircleRoom[]>(SUGGESTED_CIRCLE_ROOMS);
   const [userPosts, setUserPosts] = useState<UserPost[]>([]);
+  const [myStory, setMyStory] = useState<StorySegment[]>([]);
 
   const isPremium = false;
 
@@ -134,7 +147,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const [
         profileStr, likedStr, passedStr, matchesStr,
         conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr, photosStr,
-        circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr,
+        circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr, myStoryStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
         AsyncStorage.getItem(STORAGE_KEYS.LIKED),
@@ -150,6 +163,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.CIRCLE_MSGS),
         AsyncStorage.getItem(STORAGE_KEYS.USER_POSTS),
         AsyncStorage.getItem(STORAGE_KEYS.SUGGESTED),
+        AsyncStorage.getItem(STORAGE_KEYS.MY_STORY),
       ]);
 
       if (profileStr) {
@@ -170,6 +184,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const parsedSuggested: CircleRoom[] = JSON.parse(suggestedStr);
         // Private circles require an admin invite and must never be suggested.
         setSuggestedCircles(parsedSuggested.filter((c) => c.visibility === "public"));
+      }
+      if (myStoryStr) {
+        const parsedStory: StorySegment[] = JSON.parse(myStoryStr);
+        // Drop expired segments so only the "live" (last 24h) story remains.
+        const live = parsedStory.filter((s) => Date.now() - new Date(s.timestamp).getTime() < STORY_TTL_MS);
+        setMyStory(live);
+        if (live.length !== parsedStory.length) {
+          AsyncStorage.setItem(STORAGE_KEYS.MY_STORY, JSON.stringify(live));
+        }
       }
 
       const today = new Date().toDateString();
@@ -421,6 +444,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
   }
 
+  function addStorySegment(media: { uri: string; kind: "image" | "video" }) {
+    const segment: StorySegment = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      media,
+      timestamp: new Date().toISOString(),
+    };
+    // Functional updater keeps rapid successive adds race-safe.
+    setMyStory((prev) => {
+      // Keep only live (last 24h) segments; newest first.
+      const live = prev.filter((s) => Date.now() - new Date(s.timestamp).getTime() < STORY_TTL_MS);
+      const updated = [segment, ...live];
+      AsyncStorage.setItem(STORAGE_KEYS.MY_STORY, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
   return (
     <AppContext.Provider
       value={{
@@ -438,6 +477,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         circleMessages,
         suggestedCircles,
         userPosts,
+        myStory,
         isPremium,
         setupProfile,
         updateProfile,
@@ -456,6 +496,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         sendCircleMessage,
         joinCircle,
         addUserPost,
+        addStorySegment,
       }}
     >
       {children}

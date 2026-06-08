@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
-import React from "react";
+import React, { useEffect } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import type { MediaKind } from "@/utils/media";
 
@@ -9,11 +9,31 @@ interface MediaViewProps {
   kind: MediaKind;
   style?: StyleProp<ViewStyle>;
   autoPlay?: boolean;
+  /** Loop video playback. Defaults to true (feed tiles); set false for stories. */
+  loop?: boolean;
+  /** When true, pause video playback. */
+  paused?: boolean;
+  /** Show native video controls. Defaults to true. */
+  controls?: boolean;
+  /** Called when a non-looping video plays to the end. */
+  onEnd?: () => void;
 }
 
-export default function MediaView({ uri, kind, style, autoPlay = false }: MediaViewProps) {
+export default function MediaView({
+  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd,
+}: MediaViewProps) {
   if (kind === "video") {
-    return <VideoTile uri={uri} style={style} autoPlay={autoPlay} />;
+    return (
+      <VideoTile
+        uri={uri}
+        style={style}
+        autoPlay={autoPlay}
+        loop={loop}
+        paused={paused}
+        controls={controls}
+        onEnd={onEnd}
+      />
+    );
   }
   return (
     <Image
@@ -25,12 +45,33 @@ export default function MediaView({ uri, kind, style, autoPlay = false }: MediaV
   );
 }
 
-function VideoTile({ uri, style, autoPlay }: { uri: string; style?: StyleProp<ViewStyle>; autoPlay: boolean }) {
+function VideoTile({
+  uri, style, autoPlay, loop, paused, controls, onEnd,
+}: {
+  uri: string;
+  style?: StyleProp<ViewStyle>;
+  autoPlay: boolean;
+  loop: boolean;
+  paused: boolean;
+  controls: boolean;
+  onEnd?: () => void;
+}) {
   const player = useVideoPlayer(uri, (p) => {
-    p.loop = true;
+    p.loop = loop;
     p.muted = autoPlay;
     if (autoPlay) p.play();
   });
+
+  useEffect(() => {
+    if (paused) player.pause();
+    else if (autoPlay) player.play();
+  }, [paused, autoPlay, player]);
+
+  useEffect(() => {
+    if (!onEnd) return;
+    const sub = player.addListener("playToEnd", () => onEnd());
+    return () => sub.remove();
+  }, [player, onEnd]);
 
   return (
     <View style={[styles.media, style, styles.videoWrap]}>
@@ -38,8 +79,8 @@ function VideoTile({ uri, style, autoPlay }: { uri: string; style?: StyleProp<Vi
         player={player}
         style={StyleSheet.absoluteFill}
         contentFit="cover"
-        nativeControls
-        allowsFullscreen
+        nativeControls={controls}
+        allowsFullscreen={controls}
       />
     </View>
   );
