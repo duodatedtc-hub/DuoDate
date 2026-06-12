@@ -196,7 +196,7 @@ const s = StyleSheet.create({
   missingBtn: { marginTop: 14, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: "#6C3BFF", borderRadius: 12 },
   missingBtnText: { color: "#fff", fontFamily: "Inter_700Bold" },
 
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: "#FFFFFF", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(0,0,0,0.06)" },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: "#FFFFFF", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(108,59,255,0.14)" },
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   headerIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   headerInfo: { flex: 1 },
@@ -219,7 +219,7 @@ const s = StyleSheet.create({
 
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
   bubbleMe: { backgroundColor: "#6C3BFF", borderBottomRightRadius: 4 },
-  bubbleThem: { backgroundColor: "#F7F6FB", borderBottomLeftRadius: 4, borderWidth: 1, borderColor: "#ECEAF2" },
+  bubbleThem: { backgroundColor: "#F7F6FB", borderBottomLeftRadius: 4, borderWidth: 1, borderColor: "rgba(108,59,255,0.20)" },
   bubbleMedia: { padding: 6 },
   media: { width: 220, aspectRatio: 4 / 3, borderRadius: 12 },
   bubbleText: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 21, paddingHorizontal: 4 },
@@ -228,7 +228,7 @@ const s = StyleSheet.create({
   composer: {
     flexDirection: "row", alignItems: "flex-end", gap: 8,
     paddingHorizontal: 12, paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(0,0,0,0.08)",
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(108,59,255,0.16)",
     backgroundColor: "#FFFFFF",
   },
   mediaBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(108,59,255,0.12)" },
@@ -236,7 +236,7 @@ const s = StyleSheet.create({
     flex: 1, backgroundColor: "#F7F6FB", borderRadius: 20,
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
     fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F", maxHeight: 100,
-    borderWidth: 1, borderColor: "#ECEAF2",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
   },
   sendBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

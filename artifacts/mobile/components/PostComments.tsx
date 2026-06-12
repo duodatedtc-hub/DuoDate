@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 24, borderTopRightRadius: 24,
     maxHeight: "82%", minHeight: "55%",
-    borderWidth: 1, borderColor: "#ECEAF2",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
   },
   handle: {
     width: 38, height: 4, borderRadius: 2,
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 18, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: "#ECEAF2",
+    borderBottomWidth: 1, borderBottomColor: "rgba(108,59,255,0.20)",
   },
   title: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
   listContent: { paddingHorizontal: 16, paddingVertical: 12, gap: 16 },
@@ -168,14 +168,14 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: "row", alignItems: "flex-end", gap: 10,
     paddingHorizontal: 14, paddingTop: 10,
-    borderTopWidth: 1, borderTopColor: "#ECEAF2",
+    borderTopWidth: 1, borderTopColor: "rgba(108,59,255,0.20)",
   },
   input: {
     flex: 1, maxHeight: 110,
     backgroundColor: "#F7F6FB",
     borderRadius: 20, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
     fontSize: 14, fontFamily: "Inter_400Regular", color: "#15101F",
-    borderWidth: 1, borderColor: "#ECEAF2",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
   },
   sendBtn: {
     width: 40, height: 40, borderRadius: 20,

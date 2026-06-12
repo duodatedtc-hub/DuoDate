@@ -48,7 +48,7 @@ const h = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: "rgba(0,0,0,0.04)",
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.06)",
+    borderColor: "rgba(108,59,255,0.14)",
     alignItems: "center",
     justifyContent: "center",
   },

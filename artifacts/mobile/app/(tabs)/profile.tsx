@@ -28,7 +28,7 @@ const MEDIA_SIZE = (SW - MEDIA_GAP * (MEDIA_COLS - 1)) / MEDIA_COLS;
 // Light theme tokens
 const BG = "#FFFFFF";
 const SURFACE = "#F7F6FB";
-const BORDER = "#ECEAF2";
+const BORDER = "rgba(108,59,255,0.20)";
 const TEXT = "#15101F";
 const MUTED = "rgba(0,0,0,0.5)";
 const FAINT = "rgba(0,0,0,0.35)";

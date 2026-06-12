@@ -417,7 +417,7 @@ const ss = StyleSheet.create({
   suggestRow: {
     flexDirection: "row", alignItems: "center", gap: 14,
     backgroundColor: "#F7F6FB", borderRadius: 18, padding: 14,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
   },
   suggestDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", lineHeight: 18 },
   joinBtn: {
@@ -447,7 +447,7 @@ const ss = StyleSheet.create({
   // Compact empty state
   emptyCompact: {
     backgroundColor: "#F7F6FB", borderRadius: 18, padding: 20, gap: 8, alignItems: "center",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
   },
   emptyCompactTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F", textAlign: "center" },
   emptyCompactSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center", marginBottom: 6 },
@@ -458,7 +458,7 @@ const ss = StyleSheet.create({
   sheet: {
     backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28,
     paddingHorizontal: 22, paddingTop: 12, gap: 8,
-    shadowColor: "#000", shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.1, shadowRadius: 10, elevation: 10,
+    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.16, shadowRadius: 10, elevation: 10,
   },
   sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.1)", alignSelf: "center", marginBottom: 12 },
   sheetTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#15101F", marginBottom: 8 },
@@ -467,19 +467,19 @@ const ss = StyleSheet.create({
   input: {
     backgroundColor: "#F7F6FB", borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14,
     fontSize: 16, fontFamily: "Inter_500Medium", color: "#15101F",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
   },
 
   optionRow: { flexDirection: "row", gap: 10 },
   optionBtn: { flex: 1, borderRadius: 16, overflow: "hidden" },
   optionInner: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: 16 },
-  optionInactive: { backgroundColor: "#F7F6FB", borderWidth: 1, borderColor: "rgba(0,0,0,0.06)" },
+  optionInactive: { backgroundColor: "#F7F6FB", borderWidth: 1, borderColor: "rgba(108,59,255,0.14)" },
   optionText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
   optionTextInactive: { fontSize: 15, fontFamily: "Inter_700Bold", color: "rgba(0,0,0,0.6)" },
 
   visBtn: {
     flex: 1, backgroundColor: "#F7F6FB", borderRadius: 16, padding: 14, gap: 4,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
   },
   visBtnActive: { borderColor: "#6C3BFF", backgroundColor: "rgba(108,59,255,0.05)" },
   visLabel: { fontSize: 15, fontFamily: "Inter_700Bold", color: "rgba(0,0,0,0.6)", marginTop: 2 },

@@ -510,12 +510,12 @@ const ss = StyleSheet.create({
   },
   heroRing1: {
     position: "absolute", width: 320, height: 320, borderRadius: 160,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.05)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.12)",
     top: -80, right: -80,
   },
   heroRing2: {
     position: "absolute", width: 180, height: 180, borderRadius: 90,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.04)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.10)",
     top: 60, left: -60,
   },
   navBar: {
@@ -526,7 +526,7 @@ const ss = StyleSheet.create({
     width: 38, height: 38, borderRadius: 19,
     backgroundColor: "rgba(0,0,0,0.05)",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.05)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.12)",
   },
   navRight: { flexDirection: "row", gap: 8 },
 
@@ -548,7 +548,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     alignItems: "center", justifyContent: "center",
     zIndex: 3,
-    borderWidth: 2, borderColor: "#ECEAF2",
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.20)",
   },
   avatarConnectorHeart: { fontSize: 14, color: "#FF8C42" },
   verifiedBadge: {
@@ -567,7 +567,7 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 16,
     marginTop: 12, paddingVertical: 12, paddingHorizontal: 8,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
   },
   heroBubble: { flex: 1, alignItems: "center", gap: 2 },
   heroBubbleLabel: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
@@ -587,7 +587,7 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 5,
     backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
     paddingHorizontal: 12, paddingVertical: 6,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
   },
   locPillText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.65)" },
   compatBar: {
@@ -607,10 +607,10 @@ const ss = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 16, gap: 12 },
   card: {
     backgroundColor: "#F7F6FB", borderRadius: 20, padding: 18, gap: 14,
-    borderWidth: 1, borderColor: "#ECEAF2",
-    shadowColor: "#000",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
+    shadowColor: "#6C3BFF",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
+    shadowOpacity: 0.13, shadowRadius: 8, elevation: 2,
   },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 7 },
   cardLabel: {
@@ -657,7 +657,7 @@ const ss = StyleSheet.create({
   socialCard: {
     flex: 1, backgroundColor: "#F7F6FB", borderRadius: 16, padding: 16,
     alignItems: "center", gap: 4,
-    borderWidth: 1, borderColor: "#ECEAF2",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
   },
   socialValue: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#15101F" },
   socialLabel: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
@@ -724,7 +724,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
     padding: 20,
-    borderTopWidth: 1, borderColor: "#ECEAF2",
+    borderTopWidth: 1, borderColor: "rgba(108,59,255,0.20)",
     gap: 16,
   },
   sheetHandle: {
@@ -739,7 +739,7 @@ const ss = StyleSheet.create({
   vibeOption: {
     flexDirection: "row", alignItems: "flex-start", gap: 12,
     backgroundColor: "rgba(0,0,0,0.02)", borderRadius: 16,
-    padding: 14, borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
+    padding: 14, borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
   },
   vibeOptionSelected: {
     backgroundColor: "rgba(108,59,255,0.1)",

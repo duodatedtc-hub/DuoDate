@@ -593,7 +593,7 @@ const ss = StyleSheet.create({
   splitTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   splitSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
   toggle: { width: 48, height: 28, borderRadius: 14, justifyContent: "center", position: "relative" },
-  toggleThumb: { position: "absolute", width: 22, height: 22, borderRadius: 11, backgroundColor: "#fff", shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.2, shadowRadius: 2, elevation: 2 },
+  toggleThumb: { position: "absolute", width: 22, height: 22, borderRadius: 11, backgroundColor: "#fff", shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.2, shadowRadius: 2, elevation: 2 },
   splitInfo: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 12, borderWidth: 1, padding: 12 },
   splitInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1, lineHeight: 19 },
 

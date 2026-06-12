@@ -25,7 +25,6 @@ import { useApp, STORY_TTL_MS, type UserPost } from "@/context/AppContext";
 import { MOCK_COUPLES, type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
-import ScaledImage from "@/components/ScaledImage";
 import { useColors } from "@/hooks/useColors";
 import { captureMedia, pickMedia, type PickedMedia } from "@/utils/media";
 
@@ -433,7 +432,7 @@ function UserPostCard({
 
       {!!post.caption && <Text style={ss.postContent}>{post.caption}</Text>}
 
-      <MediaView uri={post.media.uri} kind={post.media.kind} style={ss.userPostMedia} scale />
+      <MediaView uri={post.media.uri} kind={post.media.kind} style={ss.userPostMedia} />
 
       <View style={ss.postActions}>
         <TouchableOpacity style={ss.actionBtn} onPress={onLike} activeOpacity={0.7}>
@@ -515,7 +514,7 @@ function FeedPostCard({
       {/* Media image */}
       {post.mediaUrl && (
         <TouchableOpacity activeOpacity={0.95} onPress={onProfilePress}>
-          <ScaledImage source={mediaImage(post.mediaUrl)!} style={ss.postMedia} />
+          <Image source={mediaImage(post.mediaUrl)!} style={ss.postMedia} resizeMode="cover" />
           {/* Venue overlay */}
           {post.venue && (
             <View style={ss.mediaVenueOverlay}>
@@ -590,7 +589,7 @@ const ss = StyleSheet.create({
   headerBtn: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: "rgba(0,0,0,0.04)",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
     alignItems: "center", justifyContent: "center",
     position: "relative",
   },
@@ -617,7 +616,7 @@ const ss = StyleSheet.create({
   myStoryRingEmpty: {
     width: 72, height: 72, borderRadius: 36,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "rgba(0,0,0,0.1)",
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.18)",
     borderStyle: "dashed",
   },
   myStoryInner: {
@@ -651,7 +650,7 @@ const ss = StyleSheet.create({
     flex: 1, flexDirection: "row", alignItems: "center", gap: 10,
     backgroundColor: "#F7F6FB", borderRadius: 16,
     paddingHorizontal: 14, paddingVertical: 12,
-    borderWidth: 1, borderColor: "#ECEAF2",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
   },
   composerPromptText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
   composerIconBtn: {
@@ -666,7 +665,7 @@ const ss = StyleSheet.create({
   modalSheet: {
     backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24,
     paddingHorizontal: 18, paddingTop: 10,
-    borderWidth: 1, borderColor: "#ECEAF2",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
   },
   modalHandle: {
     alignSelf: "center", width: 40, height: 4, borderRadius: 2,
@@ -683,7 +682,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#F7F6FB", borderRadius: 14,
     paddingHorizontal: 14, paddingVertical: 12, minHeight: 70,
     fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
-    borderWidth: 1, borderColor: "#ECEAF2",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
     textAlignVertical: "top", marginBottom: 14,
   },
   modalActionsRow: { flexDirection: "row", gap: 10 },
@@ -695,15 +694,15 @@ const ss = StyleSheet.create({
   modalActionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
 
   // User post media
-  userPostMedia: { width: "100%", borderRadius: 0, marginBottom: 0 },
+  userPostMedia: { width: "100%", aspectRatio: 4 / 3, borderRadius: 0, marginBottom: 0 },
 
   // Post card
   postCard: {
     marginHorizontal: 14, marginBottom: 12,
     backgroundColor: "#FFFFFF", borderRadius: 20,
-    borderWidth: 1, borderColor: "#ECEAF2",
-    shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
+    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.13, shadowRadius: 8, elevation: 2,
     overflow: "hidden",
   },
   postHeader: {
@@ -733,6 +732,7 @@ const ss = StyleSheet.create({
   // Media
   postMedia: {
     width: "100%",
+    aspectRatio: 700 / 420,
   },
   mediaVenueOverlay: {
     position: "absolute",
@@ -761,7 +761,7 @@ const ss = StyleSheet.create({
   postActions: {
     flexDirection: "row", alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "#ECEAF2",
+    borderTopColor: "rgba(108,59,255,0.20)",
     paddingVertical: 12, paddingHorizontal: 14, gap: 0,
   },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 5, marginRight: 18 },

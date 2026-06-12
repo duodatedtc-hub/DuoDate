@@ -476,9 +476,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   segmentBtnActive: {
-    shadowColor: "#000",
+    shadowColor: "#6C3BFF",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.15,
     shadowRadius: 3,
     elevation: 2,
   },
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
 
   // Matches list
   list: { paddingHorizontal: 16, paddingBottom: 100, gap: 12 },
-  card: { borderRadius: 20, overflow: "hidden", shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 4 },
+  card: { borderRadius: 20, overflow: "hidden", shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 12, elevation: 4 },
   cardGradient: { borderRadius: 20 },
   cardInner: { flexDirection: "row", alignItems: "center", padding: 16, gap: 14 },
   avatarContainer: { position: "relative" },
@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
 
   // Feed
   feedList: { paddingHorizontal: 16, paddingTop: 4, gap: 14 },
-  feedCard: { borderRadius: 20, padding: 16, gap: 12, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 },
+  feedCard: { borderRadius: 20, padding: 16, gap: 12, shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.13, shadowRadius: 8, elevation: 2 },
   feedCardHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
   feedAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   feedAvatarText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },

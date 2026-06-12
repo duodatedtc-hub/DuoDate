@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "92%",
-    shadowColor: "#000",
+    shadowColor: "#6C3BFF",
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.14,
     shadowRadius: 20,

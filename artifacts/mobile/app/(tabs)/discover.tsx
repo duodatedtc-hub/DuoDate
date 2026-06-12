@@ -615,7 +615,7 @@ const ss = StyleSheet.create({
   filterIconBtn: {
     width: 34, height: 34, borderRadius: 17,
     backgroundColor: "rgba(0,0,0,0.04)",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
     alignItems: "center", justifyContent: "center",
   },
   filterIconBtnActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
@@ -637,7 +637,7 @@ const ss = StyleSheet.create({
     paddingVertical: 8,
     gap: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#ECEAF2",
+    borderBottomColor: "rgba(108,59,255,0.20)",
   },
   likedLabel: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 0 },
   likedDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#FF8C42" },
@@ -651,7 +651,7 @@ const ss = StyleSheet.create({
   likedAvatar: {
     width: 38, height: 38, borderRadius: 19,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "#ECEAF2",
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.20)",
   },
   likedAvatarBlur: { opacity: 0.3 },
   likedInitials: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
@@ -677,7 +677,7 @@ const ss = StyleSheet.create({
   filterPanel: {
     marginHorizontal: 14, marginBottom: 6,
     backgroundColor: "#FFFFFF", borderRadius: 16, padding: 12,
-    borderWidth: 1, borderColor: "#ECEAF2", gap: 8,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)", gap: 8,
     shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2, shadowRadius: 12, elevation: 6,
   },
@@ -685,7 +685,7 @@ const ss = StyleSheet.create({
   locBannerGrad: {
     flexDirection: "row", alignItems: "center", gap: 8,
     paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10,
-    borderWidth: 1, borderColor: "#ECEAF2",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
   },
   locBannerText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#9B7BFF", flex: 1 },
   locGrantedRow: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -696,7 +696,7 @@ const ss = StyleSheet.create({
   },
   radiusChips: { gap: 7, flexDirection: "row", paddingBottom: 2 },
   radiusChip: {
-    borderRadius: 20, borderWidth: 1, borderColor: "rgba(0,0,0,0.06)", overflow: "hidden",
+    borderRadius: 20, borderWidth: 1, borderColor: "rgba(108,59,255,0.14)", overflow: "hidden",
   },
   radiusChipActive: { borderColor: "#6C3BFF" },
   radiusChipGrad: { paddingHorizontal: 14, paddingVertical: 8 },
@@ -723,7 +723,7 @@ const ss = StyleSheet.create({
   },
   clearBtn: {
     marginTop: 4, borderRadius: 20, borderWidth: 1,
-    borderColor: "#ECEAF2",
+    borderColor: "rgba(108,59,255,0.20)",
     paddingHorizontal: 22, paddingVertical: 10,
   },
   clearBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
@@ -760,17 +760,17 @@ const ss = StyleSheet.create({
   matchBg: StyleSheet.absoluteFillObject,
   ring1: {
     position: "absolute", width: 360, height: 360, borderRadius: 180,
-    borderWidth: 1, borderColor: "#ECEAF2", alignSelf: "center", top: "25%",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)", alignSelf: "center", top: "25%",
   },
   ring2: {
     position: "absolute", width: 220, height: 220, borderRadius: 110,
-    borderWidth: 1, borderColor: "#ECEAF2", alignSelf: "center", top: "30%",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)", alignSelf: "center", top: "30%",
   },
   matchCard: {
     width: "100%", backgroundColor: "#FFFFFF", borderRadius: 28,
     paddingHorizontal: 28, paddingVertical: 32,
     alignItems: "center", gap: 14,
-    borderWidth: 1, borderColor: "#ECEAF2",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
     shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 16 },
     shadowOpacity: 0.2, shadowRadius: 32, elevation: 20,
   },

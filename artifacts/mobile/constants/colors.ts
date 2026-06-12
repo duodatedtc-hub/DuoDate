@@ -24,7 +24,7 @@ const colors = {
     destructive: "#FF3B30",
     destructiveForeground: "#FFFFFF",
 
-    border: "rgba(0,0,0,0.06)",
+    border: "rgba(108,59,255,0.14)",
     input: "rgba(0,0,0,0.05)",
 
     success: "#34C759",

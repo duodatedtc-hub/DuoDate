@@ -36,3 +36,12 @@ Real generated images live in `assets/images/` (`couple_1..5.jpg`, `venue_1..5.j
 
 ## Profile grid = true Instagram grid
 - Edge-to-edge 3-col SQUARE tiles, `MEDIA_SIZE = (SW - 2*GAP)/3` (GAP=2, no horizontal padding), no tile border-radius, flush (non-dashed) add tile.
+
+## Purple borders & shadows (later adjustment)
+**Why:** user wanted the brand purple used for borders and shadows across the app (still on white bg).
+- Borders: neutral greys mapped to translucent purple — `#ECEAF2` → `rgba(108,59,255,0.20)`; `rgba(0,0,0,0.04/0.05/0.06/0.08/0.1)` → `rgba(108,59,255,0.10/0.12/0.14/0.16/0.18)`. Applied only to `border*Color` props (NOT background/text greys). `colors.ts` `border` token also purple.
+- Shadows: `shadowColor: "#000"` → `#6C3BFF`, with low opacities bumped (~0.13–0.16) so the purple lift is visible on white.
+
+## Feed media size REVERTED to fixed (supersedes "fit to scale")
+**Why:** the natural-aspect scaling made feed cards too big; user asked to put it back to the previous size.
+- Feed media is back to FIXED aspect ratios: venue posts `aspectRatio: 700/420`, user posts `4/3` (plain RN `<Image resizeMode="cover">` + `MediaView` without scale). `ScaledImage.tsx` was deleted. `MediaView`'s `scale` prop remains but is currently unused.

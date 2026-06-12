@@ -79,7 +79,7 @@ export default function PremiumScreen() {
             return (
               <TouchableOpacity
                 key={p.id}
-                style={[s.plan, { borderColor: sel ? "#FFD700" : "#ECEAF2", backgroundColor: sel ? "rgba(255,215,0,0.1)" : "#F7F6FB" }]}
+                style={[s.plan, { borderColor: sel ? "#FFD700" : "rgba(108,59,255,0.20)", backgroundColor: sel ? "rgba(255,215,0,0.1)" : "#F7F6FB" }]}
                 onPress={() => { Haptics.selectionAsync(); setPlan(p.id); }}
                 activeOpacity={0.85}
               >
@@ -120,7 +120,7 @@ const s = StyleSheet.create({
   heroBadge: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   heroTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff" },
   heroSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.75)", textAlign: "center", lineHeight: 20 },
-  features: { backgroundColor: "#F7F6FB", borderRadius: 18, padding: 8, borderWidth: 1, borderColor: "#ECEAF2" },
+  features: { backgroundColor: "#F7F6FB", borderRadius: 18, padding: 8, borderWidth: 1, borderColor: "rgba(108,59,255,0.20)" },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10 },
   featureIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,215,0,0.15)", alignItems: "center", justifyContent: "center" },
   featureTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
@@ -134,7 +134,7 @@ const s = StyleSheet.create({
   planNote: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 2 },
   planPrice: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#15101F" },
   planPer: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: "rgba(0,0,0,0.25)", alignItems: "center", justifyContent: "center" },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: "rgba(108,59,255,0.35)", alignItems: "center", justifyContent: "center" },
   radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: "#FFD700" },
   cta: { borderRadius: 16, overflow: "hidden", marginTop: 4 },
   ctaGrad: { alignItems: "center", paddingVertical: 16 },

@@ -317,9 +317,9 @@ const ss = StyleSheet.create({
     height: CARD_HEIGHT,
     borderRadius: 28,
     overflow: "hidden",
-    shadowColor: "#000",
+    shadowColor: "#6C3BFF",
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.16,
     shadowRadius: 24,
     elevation: 12,
     backgroundColor: "#FFFFFF",
@@ -446,7 +446,7 @@ const ss = StyleSheet.create({
   agePill: {
     backgroundColor: "rgba(0,0,0,0.06)", borderRadius: 20,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
   },
   agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -473,7 +473,7 @@ const ss = StyleSheet.create({
   chip: {
     backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.16)",
   },
   chipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#15101F" },
   matchTypesRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
@@ -487,7 +487,7 @@ const ss = StyleSheet.create({
   vibePill: {
     backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.16)",
   },
   vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#15101F", fontStyle: "italic" },
 });
