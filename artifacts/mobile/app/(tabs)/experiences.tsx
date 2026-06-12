@@ -56,6 +56,8 @@ export default function ExperiencesScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.glow, styles.glowTop, { backgroundColor: colors.primary }]} />
+      <View style={[styles.glow, styles.glowBottom, { backgroundColor: colors.accent }]} />
       <View style={[styles.header, { paddingTop: topPad }]}>
         <View>
           <Text style={[styles.title, { color: colors.foreground }]}>Experiences</Text>
@@ -154,6 +156,9 @@ export default function ExperiencesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  glow: { position: "absolute", borderRadius: 9999, opacity: 0.07, pointerEvents: "none" },
+  glowTop: { width: 300, height: 300, top: -110, right: -90 },
+  glowBottom: { width: 260, height: 260, bottom: -80, left: -80 },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",

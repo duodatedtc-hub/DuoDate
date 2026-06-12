@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Image,
   Modal,
   Platform,
@@ -16,6 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
+import { confirmDialog } from "@/utils/dialog";
 import { MOCK_COUPLES } from "@/data/mockData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
@@ -127,18 +127,13 @@ export default function CoupleDetailScreen() {
 
   function handleUnmatch() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert(
-      "Unmatch",
-      `Unmatch with ${couple!.names[0]} & ${couple!.names[1]}?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Unmatch",
-          style: "destructive",
-          onPress: () => { unmatch(id ?? ""); router.back(); },
-        },
-      ]
-    );
+    confirmDialog({
+      title: "Unmatch",
+      message: `Unmatch with ${couple!.names[0]} & ${couple!.names[1]}?`,
+      confirmText: "Unmatch",
+      destructive: true,
+      onConfirm: () => { unmatch(id ?? ""); router.back(); },
+    });
   }
 
   function handleReport() {

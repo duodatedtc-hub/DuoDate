@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
+import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
 import StoryRing from "@/components/StoryRing";
 import StoryViewer from "@/components/StoryViewer";
 import MyStoryViewer from "@/components/MyStoryViewer";
@@ -57,6 +58,8 @@ export default function FeedScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftMedia, setDraftMedia] = useState<PickedMedia | null>(null);
   const [draftCaption, setDraftCaption] = useState("");
+
+  const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
 
   // Only play the feed video(s) currently on screen.
   const [viewableKeys, setViewableKeys] = useState<Set<string>>(new Set());
@@ -304,6 +307,7 @@ export default function FeedScreen() {
               isSaved={postSaves.has(item.post.id)}
               onLike={() => togglePostLike(item.post.id)}
               onSave={() => togglePostSave(item.post.id)}
+              onOpenMedia={setLightbox}
             />
           ) : (
             <FeedPostCard
@@ -318,6 +322,7 @@ export default function FeedScreen() {
               onMessage={() => handleMessage(item.post.coupleId)}
               onProfilePress={() => router.push(`/couple/${item.post.coupleId}` as any)}
               onOpenComments={() => setCommentsPost(item.post)}
+              onOpenMedia={setLightbox}
             />
           )
         }
@@ -348,6 +353,8 @@ export default function FeedScreen() {
         coupleNames={commentsPost ? `${commentsPost.coupleNames[0]} & ${commentsPost.coupleNames[1]}` : ""}
         onAdd={(text) => { if (commentsPost) addPostComment(commentsPost.id, text); }}
       />
+
+      <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
 
       {/* ── Post composer modal ── */}
       <Modal visible={composerOpen} transparent animationType="slide" onRequestClose={cancelPost}>
@@ -412,6 +419,7 @@ function UserPostCard({
   isSaved,
   onLike,
   onSave,
+  onOpenMedia,
 }: {
   post: UserPost;
   authorName: string;
@@ -419,6 +427,7 @@ function UserPostCard({
   isSaved: boolean;
   onLike: () => void;
   onSave: () => void;
+  onOpenMedia: (m: LightboxMedia) => void;
 }) {
   const parts = authorName.split("&").map((p) => p.trim()).filter(Boolean);
   const initials = ((parts[0]?.[0] ?? "Y") + (parts[1]?.[0] ?? "")).toUpperCase();
@@ -448,14 +457,23 @@ function UserPostCard({
 
       {!!post.caption && <Text style={ss.postContent}>{post.caption}</Text>}
 
-      <MediaView uri={post.media.uri} kind={post.media.kind} style={ss.userPostMedia} />
+      <TouchableOpacity
+        activeOpacity={0.95}
+        onPress={() => onOpenMedia({ source: { uri: post.media.uri }, kind: post.media.kind })}
+      >
+        <MediaView uri={post.media.uri} kind={post.media.kind} style={ss.userPostMedia} />
+      </TouchableOpacity>
 
       <View style={ss.postActions}>
         <TouchableOpacity style={ss.actionBtn} onPress={onLike} activeOpacity={0.7}>
           <Feather name="heart" size={17} color={isLiked ? "#FF3B30" : "rgba(0,0,0,0.35)"} />
           <Text style={[ss.actionCount, isLiked && { color: "#FF3B30" }]}>{isLiked ? 1 : 0}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={ss.actionBtn} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={ss.actionBtn}
+          onPress={() => onOpenMedia({ source: { uri: post.media.uri }, kind: post.media.kind })}
+          activeOpacity={0.7}
+        >
           <Feather name="message-circle" size={17} color="rgba(0,0,0,0.35)" />
           <Text style={ss.actionCount}>0</Text>
         </TouchableOpacity>
@@ -501,6 +519,7 @@ function FeedPostCard({
   onMessage,
   onProfilePress,
   onOpenComments,
+  onOpenMedia,
 }: {
   post: FeedPost;
   active: boolean;
@@ -513,6 +532,7 @@ function FeedPostCard({
   onMessage: () => void;
   onProfilePress: () => void;
   onOpenComments: () => void;
+  onOpenMedia: (m: LightboxMedia) => void;
 }) {
   const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
   const tagColor = TAG_COLORS[post.type] ?? "#6C3BFF";
@@ -552,7 +572,16 @@ function FeedPostCard({
 
       {/* Media (image or video) */}
       {post.mediaUrl && (
-        <TouchableOpacity activeOpacity={0.95} onPress={onProfilePress}>
+        <TouchableOpacity
+          activeOpacity={0.95}
+          onPress={() =>
+            onOpenMedia(
+              post.mediaKind === "video"
+                ? { source: mediaVideo(post.mediaUrl)!, kind: "video" }
+                : { source: mediaImage(post.mediaUrl)!, kind: "image" },
+            )
+          }
+        >
           {post.mediaKind === "video" ? (
             <FeedVideoTile source={mediaVideo(post.mediaUrl)!} style={ss.postMedia} active={active} />
           ) : (
@@ -728,7 +757,7 @@ const ss = StyleSheet.create({
   modalTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
   modalCancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
   modalShare: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#9B7BFF" },
-  previewMedia: { width: "100%", aspectRatio: 4 / 3, borderRadius: 16, marginBottom: 14 },
+  previewMedia: { width: "100%", aspectRatio: 4 / 5, borderRadius: 16, marginBottom: 14 },
   captionInput: {
     backgroundColor: "#ECE7F6", borderRadius: 14,
     paddingHorizontal: 14, paddingVertical: 12, minHeight: 70,

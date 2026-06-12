@@ -77,6 +77,7 @@ export interface MyProfile {
   dob2?: string;
   groupName?: string;
   profilePhoto?: string;
+  coverPhoto?: string;
   interests: string[];
   vibe: string;
   matchTypes: string[];

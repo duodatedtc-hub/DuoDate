@@ -29,7 +29,8 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 ## react-native-web Alert is a no-op (web-critical actions)
 - On the Replit WEB preview, `Alert.alert` from react-native does NOTHING (RNW defines `static alert() {}`). Any button whose ONLY behavior is an Alert (action sheets, confirmations, "thank you" toasts) silently dead-ends on web.
 - **Why:** camera buttons used to show an Alert action sheet, and the flag/report button was Alert-only — both appeared "broken" on web.
-- **How to apply:** never gate a web-critical action behind `Alert.alert`. On `Platform.OS === "web"`, branch to a direct action (e.g. open the gallery/file picker via `pickMedia`/`choosePhoto`) or a real in-app `<Modal>`. captureMedia now falls back to `pickMedia()` on web; the report flow is a `<Modal>` (mirrors the vibe modal) not an Alert. Other Alert-based destructive flows (unmatch/reset) are still non-functional on web — migrate to modals if they need to work there.
+- **How to apply:** never gate a web-critical action behind `Alert.alert`. Use `utils/dialog.ts` (`confirmDialog`/`notify`) which branch to `window.confirm`/`window.alert` on web and `Alert.alert` on native — these are the standard replacements (unmatch/reset/premium etc. now use them). For capture, branch to `pickMedia()` on web; the report flow is a `<Modal>`.
+- `Share.share` (RN Share) REJECTS on web when the browser lacks Web Share API → a bare `.catch(() => {})` silently dead-ends. Always fall back to `notify(...)` (or clipboard) in the catch so the action is user-visible on web.
 - Expo SDK 54: pass `mediaTypes: ["images","videos"]` to ImagePicker (the old `ImagePicker.MediaTypeOptions.All` is deprecated).
 
 ## Feed placeholder media: bundled images + videos (index.tsx, feedData.ts, imageAssets.ts)
@@ -38,6 +39,13 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 - **Why/gotcha:** multiple looping videos in a FlatList all autoplay at once = CPU/battery drain. Gate playback with FlatList `onViewableItemsChanged` + `viewabilityConfig` (kept in `useRef` so the callback identity is stable, else FlatList throws "Changing onViewableItemsChanged on the fly is not supported"). Track viewable keys (key = `kind + ":" + post.id`) and pass `active` down so each `FeedVideoTile` plays only while on screen.
 - Feed media sizing is Instagram 4:5 portrait (`aspectRatio: 4/5`) on both `postMedia` and `userPostMedia`. (History: 1.1 → 16/9 → 1 → 4/5.)
 - Videos are AI-generated 9:16 clips (media-generation `generateVideoAsync`) copied from `attached_assets/generated_videos/` into `assets/videos/clip_N.mp4`.
+
+## Fullscreen media lightbox (components/MediaLightbox.tsx)
+- Shared `<MediaLightbox media={{source, kind}} onClose>` Modal: image via `Image` (contentFit contain), video via expo-video `useVideoPlayer`/`VideoView` nativeControls. Wired into feed media taps (index.tsx) and profile grid/cover taps (profile.tsx).
+- **Source typing gotcha:** `source` is typed `ImageSourcePropType` (covers both require()'d numbers AND `{uri}` strings, which feed/profile mix). For the video branch, `useVideoPlayer(source as never)` — expo-video's VideoSource and ImageSourcePropType don't overlap cleanly, so the `as never` cast is intentional.
+
+## Profile cover photo (profile.tsx, AppContext.tsx)
+- `coverPhoto?: string` on `MyProfile`. "Edit cover" button → `pickMedia` → `updateProfile({coverPhoto})`. Cover img uses `profile.coverPhoto ? {uri} : mediaImage("venue_1")` fallback; tap opens the lightbox.
 
 ## Profile placeholders (profile.tsx)
 - Own avatar falls back to a bundled `coupleImage("couple_1")` when `profile.profilePhoto` is unset (was initials gradient).

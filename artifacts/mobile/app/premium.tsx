@@ -3,7 +3,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
   View,
 } from "react-native";
 import PageHeader from "@/components/PageHeader";
+import { notify } from "@/utils/dialog";
 
 const FEATURES = [
   { icon: "heart", title: "Unlimited likes", sub: "Never run out of couples to connect with" },
@@ -31,10 +31,9 @@ export default function PremiumScreen() {
 
   function handleJoin() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Alert.alert(
+    notify(
       "You're on the list! ✦",
       "DuoDate Premium is launching soon. We'll let you know the moment it's ready — you'll be first in line.",
-      [{ text: "Great" }]
     );
   }
 

@@ -20,6 +20,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { captureMedia, pickMedia } from "@/utils/media";
+import { confirmDialog } from "@/utils/dialog";
+import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
 
 const SW = Dimensions.get("window").width;
 const MEDIA_GAP = 2;
@@ -69,11 +71,13 @@ const SETTINGS_ROWS = [
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, matches, photos, addPhoto, removePhoto } = useApp();
+  const { profile, matches, photos, addPhoto, removePhoto, updateProfile } = useApp();
   const router = useRouter();
   const [mediaLoading, setMediaLoading] = useState(false);
+  const [coverLoading, setCoverLoading] = useState(false);
+  const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const coverImg = mediaImage("venue_1")!;
+  const coverImg = profile?.coverPhoto ? { uri: profile.coverPhoto } : mediaImage("venue_1")!;
   const placeholderAvatar = coupleImage("couple_1")!;
   const placeholderUploads = ["venue_1", "venue_2", "venue_3", "couple_1", "venue_4", "venue_5"];
   const gridItems =
@@ -129,10 +133,27 @@ export default function ProfileScreen() {
 
   function handleLongPressMedia(uri: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert("Remove Media", "Remove this from your profile?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: () => removePhoto(uri) },
-    ]);
+    confirmDialog({
+      title: "Remove Media",
+      message: "Remove this from your profile?",
+      confirmText: "Remove",
+      destructive: true,
+      onConfirm: () => removePhoto(uri),
+    });
+  }
+
+  async function handleChangeCover() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setCoverLoading(true);
+    try {
+      const media = await pickMedia();
+      if (media) {
+        updateProfile({ coverPhoto: media.uri });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } finally {
+      setCoverLoading(false);
+    }
   }
 
   function handleSetting(label: string) {
@@ -160,13 +181,16 @@ export default function ProfileScreen() {
 
   function handleReset() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert("Reset Profile", "This will clear all data and restart onboarding.", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Reset", style: "destructive", onPress: async () => {
+    confirmDialog({
+      title: "Reset Profile",
+      message: "This will clear all data and restart onboarding.",
+      confirmText: "Reset",
+      destructive: true,
+      onConfirm: async () => {
         await AsyncStorage.clear();
         router.replace("/onboarding");
-      }},
-    ]);
+      },
+    });
   }
 
   return (
@@ -177,11 +201,18 @@ export default function ProfileScreen() {
     >
       {/* ─────────── COVER + TOP BAR ─────────── */}
       <View style={[s.cover, { height: topPad + 150 }]}>
-        <Image source={coverImg} style={s.coverImg} resizeMode="cover" />
+        <TouchableOpacity
+          activeOpacity={0.95}
+          style={StyleSheet.absoluteFill}
+          onPress={() => setLightbox({ source: coverImg, kind: "image" })}
+        >
+          <Image source={coverImg} style={s.coverImg} resizeMode="cover" />
+        </TouchableOpacity>
         <LinearGradient
           colors={["rgba(20,16,31,0.50)", "rgba(20,16,31,0.10)", "rgba(255,255,255,0.85)", BG]}
           locations={[0, 0.45, 0.85, 1]}
           style={StyleSheet.absoluteFill}
+          pointerEvents="none"
         />
         <View style={[s.topBar, { paddingTop: topPad + 6 }]}>
           <Text style={s.topBrand}>Profile</Text>
@@ -193,6 +224,15 @@ export default function ProfileScreen() {
             <Feather name="settings" size={20} color="#fff" />
           </TouchableOpacity>
         </View>
+        <TouchableOpacity
+          style={s.coverEditBtn}
+          onPress={handleChangeCover}
+          activeOpacity={0.85}
+          disabled={coverLoading}
+        >
+          <Feather name={coverLoading ? "loader" : "camera"} size={13} color="#fff" />
+          <Text style={s.coverEditText}>{coverLoading ? "Loading…" : "Edit cover"}</Text>
+        </TouchableOpacity>
       </View>
 
       {/* ─────────── IDENTITY ROW (Instagram-style) ─────────── */}
@@ -295,6 +335,7 @@ export default function ProfileScreen() {
           <TouchableOpacity
             key={item.key + i}
             style={s.mediaSlot}
+            onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image" })}
             onLongPress={item.real ? () => handleLongPressMedia(item.key) : undefined}
             delayLongPress={400}
             activeOpacity={0.85}
@@ -484,6 +525,7 @@ export default function ProfileScreen() {
         <Text style={s.version}>DuoDate v1.0 · South London Edition</Text>
 
       </View>
+      <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
     </ScrollView>
   );
 }
@@ -494,6 +536,14 @@ const s = StyleSheet.create({
   // ── Cover ──
   cover: { width: "100%", position: "relative", overflow: "hidden" },
   coverImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  coverEditBtn: {
+    position: "absolute", bottom: 46, right: 14,
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18,
+    backgroundColor: "rgba(0,0,0,0.42)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
+  },
+  coverEditText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   // ── Top bar ──
   topBar: {

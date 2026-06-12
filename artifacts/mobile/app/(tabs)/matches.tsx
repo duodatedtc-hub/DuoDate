@@ -7,6 +7,7 @@ import {
   FlatList,
   Platform,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -14,6 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
+import { notify } from "@/utils/dialog";
 import type { CircleCategory } from "@/context/AppContext";
 import { MOCK_COUPLES, type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
@@ -429,11 +431,27 @@ function FeedCard({
             {post.likes + (isLiked ? 1 : 0)}
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.feedActionBtn} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.feedActionBtn}
+          onPress={() => {
+            Haptics.selectionAsync();
+            const msg = `Say hi to ${post.coupleNames.join(" & ")} on DuoDate!`;
+            Share.share({ message: msg }).catch(() => notify("Share", msg));
+          }}
+          activeOpacity={0.7}
+        >
           <Feather name="message-circle" size={18} color={colors.mutedForeground} />
           <Text style={[styles.feedActionCount, { color: colors.mutedForeground }]}>{post.comments}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.feedActionBtn} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.feedActionBtn}
+          onPress={() => {
+            Haptics.selectionAsync();
+            const msg = `Check out ${post.coupleNames.join(" & ")} on DuoDate!`;
+            Share.share({ message: msg }).catch(() => notify("Share", msg));
+          }}
+          activeOpacity={0.7}
+        >
           <Feather name="share-2" size={18} color={colors.mutedForeground} />
         </TouchableOpacity>
         <TouchableOpacity style={[styles.feedActionBtn, styles.feedActionBtnRight]} onPress={onSave} activeOpacity={0.7}>
