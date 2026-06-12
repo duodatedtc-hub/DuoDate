@@ -317,9 +317,9 @@ const ss = StyleSheet.create({
     height: CARD_HEIGHT,
     borderRadius: 28,
     overflow: "hidden",
-    shadowColor: "#6C3BFF",
+    shadowColor: "#2A0E63",
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.24,
     shadowRadius: 24,
     elevation: 12,
     backgroundColor: "#FFFFFF",
@@ -359,7 +359,7 @@ const ss = StyleSheet.create({
   compatPill: {
     flexDirection: "row", alignItems: "center", gap: 5,
     paddingHorizontal: 10, paddingVertical: 5,
-    borderRadius: 20, borderWidth: 1,
+    borderRadius: 20, borderWidth: 1.5,
   },
   compatText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   verifiedPill: {
@@ -367,7 +367,7 @@ const ss = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 5,
     borderRadius: 20,
     backgroundColor: "rgba(74,144,226,0.2)",
-    borderWidth: 1, borderColor: "rgba(74,144,226,0.4)",
+    borderWidth: 1.5, borderColor: "rgba(74,144,226,0.4)",
   },
   verifiedPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#4A90E2" },
   viewProfileBtn: {
@@ -375,7 +375,7 @@ const ss = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 5,
     borderRadius: 20,
     backgroundColor: "rgba(255,255,255,0.12)",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
   },
   viewProfileText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.9)" },
 
@@ -400,14 +400,14 @@ const ss = StyleSheet.create({
   avatarNameTag: {
     backgroundColor: "rgba(255,255,255,0.18)",
     borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
   },
   avatarNameText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
   connector: {
     width: 32, height: 32, borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.12)",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
     zIndex: 3, marginBottom: 28,
   },
   connectorHeart: { fontSize: 14, color: "#FF8C42" },
@@ -446,7 +446,7 @@ const ss = StyleSheet.create({
   agePill: {
     backgroundColor: "rgba(0,0,0,0.06)", borderRadius: 20,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
   },
   agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -457,7 +457,7 @@ const ss = StyleSheet.create({
   liveDot: {
     backgroundColor: "rgba(52,199,89,0.25)", borderRadius: 6,
     paddingHorizontal: 5, paddingVertical: 1,
-    borderWidth: 1, borderColor: "rgba(52,199,89,0.5)",
+    borderWidth: 1.5, borderColor: "rgba(52,199,89,0.5)",
   },
   liveDotText: { fontSize: 8, fontFamily: "Inter_700Bold", color: "#34C759", letterSpacing: 0.5 },
   levelPill: {
@@ -473,7 +473,7 @@ const ss = StyleSheet.create({
   chip: {
     backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.16)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.16)",
   },
   chipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#15101F" },
   matchTypesRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
@@ -481,13 +481,13 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 4,
     backgroundColor: "rgba(108,59,255,0.15)", borderRadius: 20,
     paddingHorizontal: 9, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.3)",
   },
   matchTypePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   vibePill: {
     backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.16)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.16)",
   },
   vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#15101F", fontStyle: "italic" },
 });

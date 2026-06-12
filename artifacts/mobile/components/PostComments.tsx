@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 24, borderTopRightRadius: 24,
     maxHeight: "82%", minHeight: "55%",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   handle: {
     width: 38, height: 4, borderRadius: 2,
@@ -172,10 +172,10 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1, maxHeight: 110,
-    backgroundColor: "#F7F6FB",
+    backgroundColor: "#ECE7F6",
     borderRadius: 20, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
     fontSize: 14, fontFamily: "Inter_400Regular", color: "#15101F",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   sendBtn: {
     width: 40, height: 40, borderRadius: 20,

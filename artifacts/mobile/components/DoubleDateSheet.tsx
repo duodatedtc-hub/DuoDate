@@ -469,9 +469,9 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "92%",
-    shadowColor: "#6C3BFF",
+    shadowColor: "#2A0E63",
     shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.14,
+    shadowOpacity: 0.20,
     shadowRadius: 20,
     elevation: 16,
   },
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     borderRadius: 14,
-    borderWidth: 1,
+    borderWidth: 1.5,
     padding: 12,
   },
   venueRecapIcon: {
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 10,
     borderRadius: 12,
-    borderWidth: 1,
+    borderWidth: 1.5,
     padding: 14,
   },
   noMatchesText: {
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
   previewBubble: {
     width: "100%",
     borderRadius: 14,
-    borderWidth: 1,
+    borderWidth: 1.5,
     padding: 14,
   },
   previewText: {

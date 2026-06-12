@@ -961,7 +961,7 @@ const step = StyleSheet.create({
   feeBadge: {
     backgroundColor: "rgba(255,140,66,0.25)", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(255,140,66,0.4)",
+    borderWidth: 1.5, borderColor: "rgba(255,140,66,0.4)",
   },
   feeBadgeText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#FF8C42" },
   accountTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#ffffff" },
@@ -976,7 +976,7 @@ const step = StyleSheet.create({
   groupInfoCard: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
     backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.15)",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.15)",
   },
   groupInfoText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.65)", lineHeight: 18, flex: 1 },
 
@@ -987,7 +987,7 @@ const step = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14,
     fontSize: 16, fontFamily: "Inter_400Regular", color: "#ffffff",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.25)",
   },
   groupMemberNote: {
     flexDirection: "row", gap: 8, alignItems: "center",
@@ -999,7 +999,7 @@ const step = StyleSheet.create({
   emailInfoCard: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
     backgroundColor: "rgba(52,199,89,0.1)", borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: "rgba(52,199,89,0.25)",
+    borderWidth: 1.5, borderColor: "rgba(52,199,89,0.25)",
   },
   emailInfoText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)", lineHeight: 18, flex: 1 },
   emailValid: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -1015,13 +1015,13 @@ const step = StyleSheet.create({
   ageNotice: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
     backgroundColor: "rgba(108,59,255,0.1)", borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.2)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.2)",
   },
   ageNoticeText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.65)", lineHeight: 18, flex: 1 },
   bothVerifiedCard: {
     flexDirection: "row", gap: 10, alignItems: "center",
     backgroundColor: "rgba(52,199,89,0.15)", borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: "rgba(52,199,89,0.3)",
+    borderWidth: 1.5, borderColor: "rgba(52,199,89,0.3)",
   },
   bothVerifiedEmoji: { fontSize: 18, color: "#34C759", fontFamily: "Inter_700Bold" },
   bothVerifiedText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#34C759" },
@@ -1056,7 +1056,7 @@ const step = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.15)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
+    backgroundColor: "rgba(255,255,255,0.15)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.25)",
   },
   chipActive: { backgroundColor: "#ffffff", borderColor: "#ffffff" },
   chipText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.85)" },
@@ -1067,7 +1067,7 @@ const step = StyleSheet.create({
   vibeCard: {
     width: "47%", backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 16,
     paddingVertical: 20, paddingHorizontal: 16, alignItems: "center", gap: 10,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
   },
   vibeCardActive: { backgroundColor: "#ffffff", borderColor: "#ffffff" },
   vibeLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.85)", textAlign: "center" },
@@ -1077,7 +1077,7 @@ const step = StyleSheet.create({
   goalRow: {
     flexDirection: "row", alignItems: "center", gap: 14, padding: 16,
     borderRadius: 16, backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
   },
   goalRowActive: { backgroundColor: "rgba(255,255,255,0.9)", borderColor: "#ffffff" },
   goalIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
@@ -1092,7 +1092,7 @@ const step = StyleSheet.create({
   availSlot: {
     flexDirection: "row", alignItems: "center", gap: 12, padding: 14,
     borderRadius: 14, backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
   },
   availSlotActive: { backgroundColor: "rgba(255,255,255,0.9)", borderColor: "#ffffff" },
   availText: { fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.85)" },

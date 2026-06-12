@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
   Alert,
+  Image,
   Modal,
   Platform,
   ScrollView,
@@ -16,6 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import { MOCK_COUPLES } from "@/data/mockData";
+import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
 import {
   buildInsights,
@@ -66,6 +68,17 @@ export default function CoupleDetailScreen() {
   const compatScore = profile && couple ? calcCompatibility(profile, couple) : null;
   const tier = compatScore != null ? compatTier(compatScore) : null;
   const insights = profile && couple ? buildInsights(profile, couple) : [];
+
+  const galleryKeys = React.useMemo(() => {
+    if (!couple) return [] as string[];
+    const venues = ["venue_1", "venue_2", "venue_3", "venue_4", "venue_5"];
+    const idx = MOCK_COUPLES.findIndex((c) => c.id === couple.id);
+    const start = (idx >= 0 ? idx : 0) % venues.length;
+    const rotated = [...venues.slice(start), ...venues.slice(0, start)];
+    return [couple.photoUrl, ...rotated].filter(Boolean) as string[];
+  }, [couple]);
+  const resolveMedia = (k: string) =>
+    k.startsWith("couple_") ? coupleImage(k) : mediaImage(k);
 
   const topPad = Platform.OS === "web" ? 20 : insets.top;
 
@@ -261,6 +274,30 @@ export default function CoupleDetailScreen() {
             </View>
             <Text style={ss.bioText}>{couple.bio}</Text>
           </View>
+
+          {/* Photos / uploads */}
+          {galleryKeys.length > 0 && (
+            <View style={ss.card}>
+              <View style={ss.cardHeader}>
+                <Feather name="image" size={14} color="#9B7BFF" />
+                <Text style={ss.cardLabel}>PHOTOS</Text>
+                <View style={ss.countBadge}>
+                  <Text style={ss.countBadgeText}>{galleryKeys.length}</Text>
+                </View>
+              </View>
+              <View style={ss.galleryGrid}>
+                {galleryKeys.map((k, i) => {
+                  const src = resolveMedia(k);
+                  if (!src) return null;
+                  return (
+                    <View key={k + i} style={ss.galleryTile}>
+                      <Image source={src} style={ss.galleryImg} resizeMode="cover" />
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          )}
 
           {/* Why you'd get along */}
           {insights.length > 0 && (
@@ -510,12 +547,12 @@ const ss = StyleSheet.create({
   },
   heroRing1: {
     position: "absolute", width: 320, height: 320, borderRadius: 160,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.12)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
     top: -80, right: -80,
   },
   heroRing2: {
     position: "absolute", width: 180, height: 180, borderRadius: 90,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.10)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.18)",
     top: 60, left: -60,
   },
   navBar: {
@@ -526,7 +563,7 @@ const ss = StyleSheet.create({
     width: 38, height: 38, borderRadius: 19,
     backgroundColor: "rgba(0,0,0,0.05)",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.12)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   navRight: { flexDirection: "row", gap: 8 },
 
@@ -567,7 +604,7 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 16,
     marginTop: 12, paddingVertical: 12, paddingHorizontal: 8,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
   },
   heroBubble: { flex: 1, alignItems: "center", gap: 2 },
   heroBubbleLabel: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
@@ -580,20 +617,20 @@ const ss = StyleSheet.create({
   vibePill: {
     backgroundColor: "rgba(108,59,255,0.25)", borderRadius: 20,
     paddingHorizontal: 14, paddingVertical: 6,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.4)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.4)",
   },
   vibePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#9B7BFF", fontStyle: "italic" },
   locPill: {
     flexDirection: "row", alignItems: "center", gap: 5,
     backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
     paddingHorizontal: 12, paddingVertical: 6,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
   },
   locPillText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.65)" },
   compatBar: {
     marginTop: 14, flexDirection: "row", alignItems: "center", gap: 8,
     backgroundColor: "rgba(0,0,0,0.02)", borderRadius: 14,
-    paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1,
+    paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1.5,
   },
   compatDot: { width: 8, height: 8, borderRadius: 4 },
   compatBarText: { fontSize: 12, fontFamily: "Inter_600SemiBold", flex: 1 },
@@ -606,11 +643,11 @@ const ss = StyleSheet.create({
   // Content cards
   content: { paddingHorizontal: 16, paddingTop: 16, gap: 12 },
   card: {
-    backgroundColor: "#F7F6FB", borderRadius: 20, padding: 18, gap: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
-    shadowColor: "#6C3BFF",
+    backgroundColor: "#ECE7F6", borderRadius: 20, padding: 18, gap: 14,
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    shadowColor: "#2A0E63",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.13, shadowRadius: 8, elevation: 2,
+    shadowOpacity: 0.20, shadowRadius: 8, elevation: 2,
   },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 7 },
   cardLabel: {
@@ -628,6 +665,13 @@ const ss = StyleSheet.create({
     color: "rgba(0,0,0,0.8)", lineHeight: 24,
   },
 
+  galleryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  galleryTile: {
+    width: "31.5%", aspectRatio: 1, borderRadius: 12, overflow: "hidden",
+    backgroundColor: "rgba(108,59,255,0.06)",
+  },
+  galleryImg: { width: "100%", height: "100%" },
+
   insightsList: { gap: 10 },
   insightRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   insightIcon: {
@@ -644,7 +688,7 @@ const ss = StyleSheet.create({
 
   matchTypesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   matchTypeCard: {
-    flex: 1, minWidth: "44%", borderRadius: 16, borderWidth: 1,
+    flex: 1, minWidth: "44%", borderRadius: 16, borderWidth: 1.5,
     padding: 14, alignItems: "center", gap: 8,
   },
   matchTypeIcon: {
@@ -655,9 +699,9 @@ const ss = StyleSheet.create({
 
   socialRow: { flexDirection: "row", gap: 10 },
   socialCard: {
-    flex: 1, backgroundColor: "#F7F6FB", borderRadius: 16, padding: 16,
+    flex: 1, backgroundColor: "#ECE7F6", borderRadius: 16, padding: 16,
     alignItems: "center", gap: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   socialValue: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#15101F" },
   socialLabel: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
@@ -711,7 +755,7 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 12,
     backgroundColor: "rgba(108,59,255,0.12)", borderRadius: 16,
     paddingHorizontal: 18, paddingVertical: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.3)",
   },
   waitingEmoji: { fontSize: 24 },
   waitingTitle: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#15101F" },
@@ -739,7 +783,7 @@ const ss = StyleSheet.create({
   vibeOption: {
     flexDirection: "row", alignItems: "flex-start", gap: 12,
     backgroundColor: "rgba(0,0,0,0.02)", borderRadius: 16,
-    padding: 14, borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
+    padding: 14, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
   },
   vibeOptionSelected: {
     backgroundColor: "rgba(108,59,255,0.1)",

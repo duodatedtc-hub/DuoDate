@@ -79,7 +79,7 @@ export default function PremiumScreen() {
             return (
               <TouchableOpacity
                 key={p.id}
-                style={[s.plan, { borderColor: sel ? "#FFD700" : "rgba(108,59,255,0.20)", backgroundColor: sel ? "rgba(255,215,0,0.1)" : "#F7F6FB" }]}
+                style={[s.plan, { borderColor: sel ? "#FFD700" : "rgba(108,59,255,0.20)", backgroundColor: sel ? "rgba(255,215,0,0.1)" : "#ECE7F6" }]}
                 onPress={() => { Haptics.selectionAsync(); setPlan(p.id); }}
                 activeOpacity={0.85}
               >
@@ -120,7 +120,7 @@ const s = StyleSheet.create({
   heroBadge: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   heroTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff" },
   heroSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.75)", textAlign: "center", lineHeight: 20 },
-  features: { backgroundColor: "#F7F6FB", borderRadius: 18, padding: 8, borderWidth: 1, borderColor: "rgba(108,59,255,0.20)" },
+  features: { backgroundColor: "#ECE7F6", borderRadius: 18, padding: 8, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)" },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10 },
   featureIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,215,0,0.15)", alignItems: "center", justifyContent: "center" },
   featureTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },

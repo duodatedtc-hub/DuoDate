@@ -589,7 +589,7 @@ const ss = StyleSheet.create({
   headerBtn: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: "rgba(0,0,0,0.04)",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.14)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
     alignItems: "center", justifyContent: "center",
     position: "relative",
   },
@@ -648,16 +648,16 @@ const ss = StyleSheet.create({
   },
   composerPrompt: {
     flex: 1, flexDirection: "row", alignItems: "center", gap: 10,
-    backgroundColor: "#F7F6FB", borderRadius: 16,
+    backgroundColor: "#ECE7F6", borderRadius: 16,
     paddingHorizontal: 14, paddingVertical: 12,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   composerPromptText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
   composerIconBtn: {
     width: 46, height: 46, borderRadius: 16,
     backgroundColor: "rgba(108,59,255,0.08)",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.12)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
 
   // Composer modal
@@ -665,7 +665,7 @@ const ss = StyleSheet.create({
   modalSheet: {
     backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24,
     paddingHorizontal: 18, paddingTop: 10,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   modalHandle: {
     alignSelf: "center", width: 40, height: 4, borderRadius: 2,
@@ -679,30 +679,30 @@ const ss = StyleSheet.create({
   modalShare: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#9B7BFF" },
   previewMedia: { width: "100%", aspectRatio: 4 / 3, borderRadius: 16, marginBottom: 14 },
   captionInput: {
-    backgroundColor: "#F7F6FB", borderRadius: 14,
+    backgroundColor: "#ECE7F6", borderRadius: 14,
     paddingHorizontal: 14, paddingVertical: 12, minHeight: 70,
     fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
     textAlignVertical: "top", marginBottom: 14,
   },
   modalActionsRow: { flexDirection: "row", gap: 10 },
   modalActionBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     backgroundColor: "rgba(108,59,255,0.08)", borderRadius: 14, paddingVertical: 12,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.12)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   modalActionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
 
   // User post media
-  userPostMedia: { width: "100%", aspectRatio: 4 / 3, borderRadius: 0, marginBottom: 0 },
+  userPostMedia: { width: "100%", aspectRatio: 1.1, borderRadius: 0, marginBottom: 0 },
 
   // Post card
   postCard: {
     marginHorizontal: 14, marginBottom: 12,
     backgroundColor: "#FFFFFF", borderRadius: 20,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
-    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.13, shadowRadius: 8, elevation: 2,
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.20, shadowRadius: 8, elevation: 2,
     overflow: "hidden",
   },
   postHeader: {
@@ -732,7 +732,7 @@ const ss = StyleSheet.create({
   // Media
   postMedia: {
     width: "100%",
-    aspectRatio: 700 / 420,
+    aspectRatio: 1.1,
   },
   mediaVenueOverlay: {
     position: "absolute",
@@ -740,7 +740,7 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 5,
     backgroundColor: "rgba(0,0,0,0.6)",
     borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.12)",
   },
   mediaVenueText: {
     fontSize: 12, fontFamily: "Inter_500Medium", color: "#fff",
@@ -752,7 +752,7 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 6,
     backgroundColor: "rgba(108,59,255,0.06)", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 7,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.12)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
     marginHorizontal: 14, marginBottom: 10,
   },
   venueText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#9B7BFF" },

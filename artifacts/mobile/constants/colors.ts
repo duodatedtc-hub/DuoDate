@@ -6,7 +6,7 @@ const colors = {
     background: "#FFFFFF",
     foreground: "#15101F",
 
-    card: "#F7F6FB",
+    card: "#ECE7F6",
     cardForeground: "#15101F",
 
     primary: "#6C3BFF",
@@ -24,7 +24,7 @@ const colors = {
     destructive: "#FF3B30",
     destructiveForeground: "#FFFFFF",
 
-    border: "rgba(108,59,255,0.14)",
+    border: "rgba(108,59,255,0.22)",
     input: "rgba(0,0,0,0.05)",
 
     success: "#34C759",

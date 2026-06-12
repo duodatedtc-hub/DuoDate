@@ -178,7 +178,7 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 16 },
 
-  contactCard: { backgroundColor: "#F7F6FB", borderRadius: 18, padding: 16, gap: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.20)" },
+  contactCard: { backgroundColor: "#ECE7F6", borderRadius: 18, padding: 16, gap: 10, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)" },
   blockTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#15101F" },
   blockSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginBottom: 4, lineHeight: 19 },
   contactBtn: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 14, padding: 12 },
@@ -188,7 +188,7 @@ const s = StyleSheet.create({
 
   sectionLabel: { fontSize: 13, fontFamily: "Inter_700Bold", color: "rgba(0,0,0,0.5)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4, marginLeft: 4 },
 
-  faqCard: { backgroundColor: "#F7F6FB", borderRadius: 18, paddingHorizontal: 16, borderWidth: 1, borderColor: "rgba(108,59,255,0.20)" },
+  faqCard: { backgroundColor: "#ECE7F6", borderRadius: 18, paddingHorizontal: 16, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)" },
   faqRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 15 },
   faqQ: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   faqA: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", lineHeight: 21, paddingBottom: 15 },

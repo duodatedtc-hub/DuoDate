@@ -45,3 +45,17 @@ Real generated images live in `assets/images/` (`couple_1..5.jpg`, `venue_1..5.j
 ## Feed media size REVERTED to fixed (supersedes "fit to scale")
 **Why:** the natural-aspect scaling made feed cards too big; user asked to put it back to the previous size.
 - Feed media is back to FIXED aspect ratios: venue posts `aspectRatio: 700/420`, user posts `4/3` (plain RN `<Image resizeMode="cover">` + `MediaView` without scale). `ScaledImage.tsx` was deleted. `MediaView`'s `scale` prop remains but is currently unused.
+
+## Balanced/hybrid depth pass (user-chosen direction)
+**Why:** user found the all-white theme "too plain" and asked to bring back the old darker feel, but when offered full-dark vs hybrid vs dark-cards, they chose HYBRID: keep light/white page backgrounds, add darker surfaces + deeper shadows + thicker borders. Do NOT do a full dark reskin.
+- Shadows deepened app-wide: `shadowColor "#6C3BFF" -> "#2A0E63"` (deep indigo) with opacities bumped (~0.18–0.24) so cards lift off white. Discover's intentional colored glows (#FF8C42/#FF3B30 @ 0.2/0.4/0.5) left untouched.
+- Surfaces darkened: card surface `#F7F6FB -> #ECE7F6` (subtle lavender, darker-than-white). MUST update BOTH the inline `#F7F6FB` uses (sed app/+components/) AND the `card` token in `constants/colors.ts` — token-driven screens (bookings, experiences, matches, sheets) use `useColors().card`, so missing the token leaves them inconsistent.
+- Borders thickened: `borderWidth: 1 -> 1.5`; purple border alphas nudged up (0.10/0.12/0.14 -> 0.18/0.20/0.22) scoped to `border*Color` props only; `colors.border` token -> 0.22.
+- **Gotcha:** scoped sed runs were applied to `app/` and `components/` only — `constants/` is NOT included, so color-token changes there must be done by hand.
+
+## Feed media ratio = 1.1 (supersedes fixed 700/420 & 4/3)
+- Feed `postMedia` (venue) and `userPostMedia` both use `aspectRatio: 1.1` (near-square, slightly tall).
+
+## Visitor profile media grid (app/couple/[id].tsx)
+**Why:** user wanted visitors to see a couple's uploads. Mock couples only have a single `photoUrl`, no uploads array.
+- A "PHOTOS" card renders a 3-col grid. Gallery keys are derived deterministically per couple: `[photoUrl, ...venue_1..5 rotated by couple index]`. Resolve each key with `coupleImage` if it starts with `couple_`, else `mediaImage`. Guard against unresolved sources (skip null) instead of non-null assertion.

@@ -196,7 +196,7 @@ const s = StyleSheet.create({
   missingBtn: { marginTop: 14, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: "#6C3BFF", borderRadius: 12 },
   missingBtnText: { color: "#fff", fontFamily: "Inter_700Bold" },
 
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: "#FFFFFF", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(108,59,255,0.14)" },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: "#FFFFFF", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(108,59,255,0.22)" },
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   headerIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   headerInfo: { flex: 1 },
@@ -219,7 +219,7 @@ const s = StyleSheet.create({
 
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
   bubbleMe: { backgroundColor: "#6C3BFF", borderBottomRightRadius: 4 },
-  bubbleThem: { backgroundColor: "#F7F6FB", borderBottomLeftRadius: 4, borderWidth: 1, borderColor: "rgba(108,59,255,0.20)" },
+  bubbleThem: { backgroundColor: "#ECE7F6", borderBottomLeftRadius: 4, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)" },
   bubbleMedia: { padding: 6 },
   media: { width: 220, aspectRatio: 4 / 3, borderRadius: 12 },
   bubbleText: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 21, paddingHorizontal: 4 },
@@ -233,10 +233,10 @@ const s = StyleSheet.create({
   },
   mediaBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(108,59,255,0.12)" },
   input: {
-    flex: 1, backgroundColor: "#F7F6FB", borderRadius: 20,
+    flex: 1, backgroundColor: "#ECE7F6", borderRadius: 20,
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
     fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F", maxHeight: 100,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   sendBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

@@ -108,6 +108,6 @@ function VideoTile({
 }
 
 const styles = StyleSheet.create({
-  media: { width: "100%", aspectRatio: 4 / 3, borderRadius: 14, backgroundColor: "#F7F6FB" },
+  media: { width: "100%", aspectRatio: 4 / 3, borderRadius: 14, backgroundColor: "#ECE7F6" },
   videoWrap: { overflow: "hidden" },
 });

@@ -27,7 +27,7 @@ const MEDIA_SIZE = (SW - MEDIA_GAP * (MEDIA_COLS - 1)) / MEDIA_COLS;
 
 // Light theme tokens
 const BG = "#FFFFFF";
-const SURFACE = "#F7F6FB";
+const SURFACE = "#ECE7F6";
 const BORDER = "rgba(108,59,255,0.20)";
 const TEXT = "#15101F";
 const MUTED = "rgba(0,0,0,0.5)";
@@ -499,7 +499,7 @@ const s = StyleSheet.create({
   identityMeta: { paddingHorizontal: 16, paddingTop: 14, gap: 6 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   names: { fontSize: 19, fontFamily: "Inter_700Bold", color: TEXT, letterSpacing: -0.3 },
-  accountPill: { backgroundColor: SURFACE, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: BORDER },
+  accountPill: { backgroundColor: SURFACE, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1.5, borderColor: BORDER },
   accountPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: MUTED },
   vibeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   vibeText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
@@ -511,12 +511,12 @@ const s = StyleSheet.create({
   primaryBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
   secondaryBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
-    paddingVertical: 11, borderRadius: 12, backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER,
+    paddingVertical: 11, borderRadius: 12, backgroundColor: SURFACE, borderWidth: 1.5, borderColor: BORDER,
   },
   secondaryBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: TEXT },
   iconActionBtn: {
     width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center",
-    backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER,
+    backgroundColor: SURFACE, borderWidth: 1.5, borderColor: BORDER,
   },
 
   // ── Grid header ──
@@ -546,7 +546,7 @@ const s = StyleSheet.create({
   body: { paddingHorizontal: 16, paddingTop: 18, gap: 12 },
 
   // ── Section card ──
-  card: { borderRadius: 18, backgroundColor: "#fff", borderWidth: 1, borderColor: BORDER, padding: 16, gap: 12 },
+  card: { borderRadius: 18, backgroundColor: "#fff", borderWidth: 1.5, borderColor: BORDER, padding: 16, gap: 12 },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
   cardIconGrad: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },
@@ -559,12 +559,12 @@ const s = StyleSheet.create({
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   chip: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 20 },
   chipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  availChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: "rgba(52,199,89,0.3)", backgroundColor: "rgba(52,199,89,0.08)" },
+  availChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, borderWidth: 1.5, borderColor: "rgba(52,199,89,0.3)", backgroundColor: "rgba(52,199,89,0.08)" },
   availChipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#1F9E45" },
 
   // Match grid
   matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
-  matchCard: { flex: 1, minWidth: "44%", borderRadius: 14, borderWidth: 1, padding: 14, alignItems: "center", gap: 8 },
+  matchCard: { flex: 1, minWidth: "44%", borderRadius: 14, borderWidth: 1.5, padding: 14, alignItems: "center", gap: 8 },
   matchIconWrap: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   matchLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", textAlign: "center" },
 

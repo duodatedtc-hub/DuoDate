@@ -59,7 +59,7 @@ const s = StyleSheet.create({
     gap: 12,
     padding: 16,
     borderRadius: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   introIcon: {
     width: 36, height: 36, borderRadius: 18,

@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   },
   icebreakerChip: {
     borderRadius: 14,
-    borderWidth: 1,
+    borderWidth: 1.5,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
