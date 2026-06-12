@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Image,
@@ -60,6 +60,19 @@ export default function CoupleDetailScreen() {
   const [vibeModalVisible, setVibeModalVisible] = useState(false);
   const [selectedVibe, setSelectedVibe] = useState<number | null>(null);
   const [vibeSent, setVibeSent] = useState(false);
+  const [reportVisible, setReportVisible] = useState(false);
+  const [reportReason, setReportReason] = useState<string | null>(null);
+  const [reportDone, setReportDone] = useState(false);
+  const reportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (reportTimer.current) clearTimeout(reportTimer.current); }, []);
+  const REPORT_REASONS = [
+    "Inappropriate photos or content",
+    "Harassment or bullying",
+    "Fake or scam profile",
+    "Spam or solicitation",
+    "Underage user",
+    "Something else",
+  ];
 
   const couple = MOCK_COUPLES.find((c) => c.id === id);
   const isMatch = matches.includes(id ?? "");
@@ -129,11 +142,22 @@ export default function CoupleDetailScreen() {
   }
 
   function handleReport() {
-    Alert.alert(
-      "Report",
-      "Thank you for keeping DuoDate safe. Our moderation team will review this within 24 hours.",
-      [{ text: "OK" }]
-    );
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setReportReason(null);
+    setReportDone(false);
+    setReportVisible(true);
+  }
+
+  function submitReport() {
+    if (!reportReason) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setReportDone(true);
+    reportTimer.current = setTimeout(() => {
+      setReportVisible(false);
+      setReportDone(false);
+      setReportReason(null);
+      router.back();
+    }, 1600);
   }
 
   function handleSendVibe() {
@@ -532,12 +556,85 @@ export default function CoupleDetailScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* ── Report modal ── */}
+      <Modal visible={reportVisible} transparent animationType="slide">
+        <View style={ss.modalOverlay}>
+          <TouchableOpacity style={ss.modalBackdrop} onPress={() => setReportVisible(false)} />
+          <View style={[ss.vibeSheet, { paddingBottom: insets.bottom + 16 }]}>
+            <View style={ss.sheetHandle} />
+
+            {reportDone ? (
+              <View style={ss.sentConfirmation}>
+                <Text style={ss.sentEmoji}>🛡️</Text>
+                <Text style={ss.sentTitle}>Report submitted. Thanks for keeping DuoDate safe.</Text>
+              </View>
+            ) : (
+              <>
+                <Text style={ss.sheetTitle}>Report {couple.names[0]} & {couple.names[1]}</Text>
+                <Text style={ss.sheetSub}>
+                  Reports are confidential. Our moderation team reviews every report within 24 hours.
+                </Text>
+
+                <View style={ss.reasonList}>
+                  {REPORT_REASONS.map((reason) => (
+                    <TouchableOpacity
+                      key={reason}
+                      style={[ss.reasonOption, reportReason === reason && ss.reasonOptionSelected]}
+                      onPress={() => { Haptics.selectionAsync(); setReportReason(reason); }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[ss.reasonText, reportReason === reason && ss.reasonTextSelected]}>
+                        {reason}
+                      </Text>
+                      {reportReason === reason && (
+                        <View style={ss.reasonCheck}>
+                          <Feather name="check" size={13} color="#fff" />
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <TouchableOpacity
+                  style={[ss.reportSubmitBtn, !reportReason && { opacity: 0.4 }]}
+                  onPress={submitReport}
+                  disabled={!reportReason}
+                  activeOpacity={0.85}
+                >
+                  <Feather name="flag" size={16} color="#fff" />
+                  <Text style={ss.reportSubmitText}>Submit Report</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const ss = StyleSheet.create({
   container: { flex: 1 },
+  reasonList: { gap: 0, marginBottom: 8 },
+  reasonOption: {
+    flexDirection: "row", alignItems: "center",
+    paddingVertical: 14, paddingHorizontal: 16,
+    borderRadius: 14, borderWidth: 1.5, borderColor: "#ECE7F6",
+    backgroundColor: "#FBFAFF", marginBottom: 8,
+  },
+  reasonOptionSelected: { borderColor: "#6C3BFF", backgroundColor: "#F1EAFF" },
+  reasonText: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium", color: "#2A2540" },
+  reasonTextSelected: { color: "#6C3BFF", fontFamily: "Inter_600SemiBold" },
+  reasonCheck: {
+    width: 22, height: 22, borderRadius: 11, backgroundColor: "#6C3BFF",
+    alignItems: "center", justifyContent: "center", marginLeft: 8,
+  },
+  reportSubmitBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+    backgroundColor: "#FF3B30", borderRadius: 16, paddingVertical: 15, marginTop: 8,
+  },
+  reportSubmitText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
 
   // Hero
   heroWrap: { position: "relative", overflow: "hidden" },

@@ -714,6 +714,11 @@ function StepProfilePhoto({ accountType, photo, onPhoto }: {
 
   function pickPhoto() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // On web there's no camera or action sheet — open the gallery/file picker.
+    if (Platform.OS === "web") {
+      choosePhoto();
+      return;
+    }
     Alert.alert("Add Photo", "Take a new photo with your camera, or choose one from your library.", [
       { text: "Take Photo", onPress: takePhoto },
       { text: "Choose from Library", onPress: choosePhoto },

@@ -26,6 +26,12 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 - **Gotcha:** the horizontal ScrollView in a row MUST have `style={{ flex:1 }}` (storiesScroll) or it sizes to content and horizontal scrolling breaks on some devices.
 - Feed media aspectRatio is **1.1** (Instagram-like), set in both `postMedia` and `userPostMedia`. (Earlier square 1.0 was reverted.)
 
+## react-native-web Alert is a no-op (web-critical actions)
+- On the Replit WEB preview, `Alert.alert` from react-native does NOTHING (RNW defines `static alert() {}`). Any button whose ONLY behavior is an Alert (action sheets, confirmations, "thank you" toasts) silently dead-ends on web.
+- **Why:** camera buttons used to show an Alert action sheet, and the flag/report button was Alert-only — both appeared "broken" on web.
+- **How to apply:** never gate a web-critical action behind `Alert.alert`. On `Platform.OS === "web"`, branch to a direct action (e.g. open the gallery/file picker via `pickMedia`/`choosePhoto`) or a real in-app `<Modal>`. captureMedia now falls back to `pickMedia()` on web; the report flow is a `<Modal>` (mirrors the vibe modal) not an Alert. Other Alert-based destructive flows (unmatch/reset) are still non-functional on web — migrate to modals if they need to work there.
+- Expo SDK 54: pass `mediaTypes: ["images","videos"]` to ImagePicker (the old `ImagePicker.MediaTypeOptions.All` is deprecated).
+
 ## Profile placeholders (profile.tsx)
 - Own avatar falls back to a bundled `coupleImage("couple_1")` when `profile.profilePhoto` is unset (was initials gradient).
 - Media grid: when `photos` is empty, render placeholder tiles from bundled venue/couple images; build a `gridItems` array carrying a `real` flag. Real uploads use `{uri}` source + are long-pressable to remove; placeholders use require() sources and disable onLongPress.

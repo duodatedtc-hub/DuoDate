@@ -110,6 +110,12 @@ export default function ProfileScreen() {
 
   function handleAddMedia() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // On web there's no native camera or action sheet — go straight to the
+    // gallery/file picker so the button always opens something.
+    if (Platform.OS === "web") {
+      addFromSource("library");
+      return;
+    }
     Alert.alert(
       "Add to your profile",
       "Take a new photo or video with your camera, or choose one from your library.",

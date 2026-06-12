@@ -35,12 +35,10 @@ function persistMedia(uri: string): string {
 
 /** Take a photo or record a video with the device camera. */
 export async function captureMedia(): Promise<PickedMedia | null> {
+  // The camera isn't available in the browser, so open the gallery/file
+  // picker instead — the button still lets the user add media.
   if (Platform.OS === "web") {
-    Alert.alert(
-      "Camera not available on web",
-      "Taking photos and videos with the camera works in the DuoDate mobile app. On web you can still choose a file from your library.",
-    );
-    return null;
+    return pickMedia();
   }
 
   const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -53,7 +51,7 @@ export async function captureMedia(): Promise<PickedMedia | null> {
   }
 
   const result = await ImagePicker.launchCameraAsync({
-    mediaTypes: ImagePicker.MediaTypeOptions.All,
+    mediaTypes: ["images", "videos"],
     quality: 0.8,
     videoMaxDuration: 60,
   });
@@ -75,7 +73,7 @@ export async function pickMedia(): Promise<PickedMedia | null> {
   }
 
   const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ImagePicker.MediaTypeOptions.All,
+    mediaTypes: ["images", "videos"],
     quality: 0.8,
     videoMaxDuration: 60,
   });
