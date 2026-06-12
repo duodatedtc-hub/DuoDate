@@ -92,6 +92,7 @@ export default function CoupleDetailScreen() {
 
   const initial1 = couple.names[0][0].toUpperCase();
   const initial2 = couple.names[1][0].toUpperCase();
+  const coverSrc = (couple.photoUrl ? resolveMedia(couple.photoUrl) : undefined) ?? mediaImage("venue_1");
 
   const compatColor =
     compatScore == null ? "#6C3BFF"
@@ -157,8 +158,9 @@ export default function CoupleDetailScreen() {
       >
         {/* ── HERO ── */}
         <View style={ss.heroWrap}>
+          {coverSrc ? <Image source={coverSrc} style={ss.heroCover} resizeMode="cover" /> : null}
           <LinearGradient
-            colors={[couple.gradientColors[0] + "CC", couple.gradientColors[1] + "AA", "#FFFFFF"]}
+            colors={[couple.gradientColors[0] + "B3", couple.gradientColors[1] + "8C", "#FFFFFF"]}
             style={[ss.hero, { paddingTop: topPad + 12 }]}
             start={{ x: 0.2, y: 0 }}
             end={{ x: 0.8, y: 1 }}
@@ -538,7 +540,8 @@ const ss = StyleSheet.create({
   container: { flex: 1 },
 
   // Hero
-  heroWrap: {},
+  heroWrap: { position: "relative", overflow: "hidden" },
+  heroCover: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   hero: {
     paddingHorizontal: 20,
     paddingBottom: 40,

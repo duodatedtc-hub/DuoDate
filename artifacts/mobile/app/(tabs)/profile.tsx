@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
+import { mediaImage } from "@/data/imageAssets";
 import { captureMedia, pickMedia } from "@/utils/media";
 
 const SW = Dimensions.get("window").width;
@@ -72,6 +73,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const [mediaLoading, setMediaLoading] = useState(false);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const coverImg = mediaImage("venue_1")!;
 
   if (!profile) return null;
 
@@ -156,16 +158,24 @@ export default function ProfileScreen() {
       contentContainerStyle={{ paddingBottom: 130 }}
       showsVerticalScrollIndicator={false}
     >
-      {/* ─────────── TOP BAR ─────────── */}
-      <View style={[s.topBar, { paddingTop: topPad + 6 }]}>
-        <Text style={s.topBrand}>Profile</Text>
-        <TouchableOpacity
-          style={s.iconBtn}
-          onPress={() => handleSetting("Edit Profile")}
-          activeOpacity={0.7}
-        >
-          <Feather name="settings" size={20} color={TEXT} />
-        </TouchableOpacity>
+      {/* ─────────── COVER + TOP BAR ─────────── */}
+      <View style={[s.cover, { height: topPad + 150 }]}>
+        <Image source={coverImg} style={s.coverImg} resizeMode="cover" />
+        <LinearGradient
+          colors={["rgba(20,16,31,0.50)", "rgba(20,16,31,0.10)", "rgba(255,255,255,0.85)", BG]}
+          locations={[0, 0.45, 0.85, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={[s.topBar, { paddingTop: topPad + 6 }]}>
+          <Text style={s.topBrand}>Profile</Text>
+          <TouchableOpacity
+            style={s.iconBtn}
+            onPress={() => handleSetting("Edit Profile")}
+            activeOpacity={0.7}
+          >
+            <Feather name="settings" size={20} color="#fff" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* ─────────── IDENTITY ROW (Instagram-style) ─────────── */}
@@ -466,16 +476,26 @@ export default function ProfileScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: BG },
 
+  // ── Cover ──
+  cover: { width: "100%", position: "relative", overflow: "hidden" },
+  coverImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+
   // ── Top bar ──
   topBar: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 16, paddingBottom: 10,
   },
-  topBrand: { fontSize: 22, fontFamily: "Inter_700Bold", color: TEXT, letterSpacing: -0.4 },
-  iconBtn: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  topBrand: {
+    fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: -0.4,
+    textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4,
+  },
+  iconBtn: {
+    width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.28)",
+  },
 
   // ── Identity row ──
-  identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 18 },
+  identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 18, marginTop: -38 },
   avatarWrap: { position: "relative" },
   avatarRing: { width: 88, height: 88, borderRadius: 44, padding: 2.5 },
   avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: "#fff" },

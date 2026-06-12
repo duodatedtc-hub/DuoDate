@@ -65,3 +65,9 @@ Real generated images live in `assets/images/` (`couple_1..5.jpg`, `venue_1..5.j
 ## Visitor profile media grid (app/couple/[id].tsx)
 **Why:** user wanted visitors to see a couple's uploads. Mock couples only have a single `photoUrl`, no uploads array.
 - A "PHOTOS" card renders a 3-col grid. Gallery keys are derived deterministically per couple: `[photoUrl, ...venue_1..5 rotated by couple index]`. Resolve each key with `coupleImage` if it starts with `couple_`, else `mediaImage`. Guard against unresolved sources (skip null) instead of non-null assertion.
+
+## Profile cover/background images (both own + visitor profiles)
+**Why:** user asked for a background image at the top of users' profiles.
+- Own profile (app/(tabs)/profile.tsx): cover banner (bundled `venue_1` via mediaImage) at top of ScrollView, height `topPad+150`, with a dark->transparent->white LinearGradient scrim. Top bar overlays it (white title + text shadow, settings icon on translucent dark circle). Identity row pulled up (`marginTop:-38`) so the avatar overlaps the cover bottom.
+- Visitor profile (app/couple/[id].tsx): background `Image` (couple's own photo via `resolveMedia(couple.photoUrl)`, fallback `mediaImage("venue_1")`) sits absolute-fill inside `heroWrap` (now position:relative, overflow:hidden) BEHIND the existing gradient hero. Lowered hero gradient top opacity (CC/AA -> B3/8C) so the photo shows through while keeping white nav controls readable; gradient still fades to opaque white at bottom so dark hero names stay clean.
+- **Gotcha:** `couple.photoUrl` is optional (`string | undefined`) — guard before passing to resolveMedia (which requires string).
