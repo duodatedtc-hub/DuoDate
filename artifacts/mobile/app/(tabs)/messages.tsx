@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: "#fff",
   },
-  list: { paddingBottom: 100 },
+  list: { paddingTop: 6, paddingBottom: 100 },
   emptyState: {
     alignItems: "center",
     gap: 12,

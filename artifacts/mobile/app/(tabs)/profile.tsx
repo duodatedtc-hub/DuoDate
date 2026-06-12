@@ -546,7 +546,7 @@ const s = StyleSheet.create({
   body: { paddingHorizontal: 16, paddingTop: 18, gap: 12 },
 
   // ── Section card ──
-  card: { borderRadius: 18, backgroundColor: "#fff", borderWidth: 1.5, borderColor: BORDER, padding: 16, gap: 12 },
+  card: { borderRadius: 18, backgroundColor: "#fff", borderWidth: 1.5, borderColor: BORDER, padding: 16, gap: 12, shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 2 },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
   cardIconGrad: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },

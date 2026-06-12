@@ -30,7 +30,7 @@ export default function MessageRow({ couple, lastMessage, unread, onPress }: Mes
 
   return (
     <TouchableOpacity
-      style={[styles.row, { borderBottomColor: colors.border }]}
+      style={styles.row}
       onPress={onPress}
       activeOpacity={0.7}
     >
@@ -89,9 +89,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 14,
+    marginHorizontal: 14,
+    marginBottom: 10,
     gap: 12,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: "rgba(108,59,255,0.20)",
+    shadowColor: "#2A0E63",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 2,
   },
   avatar: {
     width: 56,

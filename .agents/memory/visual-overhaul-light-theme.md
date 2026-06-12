@@ -53,8 +53,14 @@ Real generated images live in `assets/images/` (`couple_1..5.jpg`, `venue_1..5.j
 - Borders thickened: `borderWidth: 1 -> 1.5`; purple border alphas nudged up (0.10/0.12/0.14 -> 0.18/0.20/0.22) scoped to `border*Color` props only; `colors.border` token -> 0.22.
 - **Gotcha:** scoped sed runs were applied to `app/` and `components/` only — `constants/` is NOT included, so color-token changes there must be done by hand.
 
-## Feed media ratio = 1.1 (supersedes fixed 700/420 & 4/3)
-- Feed `postMedia` (venue) and `userPostMedia` both use `aspectRatio: 1.1` (near-square, slightly tall).
+## Feed media ratio = 1 / square (Instagram normal size; supersedes 1.1, 700/420 & 4/3)
+- Feed `postMedia` (venue) and `userPostMedia` both use `aspectRatio: 1` (square). User asked for smaller, Instagram-normal posts after the earlier 1.1 felt too tall.
+
+## Depth shadow coverage extended to circles/messages/profile
+**Why:** the initial app-wide depth pass missed these screens (they had 0 shadows); user asked to add shadowing.
+- Standard depth shadow = `shadowColor:"#2A0E63", shadowOffset:{0,2}, shadowOpacity:0.2, shadowRadius:8, elevation:2`. Reuse this everywhere for consistency.
+- Applied to: profile section `card` (profile.tsx), circles `suggestRow` (circles.tsx), and `MessageRow` `row` (components/MessageRow.tsx).
+- MessageRow was a FLAT full-width list row (borderBottomWidth hairline). Converted to a discrete rounded card: removed bottom border + its inline `borderBottomColor`, added marginHorizontal/marginBottom, white bg, borderRadius 18, 1.5 purple border, shadow; added paddingTop to the messages FlatList contentContainer to avoid top crowding.
 
 ## Visitor profile media grid (app/couple/[id].tsx)
 **Why:** user wanted visitors to see a couple's uploads. Mock couples only have a single `photoUrl`, no uploads array.

@@ -418,6 +418,8 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 14,
     backgroundColor: "#ECE7F6", borderRadius: 18, padding: 14,
     borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
+    shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2, shadowRadius: 8, elevation: 2,
   },
   suggestDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", lineHeight: 18 },
   joinBtn: {
