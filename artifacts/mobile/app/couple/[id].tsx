@@ -71,8 +71,8 @@ export default function CoupleDetailScreen() {
 
   if (!couple) {
     return (
-      <View style={[ss.container, { backgroundColor: "#0D0020" }]}>
-        <Text style={{ color: "#fff", padding: 24 }}>Couple not found.</Text>
+      <View style={[ss.container, { backgroundColor: "#FFFFFF" }]}>
+        <Text style={{ color: "#15101F", padding: 24 }}>Couple not found.</Text>
       </View>
     );
   }
@@ -137,7 +137,7 @@ export default function CoupleDetailScreen() {
   }
 
   return (
-    <View style={[ss.container, { backgroundColor: "#0D0020" }]}>
+    <View style={[ss.container, { backgroundColor: "#FFFFFF" }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 140 }}
@@ -145,7 +145,7 @@ export default function CoupleDetailScreen() {
         {/* ── HERO ── */}
         <View style={ss.heroWrap}>
           <LinearGradient
-            colors={[couple.gradientColors[0] + "CC", couple.gradientColors[1] + "AA", "#0D0020"]}
+            colors={[couple.gradientColors[0] + "CC", couple.gradientColors[1] + "AA", "#FFFFFF"]}
             style={[ss.hero, { paddingTop: topPad + 12 }]}
             start={{ x: 0.2, y: 0 }}
             end={{ x: 0.8, y: 1 }}
@@ -222,16 +222,6 @@ export default function CoupleDetailScreen() {
                 <Text style={ss.heroBubbleLabel}>{couple.names[1]}</Text>
                 <Text style={ss.heroBubbleValue}>{couple.ages[1]}</Text>
               </View>
-              <View style={ss.heroSep} />
-              <View style={ss.heroBubble}>
-                <Text style={ss.heroBubbleLabel}>Streak</Text>
-                <Text style={[ss.heroBubbleValue, { color: "#FF8C42" }]}>🔥 {couple.streakDays}d</Text>
-              </View>
-              <View style={ss.heroSep} />
-              <View style={ss.heroBubble}>
-                <Text style={ss.heroBubbleLabel}>Level</Text>
-                <Text style={[ss.heroBubbleValue, { color: "#FFD700" }]}>Lv.{couple.coupleLevel}</Text>
-              </View>
             </View>
 
             {/* Vibe + location */}
@@ -240,7 +230,7 @@ export default function CoupleDetailScreen() {
                 <Text style={ss.vibePillText}>✦ {couple.vibe}</Text>
               </View>
               <View style={ss.locPill}>
-                <Feather name="map-pin" size={11} color="rgba(255,255,255,0.65)" />
+                <Feather name="map-pin" size={11} color="rgba(0,0,0,0.65)" />
                 <Text style={ss.locPillText}>{couple.location} · {couple.distance}</Text>
               </View>
             </View>
@@ -282,14 +272,14 @@ export default function CoupleDetailScreen() {
               <View style={ss.insightsList}>
                 {insights.map((insight, i) => (
                   <View key={i} style={ss.insightRow}>
-                    <View style={[ss.insightIcon, { backgroundColor: insight.highlight ? compatColor + "18" : "rgba(255,255,255,0.06)" }]}>
+                    <View style={[ss.insightIcon, { backgroundColor: insight.highlight ? compatColor + "18" : "rgba(0,0,0,0.06)" }]}>
                       <Feather
                         name={insight.icon as "star"}
                         size={13}
-                        color={insight.highlight ? compatColor : "rgba(255,255,255,0.4)"}
+                        color={insight.highlight ? compatColor : "rgba(0,0,0,0.35)"}
                       />
                     </View>
-                    <Text style={[ss.insightText, { color: insight.highlight ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.5)", fontFamily: insight.highlight ? "Inter_500Medium" : "Inter_400Regular" }]}>
+                    <Text style={[ss.insightText, { color: insight.highlight ? "#15101F" : "rgba(0,0,0,0.5)", fontFamily: insight.highlight ? "Inter_500Medium" : "Inter_400Regular" }]}>
                       {insight.text}
                     </Text>
                   </View>
@@ -346,16 +336,12 @@ export default function CoupleDetailScreen() {
           {/* Social proof */}
           <View style={ss.socialRow}>
             <View style={ss.socialCard}>
-              <Text style={ss.socialValue}>{couple.streakDays}</Text>
-              <Text style={ss.socialLabel}>Day streak</Text>
-            </View>
-            <View style={ss.socialCard}>
-              <Text style={ss.socialValue}>Lv.{couple.coupleLevel}</Text>
-              <Text style={ss.socialLabel}>Couple level</Text>
-            </View>
-            <View style={ss.socialCard}>
               <Text style={ss.socialValue}>{couple.interests.length}</Text>
               <Text style={ss.socialLabel}>Interests</Text>
+            </View>
+            <View style={ss.socialCard}>
+              <Text style={ss.socialValue}>{couple.matchTypes.length}</Text>
+              <Text style={ss.socialLabel}>Looking for</Text>
             </View>
           </View>
 
@@ -365,7 +351,7 @@ export default function CoupleDetailScreen() {
       {/* ── STICKY BOTTOM CTA ── */}
       <View style={[ss.stickyBottom, { paddingBottom: insets.bottom + 12 }]}>
         <LinearGradient
-          colors={["rgba(13,0,32,0)", "rgba(13,0,32,0.98)"]}
+          colors={["rgba(255,255,255,0)", "rgba(255,255,255,0.98)"]}
           style={ss.stickyFade}
           pointerEvents="none"
         />
@@ -524,12 +510,12 @@ const ss = StyleSheet.create({
   },
   heroRing1: {
     position: "absolute", width: 320, height: 320, borderRadius: 160,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.05)",
     top: -80, right: -80,
   },
   heroRing2: {
     position: "absolute", width: 180, height: 180, borderRadius: 90,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.04)",
     top: 60, left: -60,
   },
   navBar: {
@@ -538,9 +524,9 @@ const ss = StyleSheet.create({
   },
   navBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: "rgba(0,0,0,0.25)",
+    backgroundColor: "rgba(0,0,0,0.05)",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.15)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.05)",
   },
   navRight: { flexDirection: "row", gap: 8 },
 
@@ -551,7 +537,7 @@ const ss = StyleSheet.create({
   avatarOuter: {
     width: 90, height: 90, borderRadius: 45,
     overflow: "hidden",
-    borderWidth: 3, borderColor: "rgba(255,255,255,0.35)",
+    borderWidth: 3, borderColor: "#FFFFFF",
   },
   avatarL: { zIndex: 2, marginRight: -14 },
   avatarR: { zIndex: 1, marginLeft: -14 },
@@ -559,10 +545,10 @@ const ss = StyleSheet.create({
   avatarInit: { fontSize: 32, fontFamily: "Inter_700Bold", color: "#fff" },
   avatarConnector: {
     width: 34, height: 34, borderRadius: 17,
-    backgroundColor: "#0D0020",
+    backgroundColor: "#FFFFFF",
     alignItems: "center", justifyContent: "center",
     zIndex: 3,
-    borderWidth: 2, borderColor: "rgba(255,255,255,0.15)",
+    borderWidth: 2, borderColor: "#ECEAF2",
   },
   avatarConnectorHeart: { fontSize: 14, color: "#FF8C42" },
   verifiedBadge: {
@@ -570,23 +556,23 @@ const ss = StyleSheet.create({
     width: 22, height: 22, borderRadius: 11,
     backgroundColor: "#4A90E2",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "#0D0020",
+    borderWidth: 2, borderColor: "#FFFFFF",
     zIndex: 10,
   },
   heroNames: {
-    fontSize: 26, fontFamily: "Inter_700Bold", color: "#fff",
+    fontSize: 26, fontFamily: "Inter_700Bold", color: "#15101F",
     textAlign: "center", letterSpacing: -0.3, marginTop: 14,
   },
   heroAgesRow: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 16,
+    backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 16,
     marginTop: 12, paddingVertical: 12, paddingHorizontal: 8,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.1)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
   },
   heroBubble: { flex: 1, alignItems: "center", gap: 2 },
-  heroBubbleLabel: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)" },
-  heroBubbleValue: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
-  heroSep: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.15)" },
+  heroBubbleLabel: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
+  heroBubbleValue: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
+  heroSep: { width: 1, height: 28, backgroundColor: "rgba(0,0,0,0.08)" },
   heroMeta: {
     flexDirection: "row", gap: 8, justifyContent: "center",
     flexWrap: "wrap", marginTop: 12,
@@ -599,20 +585,20 @@ const ss = StyleSheet.create({
   vibePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#9B7BFF", fontStyle: "italic" },
   locPill: {
     flexDirection: "row", alignItems: "center", gap: 5,
-    backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
     paddingHorizontal: 12, paddingVertical: 6,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
   },
-  locPillText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.65)" },
+  locPillText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.65)" },
   compatBar: {
     marginTop: 14, flexDirection: "row", alignItems: "center", gap: 8,
-    backgroundColor: "rgba(255,255,255,0.05)", borderRadius: 14,
+    backgroundColor: "rgba(0,0,0,0.02)", borderRadius: 14,
     paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1,
   },
   compatDot: { width: 8, height: 8, borderRadius: 4 },
   compatBarText: { fontSize: 12, fontFamily: "Inter_600SemiBold", flex: 1 },
   compatTrack: {
-    width: 60, height: 4, backgroundColor: "rgba(255,255,255,0.1)",
+    width: 60, height: 4, backgroundColor: "rgba(0,0,0,0.08)",
     borderRadius: 2, overflow: "hidden",
   },
   compatFill: { height: "100%", borderRadius: 2 },
@@ -620,11 +606,11 @@ const ss = StyleSheet.create({
   // Content cards
   content: { paddingHorizontal: 16, paddingTop: 16, gap: 12 },
   card: {
-    backgroundColor: "#1A0840", borderRadius: 20, padding: 18, gap: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.15)",
-    shadowColor: "#6C3BFF",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12, shadowRadius: 12, elevation: 4,
+    backgroundColor: "#F7F6FB", borderRadius: 20, padding: 18, gap: 14,
+    borderWidth: 1, borderColor: "#ECEAF2",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
   },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 7 },
   cardLabel: {
@@ -639,7 +625,7 @@ const ss = StyleSheet.create({
   countBadgeText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#9B7BFF" },
   bioText: {
     fontSize: 15, fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.82)", lineHeight: 24,
+    color: "rgba(0,0,0,0.8)", lineHeight: 24,
   },
 
   insightsList: { gap: 10 },
@@ -669,12 +655,12 @@ const ss = StyleSheet.create({
 
   socialRow: { flexDirection: "row", gap: 10 },
   socialCard: {
-    flex: 1, backgroundColor: "#1A0840", borderRadius: 16, padding: 16,
+    flex: 1, backgroundColor: "#F7F6FB", borderRadius: 16, padding: 16,
     alignItems: "center", gap: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.15)",
+    borderWidth: 1, borderColor: "#ECEAF2",
   },
-  socialValue: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff" },
-  socialLabel: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.45)" },
+  socialValue: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#15101F" },
+  socialLabel: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
 
   // Sticky bottom
   stickyBottom: {
@@ -728,43 +714,43 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
   },
   waitingEmoji: { fontSize: 24 },
-  waitingTitle: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
-  waitingSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)", marginTop: 2 },
+  waitingTitle: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#15101F" },
+  waitingSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 2 },
 
   // Vibe modal
   modalOverlay: { flex: 1, justifyContent: "flex-end" },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.6)" },
   vibeSheet: {
-    backgroundColor: "#150830",
+    backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
     padding: 20,
-    borderTopWidth: 1, borderColor: "rgba(108,59,255,0.3)",
+    borderTopWidth: 1, borderColor: "#ECEAF2",
     gap: 16,
   },
   sheetHandle: {
     width: 40, height: 4, borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: "rgba(0,0,0,0.1)",
     alignSelf: "center", marginBottom: 4,
   },
-  sheetTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
-  sheetSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.55)", marginTop: -8 },
+  sheetTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#15101F" },
+  sheetSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: -8 },
 
   vibeList: { gap: 10 },
   vibeOption: {
     flexDirection: "row", alignItems: "flex-start", gap: 12,
-    backgroundColor: "rgba(255,255,255,0.05)", borderRadius: 16,
-    padding: 14, borderWidth: 1, borderColor: "rgba(255,255,255,0.08)",
+    backgroundColor: "rgba(0,0,0,0.02)", borderRadius: 16,
+    padding: 14, borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
   },
   vibeOptionSelected: {
-    backgroundColor: "rgba(108,59,255,0.15)",
-    borderColor: "rgba(108,59,255,0.5)",
+    backgroundColor: "rgba(108,59,255,0.1)",
+    borderColor: "rgba(108,59,255,0.3)",
   },
   vibeOptionEmoji: { fontSize: 22, lineHeight: 26 },
   vibeOptionText: {
     flex: 1, fontSize: 13, fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.65)", lineHeight: 19,
+    color: "rgba(0,0,0,0.6)", lineHeight: 19,
   },
-  vibeOptionTextSelected: { color: "rgba(255,255,255,0.9)", fontFamily: "Inter_500Medium" },
+  vibeOptionTextSelected: { color: "#15101F", fontFamily: "Inter_500Medium" },
   vibeCheckmark: {
     width: 22, height: 22, borderRadius: 11,
     backgroundColor: "#6C3BFF",
@@ -780,5 +766,5 @@ const ss = StyleSheet.create({
     alignItems: "center", gap: 12, paddingVertical: 24,
   },
   sentEmoji: { fontSize: 40, color: "#6C3BFF" },
-  sentTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#fff" },
+  sentTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#15101F" },
 });

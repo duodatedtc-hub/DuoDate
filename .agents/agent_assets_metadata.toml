@@ -1,5 +1,4 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "lnM6FziY4BaCjbw46bqVz"
@@ -24,3 +23,63 @@ id = "SxB0twymobT08PDTmmU75"
 uri = "file://artifacts/mobile/assets/images/venue_restaurant.png"
 type = "image"
 title = "generated_image"
+
+[[outputs]]
+id = "pbolzXw2FCzJe2QkjKZpX"
+uri = "file://artifacts/mobile/assets/images/couple_1.jpg"
+type = "image"
+title = "professional classy couple South London date night smiling"
+
+[[outputs]]
+id = "Bpn3UNaa0SLLn4J664mUC"
+uri = "file://artifacts/mobile/assets/images/couple_2.jpg"
+type = "image"
+title = "professional classy couple South London date night smiling"
+
+[[outputs]]
+id = "tivYKfbxhhTHzF_BZgqKp"
+uri = "file://artifacts/mobile/assets/images/couple_3.jpg"
+type = "image"
+title = "professional classy couple South London date night smiling"
+
+[[outputs]]
+id = "Tu2QXPueSVmMea9Xe2BBM"
+uri = "file://artifacts/mobile/assets/images/couple_4.jpg"
+type = "image"
+title = "professional classy couple South London date night smiling"
+
+[[outputs]]
+id = "BVIyfCkTOdWQi7bLMih8b"
+uri = "file://artifacts/mobile/assets/images/couple_5.jpg"
+type = "image"
+title = "professional classy couple South London date night smiling"
+
+[[outputs]]
+id = "LP0jjhOBq0islhoop9LyZ"
+uri = "file://artifacts/mobile/assets/images/venue_1.jpg"
+type = "image"
+title = "south london restaurant date night food"
+
+[[outputs]]
+id = "fSmOs_5atKijM0Nngdp6u"
+uri = "file://artifacts/mobile/assets/images/venue_2.jpg"
+type = "image"
+title = "south london restaurant date night food"
+
+[[outputs]]
+id = "7z5ix-1a--G3GDrLpJnLx"
+uri = "file://artifacts/mobile/assets/images/venue_3.jpg"
+type = "image"
+title = "south london restaurant date night food"
+
+[[outputs]]
+id = "B0xQ--4Ztf1MTqHsPRC9A"
+uri = "file://artifacts/mobile/assets/images/venue_4.jpg"
+type = "image"
+title = "south london restaurant date night food"
+
+[[outputs]]
+id = "1gjINevva-z4cVMkRhhrP"
+uri = "file://artifacts/mobile/assets/images/venue_5.jpg"
+type = "image"
+title = "south london restaurant date night food"

@@ -82,14 +82,14 @@ export default function EditProfileScreen() {
               value={name1}
               onChangeText={setName1}
               placeholder="First name"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor="rgba(0,0,0,0.35)"
             />
             <TextInput
               style={s.input}
               value={name2}
               onChangeText={setName2}
               placeholder="Partner's name"
-              placeholderTextColor="rgba(255,255,255,0.3)"
+              placeholderTextColor="rgba(0,0,0,0.35)"
             />
           </View>
 
@@ -130,7 +130,7 @@ export default function EditProfileScreen() {
                   <View style={[s.matchIcon, { backgroundColor: m.color + "26" }]}>
                     <Feather name={m.icon as any} size={16} color={m.color} />
                   </View>
-                  <Text style={[s.matchLabel, { color: sel ? "#fff" : "rgba(255,255,255,0.7)" }]}>{m.label}</Text>
+                  <Text style={[s.matchLabel, { color: sel ? "#fff" : "rgba(0,0,0,0.5)" }]}>{m.label}</Text>
                   {sel && <Feather name="check-circle" size={15} color={m.color} />}
                 </TouchableOpacity>
               );
@@ -186,39 +186,39 @@ export default function EditProfileScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0020" },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 10 },
-  label: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff", marginTop: 10 },
+  label: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#15101F", marginTop: 10 },
   labelCount: { color: "#9B7BFF", fontFamily: "Inter_600SemiBold" },
   row: { flexDirection: "row", gap: 10 },
   nameStack: { gap: 10 },
   input: {
     flex: 1,
-    backgroundColor: "#140830",
+    backgroundColor: "#F7F6FB",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: "#ECEAF2",
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 13,
     fontSize: 15,
     fontFamily: "Inter_500Medium",
-    color: "#fff",
+    color: "#15101F",
   },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: "#F7F6FB",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    borderColor: "#ECEAF2",
   },
   chipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
-  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.7)" },
+  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
   vibeChip: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 13, paddingVertical: 9, borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: "#F7F6FB",
     borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
   },
   vibeChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },

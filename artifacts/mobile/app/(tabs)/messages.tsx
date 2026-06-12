@@ -102,6 +102,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontFamily: "Inter_700Bold",
+    color: "#15101F",
   },
   headerRight: {
     flexDirection: "row",

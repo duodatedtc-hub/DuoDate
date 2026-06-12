@@ -79,7 +79,7 @@ export default function PremiumScreen() {
             return (
               <TouchableOpacity
                 key={p.id}
-                style={[s.plan, { borderColor: sel ? "#FFD700" : "rgba(255,255,255,0.12)", backgroundColor: sel ? "rgba(255,215,0,0.1)" : "rgba(255,255,255,0.03)" }]}
+                style={[s.plan, { borderColor: sel ? "#FFD700" : "#ECEAF2", backgroundColor: sel ? "rgba(255,215,0,0.1)" : "#F7F6FB" }]}
                 onPress={() => { Haptics.selectionAsync(); setPlan(p.id); }}
                 activeOpacity={0.85}
               >
@@ -114,30 +114,30 @@ export default function PremiumScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0020" },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 16 },
   hero: { borderRadius: 20, padding: 22, alignItems: "center", gap: 8 },
   heroBadge: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   heroTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff" },
   heroSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.75)", textAlign: "center", lineHeight: 20 },
-  features: { backgroundColor: "#140830", borderRadius: 18, padding: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.06)" },
+  features: { backgroundColor: "#F7F6FB", borderRadius: 18, padding: 8, borderWidth: 1, borderColor: "#ECEAF2" },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10 },
   featureIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,215,0,0.15)", alignItems: "center", justifyContent: "center" },
-  featureTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  featureSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)", marginTop: 1 },
-  plansLabel: { fontSize: 13, fontFamily: "Inter_700Bold", color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: 0.5, marginLeft: 4 },
+  featureTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  featureSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
+  plansLabel: { fontSize: 13, fontFamily: "Inter_700Bold", color: "rgba(0,0,0,0.45)", textTransform: "uppercase", letterSpacing: 0.5, marginLeft: 4 },
   plans: { gap: 10 },
   plan: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: 16, borderWidth: 1.5 },
   planTag: { position: "absolute", top: -8, left: 16, backgroundColor: "#FFD700", borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
   planTagText: { fontSize: 9, fontFamily: "Inter_700Bold", color: "#1C0845", letterSpacing: 0.5 },
-  planLabel: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
-  planNote: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)", marginTop: 2 },
-  planPrice: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#fff" },
-  planPer: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)" },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" },
+  planLabel: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
+  planNote: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 2 },
+  planPrice: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#15101F" },
+  planPer: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: "rgba(0,0,0,0.25)", alignItems: "center", justifyContent: "center" },
   radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: "#FFD700" },
   cta: { borderRadius: 16, overflow: "hidden", marginTop: 4 },
   ctaGrad: { alignItems: "center", paddingVertical: 16 },
   ctaText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#1C0845" },
-  note: { textAlign: "center", fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.35)" },
+  note: { textAlign: "center", fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)" },
 });

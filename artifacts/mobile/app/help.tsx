@@ -93,7 +93,7 @@ export default function HelpScreen() {
               <Text style={s.contactLabel}>Email support</Text>
               <Text style={s.contactValue}>{SUPPORT_EMAIL}</Text>
             </View>
-            <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.25)" />
+            <Feather name="chevron-right" size={16} color="rgba(0,0,0,0.35)" />
           </TouchableOpacity>
           <TouchableOpacity
             style={s.contactBtn}
@@ -107,7 +107,7 @@ export default function HelpScreen() {
               <Text style={s.contactLabel}>Report a problem</Text>
               <Text style={s.contactValue}>Safety, bugs or abuse</Text>
             </View>
-            <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.25)" />
+            <Feather name="chevron-right" size={16} color="rgba(0,0,0,0.35)" />
           </TouchableOpacity>
           <TouchableOpacity
             style={s.contactBtn}
@@ -121,7 +121,7 @@ export default function HelpScreen() {
               <Text style={s.contactLabel}>Send feedback</Text>
               <Text style={s.contactValue}>Tell us what to build next</Text>
             </View>
-            <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.25)" />
+            <Feather name="chevron-right" size={16} color="rgba(0,0,0,0.35)" />
           </TouchableOpacity>
         </View>
 
@@ -138,7 +138,7 @@ export default function HelpScreen() {
                   <Feather
                     name={isOpen ? "chevron-up" : "chevron-down"}
                     size={18}
-                    color="rgba(255,255,255,0.4)"
+                    color="rgba(0,0,0,0.35)"
                   />
                 </TouchableOpacity>
                 {isOpen && <Text style={s.faqA}>{faq.a}</Text>}
@@ -162,7 +162,7 @@ export default function HelpScreen() {
                   <Feather name={link.icon as any} size={15} color={link.color} />
                 </View>
                 <Text style={s.legalLabel}>{link.label}</Text>
-                <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.2)" />
+                <Feather name="chevron-right" size={16} color="rgba(0,0,0,0.35)" />
               </TouchableOpacity>
             </View>
           ))}
@@ -175,28 +175,28 @@ export default function HelpScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0020" },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 16 },
 
-  contactCard: { backgroundColor: "#140830", borderRadius: 18, padding: 16, gap: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.15)" },
-  blockTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#fff" },
-  blockSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.55)", marginBottom: 4, lineHeight: 19 },
-  contactBtn: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(255,255,255,0.04)", borderRadius: 14, padding: 12 },
+  contactCard: { backgroundColor: "#F7F6FB", borderRadius: 18, padding: 16, gap: 10, borderWidth: 1, borderColor: "#ECEAF2" },
+  blockTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#15101F" },
+  blockSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginBottom: 4, lineHeight: 19 },
+  contactBtn: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 14, padding: 12 },
   contactIcon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  contactLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  contactValue: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.45)", marginTop: 1 },
+  contactLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  contactValue: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
 
-  sectionLabel: { fontSize: 13, fontFamily: "Inter_700Bold", color: "rgba(255,255,255,0.45)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4, marginLeft: 4 },
+  sectionLabel: { fontSize: 13, fontFamily: "Inter_700Bold", color: "rgba(0,0,0,0.5)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4, marginLeft: 4 },
 
-  faqCard: { backgroundColor: "#140830", borderRadius: 18, paddingHorizontal: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.06)" },
+  faqCard: { backgroundColor: "#F7F6FB", borderRadius: 18, paddingHorizontal: 16, borderWidth: 1, borderColor: "#ECEAF2" },
   faqRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 15 },
-  faqQ: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  faqA: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.6)", lineHeight: 21, paddingBottom: 15 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(255,255,255,0.08)" },
+  faqQ: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  faqA: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", lineHeight: 21, paddingBottom: 15 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(0,0,0,0.06)" },
 
   legalRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   legalIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  legalLabel: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  legalLabel: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
 
-  version: { textAlign: "center", fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.25)", marginTop: 8 },
+  version: { textAlign: "center", fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", marginTop: 8 },
 });

@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import type { Couple } from "@/data/mockData";
+import { coupleImage } from "@/data/imageAssets";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.28;
@@ -131,13 +132,13 @@ export default function CoupleCard({
       {/* Background: real photo or gradient */}
       {hasPhoto ? (
         <Image
-          source={{ uri: couple.photoUrl }}
+          source={coupleImage(couple.photoUrl)!}
           style={StyleSheet.absoluteFill}
           resizeMode="cover"
         />
       ) : (
         <LinearGradient
-          colors={[couple.gradientColors[0] + "EE", couple.gradientColors[1] + "EE", "#0A0020"]}
+          colors={[couple.gradientColors[0] + "EE", couple.gradientColors[1] + "EE", "#FFFFFF"]}
           style={StyleSheet.absoluteFill}
           start={{ x: 0.2, y: 0 }}
           end={{ x: 0.8, y: 1 }}
@@ -149,7 +150,7 @@ export default function CoupleCard({
         colors={
           hasPhoto
             ? ["rgba(0,0,0,0.08)", "rgba(0,0,0,0.12)", "rgba(10,0,32,0.92)"]
-            : ["rgba(255,255,255,0.08)", "transparent"]
+            : ["rgba(0,0,0,0.04)", "transparent"]
         }
         style={hasPhoto ? StyleSheet.absoluteFill : ss.topGlow}
         start={{ x: 0, y: 0 }}
@@ -231,11 +232,6 @@ export default function CoupleCard({
           <View style={ss.vibeCentre}>
             <Text style={ss.vibeEmoji}>✦</Text>
             <Text style={ss.vibeCentreText}>{couple.vibe}</Text>
-            {couple.streakDays > 0 && (
-              <View style={ss.streakPill}>
-                <Text style={ss.streakPillText}>🔥 {couple.streakDays}d</Text>
-              </View>
-            )}
           </View>
         </>
       )}
@@ -243,7 +239,7 @@ export default function CoupleCard({
       {/* Glass info panel — always at bottom */}
       <View style={ss.glassPanel}>
         <LinearGradient
-          colors={["rgba(10,0,32,0.0)", "rgba(10,0,32,0.82)", "rgba(10,0,32,0.97)"]}
+          colors={["rgba(255,255,255,0.0)", "rgba(255,255,255,0.82)", "rgba(255,255,255,0.97)"]}
           style={ss.glassFade}
           start={{ x: 0, y: 0 }}
           end={{ x: 0, y: 1 }}
@@ -263,7 +259,7 @@ export default function CoupleCard({
             <Feather
               name={liveDistance ? "navigation" : "map-pin"}
               size={12}
-              color="rgba(255,255,255,0.65)"
+              color="rgba(0,0,0,0.5)"
             />
             <Text style={ss.locationText}>
               {couple.location}
@@ -274,9 +270,6 @@ export default function CoupleCard({
                 <Text style={ss.liveDotText}>LIVE</Text>
               </View>
             )}
-            <View style={ss.levelPill}>
-              <Text style={ss.levelPillText}>Lv.{couple.coupleLevel}</Text>
-            </View>
           </View>
 
           <Text style={ss.bio} numberOfLines={2}>{couple.bio}</Text>
@@ -324,12 +317,12 @@ const ss = StyleSheet.create({
     height: CARD_HEIGHT,
     borderRadius: 28,
     overflow: "hidden",
-    shadowColor: "#6C3BFF",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.1,
     shadowRadius: 24,
     elevation: 12,
-    backgroundColor: "#1A0840",
+    backgroundColor: "#FFFFFF",
   },
   topGlow: {
     position: "absolute",
@@ -447,19 +440,19 @@ const ss = StyleSheet.create({
   },
   nameAgeRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   nameBig: {
-    fontSize: 21, fontFamily: "Inter_700Bold", color: "#fff",
+    fontSize: 21, fontFamily: "Inter_700Bold", color: "#15101F",
     flex: 1, letterSpacing: -0.3,
   },
   agePill: {
-    backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.06)", borderRadius: 20,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.06)",
   },
-  agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.9)" },
+  agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   locationText: {
     fontSize: 12, fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.65)", flex: 1,
+    color: "rgba(0,0,0,0.5)", flex: 1,
   },
   liveDot: {
     backgroundColor: "rgba(52,199,89,0.25)", borderRadius: 6,
@@ -474,27 +467,27 @@ const ss = StyleSheet.create({
   levelPillText: { fontSize: 10, fontFamily: "Inter_700Bold", color: "#FFD700" },
   bio: {
     fontSize: 13, fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.8)", lineHeight: 19,
+    color: "rgba(0,0,0,0.8)", lineHeight: 19,
   },
   interestsRow: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
   chip: {
-    backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  chipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.9)" },
+  chipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#15101F" },
   matchTypesRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   matchTypePill: {
     flexDirection: "row", alignItems: "center", gap: 4,
-    backgroundColor: "rgba(108,59,255,0.25)", borderRadius: 20,
+    backgroundColor: "rgba(108,59,255,0.15)", borderRadius: 20,
     paddingHorizontal: 9, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.4)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.3)",
   },
-  matchTypePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.85)" },
+  matchTypePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   vibePill: {
-    backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.8)", fontStyle: "italic" },
+  vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#15101F", fontStyle: "italic" },
 });

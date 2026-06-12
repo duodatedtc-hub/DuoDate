@@ -56,7 +56,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 14,
     lat: 51.4613,
     lng: -0.1156,
-    photoUrl: "https://picsum.photos/seed/couple-brixton/600/760",
+    photoUrl: "couple_1",
   },
   {
     id: "c2",
@@ -74,7 +74,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 42,
     lat: 51.4617,
     lng: -0.1381,
-    photoUrl: "https://picsum.photos/seed/couple-clapham/600/760",
+    photoUrl: "couple_2",
   },
   {
     id: "c3",
@@ -92,7 +92,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 7,
     lat: 51.4736,
     lng: -0.0695,
-    photoUrl: "https://picsum.photos/seed/couple-peckham/600/760",
+    photoUrl: "couple_3",
   },
   {
     id: "c4",
@@ -110,7 +110,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 28,
     lat: 51.4780,
     lng: -0.1612,
-    photoUrl: "https://picsum.photos/seed/couple-battersea/600/760",
+    photoUrl: "couple_4",
   },
   {
     id: "c5",
@@ -128,7 +128,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 21,
     lat: 51.4516,
     lng: -0.0994,
-    photoUrl: "https://picsum.photos/seed/couple-hernehil/600/760",
+    photoUrl: "couple_5",
   },
   {
     id: "c6",
@@ -146,7 +146,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 9,
     lat: 51.4408,
     lng: -0.0886,
-    photoUrl: "https://picsum.photos/seed/couple-dulwich/600/760",
+    photoUrl: "couple_1",
   },
   {
     id: "c7",
@@ -164,7 +164,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 3,
     lat: 51.4723,
     lng: -0.1245,
-    photoUrl: "https://picsum.photos/seed/couple-stockwel/600/760",
+    photoUrl: "couple_2",
   },
   {
     id: "c8",
@@ -182,7 +182,7 @@ export const MOCK_COUPLES: Couple[] = [
     streakDays: 56,
     lat: 51.4240,
     lng: -0.1271,
-    photoUrl: "https://picsum.photos/seed/couple-streatm/600/760",
+    photoUrl: "couple_3",
   },
 ];
 
@@ -351,9 +351,3 @@ export const VIBES = [
   { label: "Foodies",           icon: "coffee" },
 ];
 
-export const ACHIEVEMENTS = [
-  { id: "a1", title: "Weekend Explorers",  description: "Attended 3 experiences",  earned: true },
-  { id: "a2", title: "Social Butterflies", description: "Made 5 connections",       earned: true },
-  { id: "a3", title: "Games Night Pros",   description: "Won 2 game nights",        earned: false },
-  { id: "a4", title: "Top Networkers",     description: "10 networking events",     earned: false },
-];

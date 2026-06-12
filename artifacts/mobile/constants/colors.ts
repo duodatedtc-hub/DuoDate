@@ -1,13 +1,13 @@
 const colors = {
   light: {
-    text: "#FFFFFF",
+    text: "#15101F",
     tint: "#6C3BFF",
 
-    background: "#0D0020",
-    foreground: "#FFFFFF",
+    background: "#FFFFFF",
+    foreground: "#15101F",
 
-    card: "#140830",
-    cardForeground: "#FFFFFF",
+    card: "#F7F6FB",
+    cardForeground: "#15101F",
 
     primary: "#6C3BFF",
     primaryForeground: "#FFFFFF",
@@ -15,8 +15,8 @@ const colors = {
     secondary: "#4A90E2",
     secondaryForeground: "#FFFFFF",
 
-    muted: "#1A0840",
-    mutedForeground: "rgba(255,255,255,0.45)",
+    muted: "#F0EEF5",
+    mutedForeground: "rgba(0,0,0,0.55)",
 
     accent: "#FF8C42",
     accentForeground: "#FFFFFF",
@@ -24,8 +24,8 @@ const colors = {
     destructive: "#FF3B30",
     destructiveForeground: "#FFFFFF",
 
-    border: "rgba(108,59,255,0.2)",
-    input: "rgba(255,255,255,0.1)",
+    border: "rgba(0,0,0,0.06)",
+    input: "rgba(0,0,0,0.05)",
 
     success: "#34C759",
     verified: "#4A90E2",
@@ -41,3 +41,4 @@ const colors = {
 };
 
 export default colors;
+

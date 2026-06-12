@@ -86,14 +86,11 @@ export default function CircleRoomScreen() {
   return (
     <KeyboardAvoidingView style={s.container} behavior="padding" keyboardVerticalOffset={0}>
       {/* Header */}
-      <LinearGradient
-        colors={["#1A0840", "#0D0020"]}
+      <View
         style={[s.header, { paddingTop: Platform.OS === "web" ? 60 : insets.top + 6 }]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
       >
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-          <Feather name="arrow-left" size={22} color="#fff" />
+          <Feather name="arrow-left" size={22} color="#15101F" />
         </TouchableOpacity>
 
         <LinearGradient colors={meta.gradient} style={s.headerIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
@@ -115,9 +112,9 @@ export default function CircleRoomScreen() {
           activeOpacity={0.7}
           onPress={() => Haptics.selectionAsync()}
         >
-          <Feather name="users" size={18} color="rgba(255,255,255,0.7)" />
+          <Feather name="users" size={18} color="rgba(0,0,0,0.5)" />
         </TouchableOpacity>
-      </LinearGradient>
+      </View>
 
       {/* Messages */}
       <FlatList
@@ -153,7 +150,7 @@ export default function CircleRoomScreen() {
                     <MediaView uri={item.media.uri} kind={item.media.kind} style={s.media} />
                   )}
                   {!!item.text && (
-                    <Text style={[s.bubbleText, item.media && { marginTop: 8 }]}>{item.text}</Text>
+                    <Text style={[s.bubbleText, { color: isMe ? "#fff" : "#15101F" }, item.media && { marginTop: 8 }]}>{item.text}</Text>
                   )}
                 </View>
                 <Text style={s.time}>{formatTime(item.timestamp)}</Text>
@@ -174,19 +171,19 @@ export default function CircleRoomScreen() {
         <TextInput
           style={s.input}
           placeholder="Message the circle..."
-          placeholderTextColor="rgba(255,255,255,0.35)"
+          placeholderTextColor="rgba(0,0,0,0.35)"
           value={inputText}
           onChangeText={setInputText}
           multiline
           maxLength={500}
         />
         <TouchableOpacity
-          style={[s.sendBtn, { backgroundColor: inputText.trim() ? "#6C3BFF" : "rgba(255,255,255,0.08)" }]}
+          style={[s.sendBtn, { backgroundColor: inputText.trim() ? "#6C3BFF" : "rgba(0,0,0,0.08)" }]}
           onPress={handleSend}
           disabled={!inputText.trim()}
           activeOpacity={0.8}
         >
-          <Feather name="send" size={18} color={inputText.trim() ? "#fff" : "rgba(255,255,255,0.35)"} />
+          <Feather name="send" size={18} color={inputText.trim() ? "#fff" : "rgba(0,0,0,0.35)"} />
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
@@ -194,24 +191,24 @@ export default function CircleRoomScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0020" },
-  missing: { color: "rgba(255,255,255,0.6)", fontFamily: "Inter_500Medium", fontSize: 15 },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  missing: { color: "rgba(0,0,0,0.6)", fontFamily: "Inter_500Medium", fontSize: 15 },
   missingBtn: { marginTop: 14, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: "#6C3BFF", borderRadius: 12 },
   missingBtnText: { color: "#fff", fontFamily: "Inter_700Bold" },
 
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 12 },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: "#FFFFFF", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(0,0,0,0.06)" },
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   headerIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   headerInfo: { flex: 1 },
-  headerName: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  headerName: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
   headerMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#34C759" },
-  headerMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)" },
-  infoBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.06)", alignItems: "center", justifyContent: "center" },
+  headerMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
+  infoBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(0,0,0,0.06)", alignItems: "center", justifyContent: "center" },
 
   list: { paddingHorizontal: 14, paddingVertical: 16, gap: 12 },
   systemRow: { alignItems: "center", marginVertical: 6, paddingHorizontal: 30 },
-  systemText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.4)", textAlign: "center", backgroundColor: "rgba(255,255,255,0.05)", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, overflow: "hidden" },
+  systemText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)", textAlign: "center", backgroundColor: "rgba(0,0,0,0.05)", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, overflow: "hidden" },
 
   msgRow: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginBottom: 4 },
   msgRowMe: { justifyContent: "flex-end" },
@@ -222,24 +219,24 @@ const s = StyleSheet.create({
 
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
   bubbleMe: { backgroundColor: "#6C3BFF", borderBottomRightRadius: 4 },
-  bubbleThem: { backgroundColor: "#1C1040", borderBottomLeftRadius: 4 },
+  bubbleThem: { backgroundColor: "#F7F6FB", borderBottomLeftRadius: 4, borderWidth: 1, borderColor: "#ECEAF2" },
   bubbleMedia: { padding: 6 },
   media: { width: 220, aspectRatio: 4 / 3, borderRadius: 12 },
-  bubbleText: { fontSize: 15, fontFamily: "Inter_400Regular", color: "#fff", lineHeight: 21, paddingHorizontal: 4 },
-  time: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.3)", paddingHorizontal: 4 },
+  bubbleText: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 21, paddingHorizontal: 4 },
+  time: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.3)", paddingHorizontal: 4 },
 
   composer: {
     flexDirection: "row", alignItems: "flex-end", gap: 8,
     paddingHorizontal: 12, paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(255,255,255,0.08)",
-    backgroundColor: "#0D0020",
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#FFFFFF",
   },
   mediaBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(108,59,255,0.12)" },
   input: {
-    flex: 1, backgroundColor: "#160A38", borderRadius: 20,
+    flex: 1, backgroundColor: "#F7F6FB", borderRadius: 20,
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
-    fontSize: 15, fontFamily: "Inter_400Regular", color: "#fff", maxHeight: 100,
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.08)",
+    fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F", maxHeight: 100,
+    borderWidth: 1, borderColor: "#ECEAF2",
   },
   sendBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

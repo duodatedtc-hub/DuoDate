@@ -67,7 +67,7 @@ export default function PostComments({ visible, onClose, comments, coupleNames, 
           <View style={styles.header}>
             <Text style={styles.title}>Comments</Text>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Feather name="x" size={22} color="rgba(255,255,255,0.7)" />
+              <Feather name="x" size={22} color="rgba(0,0,0,0.5)" />
             </TouchableOpacity>
           </View>
 
@@ -78,7 +78,7 @@ export default function PostComments({ visible, onClose, comments, coupleNames, 
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
               <View style={styles.empty}>
-                <Feather name="message-circle" size={32} color="rgba(255,255,255,0.25)" />
+                <Feather name="message-circle" size={32} color="rgba(0,0,0,0.35)" />
                 <Text style={styles.emptyText}>No comments yet</Text>
                 <Text style={styles.emptySub}>Be the first to say something to {coupleNames}.</Text>
               </View>
@@ -110,7 +110,7 @@ export default function PostComments({ visible, onClose, comments, coupleNames, 
               value={text}
               onChangeText={setText}
               placeholder={`Comment to ${coupleNames}…`}
-              placeholderTextColor="rgba(255,255,255,0.4)"
+              placeholderTextColor="rgba(0,0,0,0.35)"
               multiline
               maxLength={500}
             />
@@ -133,27 +133,27 @@ const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.6)" },
   sheetWrap: { flex: 1, justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#160A38",
+    backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 24, borderTopRightRadius: 24,
     maxHeight: "82%", minHeight: "55%",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.1)",
+    borderWidth: 1, borderColor: "#ECEAF2",
   },
   handle: {
     width: 38, height: 4, borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.25)",
+    backgroundColor: "rgba(0,0,0,0.2)",
     alignSelf: "center", marginTop: 8, marginBottom: 4,
   },
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 18, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.08)",
+    borderBottomWidth: 1, borderBottomColor: "#ECEAF2",
   },
-  title: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  title: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
   listContent: { paddingHorizontal: 16, paddingVertical: 12, gap: 16 },
   emptyWrap: { flexGrow: 1, justifyContent: "center" },
   empty: { alignItems: "center", gap: 8, paddingHorizontal: 30 },
-  emptyText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.7)" },
-  emptySub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.4)", textAlign: "center" },
+  emptyText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.5)" },
+  emptySub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", textAlign: "center" },
   commentRow: { flexDirection: "row", gap: 10 },
   avatar: {
     width: 36, height: 36, borderRadius: 18,
@@ -162,25 +162,25 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
   commentBody: { flex: 1, gap: 2 },
   commentMeta: { flexDirection: "row", alignItems: "center", gap: 8 },
-  commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  commentTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.4)" },
-  commentText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)", lineHeight: 20 },
+  commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  commentTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)" },
+  commentText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#15101F", lineHeight: 20 },
   inputRow: {
     flexDirection: "row", alignItems: "flex-end", gap: 10,
     paddingHorizontal: 14, paddingTop: 10,
-    borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)",
+    borderTopWidth: 1, borderTopColor: "#ECEAF2",
   },
   input: {
     flex: 1, maxHeight: 110,
-    backgroundColor: "rgba(255,255,255,0.06)",
+    backgroundColor: "#F7F6FB",
     borderRadius: 20, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
-    fontSize: 14, fontFamily: "Inter_400Regular", color: "#fff",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.1)",
+    fontSize: 14, fontFamily: "Inter_400Regular", color: "#15101F",
+    borderWidth: 1, borderColor: "#ECEAF2",
   },
   sendBtn: {
     width: 40, height: 40, borderRadius: 20,
     backgroundColor: "#6C3BFF",
     alignItems: "center", justifyContent: "center",
   },
-  sendBtnDisabled: { backgroundColor: "rgba(255,255,255,0.12)" },
+  sendBtnDisabled: { backgroundColor: "rgba(0,0,0,0.06)" },
 });

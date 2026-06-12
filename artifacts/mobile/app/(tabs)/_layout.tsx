@@ -42,7 +42,6 @@ function NativeTabLayout() {
 function ClassicTabLayout() {
   const colors = useColors();
   const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
 
@@ -54,9 +53,9 @@ function ClassicTabLayout() {
         headerShown: false,
         tabBarStyle: {
           position: "absolute",
-          backgroundColor: isIOS ? "transparent" : colors.card,
-          borderTopWidth: isWeb ? StyleSheet.hairlineWidth : 0,
-          borderTopColor: colors.border,
+          backgroundColor: isIOS ? "transparent" : "#FFFFFF",
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: "rgba(0,0,0,0.1)",
           elevation: 0,
           ...(isWeb ? { height: 84 } : {}),
         },
@@ -64,12 +63,12 @@ function ClassicTabLayout() {
           isIOS ? (
             <BlurView
               intensity={100}
-              tint={isDark ? "dark" : "light"}
+              tint="light"
               style={StyleSheet.absoluteFill}
             />
           ) : isWeb ? (
             <View
-              style={[StyleSheet.absoluteFill, { backgroundColor: colors.card }]}
+              style={[StyleSheet.absoluteFill, { backgroundColor: "#FFFFFF" }]}
             />
           ) : null,
         tabBarLabelStyle: {

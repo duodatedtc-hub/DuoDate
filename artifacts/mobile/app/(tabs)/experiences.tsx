@@ -164,6 +164,8 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontFamily: "Inter_700Bold",
+    color: "#15101F",
+    letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 14,

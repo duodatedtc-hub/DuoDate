@@ -4,6 +4,7 @@ import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
 import type { Couple } from "@/data/mockData";
+import { coupleImage } from "@/data/imageAssets";
 
 interface StoryRingProps {
   couple: Couple;
@@ -23,7 +24,7 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
 
   const avatarContent = couple.photoUrl ? (
     <Image
-      source={{ uri: couple.photoUrl }}
+      source={coupleImage(couple.photoUrl)!}
       style={[ss.avatar, { opacity: viewed ? 0.65 : 1 }]}
     />
   ) : (

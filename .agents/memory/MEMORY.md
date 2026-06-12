@@ -3,3 +3,4 @@
 - [Expo media persistence](expo-media-persistence.md) — ImagePicker URIs are cache-backed & evictable; copy to document dir before storing in AsyncStorage (utils/media.ts persistMedia)
 - [Circles visibility invariant](circles-visibility-invariant.md) — private circles never shown in suggestions/discovery; enforce public-only on load + in joinCircle (AppContext)
 - [Story & media patterns](story-and-media-patterns.md) — header camera posts to own 24h story (not feed); ephemeral TTL filtering; MediaView loop/paused/onEnd props for video stories
+- [Light-theme overhaul](visual-overhaul-light-theme.md) — app is now WHITE/light (white text only on gradients/photos); all gamification incl. streak removed (data kept); IG profile (Posts/Vibes); local images via require key-map, never {uri}

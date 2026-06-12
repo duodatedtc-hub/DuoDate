@@ -127,8 +127,6 @@ function MatchesView({ colors }: { colors: ReturnType<typeof useColors> }) {
                 <View style={styles.metaRow}>
                   <Feather name="map-pin" size={11} color="rgba(255,255,255,0.75)" />
                   <Text style={styles.metaText}>{item.distance}</Text>
-                  <Text style={styles.dot}>·</Text>
-                  <Text style={styles.metaText}>Lv.{item.coupleLevel}</Text>
                 </View>
                 <View style={styles.interestsRow}>
                   {item.interests.slice(0, 2).map((i) => (
@@ -304,7 +302,7 @@ function CircleCoupleRow({
           {couple.names[0]} & {couple.names[1]}
         </Text>
         <Text style={[styles.circleRowMeta, { color: colors.mutedForeground }]}>
-          {couple.location} · Lv.{couple.coupleLevel}
+          {couple.location}
         </Text>
       </View>
       <TouchableOpacity
@@ -460,7 +458,7 @@ const TAG_COLORS: Record<string, string> = {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 12, gap: 2 },
-  title: { fontSize: 28, fontFamily: "Inter_700Bold" },
+  title: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#15101F", letterSpacing: -0.5 },
   subtitle: { fontSize: 14, fontFamily: "Inter_400Regular" },
 
   // Segment

@@ -14,7 +14,7 @@ export default function LegalScreen() {
       <View style={s.container}>
         <PageHeader title="Not found" />
         <View style={s.missing}>
-          <Feather name="alert-circle" size={40} color="rgba(255,255,255,0.3)" />
+          <Feather name="alert-circle" size={40} color="rgba(0,0,0,0.35)" />
           <Text style={s.missingText}>This document could not be found.</Text>
         </View>
       </View>
@@ -52,7 +52,7 @@ export default function LegalScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0020" },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 18 },
   introCard: {
     flexDirection: "row",
@@ -69,17 +69,17 @@ const s = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.78)",
+    color: "rgba(0,0,0,0.5)",
     lineHeight: 20,
   },
   section: { gap: 8 },
   sectionHeadingRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   sectionNum: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  sectionHeading: { flex: 1, fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  sectionHeading: { flex: 1, fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
   sectionBody: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.65)",
+    color: "rgba(0,0,0,0.5)",
     lineHeight: 22,
     paddingLeft: 33,
   },
@@ -87,9 +87,9 @@ const s = StyleSheet.create({
     textAlign: "center",
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.25)",
+    color: "rgba(0,0,0,0.35)",
     marginTop: 8,
   },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  missingText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.4)" },
+  missingText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)" },
 });

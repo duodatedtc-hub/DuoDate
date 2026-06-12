@@ -135,9 +135,6 @@ export default function StoryViewer({ couple, onClose, onViewed }: StoryViewerPr
             </View>
             <View style={styles.badgeRow}>
               <View style={styles.slideBadge}>
-                <Text style={styles.slideBadgeText}>Level {couple!.coupleLevel}</Text>
-              </View>
-              <View style={styles.slideBadge}>
                 <Text style={styles.slideBadgeText}>{couple!.vibe}</Text>
               </View>
               {couple!.verified && (
@@ -147,12 +144,6 @@ export default function StoryViewer({ couple, onClose, onViewed }: StoryViewerPr
                 </View>
               )}
             </View>
-            {couple!.streakDays > 0 && (
-              <View style={styles.streakRow}>
-                <Feather name="zap" size={14} color="#FF8C42" />
-                <Text style={styles.streakText}>{couple!.streakDays}-day streak</Text>
-              </View>
-            )}
           </View>
         );
 
