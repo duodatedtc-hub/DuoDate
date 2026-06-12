@@ -17,10 +17,21 @@ export const MEDIA_IMAGES: Record<string, ImageSourcePropType> = {
   venue_5: require("../assets/images/venue_5.jpg"),
 };
 
+// Local placeholder video clips for feed posts, keyed by string.
+export const MEDIA_VIDEOS: Record<string, number> = {
+  clip_1: require("../assets/videos/clip_1.mp4"),
+  clip_2: require("../assets/videos/clip_2.mp4"),
+  clip_3: require("../assets/videos/clip_3.mp4"),
+};
+
 export function coupleImage(key?: string | null): ImageSourcePropType | undefined {
   return key ? COUPLE_IMAGES[key] : undefined;
 }
 
 export function mediaImage(key?: string | null): ImageSourcePropType | undefined {
   return key ? MEDIA_IMAGES[key] : undefined;
+}
+
+export function mediaVideo(key?: string | null): number | undefined {
+  return key ? MEDIA_VIDEOS[key] : undefined;
 }

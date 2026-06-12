@@ -32,6 +32,13 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 - **How to apply:** never gate a web-critical action behind `Alert.alert`. On `Platform.OS === "web"`, branch to a direct action (e.g. open the gallery/file picker via `pickMedia`/`choosePhoto`) or a real in-app `<Modal>`. captureMedia now falls back to `pickMedia()` on web; the report flow is a `<Modal>` (mirrors the vibe modal) not an Alert. Other Alert-based destructive flows (unmatch/reset) are still non-functional on web — migrate to modals if they need to work there.
 - Expo SDK 54: pass `mediaTypes: ["images","videos"]` to ImagePicker (the old `ImagePicker.MediaTypeOptions.All` is deprecated).
 
+## Feed placeholder media: bundled images + videos (index.tsx, feedData.ts, imageAssets.ts)
+- Mock feed posts (`FEED_POSTS`) carry `mediaUrl` (a string key) + `mediaKind: "image" | "video"`. Bundled assets are resolved by key, NOT `{uri}`: `mediaImage()` → require'd jpgs in `assets/images/`; `mediaVideo()` → require'd mp4s in `assets/videos/` (returns a `number`).
+- Feed videos render via a local `FeedVideoTile` (expo-video `useVideoPlayer`/`VideoView`, muted, looping, `nativeControls={false}`, `contentFit="cover"`), NOT `MediaView` — because `MediaView` takes a `uri: string` and feed placeholders are require()'d module numbers.
+- **Why/gotcha:** multiple looping videos in a FlatList all autoplay at once = CPU/battery drain. Gate playback with FlatList `onViewableItemsChanged` + `viewabilityConfig` (kept in `useRef` so the callback identity is stable, else FlatList throws "Changing onViewableItemsChanged on the fly is not supported"). Track viewable keys (key = `kind + ":" + post.id`) and pass `active` down so each `FeedVideoTile` plays only while on screen.
+- Feed media sizing is Instagram 4:5 portrait (`aspectRatio: 4/5`) on both `postMedia` and `userPostMedia`. (History: 1.1 → 16/9 → 1 → 4/5.)
+- Videos are AI-generated 9:16 clips (media-generation `generateVideoAsync`) copied from `attached_assets/generated_videos/` into `assets/videos/clip_N.mp4`.
+
 ## Profile placeholders (profile.tsx)
 - Own avatar falls back to a bundled `coupleImage("couple_1")` when `profile.profilePhoto` is unset (was initials gradient).
 - Media grid: when `photos` is empty, render placeholder tiles from bundled venue/couple images; build a `gridItems` array carrying a `real` flag. Real uploads use `{uri}` source + are long-pressable to remove; placeholders use require() sources and disable onLongPress.

@@ -2,7 +2,8 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import { useVideoPlayer, VideoView } from "expo-video";
+import React, { useEffect, useRef, useState } from "react";
 import {
   FlatList,
   Image,
@@ -24,7 +25,7 @@ import PostComments from "@/components/PostComments";
 import { useApp, STORY_TTL_MS, type UserPost } from "@/context/AppContext";
 import { MOCK_COUPLES, type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
-import { coupleImage, mediaImage } from "@/data/imageAssets";
+import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
 import { captureMedia, pickMedia, type PickedMedia } from "@/utils/media";
 
@@ -56,6 +57,15 @@ export default function FeedScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftMedia, setDraftMedia] = useState<PickedMedia | null>(null);
   const [draftCaption, setDraftCaption] = useState("");
+
+  // Only play the feed video(s) currently on screen.
+  const [viewableKeys, setViewableKeys] = useState<Set<string>>(new Set());
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: Array<{ key: string }> }) => {
+      setViewableKeys(new Set(viewableItems.map((v) => v.key)));
+    },
+  ).current;
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
 
@@ -283,6 +293,8 @@ export default function FeedScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[ss.list, { paddingBottom: insets.bottom + 100 }]}
         ListHeaderComponent={header}
+        viewabilityConfig={viewabilityConfig}
+        onViewableItemsChanged={onViewableItemsChanged}
         renderItem={({ item }) =>
           item.kind === "user" ? (
             <UserPostCard
@@ -296,6 +308,7 @@ export default function FeedScreen() {
           ) : (
             <FeedPostCard
               post={item.post}
+              active={viewableKeys.has("feed:" + item.post.id)}
               isLiked={postLikes.has(item.post.id)}
               isSaved={postSaves.has(item.post.id)}
               isMatch={matches.includes(item.post.coupleId)}
@@ -455,8 +468,30 @@ function UserPostCard({
   );
 }
 
+function FeedVideoTile({ source, style, active }: { source: number; style: any; active: boolean }) {
+  const player = useVideoPlayer(source, (p) => {
+    p.loop = true;
+    p.muted = true;
+  });
+  useEffect(() => {
+    if (active) player.play();
+    else player.pause();
+  }, [active, player]);
+  return (
+    <View style={[style, ss.feedVideoWrap]}>
+      <VideoView
+        player={player}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        nativeControls={false}
+      />
+    </View>
+  );
+}
+
 function FeedPostCard({
   post,
+  active,
   isLiked,
   isSaved,
   isMatch,
@@ -468,6 +503,7 @@ function FeedPostCard({
   onOpenComments,
 }: {
   post: FeedPost;
+  active: boolean;
   isLiked: boolean;
   isSaved: boolean;
   isMatch: boolean;
@@ -514,10 +550,14 @@ function FeedPostCard({
       {/* Caption */}
       <Text style={ss.postContent}>{post.content}</Text>
 
-      {/* Media image */}
+      {/* Media (image or video) */}
       {post.mediaUrl && (
         <TouchableOpacity activeOpacity={0.95} onPress={onProfilePress}>
-          <Image source={mediaImage(post.mediaUrl)!} style={ss.postMedia} resizeMode="cover" />
+          {post.mediaKind === "video" ? (
+            <FeedVideoTile source={mediaVideo(post.mediaUrl)!} style={ss.postMedia} active={active} />
+          ) : (
+            <Image source={mediaImage(post.mediaUrl)!} style={ss.postMedia} resizeMode="cover" />
+          )}
           {/* Venue overlay */}
           {post.venue && (
             <View style={ss.mediaVenueOverlay}>
@@ -745,6 +785,7 @@ const ss = StyleSheet.create({
     width: "100%",
     aspectRatio: 4 / 5,
   },
+  feedVideoWrap: { overflow: "hidden", backgroundColor: "#ECE7F6" },
   mediaVenueOverlay: {
     position: "absolute",
     bottom: 10, left: 12,

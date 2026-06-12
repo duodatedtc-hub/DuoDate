@@ -10,6 +10,7 @@ export interface FeedPost {
   venue?: string;
   tag: string;
   mediaUrl?: string;
+  mediaKind?: "image" | "video";
   likes: number;
   comments: number;
   saved: number;
@@ -28,6 +29,8 @@ export const FEED_POSTS: FeedPost[] = [
     emoji: "🍸",
     venue: "Sky Garden Bar, Brixton",
     tag: "Venue Review",
+    mediaUrl: "clip_1",
+    mediaKind: "video",
     likes: 47,
     comments: 12,
     saved: 8,
@@ -44,6 +47,8 @@ export const FEED_POSTS: FeedPost[] = [
     emoji: "🏺",
     venue: "Peckham Pottery Studio",
     tag: "Date Night",
+    mediaUrl: "clip_2",
+    mediaKind: "video",
     likes: 63,
     comments: 19,
     saved: 14,
@@ -60,6 +65,8 @@ export const FEED_POSTS: FeedPost[] = [
     emoji: "🤝",
     venue: "Canopy Market, King's Cross",
     tag: "Networking",
+    mediaUrl: "clip_3",
+    mediaKind: "video",
     likes: 91,
     comments: 31,
     saved: 22,
@@ -76,6 +83,8 @@ export const FEED_POSTS: FeedPost[] = [
     emoji: "🍽️",
     venue: "South Bank, London",
     tag: "Experience",
+    mediaUrl: "venue_4",
+    mediaKind: "image",
     likes: 38,
     comments: 9,
     saved: 17,
@@ -91,6 +100,8 @@ export const FEED_POSTS: FeedPost[] = [
     content: "Day trip to Brighton with our favourite double date couple from DuoDate 🌊 Four people, one amazing day. The food, the sea, the laughs — this is exactly what the app promised and delivered. South London to South Coast ☀️",
     emoji: "🌊",
     tag: "Travel",
+    mediaUrl: "venue_5",
+    mediaKind: "image",
     likes: 124,
     comments: 44,
     saved: 36,
@@ -107,6 +118,8 @@ export const FEED_POSTS: FeedPost[] = [
     emoji: "🏯",
     venue: "Hutong, The Shard",
     tag: "Venue Review",
+    mediaUrl: "venue_1",
+    mediaKind: "image",
     likes: 156,
     comments: 52,
     saved: 41,
@@ -123,6 +136,8 @@ export const FEED_POSTS: FeedPost[] = [
     emoji: "🎬",
     venue: "Borough Market + Southbank",
     tag: "Date Night",
+    mediaUrl: "venue_2",
+    mediaKind: "image",
     likes: 78,
     comments: 23,
     saved: 19,
@@ -138,6 +153,8 @@ export const FEED_POSTS: FeedPost[] = [
     content: "Hosted our first games night as a DuoDate Host! 8 couples, board games, homemade cocktails, and the most amazing conversations. Officially hooked on hosting. If you're thinking about applying for Host status — do it 🎮",
     emoji: "🎮",
     tag: "Games Night Host",
+    mediaUrl: "venue_3",
+    mediaKind: "image",
     likes: 203,
     comments: 67,
     saved: 55,
