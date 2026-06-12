@@ -19,3 +19,13 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 - `MediaView` defaults to `loop=true`, `controls=true` (feed tiles). For a story viewer pass `loop={false}`, `controls={false}`, `paused={pausedState}`, and `onEnd={advanceFn}`.
 - **Why:** without `loop={false}`+`onEnd`, video story segments loop forever and never auto-advance; without a `paused` prop wired to the player, long-press-to-pause silently does nothing for video.
 - `StoryViewer.tsx` is couple-profile slide-based (intro/interests/about) — it is NOT media-based and is not reusable for media stories. `MyStoryViewer.tsx` is the media one.
+
+## Pinned "Your Story" + horizontal stories (feed header, index.tsx)
+**Why:** user wanted the Your Story post button to stay put ("hover") while the live stories scroll horizontally.
+- Pattern: wrap the stories area in `storiesRow` (flexDirection:row). Put the pinned "Your Story" TouchableOpacity as a fixed left sibling, then a horizontal `ScrollView` (couples' StoryRings) as the second sibling.
+- **Gotcha:** the horizontal ScrollView in a row MUST have `style={{ flex:1 }}` (storiesScroll) or it sizes to content and horizontal scrolling breaks on some devices.
+- Feed media aspectRatio is **1.1** (Instagram-like), set in both `postMedia` and `userPostMedia`. (Earlier square 1.0 was reverted.)
+
+## Profile placeholders (profile.tsx)
+- Own avatar falls back to a bundled `coupleImage("couple_1")` when `profile.profilePhoto` is unset (was initials gradient).
+- Media grid: when `photos` is empty, render placeholder tiles from bundled venue/couple images; build a `gridItems` array carrying a `real` flag. Real uploads use `{uri}` source + are long-pressable to remove; placeholders use require() sources and disable onLongPress.

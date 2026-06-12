@@ -199,14 +199,10 @@ export default function FeedScreen() {
 
       {/* ── Stories ── */}
       <View style={ss.storiesSection}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={ss.storiesContent}
-        >
-          {/* Your Story — posted via the header camera */}
+        <View style={ss.storiesRow}>
+          {/* Your Story — pinned so it stays put while the live stories scroll */}
           <TouchableOpacity
-            style={ss.myStoryContainer}
+            style={[ss.myStoryContainer, ss.myStoryPinned]}
             activeOpacity={0.8}
             onPress={handleMyStoryPress}
           >
@@ -248,15 +244,22 @@ export default function FeedScreen() {
             <Text style={ss.myStoryLabel} numberOfLines={1}>Your Story</Text>
           </TouchableOpacity>
 
-          {MOCK_COUPLES.map((couple) => (
-            <StoryRing
-              key={couple.id}
-              couple={couple}
-              viewed={viewedStories.has(couple.id)}
-              onPress={() => setActiveStory(couple)}
-            />
-          ))}
-        </ScrollView>
+          <ScrollView
+            horizontal
+            style={ss.storiesScroll}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={ss.storiesContent}
+          >
+            {MOCK_COUPLES.map((couple) => (
+              <StoryRing
+                key={couple.id}
+                couple={couple}
+                viewed={viewedStories.has(couple.id)}
+                onPress={() => setActiveStory(couple)}
+              />
+            ))}
+          </ScrollView>
+        </View>
       </View>
 
       {/* ── Composer ── */}
@@ -602,13 +605,21 @@ const ss = StyleSheet.create({
 
   // Stories
   storiesSection: { paddingVertical: 6 },
+  storiesRow: { flexDirection: "row", alignItems: "center" },
+  storiesScroll: { flex: 1 },
   storiesContent: {
-    paddingHorizontal: 14, paddingBottom: 4, gap: 10,
+    paddingLeft: 4, paddingRight: 14, paddingBottom: 4, gap: 10,
     flexDirection: "row", alignItems: "center",
   },
 
   // Your Story ring
   myStoryContainer: { alignItems: "center", gap: 5, width: 80 },
+  myStoryPinned: {
+    paddingLeft: 14, paddingRight: 10, paddingBottom: 4,
+    backgroundColor: "#FFFFFF", zIndex: 2,
+    shadowColor: "#2A0E63", shadowOffset: { width: 3, height: 0 },
+    shadowOpacity: 0.12, shadowRadius: 6, elevation: 4,
+  },
   myStoryRing: {
     width: 72, height: 72, borderRadius: 36,
     alignItems: "center", justifyContent: "center",
@@ -694,7 +705,7 @@ const ss = StyleSheet.create({
   modalActionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
 
   // User post media
-  userPostMedia: { width: "100%", aspectRatio: 1, borderRadius: 0, marginBottom: 0 },
+  userPostMedia: { width: "100%", aspectRatio: 1.1, borderRadius: 0, marginBottom: 0 },
 
   // Post card
   postCard: {
@@ -732,7 +743,7 @@ const ss = StyleSheet.create({
   // Media
   postMedia: {
     width: "100%",
-    aspectRatio: 1,
+    aspectRatio: 1.1,
   },
   mediaVenueOverlay: {
     position: "absolute",

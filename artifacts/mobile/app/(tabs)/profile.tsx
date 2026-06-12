@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
-import { mediaImage } from "@/data/imageAssets";
+import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { captureMedia, pickMedia } from "@/utils/media";
 
 const SW = Dimensions.get("window").width;
@@ -74,6 +74,17 @@ export default function ProfileScreen() {
   const [mediaLoading, setMediaLoading] = useState(false);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const coverImg = mediaImage("venue_1")!;
+  const placeholderAvatar = coupleImage("couple_1")!;
+  const placeholderUploads = ["venue_1", "venue_2", "venue_3", "couple_1", "venue_4", "venue_5"];
+  const gridItems =
+    photos.length > 0
+      ? photos.map((uri) => ({ key: uri, source: { uri }, video: isVideoUri(uri), real: true }))
+      : placeholderUploads.map((k) => ({
+          key: k,
+          source: k.startsWith("couple_") ? coupleImage(k)! : mediaImage(k)!,
+          video: false,
+          real: false,
+        }));
 
   if (!profile) return null;
 
@@ -191,9 +202,7 @@ export default function ProfileScreen() {
               {profile.profilePhoto ? (
                 <Image source={{ uri: profile.profilePhoto }} style={s.avatarPhoto} />
               ) : (
-                <LinearGradient colors={["#6C3BFF", "#4A90E2"]} style={s.avatarGrad}>
-                  <Text style={s.avatarInitials}>{initials}</Text>
-                </LinearGradient>
+                <Image source={placeholderAvatar} style={s.avatarPhoto} />
               )}
             </View>
           </LinearGradient>
@@ -276,16 +285,16 @@ export default function ProfileScreen() {
       </View>
 
       <View style={s.mediaGrid}>
-        {photos.map((uri, i) => (
+        {gridItems.map((item, i) => (
           <TouchableOpacity
-            key={uri + i}
+            key={item.key + i}
             style={s.mediaSlot}
-            onLongPress={() => handleLongPressMedia(uri)}
+            onLongPress={item.real ? () => handleLongPressMedia(item.key) : undefined}
             delayLongPress={400}
             activeOpacity={0.85}
           >
-            <Image source={{ uri }} style={s.mediaImage} />
-            {isVideoUri(uri) && (
+            <Image source={item.source} style={s.mediaImage} />
+            {item.video && (
               <View style={s.videoOverlay}>
                 <View style={s.playBtn}><Feather name="play" size={12} color="#fff" /></View>
               </View>
