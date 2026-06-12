@@ -24,3 +24,15 @@ Real generated images live in `assets/images/` (`couple_1..5.jpg`, `venue_1..5.j
 - **Bundled local images cannot use `source={{ uri }}`** — that only works for remote URLs. Use `require()` via a key→source map.
 - Pattern: `data/imageAssets.ts` exports `COUPLE_IMAGES`/`MEDIA_IMAGES` maps + `coupleImage(key)`/`mediaImage(key)` resolvers. Data files (`mockData.ts`, `feedData.ts`) store KEYS like `"couple_1"`/`"venue_2"` in the (legacy-named) `photoUrl`/`couplePhotoUrl`/`mediaUrl` fields, not URLs. Consumers render `source={coupleImage(couple.photoUrl)!}`.
 - All `picsum.photos` placeholders were replaced; none should remain in mobile data.
+
+## Color balance on white (brand wash)
+**Why:** after the white reskin the app felt too plain; user wanted the previous vibrant brand colours back but with the background staying white.
+- Screen-top headers use a subtle vertical gradient wash `#F1EAFF → #F6F0FF → #FFFFFF` (light purple fading to white). Applied to: home feed header, discover header, and shared `components/PageHeader.tsx`. Keep this tasteful/subtle — do NOT go back to dark or saturated header backgrounds.
+
+## Feed media "fit to scale" (Instagram aspect)
+- Feed photos scale to their NATURAL aspect ratio (no fixed crop). Ratio clamped Instagram-style to `[0.8 (4:5), 1.91 (1.91:1)]`.
+- `components/ScaledImage.tsx` (static `require()` venue/feed images): **`Image.resolveAssetSource` does NOT exist on Expo web** — calling it crashes the bundle. Resolve dims cross-platform: guarded `resolveAssetSource` (native) → object `{uri,width,height}` (web) → `Image.getSize(uri)` fallback → `onLoad` nativeEvent refinement. Default ratio 4/3 until resolved.
+- `components/MediaView.tsx` gained a `scale` prop (used by feed user-post images): reads natural size via expo-image `onLoad` and sets `aspectRatio`. Style order must be `[base, callerStyle, dynamicRatio]` so the computed ratio wins.
+
+## Profile grid = true Instagram grid
+- Edge-to-edge 3-col SQUARE tiles, `MEDIA_SIZE = (SW - 2*GAP)/3` (GAP=2, no horizontal padding), no tile border-radius, flush (non-dashed) add tile.

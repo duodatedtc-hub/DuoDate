@@ -170,7 +170,7 @@ export default function DiscoverScreen() {
 
       {/* ── Header ── */}
       <LinearGradient
-        colors={["#FFFFFF", "#FFFFFF"]}
+        colors={["#F1EAFF", "#F6F0FF", "#FFFFFF"]}
         style={[ss.headerGrad, { paddingTop: topPad }]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}

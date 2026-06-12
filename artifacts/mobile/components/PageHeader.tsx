@@ -18,7 +18,7 @@ export default function PageHeader({
 
   return (
     <LinearGradient
-      colors={["#FFFFFF", "#FFFFFF"]}
+      colors={["#F1EAFF", "#F6F0FF", "#FFFFFF"]}
       style={[h.header, { paddingTop: topPad + 8 }]}
       start={{ x: 0, y: 0 }}
       end={{ x: 0, y: 1 }}

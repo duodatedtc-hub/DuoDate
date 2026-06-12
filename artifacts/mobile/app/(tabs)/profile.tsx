@@ -23,7 +23,7 @@ import { captureMedia, pickMedia } from "@/utils/media";
 const SW = Dimensions.get("window").width;
 const MEDIA_GAP = 2;
 const MEDIA_COLS = 3;
-const MEDIA_SIZE = Math.floor((SW - 32 - MEDIA_GAP * (MEDIA_COLS - 1)) / MEDIA_COLS);
+const MEDIA_SIZE = (SW - MEDIA_GAP * (MEDIA_COLS - 1)) / MEDIA_COLS;
 
 // Light theme tokens
 const BG = "#FFFFFF";
@@ -530,16 +530,15 @@ const s = StyleSheet.create({
   gridAddBtn: { flexDirection: "row", alignItems: "center", gap: 5 },
   gridAddText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
 
-  // ── Media grid ──
-  mediaGrid: { flexDirection: "row", flexWrap: "wrap", gap: MEDIA_GAP, paddingHorizontal: 16, paddingTop: 12 },
-  mediaSlot: { width: MEDIA_SIZE, height: MEDIA_SIZE, borderRadius: 4, overflow: "hidden", position: "relative", backgroundColor: SURFACE },
+  // ── Media grid (Instagram: edge-to-edge square tiles) ──
+  mediaGrid: { flexDirection: "row", flexWrap: "wrap", gap: MEDIA_GAP, paddingTop: 2 },
+  mediaSlot: { width: MEDIA_SIZE, height: MEDIA_SIZE, overflow: "hidden", position: "relative", backgroundColor: SURFACE },
   mediaImage: { width: "100%", height: "100%", resizeMode: "cover" },
   videoOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.18)", alignItems: "center", justifyContent: "center" },
   playBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   mediaSlotAdd: {
-    width: MEDIA_SIZE, height: MEDIA_SIZE, borderRadius: 4,
-    borderWidth: 1.5, borderStyle: "dashed", borderColor: "rgba(108,59,255,0.35)",
-    backgroundColor: "rgba(108,59,255,0.05)", alignItems: "center", justifyContent: "center", gap: 4,
+    width: MEDIA_SIZE, height: MEDIA_SIZE,
+    backgroundColor: "rgba(108,59,255,0.06)", alignItems: "center", justifyContent: "center", gap: 4,
   },
   mediaAddText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
 

@@ -25,6 +25,7 @@ import { useApp, STORY_TTL_MS, type UserPost } from "@/context/AppContext";
 import { MOCK_COUPLES, type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
+import ScaledImage from "@/components/ScaledImage";
 import { useColors } from "@/hooks/useColors";
 import { captureMedia, pickMedia, type PickedMedia } from "@/utils/media";
 
@@ -153,7 +154,7 @@ export default function FeedScreen() {
     <>
       {/* ── Compact header ── */}
       <LinearGradient
-        colors={["#FFFFFF", "#FFFFFF"]}
+        colors={["#F1EAFF", "#F6F0FF", "#FFFFFF"]}
         style={[ss.header, { paddingTop: topPad }]}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
@@ -432,7 +433,7 @@ function UserPostCard({
 
       {!!post.caption && <Text style={ss.postContent}>{post.caption}</Text>}
 
-      <MediaView uri={post.media.uri} kind={post.media.kind} style={ss.userPostMedia} />
+      <MediaView uri={post.media.uri} kind={post.media.kind} style={ss.userPostMedia} scale />
 
       <View style={ss.postActions}>
         <TouchableOpacity style={ss.actionBtn} onPress={onLike} activeOpacity={0.7}>
@@ -514,11 +515,7 @@ function FeedPostCard({
       {/* Media image */}
       {post.mediaUrl && (
         <TouchableOpacity activeOpacity={0.95} onPress={onProfilePress}>
-          <Image
-            source={mediaImage(post.mediaUrl)!}
-            style={ss.postMedia}
-            resizeMode="cover"
-          />
+          <ScaledImage source={mediaImage(post.mediaUrl)!} style={ss.postMedia} />
           {/* Venue overlay */}
           {post.venue && (
             <View style={ss.mediaVenueOverlay}>
@@ -698,7 +695,7 @@ const ss = StyleSheet.create({
   modalActionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
 
   // User post media
-  userPostMedia: { width: "100%", aspectRatio: 4 / 3, borderRadius: 0, marginBottom: 0 },
+  userPostMedia: { width: "100%", borderRadius: 0, marginBottom: 0 },
 
   // Post card
   postCard: {
@@ -736,7 +733,6 @@ const ss = StyleSheet.create({
   // Media
   postMedia: {
     width: "100%",
-    aspectRatio: 700 / 420,
   },
   mediaVenueOverlay: {
     position: "absolute",

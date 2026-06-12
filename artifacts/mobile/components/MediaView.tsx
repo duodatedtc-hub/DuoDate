@@ -1,8 +1,13 @@
 import { Image } from "expo-image";
 import { useVideoPlayer, VideoView } from "expo-video";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import type { MediaKind } from "@/utils/media";
+
+// Instagram-style aspect clamps: 4:5 portrait .. 1.91:1 landscape.
+const MIN_RATIO = 0.8;
+const MAX_RATIO = 1.91;
+const clampRatio = (r: number) => Math.min(Math.max(r, MIN_RATIO), MAX_RATIO);
 
 interface MediaViewProps {
   uri: string;
@@ -17,10 +22,12 @@ interface MediaViewProps {
   controls?: boolean;
   /** Called when a non-looping video plays to the end. */
   onEnd?: () => void;
+  /** Scale image to its natural aspect ratio (Instagram-style) instead of a fixed crop. */
+  scale?: boolean;
 }
 
 export default function MediaView({
-  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd,
+  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false,
 }: MediaViewProps) {
   if (kind === "video") {
     return (
@@ -35,12 +42,26 @@ export default function MediaView({
       />
     );
   }
+  return <ImageTile uri={uri} style={style} scale={scale} />;
+}
+
+function ImageTile({ uri, style, scale }: { uri: string; style?: StyleProp<ViewStyle>; scale: boolean }) {
+  const [ratio, setRatio] = useState<number | null>(null);
   return (
     <Image
       source={{ uri }}
-      style={[styles.media, style as any]}
+      style={[styles.media, style as any, scale && ratio ? { aspectRatio: ratio } : null]}
       contentFit="cover"
       transition={150}
+      onLoad={
+        scale
+          ? (e) => {
+              const w = e?.source?.width;
+              const h = e?.source?.height;
+              if (w && h) setRatio(clampRatio(w / h));
+            }
+          : undefined
+      }
     />
   );
 }
