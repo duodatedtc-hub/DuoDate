@@ -705,7 +705,7 @@ const ss = StyleSheet.create({
   modalActionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
 
   // User post media
-  userPostMedia: { width: "100%", aspectRatio: 1, borderRadius: 0, marginBottom: 0 },
+  userPostMedia: { width: "100%", aspectRatio: 4 / 5, borderRadius: 0, marginBottom: 0 },
 
   // Post card
   postCard: {
@@ -743,7 +743,7 @@ const ss = StyleSheet.create({
   // Media
   postMedia: {
     width: "100%",
-    aspectRatio: 1,
+    aspectRatio: 4 / 5,
   },
   mediaVenueOverlay: {
     position: "absolute",
