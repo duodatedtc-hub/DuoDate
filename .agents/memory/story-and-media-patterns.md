@@ -54,3 +54,8 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 ## Profile placeholders (profile.tsx)
 - Own avatar falls back to a bundled `coupleImage("couple_1")` when `profile.profilePhoto` is unset (was initials gradient).
 - Media grid: when `photos` is empty, render placeholder tiles from bundled venue/couple images; build a `gridItems` array carrying a `real` flag. Real uploads use `{uri}` source + are long-pressable to remove; placeholders use require() sources and disable onLongPress.
+
+## Deleting the user's own media (everywhere it appears)
+- Three surfaces hold user-owned media, each with its own remover in AppContext: profile grid → `removePhoto` (long-press), feed posts → `removeUserPost(id)` (trash btn in UserPostCard header), story segments → `removeStorySegment(id)` (trash btn in MyStoryViewer header). All use functional-updater + filter + AsyncStorage persist.
+- **Deleting inside a playing story viewer is timing-sensitive:** `Alert.alert` is async on native, so you MUST pause the viewer (`stopTimer()` + `setPaused(true)`) BEFORE opening the confirm dialog, resume only in the dialog's `onConfirm`/`onCancel`. Capture `deletedId` and `remaining = ordered.length-1` at tap time (not inside the callback) to avoid stale-closure / auto-advance bugs. After confirm: close if `remaining<=0`, else clamp `idx` to `remaining-1`.
+- For this, `utils/dialog.ts` `confirmDialog` now takes an optional `onCancel` (wired to Alert's Cancel button `onPress` and the web `window.confirm` false branch) — use it whenever a cancel needs to undo pre-dialog state changes like pausing.

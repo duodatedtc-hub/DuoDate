@@ -121,7 +121,9 @@ interface AppContextType {
   sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
   joinCircle: (circleId: string) => void;
   addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" } }) => void;
+  removeUserPost: (id: string) => void;
   addStorySegment: (media: { uri: string; kind: "image" | "video" }) => void;
+  removeStorySegment: (id: string) => void;
   addPostComment: (postId: string, text: string) => void;
 }
 
@@ -459,6 +461,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
   }
 
+  function removeUserPost(id: string) {
+    setUserPosts((prev) => {
+      const updated = prev.filter((p) => p.id !== id);
+      AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
   function addStorySegment(media: { uri: string; kind: "image" | "video" }) {
     const segment: StorySegment = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
@@ -470,6 +480,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // Keep only live (last 24h) segments; newest first.
       const live = prev.filter((s) => Date.now() - new Date(s.timestamp).getTime() < STORY_TTL_MS);
       const updated = [segment, ...live];
+      AsyncStorage.setItem(STORAGE_KEYS.MY_STORY, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function removeStorySegment(id: string) {
+    setMyStory((prev) => {
+      const updated = prev.filter((s) => s.id !== id);
       AsyncStorage.setItem(STORAGE_KEYS.MY_STORY, JSON.stringify(updated));
       return updated;
     });
@@ -528,7 +546,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         sendCircleMessage,
         joinCircle,
         addUserPost,
+        removeUserPost,
         addStorySegment,
+        removeStorySegment,
         addPostComment,
       }}
     >

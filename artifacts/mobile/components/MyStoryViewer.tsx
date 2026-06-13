@@ -13,12 +13,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
 import type { StorySegment } from "@/context/AppContext";
+import { confirmDialog } from "@/utils/dialog";
 
 interface MyStoryViewerProps {
   segments: StorySegment[];
   authorName: string;
   visible: boolean;
   onClose: () => void;
+  onDelete?: (id: string) => void;
 }
 
 const SLIDE_DURATION = 5000; // ms per image segment
@@ -33,7 +35,7 @@ function timeAgo(iso: string): string {
   return `${hrs}h ago`;
 }
 
-export default function MyStoryViewer({ segments, authorName, visible, onClose }: MyStoryViewerProps) {
+export default function MyStoryViewer({ segments, authorName, visible, onClose, onDelete }: MyStoryViewerProps) {
   const insets = useSafeAreaInsets();
 
   // Play oldest → newest (storage keeps newest first).
@@ -93,6 +95,34 @@ export default function MyStoryViewer({ segments, authorName, visible, onClose }
   function handleTap(isLeft: boolean) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (isLeft) goBack(); else advance();
+  }
+
+  function handleDelete() {
+    if (!current || !onDelete) return;
+    const deletedId = current.id;
+    const remaining = ordered.length - 1;
+    // Pause playback while the confirmation dialog is open (Alert is async on native).
+    stopTimer();
+    setPaused(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    confirmDialog({
+      title: "Delete Story",
+      message: "Remove this from your story?",
+      confirmText: "Delete",
+      destructive: true,
+      onConfirm: () => {
+        onDelete(deletedId);
+        if (remaining <= 0) {
+          onClose();
+        } else {
+          setIdx((i) => Math.min(i, remaining - 1));
+          setProgress(0);
+          elapsedRef.current = 0;
+          setPaused(false);
+        }
+      },
+      onCancel: () => setPaused(false),
+    });
   }
 
   if (!visible || !current) return null;
@@ -157,13 +187,24 @@ export default function MyStoryViewer({ segments, authorName, visible, onClose }
               <Text style={styles.headerSub}>Your Story · {timeAgo(current.timestamp)}</Text>
             </View>
           </View>
-          <TouchableOpacity
-            onPress={onClose}
-            style={styles.closeBtn}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Feather name="x" size={24} color="#fff" />
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            {onDelete && (
+              <TouchableOpacity
+                onPress={handleDelete}
+                style={styles.closeBtn}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              >
+                <Feather name="trash-2" size={20} color="#fff" />
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.closeBtn}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            >
+              <Feather name="x" size={24} color="#fff" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Tap zones */}
@@ -214,6 +255,7 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
     borderWidth: 1.5, borderColor: "rgba(255,255,255,0.6)",
   },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   headerInfo: { gap: 1 },
   headerName: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
   headerSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.8)" },

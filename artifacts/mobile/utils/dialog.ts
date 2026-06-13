@@ -10,16 +10,19 @@ export function confirmDialog(opts: {
   confirmText?: string;
   destructive?: boolean;
   onConfirm: () => void;
+  onCancel?: () => void;
 }) {
-  const { title, message = "", confirmText = "Confirm", destructive, onConfirm } = opts;
+  const { title, message = "", confirmText = "Confirm", destructive, onConfirm, onCancel } = opts;
   if (Platform.OS === "web") {
     if (typeof window !== "undefined" && window.confirm(message ? `${title}\n\n${message}` : title)) {
       onConfirm();
+    } else {
+      onCancel?.();
     }
     return;
   }
   Alert.alert(title, message, [
-    { text: "Cancel", style: "cancel" },
+    { text: "Cancel", style: "cancel", onPress: onCancel },
     { text: confirmText, style: destructive ? "destructive" : "default", onPress: onConfirm },
   ]);
 }

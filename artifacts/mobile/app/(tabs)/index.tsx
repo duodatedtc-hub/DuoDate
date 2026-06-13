@@ -31,6 +31,7 @@ import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
 import { captureMedia, pickMedia, type PickedMedia } from "@/utils/media";
+import { confirmDialog } from "@/utils/dialog";
 
 type FeedItem =
   | { kind: "user"; post: UserPost }
@@ -62,7 +63,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, userPosts, addUserPost, addPhoto, profile, myStory, addStorySegment, postComments, addPostComment } = useApp();
+  const { matches, userPosts, addUserPost, removeUserPost, addPhoto, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
@@ -150,6 +151,17 @@ export default function FeedScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (hasStory) setMyStoryOpen(true);
     else postToStory();
+  }
+
+  function handleDeletePost(id: string) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    confirmDialog({
+      title: "Delete Post",
+      message: "Remove this post from your feed? This can't be undone.",
+      confirmText: "Delete",
+      destructive: true,
+      onConfirm: () => removeUserPost(id),
+    });
   }
 
   async function startPick() {
@@ -367,6 +379,7 @@ export default function FeedScreen() {
               onLike={() => togglePostLike(item.post.id)}
               onSave={() => togglePostSave(item.post.id)}
               onOpenMedia={setLightbox}
+              onDelete={() => handleDeletePost(item.post.id)}
             />
           ) : (
             <FeedPostCard
@@ -403,6 +416,7 @@ export default function FeedScreen() {
         authorName={myName}
         visible={myStoryOpen}
         onClose={() => setMyStoryOpen(false)}
+        onDelete={removeStorySegment}
       />
 
       <PostComments
@@ -557,6 +571,7 @@ function UserPostCard({
   onLike,
   onSave,
   onOpenMedia,
+  onDelete,
 }: {
   post: UserPost;
   authorName: string;
@@ -565,6 +580,7 @@ function UserPostCard({
   onLike: () => void;
   onSave: () => void;
   onOpenMedia: (m: LightboxMedia) => void;
+  onDelete: () => void;
 }) {
   const parts = authorName.split("&").map((p) => p.trim()).filter(Boolean);
   const initials = ((parts[0]?.[0] ?? "Y") + (parts[1]?.[0] ?? "")).toUpperCase();
@@ -589,7 +605,14 @@ function UserPostCard({
             <Text style={ss.postTime}>{timeAgo(post.timestamp)}</Text>
           </View>
         </View>
-        <Text style={ss.postEmoji}>✦</Text>
+        <TouchableOpacity
+          onPress={onDelete}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          style={ss.postDeleteBtn}
+          activeOpacity={0.7}
+        >
+          <Feather name="trash-2" size={17} color="rgba(0,0,0,0.35)" />
+        </TouchableOpacity>
       </View>
 
       {!!post.caption && <Text style={ss.postContent}>{post.caption}</Text>}
@@ -972,6 +995,11 @@ const ss = StyleSheet.create({
   postTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   postTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
   postEmoji: { fontSize: 22 },
+  postDeleteBtn: {
+    width: 32, height: 32, borderRadius: 16,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.04)",
+  },
   postContent: {
     fontSize: 14, fontFamily: "Inter_400Regular",
     color: "#15101F", lineHeight: 22,
