@@ -25,7 +25,7 @@ import StoryRing from "@/components/StoryRing";
 import StoryViewer from "@/components/StoryViewer";
 import MyStoryViewer from "@/components/MyStoryViewer";
 import PostComments from "@/components/PostComments";
-import { useApp, STORY_TTL_MS, type UserPost } from "@/context/AppContext";
+import { useApp, STORY_TTL_MS, type UserPost, type PostMention } from "@/context/AppContext";
 import { MOCK_COUPLES, type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
@@ -75,6 +75,8 @@ export default function FeedScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftMedia, setDraftMedia] = useState<PickedMedia | null>(null);
   const [draftCaption, setDraftCaption] = useState("");
+  const [draftMentions, setDraftMentions] = useState<PostMention[]>([]);
+  const [captionSel, setCaptionSel] = useState({ start: 0, end: 0 });
   const [destination, setDestination] = useState<PostDestination>("feed");
   const [selWidth, setSelWidth] = useState(0);
   const destScrollRef = useRef<ScrollView>(null);
@@ -115,6 +117,44 @@ export default function FeedScreen() {
 
   const myName = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
 
+  // Couples the user has matched with — taggable via @ in a caption.
+  const matchedCouples = MOCK_COUPLES.filter((c) => matches.includes(c.id));
+  const coupleName = (c: Couple) => `${c.names[0]} & ${c.names[1]}`;
+
+  // Detect an active "@…" token immediately before the caret.
+  const beforeCaret = draftCaption.slice(0, captionSel.start);
+  const mentionMatch = beforeCaret.match(/(?:^|\s)@([^\s@]*)$/);
+  const mentionActive = destination === "feed" && mentionMatch !== null;
+  const mentionQuery = mentionMatch ? mentionMatch[1].toLowerCase() : "";
+  const mentionResults = mentionActive
+    ? matchedCouples.filter((c) => {
+        if (draftMentions.some((m) => m.id === c.id)) return false;
+        const full = coupleName(c).toLowerCase();
+        return (
+          mentionQuery === "" ||
+          full.includes(mentionQuery) ||
+          c.names.some((p) => p.toLowerCase().startsWith(mentionQuery))
+        );
+      })
+    : [];
+
+  function insertMention(couple: Couple) {
+    const name = coupleName(couple);
+    const before = draftCaption.slice(0, captionSel.start);
+    const after = draftCaption.slice(captionSel.start);
+    const atIdx = before.lastIndexOf("@");
+    if (atIdx < 0) return;
+    const newBefore = before.slice(0, atIdx) + "@" + name + " ";
+    const newCaption = newBefore + after;
+    const caret = newBefore.length;
+    Haptics.selectionAsync();
+    setDraftCaption(newCaption);
+    setCaptionSel({ start: caret, end: caret });
+    setDraftMentions((prev) =>
+      prev.some((m) => m.id === couple.id) ? prev : [...prev, { id: couple.id, name }],
+    );
+  }
+
   const feedItems: FeedItem[] = [
     ...userPosts.map((post) => ({ kind: "user" as const, post })),
     ...FEED_POSTS.map((post) => ({ kind: "feed" as const, post })),
@@ -133,6 +173,8 @@ export default function FeedScreen() {
     if (media) {
       setDraftMedia(media);
       setDraftCaption("");
+      setDraftMentions([]);
+      setCaptionSel({ start: 0, end: 0 });
       setDestination("feed");
       setComposerOpen(true);
     }
@@ -169,6 +211,8 @@ export default function FeedScreen() {
     if (media) {
       setDraftMedia(media);
       setDraftCaption("");
+      setDraftMentions([]);
+      setCaptionSel({ start: 0, end: 0 });
       setDestination("feed");
       setComposerOpen(true);
     }
@@ -183,17 +227,26 @@ export default function FeedScreen() {
     } else if (destination === "profile") {
       addPhoto(draftMedia.uri);
     } else {
-      addUserPost({ caption: draftCaption.trim(), media });
+      const caption = draftCaption.trim();
+      // Only keep mentions whose "@Name" token is still present (boundary-aware).
+      const mentions = draftMentions.filter((m) =>
+        new RegExp(`(?:^|\\s)${escapeRegExp("@" + m.name)}(?=$|\\s)`).test(caption),
+      );
+      addUserPost({ caption, media, mentions });
     }
     setComposerOpen(false);
     setDraftMedia(null);
     setDraftCaption("");
+    setDraftMentions([]);
+    setCaptionSel({ start: 0, end: 0 });
   }
 
   function cancelPost() {
     setComposerOpen(false);
     setDraftMedia(null);
     setDraftCaption("");
+    setDraftMentions([]);
+    setCaptionSel({ start: 0, end: 0 });
   }
 
   function selectDestination(index: number) {
@@ -380,6 +433,7 @@ export default function FeedScreen() {
               onSave={() => togglePostSave(item.post.id)}
               onOpenMedia={setLightbox}
               onDelete={() => handleDeletePost(item.post.id)}
+              onMentionPress={(id) => router.push(`/couple/${id}` as any)}
             />
           ) : (
             <FeedPostCard
@@ -509,15 +563,56 @@ export default function FeedScreen() {
             </View>
 
             {destination === "feed" && (
-              <TextInput
-                style={ss.captionInput}
-                placeholder="Write a caption…"
-                placeholderTextColor="rgba(0,0,0,0.35)"
-                value={draftCaption}
-                onChangeText={setDraftCaption}
-                multiline
-                maxLength={400}
-              />
+              <>
+                <TextInput
+                  style={ss.captionInput}
+                  placeholder="Write a caption… use @ to tag a match"
+                  placeholderTextColor="rgba(0,0,0,0.35)"
+                  value={draftCaption}
+                  onChangeText={setDraftCaption}
+                  selection={captionSel}
+                  onSelectionChange={(e) => setCaptionSel(e.nativeEvent.selection)}
+                  multiline
+                  maxLength={400}
+                />
+
+                {mentionActive && (
+                  <View style={ss.mentionBox}>
+                    {matchedCouples.length === 0 ? (
+                      <Text style={ss.mentionEmpty}>
+                        Match with couples to tag them here.
+                      </Text>
+                    ) : mentionResults.length === 0 ? (
+                      <Text style={ss.mentionEmpty}>No matches found.</Text>
+                    ) : (
+                      mentionResults.map((c) => (
+                        <TouchableOpacity
+                          key={c.id}
+                          style={ss.mentionRow}
+                          onPress={() => insertMention(c)}
+                          activeOpacity={0.7}
+                        >
+                          <LinearGradient
+                            colors={c.gradientColors}
+                            style={ss.mentionAvatar}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                          >
+                            <Text style={ss.mentionAvatarText}>
+                              {(c.names[0][0] + c.names[1][0]).toUpperCase()}
+                            </Text>
+                          </LinearGradient>
+                          <View style={{ flex: 1 }}>
+                            <Text style={ss.mentionName}>{coupleName(c)}</Text>
+                            <Text style={ss.mentionMeta}>{c.location}</Text>
+                          </View>
+                          <Feather name="at-sign" size={15} color="#9B7BFF" />
+                        </TouchableOpacity>
+                      ))
+                    )}
+                  </View>
+                )}
+              </>
             )}
 
             <View style={ss.modalActionsRow}>
@@ -563,6 +658,35 @@ function timeAgo(iso: string): string {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Render a caption, highlighting "@Name" tokens for any tagged matched couple.
+function renderCaptionWithMentions(
+  caption: string,
+  mentions: PostMention[] | undefined,
+  onMentionPress: (id: string) => void,
+): React.ReactNode {
+  if (!mentions || mentions.length === 0) return caption;
+  // Longest names first so overlapping names match the most specific token.
+  const ordered = [...mentions].sort((a, b) => b.name.length - a.name.length);
+  const tokens = ordered.map((m) => escapeRegExp("@" + m.name));
+  const re = new RegExp(`(${tokens.join("|")})`, "g");
+  const parts = caption.split(re);
+  return parts.map((part, i) => {
+    const hit = ordered.find((m) => "@" + m.name === part);
+    if (hit) {
+      return (
+        <Text key={i} style={ss.mentionTag} onPress={() => onMentionPress(hit.id)}>
+          {part}
+        </Text>
+      );
+    }
+    return <Text key={i}>{part}</Text>;
+  });
+}
+
 function UserPostCard({
   post,
   authorName,
@@ -572,6 +696,7 @@ function UserPostCard({
   onSave,
   onOpenMedia,
   onDelete,
+  onMentionPress,
 }: {
   post: UserPost;
   authorName: string;
@@ -581,6 +706,7 @@ function UserPostCard({
   onSave: () => void;
   onOpenMedia: (m: LightboxMedia) => void;
   onDelete: () => void;
+  onMentionPress: (id: string) => void;
 }) {
   const parts = authorName.split("&").map((p) => p.trim()).filter(Boolean);
   const initials = ((parts[0]?.[0] ?? "Y") + (parts[1]?.[0] ?? "")).toUpperCase();
@@ -615,7 +741,11 @@ function UserPostCard({
         </TouchableOpacity>
       </View>
 
-      {!!post.caption && <Text style={ss.postContent}>{post.caption}</Text>}
+      {!!post.caption && (
+        <Text style={ss.postContent}>
+          {renderCaptionWithMentions(post.caption, post.mentions, onMentionPress)}
+        </Text>
+      )}
 
       <TouchableOpacity
         activeOpacity={0.95}
@@ -925,6 +1055,29 @@ const ss = StyleSheet.create({
     borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
     textAlignVertical: "top", marginBottom: 14,
   },
+  mentionBox: {
+    marginTop: -6, marginBottom: 14,
+    backgroundColor: "#fff", borderRadius: 14,
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    overflow: "hidden",
+  },
+  mentionEmpty: {
+    fontSize: 13, fontFamily: "Inter_400Regular",
+    color: "rgba(0,0,0,0.5)", padding: 14,
+  },
+  mentionRow: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    paddingHorizontal: 12, paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(108,59,255,0.12)",
+  },
+  mentionAvatar: {
+    width: 34, height: 34, borderRadius: 17,
+    alignItems: "center", justifyContent: "center",
+  },
+  mentionAvatarText: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff" },
+  mentionName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  mentionMeta: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: 1 },
+  mentionTag: { color: "#6C3BFF", fontFamily: "Inter_600SemiBold" },
   modalActionsRow: { flexDirection: "row", gap: 10 },
   modalActionBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,

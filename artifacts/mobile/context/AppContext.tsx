@@ -25,10 +25,16 @@ export interface Circles {
   activity: string[];
 }
 
+export interface PostMention {
+  id: string;
+  name: string;
+}
+
 export interface UserPost {
   id: string;
   caption: string;
   media: { uri: string; kind: "image" | "video" };
+  mentions?: PostMention[];
   timestamp: string;
 }
 
@@ -120,7 +126,7 @@ interface AppContextType {
   createCircleRoom: (input: { name: string; type: CircleType; visibility: CircleVisibility }) => string;
   sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
   joinCircle: (circleId: string) => void;
-  addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" } }) => void;
+  addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" }; mentions?: PostMention[] }) => void;
   removeUserPost: (id: string) => void;
   addStorySegment: (media: { uri: string; kind: "image" | "video" }) => void;
   removeStorySegment: (id: string) => void;
@@ -449,11 +455,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  function addUserPost(post: { caption: string; media: { uri: string; kind: "image" | "video" } }) {
+  function addUserPost(post: { caption: string; media: { uri: string; kind: "image" | "video" }; mentions?: PostMention[] }) {
     const newPost: UserPost = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       caption: post.caption,
       media: post.media,
+      mentions: post.mentions && post.mentions.length ? post.mentions : undefined,
       timestamp: new Date().toISOString(),
     };
     const updated = [newPost, ...userPosts];
