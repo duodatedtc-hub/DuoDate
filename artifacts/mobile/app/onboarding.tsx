@@ -21,8 +21,9 @@ import { useApp } from "@/context/AppContext";
 import type { AccountType } from "@/context/AppContext";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
+import { isValidPassword, passwordIssue } from "@/utils/auth";
 
-const TOTAL_STEPS = 9;
+const TOTAL_STEPS = 10;
 
 const AVAILABILITY_OPTIONS = [
   "Monday Evening", "Tuesday Evening", "Wednesday Evening", "Thursday Evening",
@@ -57,7 +58,7 @@ export default function OnboardingScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { setupProfile } = useApp();
+  const { setupProfile, saveCredentials } = useApp();
 
   const [step, setStep] = useState(1);
   const [accountType, setAccountType] = useState<AccountType>("couple");
@@ -66,6 +67,8 @@ export default function OnboardingScreen() {
   const [name2, setName2] = useState("");
   const [email1, setEmail1] = useState("");
   const [email2, setEmail2] = useState("");
+  const [password1, setPassword1] = useState("");
+  const [password2, setPassword2] = useState("");
   const [dob1, setDob1] = useState("");
   const [dob2, setDob2] = useState("");
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
@@ -99,9 +102,28 @@ export default function OnboardingScreen() {
         Alert.alert("Invalid Email", `Please enter a valid email address for ${name2 || "Person 2"}.`);
         return;
       }
+      if (email1.trim().toLowerCase() === email2.trim().toLowerCase()) {
+        Alert.alert("Duplicate Email", "Each member needs their own unique email address.");
+        return;
+      }
     }
 
     if (step === 4) {
+      if (!isValidPassword(password1)) {
+        Alert.alert("Weak Password", `${name1 || "Person 1"}'s password must be at least 8 characters and include letters and numbers.`);
+        return;
+      }
+      if (!isValidPassword(password2)) {
+        Alert.alert("Weak Password", `${name2 || "Person 2"}'s password must be at least 8 characters and include letters and numbers.`);
+        return;
+      }
+      if (password1 === password2) {
+        Alert.alert("Use Separate Passwords", "Each member must have their own unique password for security.");
+        return;
+      }
+    }
+
+    if (step === 5) {
       if (!dob1.trim()) {
         Alert.alert("Date of Birth Required", `Please enter ${name1 || "Person 1"}'s date of birth.`);
         return;
@@ -120,7 +142,7 @@ export default function OnboardingScreen() {
       }
     }
 
-    if (step === 5 && !profilePhoto) {
+    if (step === 6 && !profilePhoto) {
       Alert.alert(
         "Profile Photo Required",
         "Profiles with photos receive significantly more engagement and create a safer community. Please add a photo to continue.",
@@ -132,12 +154,12 @@ export default function OnboardingScreen() {
       return;
     }
 
-    if (step === 6 && selectedInterests.length < 3) {
+    if (step === 7 && selectedInterests.length < 3) {
       Alert.alert("Select Interests", "Please select at least 3 interests.");
       return;
     }
 
-    if (step === 7 && !selectedVibe) {
+    if (step === 8 && !selectedVibe) {
       Alert.alert("Choose Your Vibe", "Please select a vibe that describes you.");
       return;
     }
@@ -173,6 +195,10 @@ export default function OnboardingScreen() {
       accountType,
       availability: selectedAvailability,
     });
+    await saveCredentials([
+      { email: email1.trim(), password: password1 },
+      { email: email2.trim(), password: password2 },
+    ]);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.replace("/(tabs)");
   }
@@ -199,7 +225,7 @@ export default function OnboardingScreen() {
   }
 
   const stepLabels = [
-    "Account", "Names", "Emails", "Age", "Photo",
+    "Account", "Names", "Emails", "Security", "Age", "Photo",
     "Interests", "Vibe", "Goals", "Availability"
   ];
 
@@ -275,6 +301,17 @@ export default function OnboardingScreen() {
             />
           )}
           {step === 4 && (
+            <StepPasswords
+              accountType={accountType}
+              name1={name1}
+              name2={name2}
+              password1={password1}
+              password2={password2}
+              onPassword1={setPassword1}
+              onPassword2={setPassword2}
+            />
+          )}
+          {step === 5 && (
             <StepAgeVerification
               accountType={accountType}
               name1={name1}
@@ -285,14 +322,14 @@ export default function OnboardingScreen() {
               onDob2={setDob2}
             />
           )}
-          {step === 5 && (
+          {step === 6 && (
             <StepProfilePhoto
               accountType={accountType}
               photo={profilePhoto}
               onPhoto={setProfilePhoto}
             />
           )}
-          {step === 6 && (
+          {step === 7 && (
             <StepInterests
               colors={colors}
               accountType={accountType}
@@ -300,7 +337,7 @@ export default function OnboardingScreen() {
               onToggle={toggleInterest}
             />
           )}
-          {step === 7 && (
+          {step === 8 && (
             <StepVibe
               colors={colors}
               accountType={accountType}
@@ -308,7 +345,7 @@ export default function OnboardingScreen() {
               onSelect={(v) => { Haptics.selectionAsync(); setSelectedVibe(v); }}
             />
           )}
-          {step === 8 && (
+          {step === 9 && (
             <StepGoals
               colors={colors}
               accountType={accountType}
@@ -316,7 +353,7 @@ export default function OnboardingScreen() {
               onToggle={toggleMatchType}
             />
           )}
-          {step === 9 && (
+          {step === 10 && (
             <StepAvailability
               selected={selectedAvailability}
               onToggle={toggleAvailability}
@@ -331,7 +368,7 @@ export default function OnboardingScreen() {
             </Text>
             <Feather name={step === TOTAL_STEPS ? "check" : "arrow-right"} size={20} color="#6C3BFF" />
           </TouchableOpacity>
-          {step === 9 && (
+          {step === TOTAL_STEPS && (
             <TouchableOpacity onPress={handleFinish} style={styles.skipLink}>
               <Text style={styles.skipText}>Skip for now</Text>
             </TouchableOpacity>
@@ -571,6 +608,88 @@ function StepEmails({ accountType, name1, name2, email1, email2, onEmail1, onEma
           </View>
         )}
       </View>
+    </View>
+  );
+}
+
+function PasswordField({ label, value, onChange, returnKeyType }: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  returnKeyType: "next" | "done";
+}) {
+  const [show, setShow] = useState(false);
+  const issue = value.length > 0 ? passwordIssue(value) : null;
+  const ok = value.length > 0 && issue === null;
+
+  return (
+    <View style={step.inputGroup}>
+      <Text style={step.inputLabel}>{label}'s Password</Text>
+      <View style={step.passwordRow}>
+        <TextInput
+          style={step.passwordInput}
+          placeholder="Create a password"
+          placeholderTextColor="rgba(255,255,255,0.5)"
+          value={value}
+          onChangeText={onChange}
+          secureTextEntry={!show}
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="newPassword"
+          returnKeyType={returnKeyType}
+        />
+        <TouchableOpacity
+          onPress={() => setShow((s) => !s)}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          style={step.passwordToggle}
+        >
+          <Feather name={show ? "eye-off" : "eye"} size={18} color="rgba(255,255,255,0.7)" />
+        </TouchableOpacity>
+      </View>
+      {value.length > 0 && (
+        <View style={step.emailValid}>
+          <Feather
+            name={ok ? "check-circle" : "alert-circle"}
+            size={13}
+            color={ok ? "#34C759" : "#FF8C42"}
+          />
+          <Text style={[step.emailValidText, { color: ok ? "#34C759" : "#FF8C42" }]}>
+            {ok ? "Strong password" : issue}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function StepPasswords({ accountType, name1, name2, password1, password2, onPassword1, onPassword2 }: {
+  accountType: AccountType;
+  name1: string;
+  name2: string;
+  password1: string;
+  password2: string;
+  onPassword1: (v: string) => void;
+  onPassword2: (v: string) => void;
+}) {
+  const label1 = name1.trim() || (accountType === "group" ? "Group Leader" : "Person 1");
+  const label2 = name2.trim() || (accountType === "group" ? "Member 2" : "Person 2");
+
+  return (
+    <View style={step.container}>
+      <Text style={step.title}>Create Passwords 🔒</Text>
+      <Text style={step.subtitle}>
+        Each member sets their own private password. You'll use it with your email to sign in to your individual account.
+      </Text>
+
+      <View style={step.emailInfoCard}>
+        <Feather name="shield" size={16} color="rgba(255,255,255,0.7)" />
+        <Text style={step.emailInfoText}>
+          Passwords are salted, hashed, and stored only on this device — never in plain text and never shared. Use at least 8 characters with letters and numbers.
+        </Text>
+      </View>
+
+      <PasswordField label={label1} value={password1} onChange={onPassword1} returnKeyType="next" />
+      <PasswordField label={label2} value={password2} onChange={onPassword2} returnKeyType="done" />
     </View>
   );
 }
@@ -994,6 +1113,17 @@ const step = StyleSheet.create({
     fontSize: 16, fontFamily: "Inter_400Regular", color: "#ffffff",
     borderWidth: 1.5, borderColor: "rgba(255,255,255,0.25)",
   },
+  passwordRow: {
+    flexDirection: "row", alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 14,
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.25)",
+    paddingRight: 12,
+  },
+  passwordInput: {
+    flex: 1, paddingHorizontal: 16, paddingVertical: 14,
+    fontSize: 16, fontFamily: "Inter_400Regular", color: "#ffffff",
+  },
+  passwordToggle: { padding: 4 },
   groupMemberNote: {
     flexDirection: "row", gap: 8, alignItems: "center",
     backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 10, padding: 10,

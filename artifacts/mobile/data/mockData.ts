@@ -349,5 +349,13 @@ export const VIBES = [
   { label: "Weekend Warriors",  icon: "activity" },
   { label: "Homebodies",        icon: "home" },
   { label: "Foodies",           icon: "coffee" },
+  { label: "Night Owls",        icon: "moon" },
+  { label: "Fitness Fanatics",  icon: "zap" },
+  { label: "Culture Buffs",     icon: "book-open" },
+  { label: "Adventure Seekers", icon: "map" },
+  { label: "Chilled & Cosy",    icon: "cloud" },
+  { label: "Trendsetters",      icon: "star" },
+  { label: "Nature Lovers",     icon: "sun" },
+  { label: "Game Night Crew",   icon: "target" },
 ];
 

@@ -5,6 +5,7 @@ import {
   INITIAL_MATCHES,
   MessageItem,
 } from "@/data/mockData";
+import { hashPassword } from "@/utils/auth";
 import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
 import {
   INITIAL_CIRCLE_ROOMS,
@@ -73,6 +74,7 @@ const STORAGE_KEYS = {
   SUGGESTED:     "@duodate:suggestedCircles",
   MY_STORY:      "@duodate:myStory",
   POST_COMMENTS: "@duodate:postComments",
+  CREDENTIALS:   "@duodate:credentials",
 };
 
 export interface MyProfile {
@@ -113,6 +115,7 @@ interface AppContextType {
   postComments: Record<string, PostComment[]>;
   isPremium: boolean;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
+  saveCredentials: (entries: { email: string; password: string }[]) => Promise<void>;
   updateProfile: (partial: Partial<MyProfile>) => void;
   likeCouple: (id: string) => boolean;
   passCouple: (id: string) => void;
@@ -265,6 +268,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.CIRCLES, JSON.stringify(EMPTY_CIRCLES)),
       AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(MOCK_BOOKINGS)),
     ]);
+  }
+
+  async function saveCredentials(entries: { email: string; password: string }[]) {
+    const valid = entries.filter((e) => e.email.trim() && e.password);
+    if (valid.length === 0) return;
+    const hashed = await Promise.all(
+      valid.map(async (e) => [e.email.trim().toLowerCase(), await hashPassword(e.password)] as const),
+    );
+    const record = Object.fromEntries(hashed);
+    await AsyncStorage.setItem(STORAGE_KEYS.CREDENTIALS, JSON.stringify(record));
   }
 
   function updateProfile(partial: Partial<MyProfile>) {
@@ -555,6 +568,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         postComments,
         isPremium,
         setupProfile,
+        saveCredentials,
         updateProfile,
         likeCouple,
         passCouple,
