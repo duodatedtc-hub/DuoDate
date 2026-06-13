@@ -401,7 +401,7 @@ function StepAccountType({ selected, onSelect }: {
           {
             type: "friends" as AccountType,
             emoji: "👯",
-            title: "Friends Account",
+            title: "Duo Account",
             desc: "Two friends, business partners, or travel companions joining to build social connections together.",
             badge: null,
           },
