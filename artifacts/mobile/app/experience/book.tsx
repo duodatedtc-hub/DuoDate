@@ -15,13 +15,14 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MOCK_EXPERIENCES } from "@/data/mockData";
+import { MOCK_EXPERIENCES, MOCK_COUPLES } from "@/data/mockData";
 import {
   EXPERIENCE_PACKAGES,
   CANCELLATION_POLICY_TEXT,
   BOOKING_STATUS_META,
   type Booking,
   type PaymentMethod,
+  type SplitPaymentParticipant,
 } from "@/data/bookingData";
 import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
@@ -40,15 +41,17 @@ export default function BookScreen() {
   const router = useRouter();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { addBooking } = useApp();
+  const { addBooking, matches } = useApp();
 
   const exp = MOCK_EXPERIENCES.find((e) => e.id === id);
   const pkg = EXPERIENCE_PACKAGES.find((p) => p.experienceId === id);
+  const matchedCouples = MOCK_COUPLES.filter((c) => matches.includes(c.id));
 
   const [step, setStep] = useState(0);
   const [selDate, setSelDate] = useState("");
   const [selTime, setSelTime] = useState("");
   const [attendees, setAttendees] = useState(2);
+  const [invited, setInvited] = useState<string[]>([]);
   const [splitPayment, setSplitPayment] = useState(false);
   const [notes, setNotes] = useState("");
   const [payMethod, setPayMethod] = useState<PaymentMethod>("card");
@@ -73,6 +76,10 @@ export default function BookScreen() {
     pkg.pricingType === "per_couple"
       ? pkg.priceAmount * Math.ceil(attendees / 2)
       : pkg.priceAmount * attendees;
+
+  const invitedCouples = matchedCouples.filter((c) => invited.includes(c.id));
+  const payingCouples = splitPayment ? invitedCouples.length + 1 : 1;
+  const perCouple = Math.ceil(total / payingCouples);
 
   const allAgreed = Object.values(agreed).every(Boolean);
 
@@ -122,7 +129,13 @@ export default function BookScreen() {
       status: "awaiting_venue",
       cancellationPolicy: pkg!.cancellationPolicy,
       splitPayment,
-      participants: [],
+      participants: invitedCouples.map<SplitPaymentParticipant>((c) => ({
+        coupleId: c.id,
+        names: c.names.join(" & "),
+        amountDue: splitPayment ? perCouple : 0,
+        amountPaid: 0,
+        status: "pending",
+      })),
       specialNotes: notes,
       createdAt: new Date().toISOString(),
     };
@@ -321,27 +334,94 @@ export default function BookScreen() {
               <Text style={[ss.totalAmt, { color: colors.primary }]}>£{total}</Text>
             </View>
 
+            {/* Invite matches */}
+            <View style={ss.inviteHeader}>
+              <Text style={[ss.fieldLabel, { color: colors.foreground, marginBottom: 0 }]}>Invite Your Matches</Text>
+              {invited.length > 0 && (
+                <View style={[ss.inviteBadge, { backgroundColor: colors.primary }]}>
+                  <Text style={ss.inviteBadgeText}>{invited.length}</Text>
+                </View>
+              )}
+            </View>
+            <Text style={[ss.stepSub, { color: colors.mutedForeground, marginTop: -4, marginBottom: 10 }]}>
+              Bring matched couples along to this experience
+            </Text>
+
+            {matchedCouples.length === 0 ? (
+              <View style={[ss.infoBox, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Feather name="users" size={14} color={colors.mutedForeground} />
+                <Text style={[ss.infoText, { color: colors.mutedForeground }]}>
+                  No matches yet — match with couples on Discover to invite them here.
+                </Text>
+              </View>
+            ) : (
+              <View style={{ gap: 8 }}>
+                {matchedCouples.map((c) => {
+                  const sel = invited.includes(c.id);
+                  return (
+                    <TouchableOpacity
+                      key={c.id}
+                      style={[ss.inviteRow, {
+                        backgroundColor: sel ? colors.primary + "10" : colors.card,
+                        borderColor: sel ? colors.primary : colors.border,
+                      }]}
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setInvited((prev) =>
+                          prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id],
+                        );
+                      }}
+                    >
+                      <LinearGradient colors={c.gradientColors} style={ss.inviteAvatar}>
+                        <Text style={ss.inviteAvatarText}>
+                          {c.names[0][0]}{c.names[1][0]}
+                        </Text>
+                      </LinearGradient>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[ss.inviteName, { color: colors.foreground }]} numberOfLines={1}>
+                          {c.names.join(" & ")}
+                        </Text>
+                        <Text style={[ss.inviteSub, { color: colors.mutedForeground }]} numberOfLines={1}>
+                          {c.location}
+                        </Text>
+                      </View>
+                      <View style={[ss.inviteCheck, {
+                        backgroundColor: sel ? colors.primary : "transparent",
+                        borderColor: sel ? colors.primary : colors.border,
+                      }]}>
+                        {sel && <Feather name="check" size={13} color="#fff" />}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+
             {/* Split payment toggle */}
-            <View style={[ss.splitCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[ss.splitCard, { backgroundColor: colors.card, borderColor: colors.border, opacity: invited.length === 0 ? 0.5 : 1 }]}>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[ss.splitTitle, { color: colors.foreground }]}>Split Payment</Text>
                 <Text style={[ss.splitSub, { color: colors.mutedForeground }]}>
-                  Invite another couple to share the cost — £{Math.ceil(total / 2)} each
+                  {invited.length === 0
+                    ? "Invite matches above to split the cost"
+                    : `Share the cost across ${payingCouples} couples — £${perCouple} each`}
                 </Text>
               </View>
               <TouchableOpacity
-                style={[ss.toggle, { backgroundColor: splitPayment ? colors.primary : colors.muted }]}
+                disabled={invited.length === 0}
+                style={[ss.toggle, { backgroundColor: splitPayment && invited.length > 0 ? colors.primary : colors.muted }]}
                 onPress={() => { Haptics.selectionAsync(); setSplitPayment((v) => !v); }}
               >
-                <View style={[ss.toggleThumb, { transform: [{ translateX: splitPayment ? 20 : 2 }] }]} />
+                <View style={[ss.toggleThumb, { transform: [{ translateX: splitPayment && invited.length > 0 ? 20 : 2 }] }]} />
               </TouchableOpacity>
             </View>
 
-            {splitPayment && (
+            {splitPayment && invited.length > 0 && (
               <View style={[ss.splitInfo, { backgroundColor: colors.accent + "10", borderColor: colors.accent + "30" }]}>
                 <Feather name="users" size={15} color={colors.accent} />
                 <Text style={[ss.splitInfoText, { color: colors.accent }]}>
-                  Your matches will receive a payment request. Booking confirms when all payments are collected.
+                  Your invited matches will receive a payment request for £{perCouple} each. Booking confirms when all payments are collected.
                 </Text>
               </View>
             )}
@@ -461,7 +541,12 @@ export default function BookScreen() {
                 ["Time",         selTime],
                 ["Guests",       `${attendees} people`],
                 ["Payment",      PAYMENT_METHODS.find((p) => p.id === payMethod)?.label ?? ""],
-                ...(splitPayment ? [["Split", "Yes — invite a couple"]] : []) as [string, string][],
+                ...(invitedCouples.length > 0
+                  ? [["Invited", invitedCouples.map((c) => c.names.join(" & ")).join(", ")]]
+                  : []) as [string, string][],
+                ...(splitPayment && invitedCouples.length > 0
+                  ? [["Split", `£${perCouple} each · ${payingCouples} couples`]]
+                  : []) as [string, string][],
               ] as [string, string][]).map(([l, v], i, arr) => (
                 <View key={l}>
                   <View style={ss.summaryRow}>
@@ -596,6 +681,16 @@ const ss = StyleSheet.create({
   toggleThumb: { position: "absolute", width: 22, height: 22, borderRadius: 11, backgroundColor: "#fff", shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.2, shadowRadius: 2, elevation: 2 },
   splitInfo: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 12, borderWidth: 1.5, padding: 12 },
   splitInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1, lineHeight: 19 },
+
+  inviteHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
+  inviteBadge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
+  inviteBadgeText: { color: "#fff", fontSize: 12, fontFamily: "Inter_700Bold" },
+  inviteRow: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, borderWidth: 1.5, padding: 12 },
+  inviteAvatar: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  inviteAvatarText: { color: "#fff", fontSize: 14, fontFamily: "Inter_700Bold" },
+  inviteName: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  inviteSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
+  inviteCheck: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
 
   notesCard: { borderRadius: 14, borderWidth: 1.5, padding: 14, gap: 8 },
   textArea: { borderWidth: 1.5, borderRadius: 10, padding: 12, fontSize: 14, fontFamily: "Inter_400Regular", minHeight: 80, textAlignVertical: "top" },
