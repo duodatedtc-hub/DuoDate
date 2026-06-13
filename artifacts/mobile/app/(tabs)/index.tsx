@@ -34,6 +34,20 @@ type FeedItem =
   | { kind: "user"; post: UserPost }
   | { kind: "feed"; post: FeedPost };
 
+type PostDestination = "story" | "feed" | "profile";
+
+const DESTINATIONS: {
+  key: PostDestination;
+  icon: keyof typeof Feather.glyphMap;
+  title: string;
+  subtitle: string;
+  cta: string;
+}[] = [
+  { key: "story", icon: "radio", title: "Live Story", subtitle: "Disappears in 24 hours", cta: "Share to Story" },
+  { key: "feed", icon: "globe", title: "Community Feed", subtitle: "Visible to everyone", cta: "Share to Feed" },
+  { key: "profile", icon: "user", title: "Your Profile", subtitle: "Added to your gallery", cta: "Add to Profile" },
+];
+
 const TAG_COLORS: Record<string, string> = {
   experience:   "#6C3BFF",
   venue_review: "#4A90E2",
@@ -46,7 +60,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, userPosts, addUserPost, profile, myStory, addStorySegment, postComments, addPostComment } = useApp();
+  const { matches, userPosts, addUserPost, addPhoto, profile, myStory, addStorySegment, postComments, addPostComment } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
@@ -58,6 +72,9 @@ export default function FeedScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftMedia, setDraftMedia] = useState<PickedMedia | null>(null);
   const [draftCaption, setDraftCaption] = useState("");
+  const [destination, setDestination] = useState<PostDestination>("feed");
+  const [selWidth, setSelWidth] = useState(0);
+  const destScrollRef = useRef<ScrollView>(null);
 
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
 
@@ -92,6 +109,7 @@ export default function FeedScreen() {
     if (media) {
       setDraftMedia(media);
       setDraftCaption("");
+      setDestination("feed");
       setComposerOpen(true);
     }
   }
@@ -116,6 +134,7 @@ export default function FeedScreen() {
     if (media) {
       setDraftMedia(media);
       setDraftCaption("");
+      setDestination("feed");
       setComposerOpen(true);
     }
   }
@@ -123,7 +142,14 @@ export default function FeedScreen() {
   function publishPost() {
     if (!draftMedia) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    addUserPost({ caption: draftCaption.trim(), media: { uri: draftMedia.uri, kind: draftMedia.kind } });
+    const media = { uri: draftMedia.uri, kind: draftMedia.kind };
+    if (destination === "story") {
+      addStorySegment(media);
+    } else if (destination === "profile") {
+      addPhoto(draftMedia.uri);
+    } else {
+      addUserPost({ caption: draftCaption.trim(), media });
+    }
     setComposerOpen(false);
     setDraftMedia(null);
     setDraftCaption("");
@@ -133,6 +159,23 @@ export default function FeedScreen() {
     setComposerOpen(false);
     setDraftMedia(null);
     setDraftCaption("");
+  }
+
+  function selectDestination(index: number) {
+    const dest = DESTINATIONS[index]?.key;
+    if (!dest) return;
+    setDestination(dest);
+    if (selWidth > 0) destScrollRef.current?.scrollTo({ x: index * selWidth, animated: true });
+  }
+
+  function onDestScrollEnd(offsetX: number) {
+    if (selWidth <= 0) return;
+    const idx = Math.round(offsetX / selWidth);
+    const dest = DESTINATIONS[idx]?.key;
+    if (dest && dest !== destination) {
+      Haptics.selectionAsync();
+      setDestination(dest);
+    }
   }
 
   function togglePostLike(id: string) {
@@ -184,13 +227,6 @@ export default function FeedScreen() {
             <Text style={ss.wordmarkSpark}>✦</Text>
           </View>
           <View style={ss.headerActions}>
-            <TouchableOpacity
-              style={ss.headerBtn}
-              activeOpacity={0.8}
-              onPress={postToStory}
-            >
-              <Feather name="camera" size={18} color="rgba(0,0,0,0.7)" />
-            </TouchableOpacity>
             <TouchableOpacity
               style={ss.headerBtn}
               activeOpacity={0.8}
@@ -366,24 +402,73 @@ export default function FeedScreen() {
                 <Text style={ss.modalCancel}>Cancel</Text>
               </TouchableOpacity>
               <Text style={ss.modalTitle}>New Post</Text>
-              <TouchableOpacity onPress={publishPost} hitSlop={8} disabled={!draftMedia}>
-                <Text style={[ss.modalShare, !draftMedia && { opacity: 0.4 }]}>Share</Text>
-              </TouchableOpacity>
+              <View style={{ width: 52 }} />
             </View>
 
             {draftMedia && (
               <MediaView uri={draftMedia.uri} kind={draftMedia.kind} style={ss.previewMedia} autoPlay />
             )}
 
-            <TextInput
-              style={ss.captionInput}
-              placeholder="Write a caption…"
-              placeholderTextColor="rgba(0,0,0,0.35)"
-              value={draftCaption}
-              onChangeText={setDraftCaption}
-              multiline
-              maxLength={400}
-            />
+            {/* ── Swipeable destination selector ── */}
+            <View
+              style={ss.destSelector}
+              onLayout={(e) => {
+                const w = e.nativeEvent.layout.width;
+                setSelWidth(w);
+                const idx = DESTINATIONS.findIndex((d) => d.key === destination);
+                if (w > 0 && idx > 0) {
+                  requestAnimationFrame(() =>
+                    destScrollRef.current?.scrollTo({ x: idx * w, animated: false }),
+                  );
+                }
+              }}
+            >
+              <ScrollView
+                ref={destScrollRef}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                onMomentumScrollEnd={(e) => onDestScrollEnd(e.nativeEvent.contentOffset.x)}
+                scrollEventThrottle={16}
+              >
+                {DESTINATIONS.map((d) => (
+                  <View key={d.key} style={[ss.destPage, selWidth > 0 && { width: selWidth }]}>
+                    <View style={ss.destIconWrap}>
+                      <Feather name={d.icon} size={20} color="#6C3BFF" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={ss.destTitle}>{d.title}</Text>
+                      <Text style={ss.destSubtitle}>{d.subtitle}</Text>
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+              <View style={ss.destDots}>
+                {DESTINATIONS.map((d, i) => (
+                  <TouchableOpacity
+                    key={d.key}
+                    onPress={() => selectDestination(i)}
+                    hitSlop={8}
+                    activeOpacity={0.7}
+                  >
+                    <View style={[ss.destDot, destination === d.key && ss.destDotActive]} />
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <Text style={ss.destHint}>Swipe to choose where this goes</Text>
+            </View>
+
+            {destination === "feed" && (
+              <TextInput
+                style={ss.captionInput}
+                placeholder="Write a caption…"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                value={draftCaption}
+                onChangeText={setDraftCaption}
+                multiline
+                maxLength={400}
+              />
+            )}
 
             <View style={ss.modalActionsRow}>
               <TouchableOpacity style={ss.modalActionBtn} onPress={startCapture} activeOpacity={0.8}>
@@ -395,6 +480,22 @@ export default function FeedScreen() {
                 <Text style={ss.modalActionText}>Library</Text>
               </TouchableOpacity>
             </View>
+
+            <TouchableOpacity
+              style={[ss.publishBtn, !draftMedia && { opacity: 0.4 }]}
+              onPress={publishPost}
+              disabled={!draftMedia}
+              activeOpacity={0.85}
+            >
+              <Feather
+                name={DESTINATIONS.find((d) => d.key === destination)!.icon}
+                size={17}
+                color="#fff"
+              />
+              <Text style={ss.publishBtnText}>
+                {DESTINATIONS.find((d) => d.key === destination)!.cta}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -772,6 +873,36 @@ const ss = StyleSheet.create({
     borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   modalActionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
+
+  // Destination selector
+  destSelector: {
+    backgroundColor: "rgba(108,59,255,0.06)", borderRadius: 16,
+    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.18)",
+    paddingVertical: 12, marginBottom: 14, overflow: "hidden",
+  },
+  destPage: {
+    flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16,
+  },
+  destIconWrap: {
+    width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(108,59,255,0.12)",
+    alignItems: "center", justifyContent: "center",
+  },
+  destTitle: { fontSize: 15.5, fontFamily: "Inter_700Bold", color: "#15101F" },
+  destSubtitle: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
+  destDots: { flexDirection: "row", justifyContent: "center", gap: 7, marginTop: 12 },
+  destDot: {
+    width: 7, height: 7, borderRadius: 3.5, backgroundColor: "rgba(108,59,255,0.25)",
+  },
+  destDotActive: { width: 20, backgroundColor: "#6C3BFF" },
+  destHint: {
+    fontSize: 11.5, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.4)",
+    textAlign: "center", marginTop: 8,
+  },
+  publishBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+    backgroundColor: "#6C3BFF", borderRadius: 14, paddingVertical: 15, marginTop: 12,
+  },
+  publishBtnText: { fontSize: 15.5, fontFamily: "Inter_700Bold", color: "#fff" },
 
   // User post media
   userPostMedia: { width: "100%", aspectRatio: 4 / 5, borderRadius: 0, marginBottom: 0 },
