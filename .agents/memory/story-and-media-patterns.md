@@ -71,6 +71,10 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 - Profile photos are `photos: string[]`; captions are stored SEPARATELY in `photoCaptions: Record<uri,string>` (own AsyncStorage key) rather than restructuring `photos` — keeps `removePhoto(uri)`/grid/`isVideoUri` untouched. `addPhoto(uri, caption?)` stores trimmed caption; `removePhoto` also deletes its caption entry.
 - Composer caption `TextInput` shows for BOTH feed AND profile destinations; the @-mention box stays feed-only (gated by `mentionActive`). `MediaLightbox` `LightboxMedia.caption?` renders a bottom overlay; profile grid passes `photoCaptions[uri]` through.
 
+## Post comments — visibility rules differ by card type (index.tsx, PostComments.tsx)
+- Comments are keyed by `postId` in `postComments: Record<postId, PostComment[]>` (AppContext) so any post id works. The feed's `commentsPost` state is a NEUTRAL `{ id; title }` shape (NOT a `FeedPost`) so both card types can open the same `PostComments` modal; `title` becomes the modal's `coupleNames` label.
+- **Product rule:** matched couples' FEED posts gate the comment button behind `isMatch` (FeedPostCard), but the user's OWN uploaded posts (UserPostCard) are ALWAYS comment-enabled (title = `myName`). "All uploaded posts" = own uploads + matched couples' posts.
+
 ## Composer bottom-sheet must scale so Cancel/Publish stay reachable (index.tsx)
 - **Why:** a tall 4:5 full-width preview pushed Cancel/Publish off-screen → users literally could not exit the modal.
 - Pattern: `KeyboardAvoidingView` (behavior `padding` iOS / `height` Android) wraps the sheet; `modalSheet maxHeight: "92%"`; grab-handle+header (with Cancel) PINNED at top; preview/selector/caption/actions live in an inner `ScrollView` (`flexGrow:0, flexShrink:1` so it yields space — RN default flexShrink is 0); Publish button PINNED below the ScrollView. Preview shrunk from `aspectRatio:4/5` to fixed `height:220`.

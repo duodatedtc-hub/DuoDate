@@ -69,7 +69,7 @@ export default function FeedScreen() {
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
   const [myStoryOpen, setMyStoryOpen] = useState(false);
-  const [commentsPost, setCommentsPost] = useState<FeedPost | null>(null);
+  const [commentsPost, setCommentsPost] = useState<{ id: string; title: string } | null>(null);
   const [postLikes, setPostLikes] = useState<Set<string>>(new Set());
   const [postSaves, setPostSaves] = useState<Set<string>>(new Set());
 
@@ -435,6 +435,8 @@ export default function FeedScreen() {
               onOpenMedia={setLightbox}
               onDelete={() => handleDeletePost(item.post.id)}
               onMentionPress={(id) => router.push(`/couple/${id}` as any)}
+              commentCount={postComments[item.post.id]?.length ?? 0}
+              onOpenComments={() => setCommentsPost({ id: item.post.id, title: myName })}
             />
           ) : (
             <FeedPostCard
@@ -448,7 +450,12 @@ export default function FeedScreen() {
               onSave={() => togglePostSave(item.post.id)}
               onMessage={() => handleMessage(item.post.coupleId)}
               onProfilePress={() => router.push(`/couple/${item.post.coupleId}` as any)}
-              onOpenComments={() => setCommentsPost(item.post)}
+              onOpenComments={() =>
+                setCommentsPost({
+                  id: item.post.id,
+                  title: `${item.post.coupleNames[0]} & ${item.post.coupleNames[1]}`,
+                })
+              }
               onOpenMedia={setLightbox}
             />
           )
@@ -478,7 +485,7 @@ export default function FeedScreen() {
         visible={commentsPost !== null}
         onClose={() => setCommentsPost(null)}
         comments={commentsPost ? (postComments[commentsPost.id] ?? []) : []}
-        coupleNames={commentsPost ? `${commentsPost.coupleNames[0]} & ${commentsPost.coupleNames[1]}` : ""}
+        coupleNames={commentsPost ? commentsPost.title : ""}
         onAdd={(text) => { if (commentsPost) addPostComment(commentsPost.id, text); }}
       />
 
@@ -713,6 +720,8 @@ function UserPostCard({
   onOpenMedia,
   onDelete,
   onMentionPress,
+  commentCount,
+  onOpenComments,
 }: {
   post: UserPost;
   authorName: string;
@@ -723,6 +732,8 @@ function UserPostCard({
   onOpenMedia: (m: LightboxMedia) => void;
   onDelete: () => void;
   onMentionPress: (id: string) => void;
+  commentCount: number;
+  onOpenComments: () => void;
 }) {
   const parts = authorName.split("&").map((p) => p.trim()).filter(Boolean);
   const initials = ((parts[0]?.[0] ?? "Y") + (parts[1]?.[0] ?? "")).toUpperCase();
@@ -775,13 +786,9 @@ function UserPostCard({
           <Feather name="heart" size={17} color={isLiked ? "#FF3B30" : "rgba(0,0,0,0.35)"} />
           <Text style={[ss.actionCount, isLiked && { color: "#FF3B30" }]}>{isLiked ? 1 : 0}</Text>
         </TouchableOpacity>
-        <TouchableOpacity
-          style={ss.actionBtn}
-          onPress={() => onOpenMedia({ source: { uri: post.media.uri }, kind: post.media.kind })}
-          activeOpacity={0.7}
-        >
+        <TouchableOpacity style={ss.actionBtn} onPress={onOpenComments} activeOpacity={0.7}>
           <Feather name="message-circle" size={17} color="rgba(0,0,0,0.35)" />
-          <Text style={ss.actionCount}>0</Text>
+          <Text style={ss.actionCount}>{commentCount}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[ss.actionBtn, ss.actionBtnRight]} onPress={onSave} activeOpacity={0.7}>
           <Feather name="bookmark" size={17} color={isSaved ? "#FF8C42" : "rgba(0,0,0,0.35)"} />
