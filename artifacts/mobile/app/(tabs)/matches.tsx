@@ -384,12 +384,17 @@ function FeedCard({
   onLike: () => void;
   onSave: () => void;
 }) {
+  const router = useRouter();
   const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
 
   return (
     <View style={[styles.feedCard, { backgroundColor: colors.card }]}>
       {/* Card header */}
-      <View style={styles.feedCardHeader}>
+      <TouchableOpacity
+        style={styles.feedCardHeader}
+        onPress={() => router.push(`/couple/${post.coupleId}`)}
+        activeOpacity={0.7}
+      >
         <LinearGradient
           colors={post.gradientColors as [string, string]}
           style={styles.feedAvatar}
@@ -410,7 +415,7 @@ function FeedCard({
           </View>
         </View>
         <Text style={styles.feedEmoji}>{post.emoji}</Text>
-      </View>
+      </TouchableOpacity>
 
       {/* Content */}
       <Text style={[styles.feedContent, { color: colors.foreground }]}>{post.content}</Text>

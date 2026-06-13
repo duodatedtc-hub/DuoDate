@@ -71,18 +71,24 @@ export default function ChatScreen() {
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </TouchableOpacity>
 
-        <View style={[styles.headerAvatar, { backgroundColor: couple.gradientColors[0] }]}>
-          <Text style={styles.headerAvatarText}>{initials}</Text>
-        </View>
+        <TouchableOpacity
+          style={styles.headerIdentity}
+          onPress={() => router.push(`/couple/${id}`)}
+          activeOpacity={0.7}
+        >
+          <View style={[styles.headerAvatar, { backgroundColor: couple.gradientColors[0] }]}>
+            <Text style={styles.headerAvatarText}>{initials}</Text>
+          </View>
 
-        <View style={styles.headerInfo}>
-          <Text style={[styles.headerNames, { color: colors.foreground }]} numberOfLines={1}>
-            {couple.names[0]} & {couple.names[1]}
-          </Text>
-          <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
-            {couple.vibe}
-          </Text>
-        </View>
+          <View style={styles.headerInfo}>
+            <Text style={[styles.headerNames, { color: colors.foreground }]} numberOfLines={1}>
+              {couple.names[0]} & {couple.names[1]}
+            </Text>
+            <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
+              {couple.vibe}
+            </Text>
+          </View>
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.profileBtn}
@@ -221,6 +227,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: "#fff",
   },
+  headerIdentity: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   headerInfo: { flex: 1 },
   headerNames: {
     fontSize: 16,

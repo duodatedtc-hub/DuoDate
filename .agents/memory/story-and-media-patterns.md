@@ -40,8 +40,12 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 - Feed media sizing is Instagram 4:5 portrait (`aspectRatio: 4/5`) on both `postMedia` and `userPostMedia`. (History: 1.1 → 16/9 → 1 → 4/5.)
 - Videos are AI-generated 9:16 clips (media-generation `generateVideoAsync`) copied from `attached_assets/generated_videos/` into `assets/videos/clip_N.mp4`.
 
+## Couple navigation convention (name/avatar taps)
+- Product rule: tapping ANY couple's name or avatar navigates to `/couple/[id]`. Wired in feed posts (index.tsx onProfilePress), chat header identity (avatar+name, chat/[id].tsx), and matches FeedCard header. The user's OWN posts/profile are exempt.
+- `matches` (AppContext) is a `string[]` of couple ids; the profile "Vibes" stat == `matches.length`. Resolve ids against `MOCK_COUPLES` to render the "Vibed with" list (profile.tsx), each row → `/couple/[id]`.
+
 ## Fullscreen media lightbox (components/MediaLightbox.tsx)
-- Shared `<MediaLightbox media={{source, kind}} onClose>` Modal: image via `Image` (contentFit contain), video via expo-video `useVideoPlayer`/`VideoView` nativeControls. Wired into feed media taps (index.tsx) and profile grid/cover taps (profile.tsx).
+- Shared `<MediaLightbox media={{source, kind}} onClose>` Modal: image via `Image` (contentFit contain), video via expo-video `useVideoPlayer`/`VideoView` nativeControls. Wired into feed media taps (index.tsx), profile grid/cover taps (profile.tsx), and couple detail gallery + hero cover (couple/[id].tsx).
 - **Source typing gotcha:** `source` is typed `ImageSourcePropType` (covers both require()'d numbers AND `{uri}` strings, which feed/profile mix). For the video branch, `useVideoPlayer(source as never)` — expo-video's VideoSource and ImageSourcePropType don't overlap cleanly, so the `as never` cast is intentional.
 
 ## Profile cover photo (profile.tsx, AppContext.tsx)

@@ -7,6 +7,7 @@ import {
   Alert,
   Dimensions,
   Image,
+  Modal,
   Platform,
   ScrollView,
   Share,
@@ -18,6 +19,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
+import { MOCK_COUPLES } from "@/data/mockData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { captureMedia, pickMedia } from "@/utils/media";
 import { confirmDialog } from "@/utils/dialog";
@@ -76,6 +78,7 @@ export default function ProfileScreen() {
   const [mediaLoading, setMediaLoading] = useState(false);
   const [coverLoading, setCoverLoading] = useState(false);
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
+  const [vibesVisible, setVibesVisible] = useState(false);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const coverImg = profile?.coverPhoto ? { uri: profile.coverPhoto } : mediaImage("venue_1")!;
   const placeholderAvatar = coupleImage("couple_1")!;
@@ -95,6 +98,14 @@ export default function ProfileScreen() {
   const initials = profile.name1[0].toUpperCase() + profile.name2[0].toUpperCase();
   const postCount = photos.length;
   const vibeCount = matches.length;
+  const vibedCouples = matches
+    .map((mid) => MOCK_COUPLES.find((c) => c.id === mid))
+    .filter((c): c is (typeof MOCK_COUPLES)[number] => Boolean(c));
+
+  const openCouple = (cid: string) => {
+    setVibesVisible(false);
+    router.push(`/couple/${cid}` as any);
+  };
 
   const accountLabel = profile.accountType === "friends" ? "Friends" :
                        profile.accountType === "group"   ? "Group"   : "Couple";
@@ -260,14 +271,20 @@ export default function ProfileScreen() {
         {/* Stats: Posts · Vibes · Interests */}
         <View style={s.statsRow}>
           {[
-            { value: postCount,                 label: "Posts" },
-            { value: vibeCount,                 label: "Vibes" },
-            { value: profile.interests.length,  label: "Interests" },
+            { value: postCount,                 label: "Posts",     onPress: undefined as undefined | (() => void) },
+            { value: vibeCount,                 label: "Vibes",     onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
+            { value: profile.interests.length,  label: "Interests", onPress: undefined as undefined | (() => void) },
           ].map((stat) => (
-            <View key={stat.label} style={s.statCol}>
+            <TouchableOpacity
+              key={stat.label}
+              style={s.statCol}
+              onPress={stat.onPress}
+              disabled={!stat.onPress}
+              activeOpacity={0.7}
+            >
               <Text style={s.statValue}>{stat.value}</Text>
               <Text style={s.statLabel}>{stat.label}</Text>
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
       </View>
@@ -526,6 +543,52 @@ export default function ProfileScreen() {
 
       </View>
       <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
+
+      <Modal
+        visible={vibesVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setVibesVisible(false)}
+      >
+        <View style={s.vibesOverlay}>
+          <TouchableOpacity style={s.vibesBackdrop} onPress={() => setVibesVisible(false)} activeOpacity={1} />
+          <View style={s.vibesSheet}>
+            <View style={s.vibesHandle} />
+            <Text style={s.vibesTitle}>Vibed with</Text>
+            <Text style={s.vibesSub}>
+              {vibedCouples.length === 0
+                ? "You haven't vibed with anyone yet."
+                : `${vibedCouples.length} ${vibedCouples.length === 1 ? "connection" : "connections"}`}
+            </Text>
+            <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
+              {vibedCouples.map((c) => (
+                <TouchableOpacity
+                  key={c.id}
+                  style={s.vibesRow}
+                  onPress={() => openCouple(c.id)}
+                  activeOpacity={0.7}
+                >
+                  <LinearGradient
+                    colors={c.gradientColors as [string, string]}
+                    style={s.vibesAvatar}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={s.vibesAvatarText}>
+                      {c.names[0][0].toUpperCase()}{c.names[1][0].toUpperCase()}
+                    </Text>
+                  </LinearGradient>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.vibesName}>{c.names[0]} & {c.names[1]}</Text>
+                    <Text style={s.vibesMeta} numberOfLines={1}>{c.vibe}</Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={FAINT} />
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -579,6 +642,18 @@ const s = StyleSheet.create({
   statCol: { alignItems: "center", gap: 2 },
   statValue: { fontSize: 21, fontFamily: "Inter_700Bold", color: TEXT },
   statLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: MUTED },
+  // Vibes modal
+  vibesOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
+  vibesBackdrop: { ...StyleSheet.absoluteFillObject },
+  vibesSheet: { backgroundColor: BG, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32 },
+  vibesHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.15)", marginBottom: 14 },
+  vibesTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: TEXT },
+  vibesSub: { fontSize: 13, fontFamily: "Inter_500Medium", color: MUTED, marginTop: 2, marginBottom: 12 },
+  vibesRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER },
+  vibesAvatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  vibesAvatarText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  vibesName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: TEXT },
+  vibesMeta: { fontSize: 12, fontFamily: "Inter_500Medium", color: MUTED, marginTop: 2 },
 
   // ── Identity meta ──
   identityMeta: { paddingHorizontal: 16, paddingTop: 14, gap: 6 },

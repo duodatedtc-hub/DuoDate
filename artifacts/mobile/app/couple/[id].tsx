@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import { confirmDialog } from "@/utils/dialog";
+import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
 import { MOCK_COUPLES } from "@/data/mockData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
@@ -63,6 +64,7 @@ export default function CoupleDetailScreen() {
   const [reportVisible, setReportVisible] = useState(false);
   const [reportReason, setReportReason] = useState<string | null>(null);
   const [reportDone, setReportDone] = useState(false);
+  const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const reportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (reportTimer.current) clearTimeout(reportTimer.current); }, []);
   const REPORT_REASONS = [
@@ -177,7 +179,15 @@ export default function CoupleDetailScreen() {
       >
         {/* ── HERO ── */}
         <View style={ss.heroWrap}>
-          {coverSrc ? <Image source={coverSrc} style={ss.heroCover} resizeMode="cover" /> : null}
+          {coverSrc ? (
+            <TouchableOpacity
+              style={ss.heroCover}
+              onPress={() => setLightbox({ source: coverSrc, kind: "image" })}
+              activeOpacity={0.9}
+            >
+              <Image source={coverSrc} style={ss.heroCover} resizeMode="cover" />
+            </TouchableOpacity>
+          ) : null}
           <LinearGradient
             colors={[couple.gradientColors[0] + "B3", couple.gradientColors[1] + "8C", "#FFFFFF"]}
             style={[ss.hero, { paddingTop: topPad + 12 }]}
@@ -311,9 +321,14 @@ export default function CoupleDetailScreen() {
                   const src = resolveMedia(k);
                   if (!src) return null;
                   return (
-                    <View key={k + i} style={ss.galleryTile}>
+                    <TouchableOpacity
+                      key={k + i}
+                      style={ss.galleryTile}
+                      onPress={() => setLightbox({ source: src, kind: "image" })}
+                      activeOpacity={0.85}
+                    >
                       <Image source={src} style={ss.galleryImg} resizeMode="cover" />
-                    </View>
+                    </TouchableOpacity>
                   );
                 })}
               </View>
@@ -605,6 +620,8 @@ export default function CoupleDetailScreen() {
           </View>
         </View>
       </Modal>
+
+      <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
     </View>
   );
 }
