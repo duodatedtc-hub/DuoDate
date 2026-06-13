@@ -194,7 +194,7 @@ export default function FeedScreen() {
             <TouchableOpacity
               style={ss.headerBtn}
               activeOpacity={0.8}
-              onPress={() => router.push("/settings/notifications" as any)}
+              onPress={() => router.push("/notifications" as any)}
             >
               <Feather name="bell" size={18} color="rgba(0,0,0,0.7)" />
               <View style={ss.notifDot} />

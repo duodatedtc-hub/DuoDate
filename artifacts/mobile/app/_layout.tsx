@@ -49,6 +49,7 @@ function RootLayoutNav() {
       <Stack.Screen name="legal/[slug]" options={{ headerShown: false }} />
       <Stack.Screen name="settings/edit-profile" options={{ headerShown: false }} />
       <Stack.Screen name="settings/notifications" options={{ headerShown: false }} />
+      <Stack.Screen name="notifications" options={{ headerShown: false, presentation: "card" }} />
     </Stack>
   );
 }
