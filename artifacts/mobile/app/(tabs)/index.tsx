@@ -5,9 +5,11 @@ import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Animated,
   FlatList,
   Image,
   Modal,
+  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
@@ -75,6 +77,27 @@ export default function FeedScreen() {
   const [destination, setDestination] = useState<PostDestination>("feed");
   const [selWidth, setSelWidth] = useState(0);
   const destScrollRef = useRef<ScrollView>(null);
+  const sheetY = useRef(new Animated.Value(0)).current;
+  const sheetPan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderMove: (_, g) => {
+        if (g.dy > 0) sheetY.setValue(g.dy);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 120 || g.vy > 0.8) {
+          Animated.timing(sheetY, { toValue: 700, duration: 200, useNativeDriver: true }).start(
+            () => {
+              sheetY.setValue(0);
+              cancelPost();
+            },
+          );
+        } else {
+          Animated.spring(sheetY, { toValue: 0, useNativeDriver: true, bounciness: 4 }).start();
+        }
+      },
+    }),
+  ).current;
 
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
 
@@ -393,16 +416,29 @@ export default function FeedScreen() {
       <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
 
       {/* ── Post composer modal ── */}
-      <Modal visible={composerOpen} transparent animationType="slide" onRequestClose={cancelPost}>
+      <Modal
+        visible={composerOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={cancelPost}
+        onShow={() => sheetY.setValue(0)}
+      >
         <View style={ss.modalBackdrop}>
-          <View style={[ss.modalSheet, { paddingBottom: insets.bottom + 16 }]}>
-            <View style={ss.modalHandle} />
-            <View style={ss.modalHeader}>
-              <TouchableOpacity onPress={cancelPost} hitSlop={8}>
-                <Text style={ss.modalCancel}>Cancel</Text>
-              </TouchableOpacity>
-              <Text style={ss.modalTitle}>New Post</Text>
-              <View style={{ width: 52 }} />
+          <Animated.View
+            style={[
+              ss.modalSheet,
+              { paddingBottom: insets.bottom + 16, transform: [{ translateY: sheetY }] },
+            ]}
+          >
+            <View {...sheetPan.panHandlers} style={ss.sheetGrabZone}>
+              <View style={ss.modalHandle} />
+              <View style={ss.modalHeader}>
+                <TouchableOpacity onPress={cancelPost} hitSlop={8}>
+                  <Text style={ss.modalCancel}>Cancel</Text>
+                </TouchableOpacity>
+                <Text style={ss.modalTitle}>New Post</Text>
+                <View style={{ width: 52 }} />
+              </View>
             </View>
 
             {draftMedia && (
@@ -496,7 +532,7 @@ export default function FeedScreen() {
                 {DESTINATIONS.find((d) => d.key === destination)!.cta}
               </Text>
             </TouchableOpacity>
-          </View>
+          </Animated.View>
         </View>
       </Modal>
     </View>
@@ -873,6 +909,8 @@ const ss = StyleSheet.create({
     borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   modalActionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
+
+  sheetGrabZone: { paddingTop: 2 },
 
   // Destination selector
   destSelector: {
