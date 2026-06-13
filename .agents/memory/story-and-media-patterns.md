@@ -66,3 +66,12 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 - Detection uses a CONTROLLED `TextInput` `selection={captionSel}` + `onSelectionChange`; active token found via `/(?:^|\s)@([^\s@]*)$/` on `caption.slice(0, captionSel.start)`. **Why controlled selection:** after programmatic insert you must set the caret yourself or it jumps to end.
 - **Composer-reset invariant:** every path that reopens/clears the composer (publishPost, cancelPost, AND startCapture/startPick media-replace) MUST reset `draftMentions` + `captionSel` together with `draftCaption`. Missing this on Retake/Library left already-tagged couples un-selectable (suggestions exclude already-picked ids).
 - Prune mentions at publish with boundary-aware regex `(?:^|\s)@Name(?=$|\s)`, not `includes`, to avoid partial-name false positives. Render highlights via `renderCaptionWithMentions` (escaped-regex alternation, longest name first) → purple `mentionTag` Text → `onMentionPress(id)` → `/couple/[id]`.
+
+## Profile-upload captions (AppContext, profile.tsx, MediaLightbox, index.tsx composer)
+- Profile photos are `photos: string[]`; captions are stored SEPARATELY in `photoCaptions: Record<uri,string>` (own AsyncStorage key) rather than restructuring `photos` — keeps `removePhoto(uri)`/grid/`isVideoUri` untouched. `addPhoto(uri, caption?)` stores trimmed caption; `removePhoto` also deletes its caption entry.
+- Composer caption `TextInput` shows for BOTH feed AND profile destinations; the @-mention box stays feed-only (gated by `mentionActive`). `MediaLightbox` `LightboxMedia.caption?` renders a bottom overlay; profile grid passes `photoCaptions[uri]` through.
+
+## Composer bottom-sheet must scale so Cancel/Publish stay reachable (index.tsx)
+- **Why:** a tall 4:5 full-width preview pushed Cancel/Publish off-screen → users literally could not exit the modal.
+- Pattern: `KeyboardAvoidingView` (behavior `padding` iOS / `height` Android) wraps the sheet; `modalSheet maxHeight: "92%"`; grab-handle+header (with Cancel) PINNED at top; preview/selector/caption/actions live in an inner `ScrollView` (`flexGrow:0, flexShrink:1` so it yields space — RN default flexShrink is 0); Publish button PINNED below the ScrollView. Preview shrunk from `aspectRatio:4/5` to fixed `height:220`.
+- Keep swipe-down-to-dismiss panHandlers on the pinned grab zone only (not the scroll body) to avoid gesture conflict.

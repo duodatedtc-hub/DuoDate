@@ -73,7 +73,7 @@ const SETTINGS_ROWS = [
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, matches, photos, addPhoto, removePhoto, updateProfile } = useApp();
+  const { profile, matches, photos, photoCaptions, addPhoto, removePhoto, updateProfile } = useApp();
   const router = useRouter();
   const [mediaLoading, setMediaLoading] = useState(false);
   const [coverLoading, setCoverLoading] = useState(false);
@@ -85,12 +85,19 @@ export default function ProfileScreen() {
   const placeholderUploads = ["venue_1", "venue_2", "venue_3", "couple_1", "venue_4", "venue_5"];
   const gridItems =
     photos.length > 0
-      ? photos.map((uri) => ({ key: uri, source: { uri }, video: isVideoUri(uri), real: true }))
+      ? photos.map((uri) => ({
+          key: uri,
+          source: { uri },
+          video: isVideoUri(uri),
+          real: true,
+          caption: photoCaptions[uri],
+        }))
       : placeholderUploads.map((k) => ({
           key: k,
           source: k.startsWith("couple_") ? coupleImage(k)! : mediaImage(k)!,
           video: false,
           real: false,
+          caption: undefined as string | undefined,
         }));
 
   if (!profile) return null;
@@ -352,7 +359,7 @@ export default function ProfileScreen() {
           <TouchableOpacity
             key={item.key + i}
             style={s.mediaSlot}
-            onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image" })}
+            onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption })}
             onLongPress={item.real ? () => handleLongPressMedia(item.key) : undefined}
             delayLongPress={400}
             activeOpacity={0.85}

@@ -8,6 +8,7 @@ import {
   Modal,
   Pressable,
   StyleSheet,
+  Text,
   View,
 } from "react-native";
 
@@ -16,6 +17,7 @@ const { width, height } = Dimensions.get("window");
 export type LightboxMedia = {
   source: ImageSourcePropType;
   kind: "image" | "video";
+  caption?: string;
 };
 
 export default function MediaLightbox({
@@ -38,6 +40,11 @@ export default function MediaLightbox({
           ) : (
             <Image source={media.source} style={styles.media} resizeMode="contain" />
           ))}
+        {!!media?.caption && (
+          <View style={styles.captionWrap} pointerEvents="none">
+            <Text style={styles.captionText}>{media.caption}</Text>
+          </View>
+        )}
       </View>
     </Modal>
   );
@@ -63,6 +70,22 @@ const styles = StyleSheet.create({
   media: {
     width,
     height: height * 0.82,
+  },
+  captionWrap: {
+    position: "absolute",
+    left: 20,
+    right: 20,
+    bottom: 56,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  captionText: {
+    color: "#fff",
+    fontSize: 15,
+    lineHeight: 21,
+    textAlign: "center",
   },
   closeBtn: {
     position: "absolute",

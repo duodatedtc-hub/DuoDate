@@ -8,6 +8,7 @@ import {
   Animated,
   FlatList,
   Image,
+  KeyboardAvoidingView,
   Modal,
   PanResponder,
   Platform,
@@ -225,7 +226,7 @@ export default function FeedScreen() {
     if (destination === "story") {
       addStorySegment(media);
     } else if (destination === "profile") {
-      addPhoto(draftMedia.uri);
+      addPhoto(draftMedia.uri, draftCaption.trim() || undefined);
     } else {
       const caption = draftCaption.trim();
       // Only keep mentions whose "@Name" token is still present (boundary-aware).
@@ -491,7 +492,10 @@ export default function FeedScreen() {
         onRequestClose={cancelPost}
         onShow={() => sheetY.setValue(0)}
       >
-        <View style={ss.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={ss.modalBackdrop}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
           <Animated.View
             style={[
               ss.modalSheet,
@@ -509,6 +513,13 @@ export default function FeedScreen() {
               </View>
             </View>
 
+            <ScrollView
+              style={ss.composerScroll}
+              contentContainerStyle={ss.composerScrollContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              bounces={false}
+            >
             {draftMedia && (
               <MediaView uri={draftMedia.uri} kind={draftMedia.kind} style={ss.previewMedia} autoPlay />
             )}
@@ -562,11 +573,15 @@ export default function FeedScreen() {
               <Text style={ss.destHint}>Swipe to choose where this goes</Text>
             </View>
 
-            {destination === "feed" && (
+            {(destination === "feed" || destination === "profile") && (
               <>
                 <TextInput
                   style={ss.captionInput}
-                  placeholder="Write a caption… use @ to tag a match"
+                  placeholder={
+                    destination === "feed"
+                      ? "Write a caption… use @ to tag a match"
+                      : "Add a caption to this upload (optional)"
+                  }
                   placeholderTextColor="rgba(0,0,0,0.35)"
                   value={draftCaption}
                   onChangeText={setDraftCaption}
@@ -625,6 +640,7 @@ export default function FeedScreen() {
                 <Text style={ss.modalActionText}>Library</Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
 
             <TouchableOpacity
               style={[ss.publishBtn, !draftMedia && { opacity: 0.4 }]}
@@ -642,7 +658,7 @@ export default function FeedScreen() {
               </Text>
             </TouchableOpacity>
           </Animated.View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -1034,9 +1050,11 @@ const ss = StyleSheet.create({
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   modalSheet: {
     backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    paddingHorizontal: 18, paddingTop: 10,
+    paddingHorizontal: 18, paddingTop: 10, maxHeight: "92%",
     borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
+  composerScroll: { flexGrow: 0, flexShrink: 1 },
+  composerScrollContent: { paddingBottom: 4 },
   modalHandle: {
     alignSelf: "center", width: 40, height: 4, borderRadius: 2,
     backgroundColor: "rgba(0,0,0,0.1)", marginBottom: 14,
@@ -1047,7 +1065,7 @@ const ss = StyleSheet.create({
   modalTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
   modalCancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
   modalShare: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#9B7BFF" },
-  previewMedia: { width: "100%", aspectRatio: 4 / 5, borderRadius: 16, marginBottom: 14 },
+  previewMedia: { width: "100%", height: 220, borderRadius: 16, marginBottom: 14 },
   captionInput: {
     backgroundColor: "#ECE7F6", borderRadius: 14,
     paddingHorizontal: 14, paddingVertical: 12, minHeight: 70,
