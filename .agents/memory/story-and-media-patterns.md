@@ -41,7 +41,8 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 - Videos are AI-generated 9:16 clips (media-generation `generateVideoAsync`) copied from `attached_assets/generated_videos/` into `assets/videos/clip_N.mp4`.
 
 ## Couple navigation convention (name/avatar taps)
-- Product rule: tapping ANY couple's name or avatar navigates to `/couple/[id]`. Wired in feed posts (index.tsx onProfilePress), chat header identity (avatar+name, chat/[id].tsx), and matches FeedCard header. The user's OWN posts/profile are exempt.
+- Product rule: tapping ANY couple's name or avatar navigates to `/couple/[id]` — including the live-story header identity. The user's OWN posts/profile are exempt.
+- When a story/media viewer header opens the profile, FIRST stop the auto-advance timer and mark viewed/close, THEN navigate — otherwise the timer keeps running behind the pushed route. StoryViewer self-imports `useRouter` (no nav prop threaded through).
 - `matches` (AppContext) is a `string[]` of couple ids; the profile "Vibes" stat == `matches.length`. Resolve ids against `MOCK_COUPLES` to render the "Vibed with" list (profile.tsx), each row → `/couple/[id]`.
 
 ## Fullscreen media lightbox (components/MediaLightbox.tsx)

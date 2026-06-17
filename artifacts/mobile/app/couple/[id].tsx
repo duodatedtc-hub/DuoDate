@@ -4,8 +4,10 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Animated,
   Image,
   Modal,
+  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
@@ -26,12 +28,11 @@ import {
   compatTier,
 } from "@/hooks/useCompatibility";
 
-const VIBES: Array<{ emoji: string; text: string }> = [
-  { emoji: "👋", text: "Hey! Your vibe looks amazing — would love to grab drinks sometime!" },
-  { emoji: "☕", text: "Spotted you on DuoDate — fancy a coffee date with two other great people?" },
-  { emoji: "🎉", text: "We've been looking for couples just like you. Let's plan something fun!" },
-  { emoji: "🌆", text: "South London needs more couples like you two. What are you up to this weekend?" },
-  { emoji: "🎲", text: "Games night at ours? We've got the board games, you bring the good energy!" },
+const VIBES: Array<{ emoji: string; label: string; message: string }> = [
+  { emoji: "🤗", label: "A Hug", message: "🤗 Sent you a hug!" },
+  { emoji: "😘", label: "A Kiss", message: "😘 Blew you a kiss!" },
+  { emoji: "👊", label: "A Fist Bump", message: "👊 Sent you a fist bump!" },
+  { emoji: "🤝", label: "A Handshake", message: "🤝 Offered you a handshake!" },
 ];
 
 const MATCH_TYPE_ICONS: Record<string, { icon: string; color: string; label: string }> = {
@@ -67,6 +68,37 @@ export default function CoupleDetailScreen() {
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const reportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (reportTimer.current) clearTimeout(reportTimer.current); }, []);
+
+  const vibeTranslateY = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (vibeModalVisible) vibeTranslateY.setValue(0);
+  }, [vibeModalVisible, vibeTranslateY]);
+  const vibePan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 8 && g.dy > Math.abs(g.dx),
+      onPanResponderMove: (_, g) => {
+        if (g.dy > 0) vibeTranslateY.setValue(g.dy);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 110 || g.vy > 0.8) {
+          Animated.timing(vibeTranslateY, {
+            toValue: 700,
+            duration: 200,
+            useNativeDriver: true,
+          }).start(() => {
+            setVibeModalVisible(false);
+            vibeTranslateY.setValue(0);
+          });
+        } else {
+          Animated.spring(vibeTranslateY, {
+            toValue: 0,
+            useNativeDriver: true,
+            bounciness: 4,
+          }).start();
+        }
+      },
+    }),
+  ).current;
   const REPORT_REASONS = [
     "Inappropriate photos or content",
     "Harassment or bullying",
@@ -160,7 +192,7 @@ export default function CoupleDetailScreen() {
   function handleSendVibe() {
     if (selectedVibe === null) return;
     const vibe = VIBES[selectedVibe];
-    sendMessage(id ?? "", vibe.text);
+    sendMessage(id ?? "", vibe.message);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setVibeSent(true);
     setTimeout(() => {
@@ -503,13 +535,16 @@ export default function CoupleDetailScreen() {
       <Modal visible={vibeModalVisible} transparent animationType="slide">
         <View style={ss.modalOverlay}>
           <TouchableOpacity style={ss.modalBackdrop} onPress={() => setVibeModalVisible(false)} />
-          <View style={[ss.vibeSheet, { paddingBottom: insets.bottom + 16 }]}>
+          <Animated.View
+            style={[ss.vibeSheet, { paddingBottom: insets.bottom + 16, transform: [{ translateY: vibeTranslateY }] }]}
+            {...vibePan.panHandlers}
+          >
             {/* Handle */}
             <View style={ss.sheetHandle} />
 
             <Text style={ss.sheetTitle}>Send a Vibe ✦</Text>
             <Text style={ss.sheetSub}>
-              Choose an icebreaker to send to{" "}
+              Send a friendly vibe to{" "}
               <Text style={{ color: "#9B7BFF", fontFamily: "Inter_600SemiBold" }}>
                 {couple.names[0]} & {couple.names[1]}
               </Text>
@@ -535,7 +570,7 @@ export default function CoupleDetailScreen() {
                     >
                       <Text style={ss.vibeOptionEmoji}>{vibe.emoji}</Text>
                       <Text style={[ss.vibeOptionText, selectedVibe === i && ss.vibeOptionTextSelected]}>
-                        {vibe.text}
+                        {vibe.label}
                       </Text>
                       {selectedVibe === i && (
                         <View style={ss.vibeCheckmark}>
@@ -563,7 +598,7 @@ export default function CoupleDetailScreen() {
                 </TouchableOpacity>
               </>
             )}
-          </View>
+          </Animated.View>
         </View>
       </Modal>
 

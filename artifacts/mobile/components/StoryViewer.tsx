@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -43,6 +44,7 @@ const MATCH_TYPE_ICONS: Record<string, string> = {
 
 export default function StoryViewer({ couple, onClose, onViewed }: StoryViewerProps) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const [slideIdx, setSlideIdx] = useState(0);
   const [progress, setProgress] = useState(0); // 0..1 for current slide
   const [paused, setPaused] = useState(false);
@@ -110,6 +112,16 @@ export default function StoryViewer({ couple, onClose, onViewed }: StoryViewerPr
   function handleClose() {
     if (couple) onViewed(couple.id);
     onClose();
+  }
+
+  function openProfile() {
+    if (!couple) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    stopTimer();
+    const coupleId = couple.id;
+    onViewed(coupleId);
+    onClose();
+    router.push(`/couple/${coupleId}`);
   }
 
   if (!couple) return null;
@@ -226,7 +238,7 @@ export default function StoryViewer({ couple, onClose, onViewed }: StoryViewerPr
 
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerLeft}>
+        <TouchableOpacity style={styles.headerLeft} activeOpacity={0.7} onPress={openProfile}>
           <LinearGradient
             colors={couple.gradientColors as [string, string]}
             style={styles.headerAvatar}
@@ -241,7 +253,7 @@ export default function StoryViewer({ couple, onClose, onViewed }: StoryViewerPr
             </Text>
             <Text style={styles.headerSub}>{couple.location}</Text>
           </View>
-        </View>
+        </TouchableOpacity>
         <TouchableOpacity onPress={handleClose} style={styles.closeBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Feather name="x" size={24} color="#fff" />
         </TouchableOpacity>
