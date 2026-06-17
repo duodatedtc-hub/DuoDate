@@ -60,7 +60,7 @@ function ClassicTabLayout() {
           borderTopWidth: StyleSheet.hairlineWidth,
           borderTopColor: "rgba(108,59,255,0.18)",
           elevation: 0,
-          ...(isWeb ? { height: 76, paddingBottom: 6 } : {}),
+          ...(isWeb ? { height: 48, paddingBottom: 3 } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (

@@ -40,7 +40,7 @@ export default function ExperiencesScreen() {
       ? MOCK_EXPERIENCES
       : MOCK_EXPERIENCES.filter((e) => e.category === activeCategory);
 
-  const topPad = Platform.OS === "web" ? 50 : insets.top;
+  const topPad = Platform.OS === "web" ? 25 : insets.top;
 
   function handleCardPress(experienceId: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingBottom: 12,
+    paddingBottom: 6,
   },
   title: {
     fontSize: 28,

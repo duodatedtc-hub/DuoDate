@@ -200,7 +200,7 @@ export default function DiscoverScreen() {
     setShowFilterPanel(false);
   }
 
-  const topPad   = Platform.OS === "web" ? 36 : insets.top;
+  const topPad   = Platform.OS === "web" ? 18 : insets.top;
   const matchCouple = MOCK_COUPLES.find((c) => c.id === matchModalCouple);
   const topCards = remainingCouples.slice(0, 3);
   const nearbyCount = remainingCouples.length;
@@ -653,12 +653,12 @@ const ss = StyleSheet.create({
   container: { flex: 1 },
 
   // ── Header ──────────────────────────────────────────────────────────────────
-  headerGrad: { paddingHorizontal: 16, paddingBottom: 6 },
+  headerGrad: { paddingHorizontal: 16, paddingBottom: 3 },
   headerInner: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: 2,
+    paddingTop: 1,
   },
   discoverTitle: {
     fontSize: 28,

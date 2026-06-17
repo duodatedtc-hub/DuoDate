@@ -42,7 +42,7 @@ const CIRCLE_IMAGES: Record<string, any> = {
 export default function CirclesScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const topPad = Platform.OS === "web" ? 36 : insets.top;
+  const topPad = Platform.OS === "web" ? 18 : insets.top;
 
   const { circleRooms, suggestedCircles, createCircleRoom, joinCircle } = useApp();
   const [showCreate, setShowCreate] = useState(false);
@@ -381,8 +381,8 @@ const ss = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#FFFFFF" },
 
   // Header
-  header: { paddingHorizontal: 18, paddingBottom: 14, backgroundColor: "#FFFFFF" },
-  headerInner: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 4 },
+  header: { paddingHorizontal: 18, paddingBottom: 7, backgroundColor: "#FFFFFF" },
+  headerInner: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 2 },
   headerTitle: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#15101F", letterSpacing: -0.5 },
   headerSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: 2 },
   createBtn: { borderRadius: 20, overflow: "hidden" },
