@@ -114,7 +114,7 @@ export default function FeedScreen() {
     },
   ).current;
 
-  const topPad = Platform.OS === "web" ? 52 : insets.top;
+  const topPad = Platform.OS === "web" ? 36 : insets.top;
 
   const myName = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
 
@@ -992,7 +992,7 @@ const ss = StyleSheet.create({
   header: { paddingHorizontal: 18, paddingBottom: 10 },
   headerInner: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingTop: 8,
+    paddingTop: 2,
   },
   wordmark: { flexDirection: "row", alignItems: "center", gap: 6 },
   wordmarkGrad: { borderRadius: 4, paddingHorizontal: 2, paddingVertical: 1 },

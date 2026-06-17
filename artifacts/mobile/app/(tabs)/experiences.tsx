@@ -40,7 +40,7 @@ export default function ExperiencesScreen() {
       ? MOCK_EXPERIENCES
       : MOCK_EXPERIENCES.filter((e) => e.category === activeCategory);
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top + 8;
+  const topPad = Platform.OS === "web" ? 50 : insets.top;
 
   function handleCardPress(experienceId: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);

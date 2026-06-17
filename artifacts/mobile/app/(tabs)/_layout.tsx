@@ -53,11 +53,14 @@ function ClassicTabLayout() {
         headerShown: false,
         tabBarStyle: {
           position: "absolute",
+          bottom: 0,
+          left: 0,
+          right: 0,
           backgroundColor: isIOS ? "transparent" : "#FFFFFF",
           borderTopWidth: StyleSheet.hairlineWidth,
           borderTopColor: "rgba(108,59,255,0.18)",
           elevation: 0,
-          ...(isWeb ? { height: 84 } : {}),
+          ...(isWeb ? { height: 76, paddingBottom: 6 } : {}),
         },
         tabBarBackground: () =>
           isIOS ? (

@@ -200,7 +200,7 @@ export default function DiscoverScreen() {
     setShowFilterPanel(false);
   }
 
-  const topPad   = Platform.OS === "web" ? 52 : insets.top;
+  const topPad   = Platform.OS === "web" ? 36 : insets.top;
   const matchCouple = MOCK_COUPLES.find((c) => c.id === matchModalCouple);
   const topCards = remainingCouples.slice(0, 3);
   const nearbyCount = remainingCouples.length;
@@ -658,7 +658,7 @@ const ss = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: 8,
+    paddingTop: 2,
   },
   discoverTitle: {
     fontSize: 28,
