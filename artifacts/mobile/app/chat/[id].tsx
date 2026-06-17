@@ -66,7 +66,7 @@ export default function ChatScreen() {
       behavior="padding"
       keyboardVerticalOffset={0}
     >
-      <View style={[styles.header, { paddingTop: Platform.OS === "web" ? 67 : insets.top + 4, borderBottomColor: colors.border }]}>
+      <View style={[styles.header, { paddingTop: Platform.OS === "web" ? 28 : insets.top + 4, borderBottomColor: colors.border }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </TouchableOpacity>
@@ -169,7 +169,7 @@ export default function ChatScreen() {
           {
             backgroundColor: colors.background,
             borderTopColor: colors.border,
-            paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 8,
+            paddingBottom: Platform.OS === "web" ? 14 : insets.bottom + 6,
           },
         ]}
       >
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingBottom: 12,
+    paddingBottom: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
@@ -216,9 +216,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-end",
     paddingHorizontal: 12,
-    paddingTop: 10,
+    paddingTop: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: 8,
   },

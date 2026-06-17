@@ -71,7 +71,6 @@ export default function DiscoverScreen() {
   const [radiusFilter, setRadiusFilter] = useState<RadiusValue>(null);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const matchAnim = useRef(new Animated.Value(0)).current;
-  const sparkAnim = useRef(new Animated.Value(1)).current;
 
   const couplesWithDistance = useMemo(() => {
     return MOCK_COUPLES.map((c) => {
@@ -135,17 +134,6 @@ export default function DiscoverScreen() {
     if (outOfSwipes()) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     passCouple(coupleId);
-  }
-
-  function handleSpark(coupleId: string) {
-    if (outOfSwipes() || outOfLikes()) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Animated.sequence([
-      Animated.timing(sparkAnim, { toValue: 1.3, duration: 140, useNativeDriver: true }),
-      Animated.spring(sparkAnim, { toValue: 1, useNativeDriver: true, friction: 4 }),
-    ]).start();
-    const isMatch = likeCouple(coupleId);
-    if (isMatch) showMatchModal(coupleId);
   }
 
   function handleLikedTap(coupleId: string) {
@@ -479,23 +467,6 @@ export default function DiscoverScreen() {
             <Feather name="x" size={24} color="#FF3B30" />
           </TouchableOpacity>
 
-          <Animated.View style={{ transform: [{ scale: sparkAnim }] }}>
-            <TouchableOpacity
-              style={ss.sparkBtn}
-              onPress={() => handleSpark(remainingCouples[0].id)}
-              activeOpacity={0.8}
-            >
-              <LinearGradient
-                colors={["#FF8C42", "#FFB347"]}
-                style={ss.sparkGrad}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-              >
-                <Text style={ss.sparkIcon}>✦</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </Animated.View>
-
           <TouchableOpacity
             style={ss.likeBtn}
             onPress={() => handleLike(remainingCouples[0].id)}
@@ -804,13 +775,6 @@ const ss = StyleSheet.create({
     shadowColor: "#FF3B30", shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2, shadowRadius: 10, elevation: 4,
   },
-  sparkBtn: {
-    width: 46, height: 46, borderRadius: 23, overflow: "hidden",
-    shadowColor: "#FF8C42", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4, shadowRadius: 10, elevation: 5,
-  },
-  sparkGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
-  sparkIcon: { fontSize: 20, color: "#fff" },
   likeBtn: {
     width: 64, height: 64, borderRadius: 32, overflow: "hidden",
     shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 6 },
