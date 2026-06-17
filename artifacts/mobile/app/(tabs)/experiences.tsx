@@ -191,11 +191,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
   },
-  categories: { flexGrow: 0, marginBottom: 8 },
+  categories: { flexGrow: 0, marginBottom: 4 },
   categoriesContainer: {
     paddingHorizontal: 16,
     gap: 8,
-    paddingBottom: 4,
+    paddingTop: 4,
+    paddingBottom: 8,
   },
   categoryChip: {
     flexDirection: "row",
