@@ -52,7 +52,18 @@ export default function DiscoverScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, liked, passed, likeCouple, passCouple, isPremium } = useApp();
+  const {
+    profile,
+    liked,
+    passed,
+    likeCouple,
+    passCouple,
+    isPremium,
+    remaining,
+    revealedIds,
+    revealLike,
+    promptUpgrade,
+  } = useApp();
   const location = useLocation();
   const notif = useNotifications();
 
@@ -93,18 +104,41 @@ export default function DiscoverScreen() {
     ).slice(0, 6);
   }, [liked, passed]);
 
+  function outOfSwipes(): boolean {
+    if (isPremium || remaining.swipes > 0) return false;
+    promptUpgrade({
+      title: "That's all for today",
+      message:
+        "You've reached your 25 daily Discover swipes. Upgrade to DuoDate Premium for unlimited swiping — or check back tomorrow.",
+    });
+    return true;
+  }
+
+  function outOfLikes(): boolean {
+    if (isPremium || remaining.likes > 0) return false;
+    promptUpgrade({
+      title: "Out of likes for today",
+      message:
+        "Free members can send 10 likes a day. Upgrade to DuoDate Premium for unlimited likes.",
+    });
+    return true;
+  }
+
   function handleLike(coupleId: string) {
+    if (outOfSwipes() || outOfLikes()) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const isMatch = likeCouple(coupleId);
     if (isMatch) showMatchModal(coupleId);
   }
 
   function handlePass(coupleId: string) {
+    if (outOfSwipes()) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     passCouple(coupleId);
   }
 
   function handleSpark(coupleId: string) {
+    if (outOfSwipes() || outOfLikes()) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Animated.sequence([
       Animated.timing(sparkAnim, { toValue: 1.3, duration: 140, useNativeDriver: true }),
@@ -112,6 +146,23 @@ export default function DiscoverScreen() {
     ]).start();
     const isMatch = likeCouple(coupleId);
     if (isMatch) showMatchModal(coupleId);
+  }
+
+  function handleLikedTap(coupleId: string) {
+    if (isPremium || revealedIds.includes(coupleId)) {
+      router.push(`/couple/${coupleId}` as any);
+      return;
+    }
+    if (revealLike(coupleId)) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      router.push(`/couple/${coupleId}` as any);
+    } else {
+      promptUpgrade({
+        title: "See who liked you",
+        message:
+          "You've used today's free reveal. Upgrade to DuoDate Premium to instantly see everyone who liked you.",
+      });
+    }
   }
 
   function showMatchModal(coupleId: string) {
@@ -178,6 +229,17 @@ export default function DiscoverScreen() {
         <View style={ss.headerInner}>
           <Text style={ss.discoverTitle}>Discover</Text>
           <View style={ss.headerRight}>
+            {!isPremium && (
+              <View
+                style={[
+                  ss.nearbyPill,
+                  { backgroundColor: "rgba(108,59,255,0.10)", borderColor: "rgba(108,59,255,0.22)" },
+                ]}
+              >
+                <Feather name="zap" size={11} color="#6C3BFF" />
+                <Text style={[ss.nearbyText, { color: "#6C3BFF" }]}>{remaining.swipes} left</Text>
+              </View>
+            )}
             {nearbyCount > 0 && (
               <View style={ss.nearbyPill}>
                 <View style={[ss.nearbyDot, { backgroundColor: "#34C759" }]} />
@@ -254,29 +316,30 @@ export default function DiscoverScreen() {
           >
             {whoLikedYou.map((couple, idx) => {
               const initials = couple.names[0][0] + couple.names[1][0];
+              const revealed = isPremium || revealedIds.includes(couple.id);
               return (
                 <TouchableOpacity
                   key={couple.id}
-                  onPress={() => isPremium && router.push(`/couple/${couple.id}` as any)}
-                  activeOpacity={isPremium ? 0.8 : 1}
+                  onPress={() => handleLikedTap(couple.id)}
+                  activeOpacity={0.8}
                   style={ss.likedAvatarBtn}
                 >
                   {couple.photoUrl ? (
                     <Image
                       source={coupleImage(couple.photoUrl)!}
-                      style={[ss.likedAvatar, !isPremium && ss.likedAvatarBlur]}
+                      style={[ss.likedAvatar, !revealed && ss.likedAvatarBlur]}
                     />
                   ) : (
                     <LinearGradient
                       colors={couple.gradientColors as [string, string]}
-                      style={[ss.likedAvatar, !isPremium && ss.likedAvatarBlur]}
+                      style={[ss.likedAvatar, !revealed && ss.likedAvatarBlur]}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
                     >
                       <Text style={ss.likedInitials}>{initials}</Text>
                     </LinearGradient>
                   )}
-                  {!isPremium && (
+                  {!revealed && (
                     <View style={ss.likedLock}>
                       <Feather name="lock" size={8} color="#fff" />
                     </View>

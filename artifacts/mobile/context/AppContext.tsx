@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
   INITIAL_CONVERSATIONS,
   INITIAL_MATCHES,
@@ -48,6 +48,83 @@ export interface StorySegment {
 /** Stories are "live" for 24h, like a typical social story. */
 export const STORY_TTL_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * Free-tier access limits. Premium unlocks everything (treated as Infinity).
+ * These are display/usage caps only — they do not change pricing or payments.
+ */
+export const FREE_LIMITS = {
+  swipesPerDay: 25,
+  likesPerDay: 10,
+  revealsPerDay: 1,
+  storiesPerDay: 3,
+  postsPerWeek: 5,
+  photos: 10,
+} as const;
+
+export interface Usage {
+  day: string;   // toDateString() the daily counters belong to
+  week: string;  // ISO week key the weekly counters belong to
+  swipes: number;
+  likes: number;
+  reveals: number;
+  stories: number;
+  posts: number;
+  revealedIds: string[];
+}
+
+export interface Remaining {
+  swipes: number;
+  likes: number;
+  reveals: number;
+  stories: number;
+  posts: number;
+  photos: number;
+}
+
+/** ISO-8601 week key (e.g. "2026-W25") so weekly caps reset on Mondays. */
+function weekKey(d = new Date()): string {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - dayNum + 3);
+  const firstThursday = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+  const week =
+    1 +
+    Math.round(
+      ((date.getTime() - firstThursday.getTime()) / 86400000 -
+        3 +
+        ((firstThursday.getUTCDay() + 6) % 7)) /
+        7,
+    );
+  return `${date.getUTCFullYear()}-W${week}`;
+}
+
+function freshUsage(): Usage {
+  return {
+    day: new Date().toDateString(),
+    week: weekKey(),
+    swipes: 0,
+    likes: 0,
+    reveals: 0,
+    stories: 0,
+    posts: 0,
+    revealedIds: [],
+  };
+}
+
+/** Reset daily counters when the day rolls over, weekly counters when the week does. */
+function rollUsage(u: Usage): Usage {
+  const today = new Date().toDateString();
+  const wk = weekKey();
+  let next = u;
+  if (u.day !== today) {
+    next = { ...next, day: today, swipes: 0, likes: 0, reveals: 0, stories: 0, revealedIds: [] };
+  }
+  if (next.week !== wk) {
+    next = { ...next, week: wk, posts: 0 };
+  }
+  return next;
+}
+
 export interface PostComment {
   id: string;
   postId: string;
@@ -75,6 +152,7 @@ const STORAGE_KEYS = {
   MY_STORY:      "@duodate:myStory",
   POST_COMMENTS: "@duodate:postComments",
   CREDENTIALS:   "@duodate:credentials",
+  USAGE:         "@duodate:usage",
 };
 
 export interface MyProfile {
@@ -114,6 +192,12 @@ interface AppContextType {
   myStory: StorySegment[];
   postComments: Record<string, PostComment[]>;
   isPremium: boolean;
+  remaining: Remaining;
+  revealedIds: string[];
+  revealLike: (id: string) => boolean;
+  upgradePrompt: { title: string; message: string } | null;
+  promptUpgrade: (opts?: { title?: string; message?: string }) => void;
+  dismissUpgrade: () => void;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
   saveCredentials: (entries: { email: string; password: string }[]) => Promise<void>;
   updateProfile: (partial: Partial<MyProfile>) => void;
@@ -162,6 +246,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [userPosts, setUserPosts] = useState<UserPost[]>([]);
   const [myStory, setMyStory] = useState<StorySegment[]>([]);
   const [postComments, setPostComments] = useState<Record<string, PostComment[]>>({});
+  const [usage, setUsage] = useState<Usage>(freshUsage());
+  // Synchronous mirror of `usage` so back-to-back limit checks (e.g. rapid taps)
+  // read the freshest counts and stay atomic — React state alone lags a tick.
+  const usageRef = useRef<Usage>(usage);
+  const [upgradePrompt, setUpgradePrompt] = useState<{ title: string; message: string } | null>(null);
 
   const isPremium = false;
 
@@ -227,6 +316,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       if (postCommentsStr) setPostComments(JSON.parse(postCommentsStr));
 
+      const usageStr = await AsyncStorage.getItem(STORAGE_KEYS.USAGE);
+      if (usageStr) {
+        const parsedUsage: Usage = JSON.parse(usageStr);
+        const rolled = rollUsage(parsedUsage);
+        usageRef.current = rolled;
+        setUsage(rolled);
+        if (JSON.stringify(rolled) !== usageStr) {
+          AsyncStorage.setItem(STORAGE_KEYS.USAGE, JSON.stringify(rolled));
+        }
+      }
+
       const today = new Date().toDateString();
       if (streakStr && lastOpenStr) {
         const streak = JSON.parse(streakStr);
@@ -289,6 +389,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  function commitUsage(next: Usage) {
+    usageRef.current = next;
+    setUsage(next);
+    AsyncStorage.setItem(STORAGE_KEYS.USAGE, JSON.stringify(next));
+  }
+
+  function bumpUsage(patch: (u: Usage) => Usage) {
+    commitUsage(patch(rollUsage(usageRef.current)));
+  }
+
+  function revealLike(id: string): boolean {
+    if (isPremium) return true;
+    const rolled = rollUsage(usageRef.current);
+    if (rolled.revealedIds.includes(id)) {
+      if (rolled !== usageRef.current) commitUsage(rolled);
+      return true;
+    }
+    if (rolled.reveals >= FREE_LIMITS.revealsPerDay) {
+      if (rolled !== usageRef.current) commitUsage(rolled);
+      return false;
+    }
+    commitUsage({
+      ...rolled,
+      reveals: rolled.reveals + 1,
+      revealedIds: [...rolled.revealedIds, id],
+    });
+    return true;
+  }
+
+  function promptUpgrade(opts?: { title?: string; message?: string }) {
+    setUpgradePrompt({
+      title: opts?.title ?? "DuoDate Premium ✦",
+      message: opts?.message ?? "Upgrade to unlock the full DuoDate experience.",
+    });
+  }
+
+  function dismissUpgrade() {
+    setUpgradePrompt(null);
+  }
+
   function likeCouple(id: string): boolean {
     const newLiked = [...liked, id];
     setLiked(newLiked);
@@ -312,6 +452,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(newConversations));
       }
     }
+    bumpUsage((u) => ({ ...u, swipes: u.swipes + 1, likes: u.likes + 1 }));
     return isMatch;
   }
 
@@ -319,6 +460,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const newPassed = [...passed, id];
     setPassed(newPassed);
     AsyncStorage.setItem(STORAGE_KEYS.PASSED, JSON.stringify(newPassed));
+    bumpUsage((u) => ({ ...u, swipes: u.swipes + 1 }));
   }
 
   function sendMessage(coupleId: string, text: string) {
@@ -496,6 +638,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const updated = [newPost, ...userPosts];
     setUserPosts(updated);
     AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
+    bumpUsage((u) => ({ ...u, posts: u.posts + 1 }));
   }
 
   function removeUserPost(id: string) {
@@ -520,6 +663,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.MY_STORY, JSON.stringify(updated));
       return updated;
     });
+    bumpUsage((u) => ({ ...u, stories: u.stories + 1 }));
   }
 
   function removeStorySegment(id: string) {
@@ -546,6 +690,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  const liveUsage = rollUsage(usage);
+  const remaining: Remaining = {
+    swipes: isPremium ? Infinity : Math.max(0, FREE_LIMITS.swipesPerDay - liveUsage.swipes),
+    likes: isPremium ? Infinity : Math.max(0, FREE_LIMITS.likesPerDay - liveUsage.likes),
+    reveals: isPremium ? Infinity : Math.max(0, FREE_LIMITS.revealsPerDay - liveUsage.reveals),
+    stories: isPremium ? Infinity : Math.max(0, FREE_LIMITS.storiesPerDay - liveUsage.stories),
+    posts: isPremium ? Infinity : Math.max(0, FREE_LIMITS.postsPerWeek - liveUsage.posts),
+    photos: isPremium ? Infinity : Math.max(0, FREE_LIMITS.photos - photos.length),
+  };
+  const revealedIds = liveUsage.revealedIds;
+
   return (
     <AppContext.Provider
       value={{
@@ -567,6 +722,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         myStory,
         postComments,
         isPremium,
+        remaining,
+        revealedIds,
+        revealLike,
+        upgradePrompt,
+        promptUpgrade,
+        dismissUpgrade,
         setupProfile,
         saveCredentials,
         updateProfile,

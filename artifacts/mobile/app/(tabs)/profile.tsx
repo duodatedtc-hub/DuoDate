@@ -73,7 +73,7 @@ const SETTINGS_ROWS = [
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, matches, photos, photoCaptions, addPhoto, removePhoto, updateProfile } = useApp();
+  const { profile, matches, photos, photoCaptions, addPhoto, removePhoto, updateProfile, isPremium, remaining, promptUpgrade } = useApp();
   const router = useRouter();
   const [mediaLoading, setMediaLoading] = useState(false);
   const [coverLoading, setCoverLoading] = useState(false);
@@ -131,6 +131,14 @@ export default function ProfileScreen() {
   }
 
   function handleAddMedia() {
+    if (!isPremium && remaining.photos <= 0) {
+      promptUpgrade({
+        title: "Gallery is full",
+        message:
+          "Free profiles can hold up to 10 photos. Upgrade to DuoDate Premium for unlimited uploads.",
+      });
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     // On web there's no native camera or action sheet — go straight to the
     // gallery/file picker so the button always opens something.

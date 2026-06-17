@@ -64,7 +64,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, userPosts, addUserPost, removeUserPost, addPhoto, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment } = useApp();
+  const { matches, userPosts, addUserPost, removeUserPost, addPhoto, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isPremium, remaining, promptUpgrade } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
@@ -181,8 +181,19 @@ export default function FeedScreen() {
     }
   }
 
+  function outOfStories(): boolean {
+    if (isPremium || remaining.stories > 0) return false;
+    promptUpgrade({
+      title: "Story limit reached",
+      message:
+        "Free members can share 3 stories a day. Upgrade to DuoDate Premium for unlimited stories.",
+    });
+    return true;
+  }
+
   // The header camera posts straight to Your Story (not the community feed).
   async function postToStory() {
+    if (outOfStories()) return;
     const media = await captureMedia();
     if (media) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -221,6 +232,23 @@ export default function FeedScreen() {
 
   function publishPost() {
     if (!draftMedia) return;
+    if (destination === "story" && outOfStories()) return;
+    if (destination === "feed" && !isPremium && remaining.posts <= 0) {
+      promptUpgrade({
+        title: "Weekly post limit reached",
+        message:
+          "Free members can share 5 posts a week. Upgrade to DuoDate Premium for unlimited posting.",
+      });
+      return;
+    }
+    if (destination === "profile" && !isPremium && remaining.photos <= 0) {
+      promptUpgrade({
+        title: "Gallery is full",
+        message:
+          "Free profiles can hold up to 10 photos. Upgrade to DuoDate Premium for unlimited uploads.",
+      });
+      return;
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const media = { uri: draftMedia.uri, kind: draftMedia.kind };
     if (destination === "story") {

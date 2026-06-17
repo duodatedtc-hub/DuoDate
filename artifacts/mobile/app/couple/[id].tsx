@@ -58,7 +58,7 @@ export default function CoupleDetailScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, matches, liked, likeCouple, passCouple, unmatch, sendMessage } = useApp();
+  const { profile, matches, liked, likeCouple, passCouple, unmatch, sendMessage, isPremium, remaining, promptUpgrade } = useApp();
   const [vibeModalVisible, setVibeModalVisible] = useState(false);
   const [selectedVibe, setSelectedVibe] = useState<number | null>(null);
   const [vibeSent, setVibeSent] = useState(false);
@@ -148,12 +148,36 @@ export default function CoupleDetailScreen() {
     : "#FF8C42";
 
   function handleLike() {
+    if (!isPremium && remaining.swipes <= 0) {
+      promptUpgrade({
+        title: "That's all for today",
+        message:
+          "You've reached your 25 daily Discover swipes. Upgrade to DuoDate Premium for unlimited swiping — or check back tomorrow.",
+      });
+      return;
+    }
+    if (!isPremium && remaining.likes <= 0) {
+      promptUpgrade({
+        title: "Out of likes for today",
+        message:
+          "Free members can send 10 likes a day. Upgrade to DuoDate Premium for unlimited likes.",
+      });
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     likeCouple(id ?? "");
     router.back();
   }
 
   function handlePass() {
+    if (!isPremium && remaining.swipes <= 0) {
+      promptUpgrade({
+        title: "That's all for today",
+        message:
+          "You've reached your 25 daily Discover swipes. Upgrade to DuoDate Premium for unlimited swiping — or check back tomorrow.",
+      });
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     passCouple(id ?? "");
     router.back();
