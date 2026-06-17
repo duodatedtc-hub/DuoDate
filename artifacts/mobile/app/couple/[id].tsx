@@ -330,7 +330,7 @@ export default function CoupleDetailScreen() {
                 <Text style={ss.vibePillText}>✦ {couple.vibe}</Text>
               </View>
               <View style={ss.locPill}>
-                <Feather name="map-pin" size={11} color="rgba(0,0,0,0.65)" />
+                <Feather name="map-pin" size={11} color="rgba(255,255,255,0.95)" />
                 <Text style={ss.locPillText}>{couple.location} · {couple.distance}</Text>
               </View>
             </View>
@@ -768,8 +768,9 @@ const ss = StyleSheet.create({
     zIndex: 10,
   },
   heroNames: {
-    fontSize: 26, fontFamily: "Inter_700Bold", color: "#15101F",
+    fontSize: 26, fontFamily: "Inter_700Bold", color: "#FFFFFF",
     textAlign: "center", letterSpacing: -0.3, marginTop: 14,
+    textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8,
   },
   heroAgesRow: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
@@ -778,9 +779,12 @@ const ss = StyleSheet.create({
     borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
   },
   heroBubble: { flex: 1, alignItems: "center", gap: 2 },
-  heroBubbleLabel: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
-  heroBubbleValue: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
-  heroSep: { width: 1, height: 28, backgroundColor: "rgba(0,0,0,0.08)" },
+  heroBubbleLabel: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.8)" },
+  heroBubbleValue: {
+    fontSize: 16, fontFamily: "Inter_700Bold", color: "#FFFFFF",
+    textShadowColor: "rgba(0,0,0,0.3)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6,
+  },
+  heroSep: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.3)" },
   heroMeta: {
     flexDirection: "row", gap: 8, justifyContent: "center",
     flexWrap: "wrap", marginTop: 12,
@@ -790,14 +794,20 @@ const ss = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 6,
     borderWidth: 1.5, borderColor: "rgba(108,59,255,0.4)",
   },
-  vibePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#9B7BFF", fontStyle: "italic" },
+  vibePillText: {
+    fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", fontStyle: "italic",
+    textShadowColor: "rgba(0,0,0,0.25)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4,
+  },
   locPill: {
     flexDirection: "row", alignItems: "center", gap: 5,
     backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
     paddingHorizontal: 12, paddingVertical: 6,
     borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
   },
-  locPillText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.65)" },
+  locPillText: {
+    fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.95)",
+    textShadowColor: "rgba(0,0,0,0.25)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4,
+  },
   compatBar: {
     marginTop: 14, flexDirection: "row", alignItems: "center", gap: 8,
     backgroundColor: "rgba(0,0,0,0.02)", borderRadius: 14,
