@@ -36,7 +36,7 @@ const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 // Approximate tab-bar + home-indicator height on native.
 // Dimensions.get("window") returns the full window height including the tab bar,
 // so we subtract it to get the space the screen content actually occupies.
-const TAB_BAR_H = Platform.OS === "web" ? 0 : 83;
+const TAB_BAR_H = Platform.OS === "web" ? 64 : 83;
 
 const RADIUS_OPTIONS = [
   { label: "0.5 mi", value: 0.5 },
@@ -470,7 +470,7 @@ export default function DiscoverScreen() {
 
       {/* ── Action buttons ── */}
       {remainingCouples.length > 0 && (
-        <View style={[ss.actions, { paddingBottom: insets.bottom + 8 }]}>
+        <View style={[ss.actions, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 16 : 8) }]}>
           <TouchableOpacity
             style={ss.passBtn}
             onPress={() => handlePass(remainingCouples[0].id)}
