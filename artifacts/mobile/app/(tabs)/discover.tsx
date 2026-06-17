@@ -757,15 +757,15 @@ const ss = StyleSheet.create({
     fontSize: 10, fontFamily: "Inter_700Bold",
     letterSpacing: 1.5, color: "rgba(0,0,0,0.35)", textTransform: "uppercase",
   },
-  radiusChips: { gap: 7, flexDirection: "row", paddingBottom: 2 },
+  radiusChips: { gap: 6, flexDirection: "row", paddingBottom: 2 },
   radiusChip: {
-    borderRadius: 20, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)", overflow: "hidden",
+    borderRadius: 14, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)", overflow: "hidden",
   },
   radiusChipActive: { borderColor: "#6C3BFF" },
-  radiusChipGrad: { paddingHorizontal: 14, paddingVertical: 8 },
+  radiusChipGrad: { paddingHorizontal: 10, paddingVertical: 5 },
   radiusChipText: {
-    paddingHorizontal: 14, paddingVertical: 8,
-    fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.5)",
+    paddingHorizontal: 10, paddingVertical: 5,
+    fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.5)",
   },
 
   // ── Card area ─────────────────────────────────────────────────────────────────
