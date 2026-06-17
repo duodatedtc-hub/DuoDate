@@ -40,6 +40,19 @@ const TYPE_META: Record<
   system: { icon: "bell", color: "#6C3BFF" },
 };
 
+// Each notification row "shines" a different colour, cycling through this
+// vibrant palette (brand hues + accents) by its position in the list.
+const SHINE_COLORS = [
+  "#6C3BFF", // brand purple
+  "#4A90E2", // brand blue
+  "#FF8C42", // brand orange
+  "#FF3B30", // red
+  "#34C759", // green
+  "#FF2D9B", // pink
+  "#00C2C7", // teal
+  "#FFB300", // amber
+];
+
 function coupleName(c?: Couple) {
   return c ? `${c.names[0]} & ${c.names[1]}` : "DuoDate";
 }
@@ -140,11 +153,21 @@ export default function NotificationsScreen() {
     else router.push(`/couple/${row.couple.id}` as never);
   };
 
-  const renderItem = ({ item }: { item: NotificationRow }) => {
+  const renderItem = ({ item, index }: { item: NotificationRow; index: number }) => {
     const meta = TYPE_META[item.type];
+    const shine = SHINE_COLORS[index % SHINE_COLORS.length];
     return (
       <TouchableOpacity
-        style={[styles.row, { borderBottomColor: colors.border }]}
+        style={[
+          styles.row,
+          {
+            borderBottomColor: colors.border,
+            backgroundColor: shine + "0D",
+            borderLeftWidth: 3,
+            borderLeftColor: shine,
+            shadowColor: shine,
+          },
+        ]}
         activeOpacity={item.couple ? 0.7 : 1}
         disabled={!item.couple}
         onPress={() => onPressRow(item)}
@@ -276,6 +299,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 14,
     borderBottomWidth: 1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 3,
   },
   avatarWrap: { width: 52, height: 52 },
   avatar: {

@@ -410,7 +410,7 @@ function StepAccountType({ selected, onSelect }: {
             emoji: "🎉",
             title: "Group Account",
             desc: "Up to 5 people. Perfect for friendship groups, entrepreneur networks, activity groups and more.",
-            badge: "£25 one-time fee",
+            badge: "£25 per month",
           },
         ] as const).map(({ type, emoji, title, desc, badge }) => (
           <TouchableOpacity
