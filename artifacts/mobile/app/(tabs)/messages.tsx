@@ -40,7 +40,7 @@ export default function MessagesScreen() {
       return new Date(b.last.timestamp).getTime() - new Date(a.last.timestamp).getTime();
     });
 
-  const topPad = Platform.OS === "web" ? 34 : insets.top + 4;
+  const topPad = Platform.OS === "web" ? 18 : insets.top + 4;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

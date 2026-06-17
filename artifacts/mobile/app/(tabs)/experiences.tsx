@@ -40,7 +40,7 @@ export default function ExperiencesScreen() {
       ? MOCK_EXPERIENCES
       : MOCK_EXPERIENCES.filter((e) => e.category === activeCategory);
 
-  const topPad = Platform.OS === "web" ? 25 : insets.top;
+  const topPad = Platform.OS === "web" ? 18 : insets.top;
 
   function handleCardPress(experienceId: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -65,12 +65,19 @@ export default function ExperiencesScreen() {
             Curated for couples in South London
           </Text>
         </View>
-        <View style={[styles.doubleDateBadge, { backgroundColor: colors.primary + "12", borderColor: colors.primary + "25" }]}>
+        <TouchableOpacity
+          style={[styles.doubleDateBadge, { backgroundColor: colors.primary + "12", borderColor: colors.primary + "25" }]}
+          onPress={() => {
+            Haptics.selectionAsync();
+            router.push("/bookings");
+          }}
+          activeOpacity={0.8}
+        >
           <Feather name="calendar" size={12} color={colors.primary} />
           <Text style={[styles.doubleDateBadgeText, { color: colors.primary }]}>
-            Double Date
+            My Bookings
           </Text>
-        </View>
+        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -164,7 +171,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingBottom: 6,
+    paddingBottom: 2,
   },
   title: {
     fontSize: 28,
@@ -186,6 +193,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1.5,
     marginTop: 6,
+    marginRight: 4,
   },
   doubleDateBadgeText: {
     fontSize: 12,
