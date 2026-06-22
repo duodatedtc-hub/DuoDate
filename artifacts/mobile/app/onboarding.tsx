@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -254,17 +253,10 @@ export default function OnboardingScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={[styles.container, { paddingTop: topPad }]}>
-        <LinearGradient
-          colors={["#4A1FBF", "#6C3BFF", "#4A90E2"]}
-          style={StyleSheet.absoluteFill}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        />
-
         <View style={styles.header}>
           {step > 1 && (
             <TouchableOpacity style={styles.backButton} onPress={goBack}>
-              <Feather name="arrow-left" size={22} color="#fff" />
+              <Feather name="arrow-left" size={20} color="#15101F" />
             </TouchableOpacity>
           )}
           <View style={styles.progressContainer}>
@@ -273,7 +265,7 @@ export default function OnboardingScreen() {
                 key={i}
                 style={[
                   styles.progressDot,
-                  { backgroundColor: i + 1 <= step ? "#fff" : "rgba(255,255,255,0.3)" },
+                  { backgroundColor: i + 1 <= step ? "#6C3BFF" : "rgba(0,0,0,0.08)" },
                   i + 1 === step && styles.progressDotActive,
                 ]}
               />
@@ -396,9 +388,9 @@ export default function OnboardingScreen() {
         <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
           <TouchableOpacity style={styles.nextButton} onPress={goNext} activeOpacity={0.85}>
             <Text style={styles.nextText}>
-              {step === TOTAL_STEPS ? "Let's Go 🎉" : "Continue"}
+              {step === TOTAL_STEPS ? "Let's Go" : "Continue"}
             </Text>
-            <Feather name={step === TOTAL_STEPS ? "check" : "arrow-right"} size={20} color="#6C3BFF" />
+            <Feather name={step === TOTAL_STEPS ? "check" : "arrow-right"} size={18} color="#FFFFFF" />
           </TouchableOpacity>
           {step === TOTAL_STEPS && (
             <TouchableOpacity onPress={handleFinish} style={styles.skipLink}>
@@ -417,7 +409,7 @@ function StepAccountType({ selected, onSelect }: {
 }) {
   return (
     <View style={step.container}>
-      <Text style={step.title}>Welcome to DuoDate ✦</Text>
+      <Text style={step.title}>Welcome to DuoDate</Text>
       <Text style={step.subtitle}>
         The premium social platform for building real connections. How are you joining?
       </Text>
@@ -425,26 +417,26 @@ function StepAccountType({ selected, onSelect }: {
         {([
           {
             type: "couple" as AccountType,
-            emoji: "💑",
+            icon: "heart",
             title: "Couple Account",
             desc: "Two partners joining together to meet other couples for double dates, social events and experiences.",
             badge: null,
           },
           {
             type: "friends" as AccountType,
-            emoji: "👯",
+            icon: "users",
             title: "Duo Account",
             desc: "Two friends, business partners, or travel companions joining to build social connections together.",
             badge: null,
           },
           {
             type: "group" as AccountType,
-            emoji: "🎉",
+            icon: "layers",
             title: "Group Account",
             desc: "Up to 5 people. Perfect for friendship groups, entrepreneur networks, activity groups and more.",
             badge: "£25 per month",
           },
-        ] as const).map(({ type, emoji, title, desc, badge }) => (
+        ] as const).map(({ type, icon, title, desc, badge }) => (
           <TouchableOpacity
             key={type}
             style={[step.accountCard, selected === type && step.accountCardActive]}
@@ -452,7 +444,7 @@ function StepAccountType({ selected, onSelect }: {
             activeOpacity={0.8}
           >
             <View style={step.accountCardTop}>
-              <Text style={step.accountEmoji}>{emoji}</Text>
+              <Feather name={icon as any} size={22} color="#15101F" />
               {badge && (
                 <View style={step.feeBadge}>
                   <Text style={step.feeBadgeText}>{badge}</Text>
@@ -475,7 +467,7 @@ function StepAccountType({ selected, onSelect }: {
 
         {selected === "group" && (
           <View style={step.groupInfoCard}>
-            <Feather name="info" size={14} color="rgba(255,255,255,0.7)" />
+            <Feather name="info" size={14} color="rgba(21,16,31,0.56)" />
             <Text style={step.groupInfoText}>
               Payment will be processed via Stripe after account creation. Your group receives verification eligibility and full social access.
             </Text>
@@ -524,7 +516,7 @@ function StepNames({ colors, accountType, accountName, name1, name2, onAccountNa
         <TextInput
           style={step.input}
           placeholder={accountNamePlaceholder}
-          placeholderTextColor="rgba(255,255,255,0.5)"
+          placeholderTextColor="rgba(21,16,31,0.4)"
           value={accountName}
           onChangeText={onAccountName}
           autoCapitalize="words"
@@ -537,7 +529,7 @@ function StepNames({ colors, accountType, accountName, name1, name2, onAccountNa
         <TextInput
           style={step.input}
           placeholder="First name"
-          placeholderTextColor="rgba(255,255,255,0.5)"
+          placeholderTextColor="rgba(21,16,31,0.4)"
           value={name1}
           onChangeText={onName1}
           autoCapitalize="words"
@@ -550,7 +542,7 @@ function StepNames({ colors, accountType, accountName, name1, name2, onAccountNa
         <TextInput
           style={step.input}
           placeholder="First name"
-          placeholderTextColor="rgba(255,255,255,0.5)"
+          placeholderTextColor="rgba(21,16,31,0.4)"
           value={name2}
           onChangeText={onName2}
           autoCapitalize="words"
@@ -560,7 +552,7 @@ function StepNames({ colors, accountType, accountName, name1, name2, onAccountNa
 
       {accountType === "group" && (
         <View style={step.groupMemberNote}>
-          <Feather name="users" size={13} color="rgba(255,255,255,0.5)" />
+          <Feather name="users" size={13} color="rgba(21,16,31,0.56)" />
           <Text style={step.groupMemberNoteText}>Members 3-5 can be added from your profile after setup.</Text>
         </View>
       )}
@@ -582,13 +574,13 @@ function StepEmails({ accountType, name1, name2, email1, email2, onEmail1, onEma
 
   return (
     <View style={step.container}>
-      <Text style={step.title}>Email Addresses 📧</Text>
+      <Text style={step.title}>Email Addresses</Text>
       <Text style={step.subtitle}>
         Each member needs their own email for account recovery, security, and personalised notifications.
       </Text>
 
       <View style={step.emailInfoCard}>
-        <Feather name="shield" size={16} color="rgba(255,255,255,0.7)" />
+        <Feather name="shield" size={16} color="rgba(21,16,31,0.56)" />
         <Text style={step.emailInfoText}>
           Emails are stored securely and never shared with other users. Required for account recovery and future individual login access.
         </Text>
@@ -599,7 +591,7 @@ function StepEmails({ accountType, name1, name2, email1, email2, onEmail1, onEma
         <TextInput
           style={step.input}
           placeholder="email@example.com"
-          placeholderTextColor="rgba(255,255,255,0.5)"
+          placeholderTextColor="rgba(21,16,31,0.4)"
           value={email1}
           onChangeText={onEmail1}
           keyboardType="email-address"
@@ -626,7 +618,7 @@ function StepEmails({ accountType, name1, name2, email1, email2, onEmail1, onEma
         <TextInput
           style={step.input}
           placeholder="email@example.com"
-          placeholderTextColor="rgba(255,255,255,0.5)"
+          placeholderTextColor="rgba(21,16,31,0.4)"
           value={email2}
           onChangeText={onEmail2}
           keyboardType="email-address"
@@ -668,7 +660,7 @@ function PasswordField({ label, value, onChange, returnKeyType }: {
         <TextInput
           style={step.passwordInput}
           placeholder="Create a password"
-          placeholderTextColor="rgba(255,255,255,0.5)"
+          placeholderTextColor="rgba(21,16,31,0.4)"
           value={value}
           onChangeText={onChange}
           secureTextEntry={!show}
@@ -715,13 +707,13 @@ function StepPasswords({ accountType, name1, name2, password1, password2, onPass
 
   return (
     <View style={step.container}>
-      <Text style={step.title}>Create Passwords 🔒</Text>
+      <Text style={step.title}>Create Passwords</Text>
       <Text style={step.subtitle}>
         Each member sets their own private password. You'll use it with your email to sign in to your individual account.
       </Text>
 
       <View style={step.emailInfoCard}>
-        <Feather name="shield" size={16} color="rgba(255,255,255,0.7)" />
+        <Feather name="shield" size={16} color="rgba(21,16,31,0.56)" />
         <Text style={step.emailInfoText}>
           Passwords are salted, hashed, and stored only on this device — never in plain text and never shared. Use at least 8 characters with letters and numbers.
         </Text>
@@ -774,7 +766,7 @@ function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, on
         <TextInput
           style={step.input}
           placeholder="DD/MM/YYYY"
-          placeholderTextColor="rgba(255,255,255,0.5)"
+          placeholderTextColor="rgba(21,16,31,0.4)"
           value={dob1}
           onChangeText={(t) => onDob1(formatDob(t))}
           keyboardType="number-pad"
@@ -800,7 +792,7 @@ function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, on
         <TextInput
           style={step.input}
           placeholder="DD/MM/YYYY"
-          placeholderTextColor="rgba(255,255,255,0.5)"
+          placeholderTextColor="rgba(21,16,31,0.4)"
           value={dob2}
           onChangeText={(t) => onDob2(formatDob(t))}
           keyboardType="number-pad"
@@ -837,7 +829,7 @@ function StepLocation({ location, onLocation }: {
 }) {
   return (
     <View style={step.container}>
-      <Text style={step.title}>Where Are You Based? 📍</Text>
+      <Text style={step.title}>Where Are You Based?</Text>
       <Text style={step.subtitle}>
         This helps us suggest couples, experiences and circles near you. You can update or remove it anytime.
       </Text>
@@ -854,7 +846,7 @@ function StepLocation({ location, onLocation }: {
         <TextInput
           style={step.input}
           placeholder="First part of postcode (e.g. SW19) or area (e.g. Wimbledon)"
-          placeholderTextColor="rgba(255,255,255,0.5)"
+          placeholderTextColor="rgba(21,16,31,0.4)"
           value={location}
           onChangeText={onLocation}
           autoCapitalize="words"
@@ -922,7 +914,7 @@ function StepProfilePhoto({ accountType, photo, onPhoto }: {
 
   return (
     <View style={step.container}>
-      <Text style={step.title}>{isGroup ? "Group Photo 📸" : "Profile Photo 📸"}</Text>
+      <Text style={step.title}>{isGroup ? "Group Photo" : "Profile Photo"}</Text>
       <Text style={step.subtitle}>
         Profiles with photos receive significantly more engagement and create a safer community.
       </Text>
@@ -938,13 +930,10 @@ function StepProfilePhoto({ accountType, photo, onPhoto }: {
             </>
           ) : (
             <View style={step.photoPlaceholder}>
-              <LinearGradient
-                colors={["rgba(108,59,255,0.3)", "rgba(74,144,226,0.3)"]}
-                style={StyleSheet.absoluteFill}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+              <View
+                style={[StyleSheet.absoluteFill, { backgroundColor: "#F3F3F5" }]}
               />
-              <Feather name="camera" size={38} color="rgba(255,255,255,0.6)" />
+              <Feather name="camera" size={38} color="rgba(21,16,31,0.4)" />
               <Text style={step.photoPlaceholderText}>
                 {isGroup ? "Add group photo" : "Add your photo"}
               </Text>
@@ -1137,7 +1126,7 @@ function StepAvailability({ selected, onToggle }: {
 }) {
   return (
     <View style={step.container}>
-      <Text style={step.title}>When Are You Free? 📅</Text>
+      <Text style={step.title}>When Are You Free?</Text>
       <Text style={step.subtitle}>
         We'll prioritise matching you with couples who share your availability. Select all that apply.
       </Text>
@@ -1177,202 +1166,206 @@ function StepAvailability({ selected, onToggle }: {
 
 const step = StyleSheet.create({
   container: { gap: 20 },
-  title: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#ffffff", lineHeight: 34 },
-  subtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.75)", lineHeight: 22 },
+  title: { fontSize: 24, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.5 },
+  subtitle: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 21 },
 
   // Account type
   accountTypeGrid: { gap: 14 },
   accountCard: {
-    backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 20, padding: 20, gap: 8,
-    borderWidth: 2, borderColor: "rgba(255,255,255,0.2)", position: "relative",
+    backgroundColor: "#F3F3F5", borderRadius: 20, padding: 20, gap: 8,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)", position: "relative",
   },
-  accountCardActive: { backgroundColor: "rgba(255,255,255,0.95)", borderColor: "#ffffff" },
+  accountCardActive: { backgroundColor: "#FFFFFF", borderColor: "rgba(108,59,255,0.45)" },
   accountCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   accountEmoji: { fontSize: 36 },
   feeBadge: {
-    backgroundColor: "rgba(255,140,66,0.25)", borderRadius: 10,
+    backgroundColor: "#F3F3F5", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1.5, borderColor: "rgba(255,140,66,0.4)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  feeBadgeText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#FF8C42" },
-  accountTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#ffffff" },
-  accountTitleActive: { color: "#2D1B7A" },
-  accountDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)", lineHeight: 19 },
-  accountDescActive: { color: "#4A3D8A" },
+  feeBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  accountTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  accountTitleActive: { color: "#15101F" },
+  accountDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19 },
+  accountDescActive: { color: "rgba(21,16,31,0.56)" },
   accountCheck: {
     position: "absolute", top: 16, right: 16,
     width: 24, height: 24, borderRadius: 12,
-    backgroundColor: "rgba(108,59,255,0.15)", alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(108,59,255,0.1)", alignItems: "center", justifyContent: "center",
   },
   groupInfoCard: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 14, padding: 14,
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.15)",
+    backgroundColor: "#F6F6F8", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  groupInfoText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.65)", lineHeight: 18, flex: 1 },
+  groupInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19, flex: 1 },
 
   // Names
   inputGroup: { gap: 8 },
-  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.7)", textTransform: "uppercase", letterSpacing: 1 },
+  inputLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)", letterSpacing: 0.2, textTransform: "uppercase" },
   input: {
-    backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 14,
+    backgroundColor: "#F6F6F8", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14,
-    fontSize: 16, fontFamily: "Inter_400Regular", color: "#ffffff",
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.25)",
+    fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   passwordRow: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 14,
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.25)",
+    backgroundColor: "#F6F6F8", borderRadius: 14,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
     paddingRight: 12,
   },
   passwordInput: {
     flex: 1, paddingHorizontal: 16, paddingVertical: 14,
-    fontSize: 16, fontFamily: "Inter_400Regular", color: "#ffffff",
+    fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
   },
   passwordToggle: { padding: 4 },
   groupMemberNote: {
     flexDirection: "row", gap: 8, alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 10, padding: 10,
+    backgroundColor: "#F6F6F8", borderRadius: 10, padding: 10,
   },
-  groupMemberNoteText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.5)", flex: 1 },
+  groupMemberNoteText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", flex: 1 },
 
   // Emails
   emailInfoCard: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
-    backgroundColor: "rgba(52,199,89,0.1)", borderRadius: 14, padding: 14,
-    borderWidth: 1.5, borderColor: "rgba(52,199,89,0.25)",
+    backgroundColor: "rgba(52,199,89,0.08)", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(52,199,89,0.2)",
   },
-  emailInfoText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)", lineHeight: 18, flex: 1 },
+  emailInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19, flex: 1 },
   emailValid: { flexDirection: "row", alignItems: "center", gap: 6 },
   emailValidText: { fontSize: 12, fontFamily: "Inter_500Medium" },
 
   // Age verification
   ageHeaderRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: -8 },
   ageBadge: {
-    backgroundColor: "#FF8C42", borderRadius: 10,
+    backgroundColor: "#F6F6F8", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 5,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)"
   },
-  ageBadgeText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+  ageBadgeText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   ageNotice: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
-    backgroundColor: "rgba(108,59,255,0.1)", borderRadius: 14, padding: 14,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.2)",
+    backgroundColor: "rgba(108,59,255,0.08)", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.2)",
   },
-  ageNoticeText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.65)", lineHeight: 18, flex: 1 },
+  ageNoticeText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19, flex: 1 },
   bothVerifiedCard: {
     flexDirection: "row", gap: 10, alignItems: "center",
-    backgroundColor: "rgba(52,199,89,0.15)", borderRadius: 14, padding: 14,
-    borderWidth: 1.5, borderColor: "rgba(52,199,89,0.3)",
+    backgroundColor: "rgba(52,199,89,0.08)", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(52,199,89,0.2)",
   },
-  bothVerifiedEmoji: { fontSize: 18, color: "#34C759", fontFamily: "Inter_700Bold" },
+  bothVerifiedEmoji: { fontSize: 18, color: "#34C759", fontFamily: "Inter_600SemiBold" },
   bothVerifiedText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#34C759" },
 
   // Profile photo
   photoUploadArea: { alignItems: "center", gap: 14 },
   photoPicker: {
-    width: 160, height: 160, borderRadius: 80,
+    width: 140, height: 140, borderRadius: 70,
     overflow: "hidden", position: "relative",
   },
-  photoPreview: { width: 160, height: 160, borderRadius: 80 },
+  photoPreview: { width: 140, height: 140, borderRadius: 70 },
   photoEditBadge: {
     position: "absolute", bottom: 8, right: 8,
     width: 32, height: 32, borderRadius: 16,
     backgroundColor: "#6C3BFF", alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "#fff",
+    borderWidth: 2, borderColor: "#FFFFFF",
   },
   photoPlaceholder: {
     flex: 1, alignItems: "center", justifyContent: "center", gap: 8,
-    borderWidth: 2, borderColor: "rgba(255,255,255,0.25)", borderRadius: 80,
-    borderStyle: "dashed",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.15)", borderRadius: 70,
+    backgroundColor: "#F3F3F5", borderStyle: "dashed",
   },
-  photoPlaceholderText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.7)", textAlign: "center" },
-  photoPlaceholderSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.4)", textAlign: "center" },
+  photoPlaceholderText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center" },
+  photoPlaceholderSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", textAlign: "center" },
   photoSuccessRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  photoSuccessText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#34C759" },
-  photoWhyCard: { backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 16, padding: 16, gap: 10 },
+  photoSuccessText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#34C759" },
+  photoWhyCard: { backgroundColor: "#F6F6F8", borderRadius: 16, padding: 16, gap: 10, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
   photoWhyRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  photoWhyText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)", flex: 1 },
+  photoWhyText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", flex: 1 },
 
   // Interests
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
-    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.15)", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.25)",
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10,
+    backgroundColor: "#F3F3F5", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  chipActive: { backgroundColor: "#ffffff", borderColor: "#ffffff" },
-  chipText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.85)" },
+  chipActive: { backgroundColor: "rgba(108,59,255,0.1)", borderColor: "rgba(108,59,255,0.45)" },
+  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
   chipTextActive: { color: "#6C3BFF" },
 
   // Vibe
   vibeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   vibeCard: {
-    width: "47%", backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 16,
+    width: "47%", backgroundColor: "#F6F6F8", borderRadius: 16,
     paddingVertical: 20, paddingHorizontal: 16, alignItems: "center", gap: 10,
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  vibeCardActive: { backgroundColor: "#ffffff", borderColor: "#ffffff" },
-  vibeLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.85)", textAlign: "center" },
+  vibeCardActive: { backgroundColor: "rgba(108,59,255,0.05)", borderColor: "rgba(108,59,255,0.45)" },
+  vibeLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.56)", textAlign: "center" },
   vibeLabelActive: { color: "#6C3BFF" },
 
   // Goals
   goalRow: {
     flexDirection: "row", alignItems: "center", gap: 14, padding: 16,
-    borderRadius: 16, backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
+    borderRadius: 16, backgroundColor: "#F6F6F8",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  goalRowActive: { backgroundColor: "rgba(255,255,255,0.9)", borderColor: "#ffffff" },
-  goalIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
-  goalIconActive: { backgroundColor: "rgba(108,59,255,0.15)" },
-  goalLabel: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.9)" },
-  goalLabelActive: { color: "#0A0A0A" },
-  goalDesc: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.6)", marginTop: 2 },
-  goalDescActive: { color: "#4A3D8A" },
+  goalRowActive: { backgroundColor: "rgba(108,59,255,0.05)", borderColor: "rgba(108,59,255,0.45)" },
+  goalIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  goalIconActive: { backgroundColor: "rgba(108,59,255,0.1)", borderColor: "rgba(108,59,255,0.45)" },
+  goalLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  goalLabelActive: { color: "#15101F" },
+  goalDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 2 },
+  goalDescActive: { color: "rgba(21,16,31,0.56)" },
 
   // Availability
   availabilityGrid: { gap: 8 },
   availSlot: {
     flexDirection: "row", alignItems: "center", gap: 12, padding: 14,
-    borderRadius: 14, backgroundColor: "rgba(255,255,255,0.1)",
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
+    borderRadius: 14, backgroundColor: "#F6F6F8",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  availSlotActive: { backgroundColor: "rgba(255,255,255,0.9)", borderColor: "#ffffff" },
-  availText: { fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.85)" },
-  availTextActive: { color: "#2D1B7A" },
+  availSlotActive: { backgroundColor: "rgba(108,59,255,0.05)", borderColor: "rgba(108,59,255,0.45)" },
+  availText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
+  availTextActive: { color: "#15101F" },
   availSummary: {
     flexDirection: "row", alignItems: "center", gap: 6,
-    backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
+    backgroundColor: "#F6F6F8", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)"
   },
-  availSummaryText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)" },
+  availSummaryText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
 });
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
   header: {
-    paddingHorizontal: 20, paddingBottom: 10,
+    paddingHorizontal: 20, paddingBottom: 10, paddingTop: 10,
     flexDirection: "row", alignItems: "center", gap: 12,
   },
   backButton: {
     width: 36, height: 36, borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: "#F3F3F5",
     alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)"
   },
   progressContainer: { flex: 1, flexDirection: "row", gap: 3 },
   progressDot: { flex: 1, height: 4, borderRadius: 2 },
   progressDotActive: { flex: 2 },
   stepLabelWrap: {
-    backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 10,
+    backgroundColor: "#F3F3F5", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 4,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)"
   },
-  stepLabel: { fontSize: 11, fontFamily: "Inter_700Bold", color: "rgba(255,255,255,0.8)", textTransform: "uppercase", letterSpacing: 0.5 },
+  stepLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.56)", textTransform: "uppercase", letterSpacing: 0.5 },
   scroll: { flex: 1 },
-  scrollContent: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 20 },
-  footer: { paddingHorizontal: 24, paddingTop: 12, gap: 8 },
+  scrollContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20 },
+  footer: { paddingHorizontal: 20, paddingTop: 12, gap: 8, backgroundColor: "#FFFFFF" },
   nextButton: {
-    backgroundColor: "#ffffff", borderRadius: 16, paddingVertical: 16,
+    backgroundColor: "#6C3BFF", borderRadius: 14, paddingVertical: 14,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
   },
-  nextText: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#6C3BFF" },
+  nextText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
   skipLink: { alignItems: "center", paddingVertical: 6 },
-  skipText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.55)" },
+  skipText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
 });

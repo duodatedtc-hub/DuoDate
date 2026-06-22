@@ -1,4 +1,4 @@
-import { LinearGradient } from "expo-linear-gradient";
+import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React from "react";
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -23,14 +23,9 @@ export default function UpgradePrompt({
       <View style={s.overlay}>
         <TouchableOpacity style={s.backdrop} activeOpacity={1} onPress={onClose} />
         <View style={s.card}>
-          <LinearGradient
-            colors={["#6C3BFF", "#4A90E2"]}
-            style={s.badge}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <Text style={s.badgeText}>✦</Text>
-          </LinearGradient>
+          <View style={s.badge}>
+            <Feather name="star" size={26} color="#fff" />
+          </View>
 
           <Text style={s.title}>{title}</Text>
           <Text style={s.message}>{message}</Text>
@@ -43,14 +38,9 @@ export default function UpgradePrompt({
               onUpgrade();
             }}
           >
-            <LinearGradient
-              colors={["#6C3BFF", "#4A90E2"]}
-              style={s.ctaGrad}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-            >
-              <Text style={s.ctaText}>See Premium ✦</Text>
-            </LinearGradient>
+            <View style={s.ctaSolid}>
+              <Text style={s.ctaText}>See Premium</Text>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity style={s.later} onPress={onClose} activeOpacity={0.7}>
@@ -77,13 +67,13 @@ const s = StyleSheet.create({
     width: "100%",
     maxWidth: 360,
     backgroundColor: "#FFFFFF",
-    borderRadius: 24,
+    borderRadius: 20,
     padding: 24,
     alignItems: "center",
     shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
     elevation: 12,
   },
   badge: {
@@ -93,11 +83,11 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
+    backgroundColor: "#6C3BFF",
   },
-  badgeText: { fontSize: 26, color: "#fff" },
   title: {
     fontSize: 19,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#15101F",
     textAlign: "center",
     letterSpacing: -0.3,
@@ -116,11 +106,12 @@ const s = StyleSheet.create({
     borderRadius: 14,
     overflow: "hidden",
   },
-  ctaGrad: {
+  ctaSolid: {
     alignItems: "center",
-    paddingVertical: 15,
+    paddingVertical: 14,
+    backgroundColor: "#6C3BFF",
   },
-  ctaText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   later: { marginTop: 12, paddingVertical: 6 },
   laterText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.4)" },
 });

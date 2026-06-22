@@ -102,7 +102,7 @@ export default function VibePickerSheet({
             </View>
           ) : (
             <>
-              <Text style={styles.title}>Send a Vibe ✦</Text>
+              <Text style={styles.title}>Send a Vibe</Text>
               <Text style={styles.sub}>
                 A friendly social gesture for{" "}
                 <Text style={styles.subStrong}>{coupleName}</Text>
@@ -143,16 +143,11 @@ export default function VibePickerSheet({
                 disabled={!selected}
                 activeOpacity={0.9}
               >
-                <LinearGradient
-                  colors={selected ? ["#6C3BFF", "#4A90E2"] : ["#C9C2DD", "#C9C2DD"]}
-                  style={styles.sendBtnGrad}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                >
+                <View style={styles.sendBtnSolid}>
                   <Text style={styles.sendBtnText}>
                     {selectedVibe ? `Send ${selectedVibe.title}` : "Pick a vibe"}
                   </Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             </>
           )}
@@ -180,7 +175,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginBottom: 16,
   },
-  title: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#15101F", textAlign: "center" },
+  title: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center" },
   sub: {
     fontSize: 13.5,
     color: "rgba(0,0,0,0.55)",
@@ -188,7 +183,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 18,
   },
-  subStrong: { color: "#9B7BFF", fontFamily: "Inter_600SemiBold" },
+  subStrong: { color: "#6C3BFF", fontFamily: "Inter_600SemiBold" },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -197,20 +192,20 @@ const styles = StyleSheet.create({
   },
   tile: {
     width: "31%",
-    backgroundColor: "#F7F5FC",
-    borderRadius: 18,
+    backgroundColor: "#F3F3F5",
+    borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 6,
     alignItems: "center",
-    borderWidth: 1.5,
-    borderColor: "transparent",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
   },
-  tileActive: { borderColor: "#6C3BFF", backgroundColor: "#F0EBFF" },
+  tileActive: { borderColor: "rgba(108,59,255,0.45)", backgroundColor: "rgba(108,59,255,0.06)" },
   tileEmoji: { fontSize: 28, marginBottom: 6 },
   tileTitle: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   tileTitleActive: { color: "#6C3BFF" },
   tileMeaning: { fontSize: 10.5, color: "rgba(0,0,0,0.45)", marginTop: 1 },
-  tileMeaningActive: { color: "#9B7BFF" },
+  tileMeaningActive: { color: "#6C3BFF" },
   purpose: {
     fontSize: 13,
     lineHeight: 19,
@@ -219,12 +214,12 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingHorizontal: 8,
   },
-  sendBtn: { marginTop: 18, borderRadius: 16, overflow: "hidden" },
-  sendBtnDisabled: { opacity: 0.9 },
-  sendBtnGrad: { paddingVertical: 15, alignItems: "center" },
+  sendBtn: { marginTop: 18, borderRadius: 14, overflow: "hidden" },
+  sendBtnDisabled: { opacity: 0.6 },
+  sendBtnSolid: { paddingVertical: 14, alignItems: "center", backgroundColor: "#6C3BFF" },
   sendBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_600SemiBold" },
   sentBox: { alignItems: "center", paddingVertical: 30 },
   sentEmoji: { fontSize: 48, marginBottom: 12 },
-  sentTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#15101F" },
+  sentTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   sentSub: { fontSize: 14, color: "rgba(0,0,0,0.55)", marginTop: 4 },
 });

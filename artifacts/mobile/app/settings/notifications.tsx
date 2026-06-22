@@ -89,11 +89,11 @@ export default function NotificationsScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 14 },
-  card: { backgroundColor: "#ECE7F6", borderRadius: 18, paddingHorizontal: 16, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)" },
+  card: { backgroundColor: "#F6F6F8", borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(108,59,255,0.20)" },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(0,0,0,0.08)" },
   note: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", lineHeight: 18, paddingHorizontal: 4 },
 });

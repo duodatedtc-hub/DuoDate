@@ -43,16 +43,11 @@ export default function BadgeDetailModal({
           <View style={styles.handle} />
           {def && (
             <>
-              <LinearGradient
-                colors={[def.color + "22", def.color + "08"]}
-                style={styles.badgeHero}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-              >
-                <View style={[styles.badgeCircle, { borderColor: def.color + "55" }]}>
+              <View style={[styles.badgeHero, { backgroundColor: def.color + "14" }]}>
+                <View style={[styles.badgeCircle, { borderColor: def.color + "22" }]}>
                   <Text style={styles.badgeEmoji}>{def.emoji}</Text>
                 </View>
-              </LinearGradient>
+              </View>
 
               <Text style={styles.name}>{def.name}</Text>
               <Text style={[styles.meaning, { color: def.color }]}>{def.meaning}</Text>
@@ -137,14 +132,15 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
+    borderWidth: 1,
   },
   badgeEmoji: { fontSize: 38 },
   name: {
     fontSize: 22,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#15101F",
     textAlign: "center",
+    letterSpacing: -0.5,
   },
   meaning: {
     fontSize: 14,
@@ -159,7 +155,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     paddingHorizontal: 14,
     paddingVertical: 7,
-    borderRadius: 20,
+    borderRadius: 10,
     marginTop: 12,
   },
   statusText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold" },
@@ -171,16 +167,18 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   reqBox: {
-    backgroundColor: "#F7F5FC",
-    borderRadius: 18,
+    backgroundColor: "#F6F6F8",
+    borderRadius: 14,
     padding: 16,
     marginTop: 20,
     gap: 10,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
   },
   reqHeader: {
     fontSize: 11,
     letterSpacing: 1,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "rgba(0,0,0,0.4)",
     marginBottom: 2,
   },
@@ -189,8 +187,8 @@ const styles = StyleSheet.create({
   reqText: { fontSize: 13.5, color: "#15101F", fontFamily: "Inter_400Regular", flex: 1 },
   closeBtn: {
     backgroundColor: "#15101F",
-    borderRadius: 16,
-    paddingVertical: 15,
+    borderRadius: 14,
+    paddingVertical: 14,
     alignItems: "center",
     marginTop: 22,
   },

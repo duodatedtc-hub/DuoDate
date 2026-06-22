@@ -23,7 +23,7 @@ import type { CircleRoom, CircleType, CircleVisibility } from "@/data/circleData
 
 const TYPE_META: Record<CircleType, { label: string; icon: string; gradient: [string, string] }> = {
   social:   { label: "Social",   icon: "users",     gradient: ["#6C3BFF", "#4A90E2"] },
-  business: { label: "Business", icon: "briefcase", gradient: ["#FF8C42", "#FF3B30"] },
+  business: { label: "Business", icon: "briefcase", gradient: ["#4A90E2", "#34C759"] },
 };
 
 // Map circle IDs to some fallback images
@@ -92,15 +92,10 @@ export default function CirclesScreen() {
             <Text style={ss.headerSub}>Your social & business groups</Text>
           </View>
           <TouchableOpacity style={ss.createBtn} onPress={openCreate} activeOpacity={0.85}>
-            <LinearGradient
-              colors={["#6C3BFF", "#4A90E2"]}
-              style={ss.createBtnGrad}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-            >
+            <View style={ss.createBtnContent}>
               <Feather name="plus" size={16} color="#fff" />
               <Text style={ss.createBtnText}>Create</Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -189,21 +184,14 @@ export default function CirclesScreen() {
                 return (
                   <TouchableOpacity
                     key={t}
-                    style={ss.optionBtn}
+                    style={[ss.optionBtn, active && ss.optionBtnActive]}
                     activeOpacity={0.85}
                     onPress={() => { Haptics.selectionAsync(); setType(t); }}
                   >
-                    {active ? (
-                      <LinearGradient colors={meta.gradient} style={ss.optionInner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-                        <Feather name={meta.icon as any} size={18} color="#fff" />
-                        <Text style={[ss.optionText, { color: "#fff" }]}>{meta.label}</Text>
-                      </LinearGradient>
-                    ) : (
-                      <View style={[ss.optionInner, ss.optionInactive]}>
-                        <Feather name={meta.icon as any} size={18} color="rgba(0,0,0,0.5)" />
-                        <Text style={ss.optionTextInactive}>{meta.label}</Text>
-                      </View>
-                    )}
+                    <View style={ss.optionInner}>
+                      <Feather name={meta.icon as any} size={18} color={active ? "#6C3BFF" : "rgba(0,0,0,0.5)"} />
+                      <Text style={[ss.optionText, active && { color: "#15101F" }]}>{meta.label}</Text>
+                    </View>
                   </TouchableOpacity>
                 );
               })}
@@ -239,16 +227,11 @@ export default function CirclesScreen() {
               onPress={handleCreate}
               disabled={!name.trim()}
             >
-              <LinearGradient
-                colors={name.trim() ? ["#6C3BFF", "#4A90E2"] : ["#E0DCE6", "#E0DCE6"]}
-                style={ss.submitGrad}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
+              <View style={[ss.submitContent, !name.trim() && { backgroundColor: "#F3F3F5" }]}>
                 <Text style={[ss.submitText, !name.trim() && { color: "rgba(0,0,0,0.3)" }]}>
                   Create Circle
                 </Text>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
@@ -263,12 +246,12 @@ function SectionHeader({ type, count }: { type: CircleType; count: number }) {
   const meta = TYPE_META[type];
   return (
     <View style={ss.sectionHead}>
-      <LinearGradient colors={meta.gradient} style={ss.sectionIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-        <Feather name={meta.icon as any} size={13} color="#fff" />
-      </LinearGradient>
+      <View style={[ss.sectionIcon, { backgroundColor: meta.gradient[0] + "1A" }]}>
+        <Feather name={meta.icon as any} size={13} color={meta.gradient[0]} />
+      </View>
       <Text style={ss.sectionTitle}>{meta.label}</Text>
-      <View style={[ss.sectionCount, { backgroundColor: meta.gradient[0] + "22" }]}>
-        <Text style={[ss.sectionCountText, { color: meta.gradient[0] }]}>{count}</Text>
+      <View style={[ss.sectionCount, { backgroundColor: "#F3F3F5" }]}>
+        <Text style={ss.sectionCountText}>{count}</Text>
       </View>
     </View>
   );
@@ -287,9 +270,9 @@ function CircleAvatar({ circle, onPress }: { circle: CircleRoom; onPress: () => 
         {imageSource ? (
           <Image source={imageSource} style={ss.avatarImage} />
         ) : (
-          <LinearGradient colors={meta.gradient} style={ss.avatarImage} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+          <View style={[ss.avatarImage, { backgroundColor: "#F3F3F5", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" }]}>
             <Text style={ss.avatarInitials}>{initials}</Text>
-          </LinearGradient>
+          </View>
         )}
         <View style={[ss.avatarBadge, { backgroundColor: meta.gradient[0] }]}>
           <Feather name={meta.icon as any} size={10} color="#fff" />
@@ -313,9 +296,9 @@ function SuggestedRow({ circle, onJoin }: { circle: CircleRoom; onJoin: () => vo
       {imageSource ? (
         <Image source={imageSource} style={ss.rowIcon} />
       ) : (
-        <LinearGradient colors={meta.gradient} style={ss.rowIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+        <View style={[ss.rowIcon, { backgroundColor: "#F3F3F5", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" }]}>
           <Text style={ss.avatarInitials}>{initials}</Text>
-        </LinearGradient>
+        </View>
       )}
 
       <View style={ss.rowMid}>
@@ -324,8 +307,8 @@ function SuggestedRow({ circle, onJoin }: { circle: CircleRoom; onJoin: () => vo
           <Text style={ss.suggestDesc} numberOfLines={2}>{circle.description}</Text>
         ) : null}
         <View style={ss.rowMeta}>
-          <View style={[ss.tag, { backgroundColor: meta.gradient[0] + "15" }]}>
-            <Text style={[ss.tagText, { color: meta.gradient[0] }]}>{meta.label}</Text>
+          <View style={ss.tag}>
+            <Text style={ss.tagText}>{meta.label}</Text>
           </View>
           <Text style={ss.rowMembers}>{circle.memberCount} member{circle.memberCount !== 1 ? "s" : ""}</Text>
         </View>
@@ -348,28 +331,28 @@ function EmptyState({ onCreate, compact }: { onCreate: () => void; compact?: boo
         <Text style={ss.emptyCompactTitle}>You haven't joined any circles yet</Text>
         <Text style={ss.emptyCompactSub}>Create one below, or join a suggested circle.</Text>
         <TouchableOpacity style={ss.emptyBtn} onPress={onCreate} activeOpacity={0.85}>
-          <LinearGradient colors={["#6C3BFF", "#4A90E2"]} style={ss.emptyBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+          <View style={ss.emptyBtnContent}>
             <Feather name="plus" size={16} color="#fff" />
             <Text style={ss.emptyBtnText}>Create a circle</Text>
-          </LinearGradient>
+          </View>
         </TouchableOpacity>
       </View>
     );
   }
   return (
     <View style={ss.empty}>
-      <LinearGradient colors={["#6C3BFF", "#4A90E2"]} style={ss.emptyIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-        <Feather name="users" size={30} color="#fff" />
-      </LinearGradient>
+      <View style={ss.emptyIcon}>
+        <Feather name="users" size={30} color="#15101F" />
+      </View>
       <Text style={ss.emptyTitle}>No circles yet</Text>
       <Text style={ss.emptySub}>
         Create a social or business circle to start connecting with other couples.
       </Text>
       <TouchableOpacity style={ss.emptyBtn} onPress={onCreate} activeOpacity={0.85}>
-        <LinearGradient colors={["#6C3BFF", "#4A90E2"]} style={ss.emptyBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+        <View style={ss.emptyBtnContent}>
           <Feather name="plus" size={16} color="#fff" />
           <Text style={ss.emptyBtnText}>Create your first circle</Text>
-        </LinearGradient>
+        </View>
       </TouchableOpacity>
     </View>
   );
@@ -381,23 +364,23 @@ const ss = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#FFFFFF" },
 
   // Header
-  header: { paddingHorizontal: 18, paddingBottom: 7, backgroundColor: "#FFFFFF" },
+  header: { paddingHorizontal: 20, paddingBottom: 7, backgroundColor: "#FFFFFF" },
   headerInner: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 2 },
-  headerTitle: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#15101F", letterSpacing: -0.5 },
+  headerTitle: { fontSize: 26, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.5 },
   headerSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: 2 },
-  createBtn: { borderRadius: 20, overflow: "hidden" },
-  createBtnGrad: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 9 },
-  createBtnText: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
+  createBtn: { borderRadius: 14, overflow: "hidden" },
+  createBtnContent: { backgroundColor: "#6C3BFF", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14 },
+  createBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
-  scroll: { padding: 16, gap: 24 },
+  scroll: { padding: 20, gap: 24 },
 
   // Sections
   section: { gap: 12 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
   sectionIcon: { width: 24, height: 24, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  sectionTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#15101F", letterSpacing: -0.3 },
-  sectionCount: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, minWidth: 20, alignItems: "center" },
-  sectionCountText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  sectionTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
+  sectionCount: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, minWidth: 20, alignItems: "center", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  sectionCountText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
   hScroll: { gap: 16, paddingRight: 16 },
 
@@ -405,90 +388,87 @@ const ss = StyleSheet.create({
   avatarCol: { width: 80, alignItems: "center", gap: 6 },
   avatarWrap: { position: "relative" },
   avatarImage: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
-  avatarInitials: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
+  avatarInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   avatarBadge: { position: "absolute", bottom: 0, right: 0, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#FFFFFF" },
   avatarName: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center", lineHeight: 16 },
-  avatarMembers: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", textAlign: "center" },
+  avatarMembers: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", textAlign: "center" },
 
   // Suggested
   suggestedHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  suggestedTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#15101F", letterSpacing: -0.3 },
+  suggestedTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
   suggestedSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: -4, marginBottom: 8 },
   suggestRow: {
     flexDirection: "row", alignItems: "center", gap: 14,
-    backgroundColor: "#ECE7F6", borderRadius: 18, padding: 14,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
-    shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2, shadowRadius: 8, elevation: 2,
+    backgroundColor: "#F6F6F8", borderRadius: 18, padding: 14,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   suggestDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", lineHeight: 18 },
   joinBtn: {
     flexDirection: "row", alignItems: "center", gap: 4,
-    backgroundColor: "rgba(108,59,255,0.1)", borderRadius: 12,
+    backgroundColor: "rgba(108,59,255,0.1)", borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 8,
   },
-  joinText: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#6C3BFF" },
+  joinText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
 
   rowIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   rowMid: { flex: 1, gap: 6 },
-  rowName: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
+  rowName: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   rowMeta: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  tag: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(0,0,0,0.05)", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  tagText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  tag: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#FFFFFF", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  tagText: { fontSize: 11, fontFamily: "Inter_500Medium" },
   rowMembers: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
 
   // Empty state
   empty: { alignItems: "center", gap: 14, paddingHorizontal: 30, paddingTop: 70 },
-  emptyIcon: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
-  emptyTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#15101F" },
+  emptyIcon: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", backgroundColor: "#F3F3F5", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  emptyTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center", lineHeight: 22 },
-  emptyBtn: { borderRadius: 16, overflow: "hidden", marginTop: 8 },
-  emptyBtnGrad: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingVertical: 14 },
-  emptyBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  emptyBtn: { borderRadius: 14, overflow: "hidden", marginTop: 8 },
+  emptyBtnContent: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingVertical: 14, backgroundColor: "#6C3BFF" },
+  emptyBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   // Compact empty state
   emptyCompact: {
-    backgroundColor: "#ECE7F6", borderRadius: 18, padding: 20, gap: 8, alignItems: "center",
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
+    backgroundColor: "#F6F6F8", borderRadius: 18, padding: 20, gap: 8, alignItems: "center",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  emptyCompactTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F", textAlign: "center" },
+  emptyCompactTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center" },
   emptyCompactSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center", marginBottom: 6 },
 
   // Modal
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.4)" },
   sheet: {
-    backgroundColor: "#FFFFFF", borderTopLeftRadius: 28, borderTopRightRadius: 28,
+    backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20,
     paddingHorizontal: 22, paddingTop: 12, gap: 8,
-    shadowColor: "#2A0E63", shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.24, shadowRadius: 10, elevation: 10,
+    shadowColor: "#000", shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.1, shadowRadius: 10, elevation: 10,
   },
   sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.1)", alignSelf: "center", marginBottom: 12 },
-  sheetTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#15101F", marginBottom: 8 },
+  sheetTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F", marginBottom: 8 },
 
-  fieldLabel: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 1.2, color: "rgba(0,0,0,0.5)", marginTop: 12, marginBottom: 4 },
+  fieldLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 1.2, color: "rgba(0,0,0,0.5)", marginTop: 12, marginBottom: 4 },
   input: {
-    backgroundColor: "#ECE7F6", borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14,
-    fontSize: 16, fontFamily: "Inter_500Medium", color: "#15101F",
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
+    backgroundColor: "#F3F3F5", borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14,
+    fontSize: 15, fontFamily: "Inter_500Medium", color: "#15101F",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
 
   optionRow: { flexDirection: "row", gap: 10 },
-  optionBtn: { flex: 1, borderRadius: 16, overflow: "hidden" },
-  optionInner: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: 16 },
-  optionInactive: { backgroundColor: "#ECE7F6", borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)" },
-  optionText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
-  optionTextInactive: { fontSize: 15, fontFamily: "Inter_700Bold", color: "rgba(0,0,0,0.6)" },
+  optionBtn: { flex: 1, borderRadius: 14, backgroundColor: "#F3F3F5", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  optionBtnActive: { borderColor: "#6C3BFF", backgroundColor: "rgba(108,59,255,0.05)" },
+  optionInner: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: 14 },
+  optionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.6)" },
 
   visBtn: {
-    flex: 1, backgroundColor: "#ECE7F6", borderRadius: 16, padding: 14, gap: 4,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
+    flex: 1, backgroundColor: "#F3F3F5", borderRadius: 14, padding: 14, gap: 4,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   visBtnActive: { borderColor: "#6C3BFF", backgroundColor: "rgba(108,59,255,0.05)" },
-  visLabel: { fontSize: 15, fontFamily: "Inter_700Bold", color: "rgba(0,0,0,0.6)", marginTop: 2 },
+  visLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.6)", marginTop: 2 },
   visSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.4)" },
 
-  submitBtn: { borderRadius: 16, overflow: "hidden", marginTop: 24 },
+  submitBtn: { borderRadius: 14, overflow: "hidden", marginTop: 24 },
   submitBtnDisabled: { opacity: 0.7 },
-  submitGrad: { paddingVertical: 16, alignItems: "center", justifyContent: "center" },
-  submitText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  submitContent: { paddingVertical: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#6C3BFF" },
+  submitText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });

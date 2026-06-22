@@ -56,8 +56,6 @@ export default function ExperiencesScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.glow, styles.glowTop, { backgroundColor: colors.primary }]} />
-      <View style={[styles.glow, styles.glowBottom, { backgroundColor: colors.accent }]} />
       <View style={[styles.header, { paddingTop: topPad }]}>
         <View>
           <Text style={[styles.title, { color: colors.foreground }]}>Experiences</Text>
@@ -66,7 +64,7 @@ export default function ExperiencesScreen() {
           </Text>
         </View>
         <TouchableOpacity
-          style={[styles.doubleDateBadge, { backgroundColor: colors.primary + "12", borderColor: colors.primary + "25" }]}
+          style={[styles.doubleDateBadge, { backgroundColor: colors.muted, borderColor: colors.border }]}
           onPress={() => {
             Haptics.selectionAsync();
             router.push("/bookings");
@@ -94,7 +92,7 @@ export default function ExperiencesScreen() {
               style={[
                 styles.categoryChip,
                 {
-                  backgroundColor: active ? colors.primary : colors.card,
+                  backgroundColor: active ? colors.primary : colors.muted,
                   borderColor: active ? colors.primary : colors.border,
                 },
               ]}
@@ -123,9 +121,9 @@ export default function ExperiencesScreen() {
       </ScrollView>
 
       {/* Invite hint banner */}
-      <View style={[styles.hintBanner, { backgroundColor: colors.accent + "10", borderColor: colors.accent + "25" }]}>
-        <Feather name="calendar" size={13} color={colors.accent} />
-        <Text style={[styles.hintText, { color: colors.accent }]}>
+      <View style={[styles.hintBanner, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+        <Feather name="calendar" size={13} color={colors.foreground} />
+        <Text style={[styles.hintText, { color: colors.foreground }]}>
           Tap any venue to propose it as a double date with one of your matches
         </Text>
       </View>
@@ -163,9 +161,6 @@ export default function ExperiencesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  glow: { position: "absolute", borderRadius: 9999, opacity: 0.07, pointerEvents: "none" },
-  glowTop: { width: 300, height: 300, top: -110, right: -90 },
-  glowBottom: { width: 260, height: 260, bottom: -80, left: -80 },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -174,8 +169,8 @@ const styles = StyleSheet.create({
     paddingBottom: 2,
   },
   title: {
-    fontSize: 28,
-    fontFamily: "Inter_700Bold",
+    fontSize: 26,
+    fontFamily: "Inter_600SemiBold",
     color: "#15101F",
     letterSpacing: -0.5,
   },
@@ -190,8 +185,8 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderRadius: 10,
+    borderWidth: 1,
     marginTop: 6,
     marginRight: 4,
   },
@@ -201,7 +196,7 @@ const styles = StyleSheet.create({
   },
   categories: { flexGrow: 0, marginBottom: 4 },
   categoriesContainer: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     gap: 8,
     paddingTop: 4,
     paddingBottom: 8,
@@ -212,8 +207,8 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderRadius: 10,
+    borderWidth: 1,
   },
   categoryLabel: {
     fontSize: 13,
@@ -223,21 +218,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginHorizontal: 16,
+    marginHorizontal: 20,
     marginBottom: 8,
     borderRadius: 10,
-    borderWidth: 1.5,
+    borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   hintText: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_400Regular",
     flex: 1,
-    lineHeight: 17,
+    lineHeight: 18,
   },
   grid: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingBottom: 100,
     paddingTop: 8,
     gap: 12,

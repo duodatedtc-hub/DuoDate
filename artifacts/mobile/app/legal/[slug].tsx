@@ -28,8 +28,8 @@ export default function LegalScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[s.introCard, { backgroundColor: doc.accent + "14", borderColor: doc.accent + "33" }]}>
-          <View style={[s.introIcon, { backgroundColor: doc.accent + "26" }]}>
+        <View style={[s.introCard, { backgroundColor: "#F6F6F8", borderColor: "rgba(0,0,0,0.08)" }]}>
+          <View style={[s.introIcon, { backgroundColor: "rgba(0,0,0,0.04)" }]}>
             <Feather name={doc.icon as any} size={18} color={doc.accent} />
           </View>
           <Text style={s.introText}>{doc.intro}</Text>
@@ -59,7 +59,7 @@ const s = StyleSheet.create({
     gap: 12,
     padding: 16,
     borderRadius: 16,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   introIcon: {
     width: 36, height: 36, borderRadius: 18,
@@ -74,8 +74,8 @@ const s = StyleSheet.create({
   },
   section: { gap: 8 },
   sectionHeadingRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  sectionNum: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  sectionHeading: { flex: 1, fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
+  sectionNum: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  sectionHeading: { flex: 1, fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   sectionBody: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",

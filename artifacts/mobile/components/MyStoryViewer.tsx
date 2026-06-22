@@ -174,14 +174,9 @@ export default function MyStoryViewer({ segments, authorName, visible, onClose, 
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <LinearGradient
-              colors={["#6C3BFF", "#4A90E2"]}
-              style={styles.headerAvatar}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
+            <View style={styles.headerAvatar}>
               <Feather name="user" size={16} color="#fff" />
-            </LinearGradient>
+            </View>
             <View style={styles.headerInfo}>
               <Text style={styles.headerName}>{authorName}</Text>
               <Text style={styles.headerSub}>Your Story · {timeAgo(current.timestamp)}</Text>
@@ -253,11 +248,11 @@ const styles = StyleSheet.create({
   headerAvatar: {
     width: 38, height: 38, borderRadius: 19,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.6)",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.6)", backgroundColor: "#6C3BFF",
   },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   headerInfo: { gap: 1 },
-  headerName: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+  headerName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
   headerSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.8)" },
   closeBtn: {
     width: 36, height: 36, borderRadius: 18,

@@ -6,7 +6,7 @@ const colors = {
     background: "#FFFFFF",
     foreground: "#15101F",
 
-    card: "#ECE7F6",
+    card: "#F6F6F8",
     cardForeground: "#15101F",
 
     primary: "#6C3BFF",
@@ -15,8 +15,8 @@ const colors = {
     secondary: "#4A90E2",
     secondaryForeground: "#FFFFFF",
 
-    muted: "#F0EEF5",
-    mutedForeground: "rgba(0,0,0,0.55)",
+    muted: "#F3F3F5",
+    mutedForeground: "rgba(21,16,31,0.56)",
 
     accent: "#FF8C42",
     accentForeground: "#FFFFFF",
@@ -24,7 +24,7 @@ const colors = {
     destructive: "#FF3B30",
     destructiveForeground: "#FFFFFF",
 
-    border: "rgba(108,59,255,0.22)",
+    border: "rgba(0,0,0,0.08)",
     input: "rgba(0,0,0,0.05)",
 
     success: "#34C759",
@@ -37,8 +37,7 @@ const colors = {
     levelGold: "#FFD700",
   },
 
-  radius: 16,
+  radius: 14,
 };
 
 export default colors;
-

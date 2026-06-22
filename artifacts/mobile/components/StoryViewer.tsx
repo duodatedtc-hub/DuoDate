@@ -151,7 +151,7 @@ export default function StoryViewer({ couple, onClose, onViewed }: StoryViewerPr
               </View>
               {couple!.verified && (
                 <View style={[styles.slideBadge, styles.verifiedBadge]}>
-                  <Feather name="check" size={11} color="#fff" />
+                  <Feather name="check-circle" size={11} color="#fff" />
                   <Text style={styles.slideBadgeText}>Verified</Text>
                 </View>
               )}

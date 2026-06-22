@@ -32,7 +32,7 @@ export default function ExperienceCard({ experience, onPress }: ExperienceCardPr
 
   return (
     <TouchableOpacity
-      style={[styles.card, { backgroundColor: colors.card }]}
+      style={[styles.card, { backgroundColor: colors.background, borderColor: colors.border }]}
       onPress={onPress}
       activeOpacity={0.85}
     >
@@ -67,7 +67,7 @@ export default function ExperienceCard({ experience, onPress }: ExperienceCardPr
 
         <View style={styles.row}>
           <View style={styles.ratingRow}>
-            <Feather name="star" size={12} color="#FFD700" />
+            <Feather name="star" size={12} color="#15101F" />
             <Text style={[styles.rating, { color: colors.foreground }]}>
               {experience.rating}
             </Text>
@@ -85,7 +85,7 @@ export default function ExperienceCard({ experience, onPress }: ExperienceCardPr
 
         <View style={styles.bottomRow}>
           <View style={styles.priceRow}>
-            <Text style={[styles.price, { color: colors.primary }]}>
+            <Text style={[styles.price, { color: colors.foreground }]}>
               £{experience.price}
             </Text>
             <Text style={[styles.perCouple, { color: colors.mutedForeground }]}>
@@ -106,13 +106,14 @@ export default function ExperienceCard({ experience, onPress }: ExperienceCardPr
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
+    borderRadius: 20,
     overflow: "hidden",
-    shadowColor: "#2A0E63",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
     elevation: 3,
+    borderWidth: 1,
   },
   imageContainer: {
     height: 140,
@@ -207,8 +208,8 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
   },
   price: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
+    fontSize: 17,
+    fontFamily: "Inter_600SemiBold",
   },
   perCouple: {
     fontSize: 12,

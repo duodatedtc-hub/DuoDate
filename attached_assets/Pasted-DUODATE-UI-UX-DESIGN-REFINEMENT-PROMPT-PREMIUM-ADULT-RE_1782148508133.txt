@@ -1,0 +1,171 @@
+DUODATE UI/UX DESIGN REFINEMENT PROMPT — PREMIUM ADULT REDESIGN
+Update the entire DuoDate app design system to create a more mature, premium, professional, and modern social networking experience.
+Important: Do not change the DuoDate brand identity, features, functionality, or core colour theme.
+The existing purple-based colour palette should remain, but refine how colours are used.
+The goal is to move away from a playful/gamified appearance and create a more sophisticated adult social platform similar in feel to premium apps such as Hinge.
+Design Direction
+Transform the UI from:
+Bright
+Oversized
+Bubble-like
+Cartoonish
+Game-inspired
+Into:
+Premium
+Minimal
+Elegant
+Modern
+Mature
+Lifestyle-focused
+The app should feel designed for adults (18+) looking for meaningful connections, experiences, friendships, and networking.
+Colour System Update
+Keep:
+Existing purple brand colours
+Existing accent colours
+Existing DuoDate identity
+Adjust usage:
+Reduce large blocks of bright colours
+Use colours more subtly
+Introduce more neutral backgrounds
+Use purple as an accent/highlight colour instead of overwhelming the screen
+Examples:
+Instead of: Large bright purple cards/buttons
+Use:
+Soft purple accents
+Thin borders
+Subtle gradients
+Muted highlights
+Premium-looking buttons
+Typography Update
+Update typography to feel more premium.
+Requirements:
+Cleaner modern fonts
+Better hierarchy
+Less oversized text
+More balanced spacing
+Avoid:
+Cartoon-style typography
+Extremely bold headings
+Excessive uppercase text
+Use:
+Elegant headings
+Clear body text
+Professional sizing
+Onboarding Redesign
+Keep all onboarding steps and functionality.
+Only redesign the appearance.
+Change:
+Large colourful bubbles
+Oversized selection cards
+Playful layouts
+Into:
+Clean form layouts
+Premium card sections
+Minimal selection components
+Examples:
+Interests: Instead of: Large colourful bubbles
+Use: Small elegant selectable tags/chips
+Vibes: Instead of: Large bright buttons
+Use: Modern pill selections with subtle active states
+Profile Page Redesign
+Keep all profile features:
+Photos
+Videos
+Bio
+Interests
+Vibes
+Posts
+Follows
+Circles
+DuoDates
+Verification
+Business features
+Only change presentation.
+Create a more premium profile layout:
+Larger focus on photography
+Cleaner spacing
+Less clutter
+More editorial style
+Profile should feel closer to:
+A premium social/lifestyle profile
+Not a game profile.
+Cards & Components
+Replace oversized components with refined versions.
+Update:
+Buttons:
+Smaller
+More elegant
+Rounded but not exaggerated
+Cards:
+More whitespace
+Subtle shadows
+Thin borders
+Icons:
+Cleaner
+Minimal
+Consistent
+Feed Redesign
+Keep:
+Posts
+Stories
+Likes
+Comments
+Sharing
+Messaging
+Update appearance:
+Less colourful blocks
+More photo-focused layout
+More premium social media feel
+Prioritise:
+Images Content People Experiences
+Discover / Matching Design
+Keep swipe functionality.
+Update cards:
+Less oversized UI
+More realistic profile cards
+More focus on photos
+Cleaner information layout
+Show:
+Duo name
+Location
+Interests
+Compatibility
+in a refined professional format.
+Business Hub Design
+Make business sections feel:
+Professional
+Premium
+Trustworthy
+Use:
+Clean layouts
+Business-style cards
+Elegant verification badges
+Overall App Feel
+The finished app should feel like:
+A premium social networking platform.
+Not:
+A dating game
+A children’s social app
+A colourful lifestyle game
+Reference style:
+Hinge-level maturity
+Modern social media layouts
+Premium lifestyle apps
+Do Not Change
+Do NOT change:
+❌ App features
+❌ User flows
+❌ Database structure
+❌ Matching system
+❌ Pricing
+❌ DuoDate purple branding
+❌ Existing functionality
+Only upgrade:
+✅ UI design
+✅ Visual hierarchy
+✅ Component sizing
+✅ Typography
+✅ Spacing
+✅ Professional feel
+Final result:
+DuoDate should look like a premium adult social network built for couples, duos, communities, experiences, and business connections.

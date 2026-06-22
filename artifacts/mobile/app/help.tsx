@@ -178,17 +178,17 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 16 },
 
-  contactCard: { backgroundColor: "#ECE7F6", borderRadius: 18, padding: 16, gap: 10, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)" },
-  blockTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#15101F" },
+  contactCard: { backgroundColor: "#F6F6F8", borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  blockTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   blockSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginBottom: 4, lineHeight: 19 },
   contactBtn: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 14, padding: 12 },
   contactIcon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   contactLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   contactValue: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
 
-  sectionLabel: { fontSize: 13, fontFamily: "Inter_700Bold", color: "rgba(0,0,0,0.5)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4, marginLeft: 4 },
+  sectionLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.5)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4, marginLeft: 4 },
 
-  faqCard: { backgroundColor: "#ECE7F6", borderRadius: 18, paddingHorizontal: 16, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)" },
+  faqCard: { backgroundColor: "#F6F6F8", borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
   faqRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 15 },
   faqQ: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   faqA: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", lineHeight: 21, paddingBottom: 15 },

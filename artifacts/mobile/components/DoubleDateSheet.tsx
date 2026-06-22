@@ -130,11 +130,11 @@ export default function DoubleDateSheet({
     if (!couple) return;
 
     const message =
-      `📅 Double Date Invite!\n` +
+      `Double Date Invite!\n` +
       `We'd love to join you for "${experience.name}" at ${experience.venue} (${experience.location}).\n` +
-      `📆 ${day.label} · ${slot.time}\n` +
-      `💰 £${experience.price} per couple · ${experience.duration}\n` +
-      `Let us know if you're in! 🎉`;
+      `${day.label} · ${slot.time}\n` +
+      `£${experience.price} per couple · ${experience.duration}\n` +
+      `Let us know if you're in!`;
 
     sendMessage(selectedCoupleId, message);
     setSent(true);
@@ -166,7 +166,7 @@ export default function DoubleDateSheet({
           style={[
             styles.sheet,
             {
-              backgroundColor: colors.card,
+              backgroundColor: colors.background,
               paddingBottom: insets.bottom + 20,
               transform: [{ translateY: slideAnim }],
             },
@@ -203,7 +203,7 @@ export default function DoubleDateSheet({
                   ]}
                 >
                   <Text style={[styles.previewText, { color: colors.primary }]}>
-                    📅 Double Date Invite!{"\n"}
+                    Double Date Invite!{"\n"}
                     <Text style={{ fontFamily: "Inter_400Regular", color: colors.foreground }}>
                       {experience.name} at {experience.venue} ·{" "}
                       {selectedDayIdx != null ? days[selectedDayIdx].label : ""} ·{" "}
@@ -242,17 +242,12 @@ export default function DoubleDateSheet({
                 <View
                   style={[
                     styles.venueRecap,
-                    { backgroundColor: colors.background, borderColor: colors.border },
+                    { backgroundColor: "#F6F6F8", borderColor: colors.border },
                   ]}
                 >
-                  <LinearGradient
-                    colors={["#6C3BFF", "#4A90E2"]}
-                    style={styles.venueRecapIcon}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
+                  <View style={[styles.venueRecapIcon, { backgroundColor: colors.primary }]}>
                     <Feather name="map-pin" size={16} color="#fff" />
-                  </LinearGradient>
+                  </View>
                   <View style={styles.venueRecapInfo}>
                     <Text style={[styles.venueRecapName, { color: colors.foreground }]} numberOfLines={1}>
                       {experience.name}
@@ -294,7 +289,7 @@ export default function DoubleDateSheet({
                             {
                               backgroundColor: active
                                 ? colors.primary + "10"
-                                : colors.background,
+                                : "#FFFFFF",
                               borderColor: active ? colors.primary : colors.border,
                             },
                           ]}
@@ -348,7 +343,7 @@ export default function DoubleDateSheet({
                         style={[
                           styles.dayChip,
                           {
-                            backgroundColor: active ? colors.primary : colors.background,
+                            backgroundColor: active ? colors.primary : colors.muted,
                             borderColor: active ? colors.primary : colors.border,
                           },
                         ]}
@@ -384,7 +379,7 @@ export default function DoubleDateSheet({
                         style={[
                           styles.timeChip,
                           {
-                            backgroundColor: active ? colors.primary : colors.background,
+                            backgroundColor: active ? colors.primary : colors.muted,
                             borderColor: active ? colors.primary : colors.border,
                           },
                         ]}
@@ -469,11 +464,11 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "92%",
-    shadowColor: "#2A0E63",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.20,
-    shadowRadius: 20,
-    elevation: 16,
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 10,
   },
   handle: {
     width: 36,
@@ -486,8 +481,8 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 8,
-    gap: 16,
-    paddingBottom: 8,
+    gap: 20,
+    paddingBottom: 24,
   },
   sheetHeader: {
     flexDirection: "row",
@@ -496,14 +491,15 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: 20,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
+    letterSpacing: -0.3,
   },
   venueRecap: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderWidth: 1,
     padding: 12,
   },
   venueRecapIcon: {
@@ -516,7 +512,7 @@ const styles = StyleSheet.create({
   },
   venueRecapInfo: { flex: 1, gap: 3 },
   venueRecapName: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  venueRecapMeta: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  venueRecapMeta: { fontSize: 13, fontFamily: "Inter_400Regular" },
   stepLabel: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
@@ -527,8 +523,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    borderRadius: 12,
-    borderWidth: 1.5,
+    borderRadius: 14,
+    borderWidth: 1,
     padding: 14,
   },
   noMatchesText: {
@@ -537,13 +533,13 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 19,
   },
-  couplesList: { gap: 8 },
+  couplesList: { gap: 10 },
   coupleRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderWidth: 1,
     padding: 12,
   },
   coupleAvatar: {
@@ -556,12 +552,12 @@ const styles = StyleSheet.create({
   },
   coupleAvatarText: {
     fontSize: 16,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#fff",
   },
   coupleInfo: { flex: 1, gap: 2 },
   coupleName: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  coupleLocation: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  coupleLocation: { fontSize: 13, fontFamily: "Inter_400Regular" },
   checkBadge: {
     width: 24,
     height: 24,
@@ -569,12 +565,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  dayRow: { gap: 8, paddingBottom: 2 },
+  dayRow: { gap: 8, paddingBottom: 4 },
   dayChip: {
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderRadius: 10,
+    borderWidth: 1,
     alignItems: "center",
     minWidth: 70,
   },
@@ -582,30 +578,30 @@ const styles = StyleSheet.create({
   timeGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    gap: 10,
   },
   timeChip: {
     flex: 1,
     minWidth: "44%",
-    borderRadius: 14,
-    borderWidth: 1.5,
+    borderRadius: 12,
+    borderWidth: 1,
     paddingVertical: 12,
     paddingHorizontal: 10,
     alignItems: "center",
     gap: 3,
   },
   timeChipLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  timeChipTime: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  timeChipTime: { fontSize: 13, fontFamily: "Inter_400Regular" },
   sendBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    borderRadius: 16,
-    paddingVertical: 16,
-    marginTop: 4,
+    borderRadius: 14,
+    paddingVertical: 14,
+    marginTop: 8,
   },
-  sendBtnText: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  sendBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   hint: {
     textAlign: "center",
     fontSize: 13,
@@ -634,7 +630,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  successTitle: { fontSize: 24, fontFamily: "Inter_700Bold" },
+  successTitle: { fontSize: 24, fontFamily: "Inter_600SemiBold", letterSpacing: -0.5 },
   successSub: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
@@ -645,7 +641,7 @@ const styles = StyleSheet.create({
   previewBubble: {
     width: "100%",
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderWidth: 1,
     padding: 14,
   },
   previewText: {
@@ -658,11 +654,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    borderRadius: 16,
-    paddingVertical: 15,
+    borderRadius: 14,
+    paddingVertical: 14,
     width: "100%",
+    marginTop: 8,
   },
-  goToChatText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  goToChatText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   doneBtn: { paddingVertical: 10 },
   doneBtnText: { fontSize: 14, fontFamily: "Inter_500Medium" },
 });

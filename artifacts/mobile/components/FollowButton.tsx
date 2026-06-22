@@ -28,9 +28,9 @@ export default function FollowButton({
   followsYou?: boolean;
 }) {
   const sm = size === "sm";
-  const padV = sm ? 8 : 12;
+  const padV = sm ? 8 : 14;
   const padH = sm ? 14 : 20;
-  const fontSize = sm ? 13 : 14.5;
+  const fontSize = sm ? 13 : 15;
 
   function handlePress() {
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -44,7 +44,7 @@ export default function FollowButton({
         onPress={handlePress}
         activeOpacity={0.85}
       >
-        <Feather name="check" size={sm ? 14 : 16} color="#6C3BFF" />
+        <Feather name="check" size={sm ? 14 : 16} color="#15101F" />
         <Text style={[styles.outlineText, { fontSize }]}>Following</Text>
       </TouchableOpacity>
     );
@@ -52,17 +52,12 @@ export default function FollowButton({
 
   return (
     <TouchableOpacity onPress={handlePress} activeOpacity={0.9} style={styles.wrap}>
-      <LinearGradient
-        colors={["#6C3BFF", "#4A90E2"]}
-        style={[styles.solid, { paddingVertical: padV, paddingHorizontal: padH }]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-      >
+      <View style={[styles.solid, { paddingVertical: padV, paddingHorizontal: padH }]}>
         <Feather name="user-plus" size={sm ? 14 : 16} color="#FFFFFF" />
         <Text style={[styles.solidText, { fontSize }]}>
           {followsYou ? "Follow back" : "Follow"}
         </Text>
-      </LinearGradient>
+      </View>
     </TouchableOpacity>
   );
 }
@@ -75,6 +70,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     borderRadius: 14,
+    backgroundColor: "#6C3BFF",
   },
   solidText: { color: "#FFFFFF", fontFamily: "Inter_600SemiBold" },
   outline: {
@@ -83,11 +79,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: "#6C3BFF",
-    backgroundColor: "rgba(108,59,255,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#FFFFFF",
   },
-  outlineText: { color: "#6C3BFF", fontFamily: "Inter_600SemiBold" },
+  outlineText: { color: "#15101F", fontFamily: "Inter_600SemiBold" },
 });
 
 // Re-export a small inline counts row helper for convenience in profiles/cards.
@@ -116,7 +112,7 @@ export function FollowCounts({
 const countStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
   item: { alignItems: "center", paddingHorizontal: 18 },
-  value: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#15101F" },
+  value: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   label: { fontSize: 11.5, color: "rgba(0,0,0,0.5)", marginTop: 1 },
   divider: { width: 1, height: 26, backgroundColor: "rgba(0,0,0,0.1)" },
 });

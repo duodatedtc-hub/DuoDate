@@ -85,14 +85,9 @@ export default function PostComments({ visible, onClose, comments, coupleNames, 
             }
             renderItem={({ item }) => (
               <View style={styles.commentRow}>
-                <LinearGradient
-                  colors={["#6C3BFF", "#4A90E2"]}
-                  style={styles.avatar}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
+                <View style={styles.avatar}>
                   <Text style={styles.avatarText}>{initialsOf(item.author)}</Text>
-                </LinearGradient>
+                </View>
                 <View style={styles.commentBody}>
                   <View style={styles.commentMeta}>
                     <Text style={styles.commentAuthor}>{item.author}</Text>
@@ -136,7 +131,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 24, borderTopRightRadius: 24,
     maxHeight: "82%", minHeight: "55%",
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
   },
   handle: {
     width: 38, height: 4, borderRadius: 2,
@@ -146,9 +140,9 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 18, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: "rgba(108,59,255,0.20)",
+    borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.08)",
   },
-  title: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
+  title: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   listContent: { paddingHorizontal: 16, paddingVertical: 12, gap: 16 },
   emptyWrap: { flexGrow: 1, justifyContent: "center" },
   empty: { alignItems: "center", gap: 8, paddingHorizontal: 30 },
@@ -157,9 +151,9 @@ const styles = StyleSheet.create({
   commentRow: { flexDirection: "row", gap: 10 },
   avatar: {
     width: 36, height: 36, borderRadius: 18,
-    alignItems: "center", justifyContent: "center",
+    alignItems: "center", justifyContent: "center", backgroundColor: "#F3F3F5",
   },
-  avatarText: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#fff" },
+  avatarText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.56)" },
   commentBody: { flex: 1, gap: 2 },
   commentMeta: { flexDirection: "row", alignItems: "center", gap: 8 },
   commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#15101F" },
@@ -168,17 +162,17 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: "row", alignItems: "flex-end", gap: 10,
     paddingHorizontal: 14, paddingTop: 10,
-    borderTopWidth: 1, borderTopColor: "rgba(108,59,255,0.20)",
+    borderTopWidth: 1, borderTopColor: "rgba(0,0,0,0.08)",
   },
   input: {
     flex: 1, maxHeight: 110,
-    backgroundColor: "#ECE7F6",
-    borderRadius: 20, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
+    backgroundColor: "#F3F3F5",
+    borderRadius: 14, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
     fontSize: 14, fontFamily: "Inter_400Regular", color: "#15101F",
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   sendBtn: {
-    width: 40, height: 40, borderRadius: 20,
+    width: 40, height: 40, borderRadius: 14,
     backgroundColor: "#6C3BFF",
     alignItems: "center", justifyContent: "center",
   },

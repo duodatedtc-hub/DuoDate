@@ -1,5 +1,4 @@
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
@@ -340,12 +339,7 @@ export default function ProfileScreen() {
         >
           <Image source={coverImg} style={s.coverImg} resizeMode="cover" />
         </TouchableOpacity>
-        <LinearGradient
-          colors={["rgba(20,16,31,0.50)", "rgba(20,16,31,0.10)", "rgba(255,255,255,0.85)", BG]}
-          locations={[0, 0.45, 0.85, 1]}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.2)" }]} pointerEvents="none" />
         <View style={[s.topBar, { paddingTop: topPad + 6 }]}>
           <Text style={s.topBrand}>Profile</Text>
           <TouchableOpacity
@@ -368,103 +362,93 @@ export default function ProfileScreen() {
       </View>
 
       {/* ─────────── IDENTITY ROW (Instagram-style) ─────────── */}
-      <View style={s.identityRow}>
-        <View style={s.avatarWrap}>
-          <LinearGradient
-            colors={["#6C3BFF", "#4A90E2", "#FF8C42"]}
-            style={s.avatarRing}
-            start={{ x: 0, y: 1 }}
-            end={{ x: 1, y: 0 }}
-          >
-            <View style={s.avatarInner}>
-              {profile.profilePhoto ? (
-                <Image source={{ uri: profile.profilePhoto }} style={s.avatarPhoto} />
-              ) : (
-                <Image source={placeholderAvatar} style={s.avatarPhoto} />
-              )}
+        <View style={s.identityRow}>
+          <View style={s.avatarWrap}>
+            <View style={s.avatarRing}>
+              <View style={s.avatarInner}>
+                {profile.profilePhoto ? (
+                  <Image source={{ uri: profile.profilePhoto }} style={s.avatarPhoto} />
+                ) : (
+                  <Image source={placeholderAvatar} style={s.avatarPhoto} />
+                )}
+              </View>
             </View>
-          </LinearGradient>
-          <TouchableOpacity style={s.avatarEditBtn} onPress={handleAddMedia} activeOpacity={0.8}>
-            <Feather name="camera" size={12} color="#fff" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Stats: Posts · Vibes · Circles · DuoDates */}
-        <View style={s.statsRow}>
-          {[
-            { value: postCount,          label: "Posts",     onPress: undefined as undefined | (() => void) },
-            { value: vibeCount,          label: "Vibes",     onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
-            { value: circleRooms.length, label: "Circles",   onPress: () => { Haptics.selectionAsync(); setCirclesVisible(true); } },
-            { value: bookings.length,    label: "DuoDates",  onPress: undefined as undefined | (() => void) },
-          ].map((stat) => (
-            <TouchableOpacity
-              key={stat.label}
-              style={s.statCol}
-              onPress={stat.onPress}
-              disabled={!stat.onPress}
-              activeOpacity={0.7}
-            >
-              <Text style={s.statValue}>{stat.value}</Text>
-              <Text style={s.statLabel}>{stat.label}</Text>
+            <TouchableOpacity style={s.avatarEditBtn} onPress={handleAddMedia} activeOpacity={0.8}>
+              <Feather name="camera" size={12} color="#fff" />
             </TouchableOpacity>
-          ))}
+          </View>
+
+          {/* Stats: Posts · Vibes · Circles · DuoDates */}
+          <View style={s.statsRow}>
+            {[
+              { value: postCount,          label: "Posts",     onPress: undefined as undefined | (() => void) },
+              { value: vibeCount,          label: "Vibes",     onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
+              { value: circleRooms.length, label: "Circles",   onPress: () => { Haptics.selectionAsync(); setCirclesVisible(true); } },
+              { value: bookings.length,    label: "DuoDates",  onPress: undefined as undefined | (() => void) },
+            ].map((stat) => (
+              <TouchableOpacity
+                key={stat.label}
+                style={s.statCol}
+                onPress={stat.onPress}
+                disabled={!stat.onPress}
+                activeOpacity={0.7}
+              >
+                <Text style={s.statValue}>{stat.value}</Text>
+                <Text style={s.statLabel}>{stat.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
-      </View>
 
       {/* ─────────── NAME + META ─────────── */}
-      <View style={s.identityMeta}>
-        <View style={s.nameRow}>
-          <Text style={s.names} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {accountTitle}
-          </Text>
-          <View style={s.accountPill}>
-            <Text style={s.accountPillText}>{accountLabel}</Text>
-          </View>
-          {topBadge && (
-            <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
-          )}
-          <TouchableOpacity
-            style={s.bizHubMini}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
-            activeOpacity={0.85}
-          >
-            <LinearGradient
-              colors={["#4A90E2", "#6C3BFF"]}
-              style={s.bizHubMiniGrad}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
-              <Feather name="briefcase" size={13} color="#fff" />
-              <Text style={s.bizHubMiniText}>Business</Text>
-              {profile.business?.verified && (
-                <Feather name="check-circle" size={12} color="#fff" />
-              )}
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-        {hasAccountName && (
-          <Text style={s.memberNames} numberOfLines={1}>{memberNames}</Text>
-        )}
-        {profile.vibe ? (
-          <View style={s.vibeRow}>
-            <Feather name="star" size={12} color="#6C3BFF" />
-            <Text style={s.vibeText}>{profile.vibe}</Text>
-          </View>
-        ) : null}
-        {profile.travel?.active && (
-          <View style={s.travelBadge}>
-            <Text style={s.travelBadgeText}>
-              ✈️ Travelling in {profile.travel.city || profile.travel.country || "another city"}
+        <View style={s.identityMeta}>
+          <View style={s.nameRow}>
+            <Text style={s.names} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+              {accountTitle}
             </Text>
+            <View style={s.accountPill}>
+              <Text style={s.accountPillText}>{accountLabel}</Text>
+            </View>
+            {topBadge && (
+              <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
+            )}
+            <TouchableOpacity
+              style={s.bizHubMini}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
+              activeOpacity={0.85}
+            >
+              <View style={s.bizHubMiniGrad}>
+                <Feather name="briefcase" size={13} color="#fff" />
+                <Text style={s.bizHubMiniText}>Business</Text>
+                {profile.business?.verified && (
+                  <Feather name="check-circle" size={12} color="#fff" />
+                )}
+              </View>
+            </TouchableOpacity>
           </View>
-        )}
-        {profile.location ? (
-          <View style={s.vibeRow}>
-            <Feather name="map-pin" size={12} color="#4A90E2" />
-            <Text style={[s.vibeText, { color: "#4A90E2" }]}>{profile.location}</Text>
-          </View>
-        ) : null}
-      </View>
+          {hasAccountName && (
+            <Text style={s.memberNames} numberOfLines={1}>{memberNames}</Text>
+          )}
+          {profile.vibe ? (
+            <View style={s.vibeRow}>
+              <Feather name="star" size={12} color="#6C3BFF" />
+              <Text style={s.vibeText}>{profile.vibe}</Text>
+            </View>
+          ) : null}
+          {profile.travel?.active && (
+            <View style={s.travelBadge}>
+              <Text style={s.travelBadgeText}>
+                Travelling in {profile.travel.city || profile.travel.country || "another city"}
+              </Text>
+            </View>
+          )}
+          {profile.location ? (
+            <View style={s.vibeRow}>
+              <Feather name="map-pin" size={12} color="#4A90E2" />
+              <Text style={[s.vibeText, { color: "#4A90E2" }]}>{profile.location}</Text>
+            </View>
+          ) : null}
+        </View>
 
       {/* ─────────── FOLLOW COUNTS ─────────── */}
       <TouchableOpacity
@@ -491,15 +475,10 @@ export default function ProfileScreen() {
           onPress={() => handleSetting("Edit Profile")}
           activeOpacity={0.85}
         >
-          <LinearGradient
-            colors={["#6C3BFF", "#4A90E2"]}
-            style={s.primaryBtnGrad}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-          >
+          <View style={s.primaryBtnGrad}>
             <Feather name="edit-2" size={14} color="#fff" />
             <Text style={s.primaryBtnText}>Edit Profile</Text>
-          </LinearGradient>
+          </View>
         </TouchableOpacity>
         <TouchableOpacity style={s.secondaryBtn} onPress={handleShare} activeOpacity={0.7}>
           <Feather name="share-2" size={15} color={TEXT} />
@@ -557,9 +536,9 @@ export default function ProfileScreen() {
           <View style={s.card}>
             <View style={s.cardHeader}>
               <View style={s.cardHeaderLeft}>
-                <LinearGradient colors={["#FF8C42", "#FFB347"]} style={s.cardIconGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-                  <Feather name="tag" size={13} color="#fff" />
-                </LinearGradient>
+                <View style={[s.cardIconGrad, { backgroundColor: "#F3F3F5" }]}>
+                  <Feather name="tag" size={13} color="#15101F" />
+                </View>
                 <Text style={s.cardTitle}>Our Interests</Text>
               </View>
               <View style={s.countPill}>
@@ -568,11 +547,10 @@ export default function ProfileScreen() {
             </View>
             <View style={s.chipsWrap}>
               {profile.interests.map((interest, i) => {
-                const [c1, c2] = INTEREST_PALETTE[i % INTEREST_PALETTE.length];
                 return (
-                  <LinearGradient key={interest} colors={[c1, c2]} style={s.chip} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                  <View key={interest} style={s.chip}>
                     <Text style={s.chipText}>{interest}</Text>
-                  </LinearGradient>
+                  </View>
                 );
               })}
             </View>
@@ -584,9 +562,9 @@ export default function ProfileScreen() {
           <View style={s.card}>
             <View style={[s.cardHeader, { marginBottom: 2 }]}>
               <View style={s.cardHeaderLeft}>
-                <LinearGradient colors={["#4A90E2", "#60A5FA"]} style={s.cardIconGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-                  <Feather name="search" size={13} color="#fff" />
-                </LinearGradient>
+                <View style={[s.cardIconGrad, { backgroundColor: "#F3F3F5" }]}>
+                  <Feather name="search" size={13} color="#15101F" />
+                </View>
                 <Text style={s.cardTitle}>Looking For</Text>
               </View>
             </View>
@@ -596,12 +574,12 @@ export default function ProfileScreen() {
                 return (
                   <View
                     key={type}
-                    style={[s.matchCard, { borderColor: m.color + "30", backgroundColor: m.color + "10" }]}
+                    style={[s.matchCard, { borderColor: "rgba(0,0,0,0.08)", backgroundColor: "#F6F6F8" }]}
                   >
-                    <View style={[s.matchIconWrap, { backgroundColor: m.color + "1F" }]}>
-                      <Feather name={m.icon as any} size={20} color={m.color} />
+                    <View style={[s.matchIconWrap, { backgroundColor: "#F3F3F5" }]}>
+                      <Feather name={m.icon as any} size={20} color="#15101F" />
                     </View>
-                    <Text style={[s.matchLabel, { color: m.color }]}>{m.label}</Text>
+                    <Text style={[s.matchLabel, { color: "#15101F" }]}>{m.label}</Text>
                   </View>
                 );
               })}
@@ -613,15 +591,15 @@ export default function ProfileScreen() {
         <View style={s.card}>
           <View style={s.cardHeader}>
             <View style={s.cardHeaderLeft}>
-              <LinearGradient colors={["#4A90E2", "#36D1A0"]} style={s.cardIconGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-                <Feather name="navigation" size={13} color="#fff" />
-              </LinearGradient>
+              <View style={[s.cardIconGrad, { backgroundColor: "#F3F3F5" }]}>
+                <Feather name="navigation" size={13} color="#15101F" />
+              </View>
               <Text style={s.cardTitle}>Travel Mode</Text>
             </View>
             <Switch
               value={!!profile.travel?.active}
               onValueChange={handleToggleTravel}
-              trackColor={{ false: "rgba(0,0,0,0.12)", true: "#4A90E2" }}
+              trackColor={{ false: "rgba(0,0,0,0.12)", true: "#6C3BFF" }}
               thumbColor="#fff"
             />
           </View>
@@ -636,8 +614,8 @@ export default function ProfileScreen() {
                 .
               </Text>
               <TouchableOpacity style={s.outlineBtn} onPress={openTravelModal} activeOpacity={0.8}>
-                <Feather name="edit-2" size={13} color="#4A90E2" />
-                <Text style={[s.outlineBtnText, { color: "#4A90E2" }]}>Edit trip details</Text>
+                <Feather name="edit-2" size={13} color="#15101F" />
+                <Text style={[s.outlineBtnText, { color: "#15101F" }]}>Edit trip details</Text>
               </TouchableOpacity>
             </>
           ) : (
@@ -651,9 +629,9 @@ export default function ProfileScreen() {
         <View style={s.card}>
           <View style={s.cardHeader}>
             <View style={s.cardHeaderLeft}>
-              <LinearGradient colors={["#6C3BFF", "#8B5CF6"]} style={s.cardIconGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-                <Feather name="sliders" size={13} color="#fff" />
-              </LinearGradient>
+              <View style={[s.cardIconGrad, { backgroundColor: "#F3F3F5" }]}>
+                <Feather name="sliders" size={13} color="#15101F" />
+              </View>
               <Text style={s.cardTitle}>Connection Preferences</Text>
             </View>
             <TouchableOpacity onPress={openPrefsModal} activeOpacity={0.7}>
@@ -673,11 +651,10 @@ export default function ProfileScreen() {
             {profile.matchingInterests && profile.matchingInterests.length > 0 ? (
               <View style={[s.chipsWrap, { marginTop: 8 }]}>
                 {profile.matchingInterests.map((interest, i) => {
-                  const [c1, c2] = INTEREST_PALETTE[i % INTEREST_PALETTE.length];
                   return (
-                    <LinearGradient key={interest} colors={[c1, c2]} style={s.chip} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                    <View key={interest} style={s.chip}>
                       <Text style={s.chipText}>{interest}</Text>
-                    </LinearGradient>
+                    </View>
                   );
                 })}
               </View>
@@ -693,9 +670,9 @@ export default function ProfileScreen() {
         <View style={s.card}>
           <View style={s.cardHeader}>
             <View style={s.cardHeaderLeft}>
-              <LinearGradient colors={["#6C3BFF", "#8B5CF6"]} style={s.cardIconGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-                <Feather name="award" size={13} color="#fff" />
-              </LinearGradient>
+              <View style={[s.cardIconGrad, { backgroundColor: "#F3F3F5" }]}>
+                <Feather name="award" size={13} color="#15101F" />
+              </View>
               <Text style={s.cardTitle}>Badges</Text>
             </View>
             <View style={s.countPill}>
@@ -741,19 +718,19 @@ export default function ProfileScreen() {
           <View style={s.card}>
             <View style={s.cardHeader}>
               <View style={s.cardHeaderLeft}>
-                <LinearGradient colors={["#34C759", "#4ADE80"]} style={s.cardIconGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-                  <Feather name="clock" size={13} color="#fff" />
-                </LinearGradient>
+                <View style={[s.cardIconGrad, { backgroundColor: "#F3F3F5" }]}>
+                  <Feather name="clock" size={13} color="#15101F" />
+                </View>
                 <Text style={s.cardTitle}>When We're Free</Text>
               </View>
-              <View style={[s.countPill, { backgroundColor: "#34C75918" }]}>
-                <Text style={[s.countPillText, { color: "#34C759" }]}>{profile.availability.length}</Text>
+              <View style={[s.countPill, { backgroundColor: "rgba(108,59,255,0.1)" }]}>
+                <Text style={[s.countPillText, { color: "#6C3BFF" }]}>{profile.availability.length}</Text>
               </View>
             </View>
             <View style={s.chipsWrap}>
               {profile.availability.map((slot) => (
                 <View key={slot} style={s.availChip}>
-                  <Feather name="calendar" size={10} color="#34C759" />
+                  <Feather name="calendar" size={10} color="rgba(21,16,31,0.56)" />
                   <Text style={s.availChipText}>{slot}</Text>
                 </View>
               ))}
@@ -790,20 +767,15 @@ export default function ProfileScreen() {
 
         {/* ─────────── PREMIUM BANNER ─────────── */}
         <View style={s.premiumWrap}>
-          <LinearGradient
-            colors={["#2A0E6B", "#5A28D4", "#1E4FA8"]}
-            style={s.premiumCard}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
+          <View style={s.premiumCard}>
             <View style={s.premiumDecor1} />
             <View style={s.premiumDecor2} />
 
             <View style={s.premiumTop}>
               <View style={s.premiumIconWrap}>
-                <LinearGradient colors={["#FF8C42", "#FFB347"]} style={s.premiumIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                <View style={[s.premiumIcon, { backgroundColor: "#6C3BFF" }]}>
                   <Feather name="star" size={20} color="#fff" />
-                </LinearGradient>
+                </View>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.premiumTitle}>DuoDate Premium</Text>
@@ -830,13 +802,13 @@ export default function ProfileScreen() {
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/premium"); }}
               activeOpacity={0.85}
             >
-              <LinearGradient colors={["#FF8C42", "#FFB347"]} style={s.premiumBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+              <View style={s.premiumBtnGrad}>
                 <Text style={s.premiumBtnText}>Unlock Premium</Text>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
 
             <Text style={s.premiumNote}>Cancel anytime · No commitment</Text>
-          </LinearGradient>
+          </View>
         </View>
 
         {/* Reset */}
@@ -874,16 +846,13 @@ export default function ProfileScreen() {
                   onPress={() => openCouple(c.id)}
                   activeOpacity={0.7}
                 >
-                  <LinearGradient
-                    colors={c.gradientColors as [string, string]}
-                    style={s.vibesAvatar}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
+                  <View
+                    style={[s.vibesAvatar, { backgroundColor: "#F3F3F5" }]}
                   >
                     <Text style={s.vibesAvatarText}>
                       {c.names[0][0].toUpperCase()}{c.names[1][0].toUpperCase()}
                     </Text>
-                  </LinearGradient>
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.vibesName}>{c.names[0]} & {c.names[1]}</Text>
                     <Text style={s.vibesMeta} numberOfLines={1}>{c.vibe}</Text>
@@ -921,14 +890,11 @@ export default function ProfileScreen() {
                   onPress={() => openCircle(c.id)}
                   activeOpacity={0.7}
                 >
-                  <LinearGradient
-                    colors={c.type === "business" ? ["#4A90E2", "#6C3BFF"] : ["#6C3BFF", "#FF8C42"]}
-                    style={s.vibesAvatar}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
+                  <View
+                    style={[s.vibesAvatar, { backgroundColor: "#F3F3F5" }]}
                   >
-                    <Feather name={c.type === "business" ? "briefcase" : "users"} size={18} color="#fff" />
-                  </LinearGradient>
+                    <Feather name={c.type === "business" ? "briefcase" : "users"} size={18} color="#15101F" />
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.vibesName}>{c.name}</Text>
                     <Text style={s.vibesMeta} numberOfLines={1}>
@@ -978,16 +944,13 @@ export default function ProfileScreen() {
                   onPress={() => openCouple(c.id)}
                   activeOpacity={0.7}
                 >
-                  <LinearGradient
-                    colors={c.gradientColors as [string, string]}
-                    style={s.vibesAvatar}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
+                  <View
+                    style={[s.vibesAvatar, { backgroundColor: "#F3F3F5" }]}
                   >
                     <Text style={s.vibesAvatarText}>
                       {c.names[0][0].toUpperCase()}{c.names[1][0].toUpperCase()}
                     </Text>
-                  </LinearGradient>
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.vibesName}>{c.names[0]} & {c.names[1]}</Text>
                     <Text style={s.vibesMeta} numberOfLines={1}>{c.vibe}</Text>
@@ -1048,9 +1011,9 @@ export default function ProfileScreen() {
               />
             </ScrollView>
             <TouchableOpacity style={s.saveBtn} onPress={handleSaveTravel} activeOpacity={0.85}>
-              <LinearGradient colors={["#4A90E2", "#6C3BFF"]} style={s.saveBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+              <View style={s.saveBtnGrad}>
                 <Text style={s.saveBtnText}>Save trip</Text>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
@@ -1096,9 +1059,9 @@ export default function ProfileScreen() {
               </View>
             </ScrollView>
             <TouchableOpacity style={s.saveBtn} onPress={handleSavePrefs} activeOpacity={0.85}>
-              <LinearGradient colors={["#6C3BFF", "#4A90E2"]} style={s.saveBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+              <View style={s.saveBtnGrad}>
                 <Text style={s.saveBtnText}>Save preferences</Text>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
@@ -1117,12 +1080,12 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: BG },
 
   // ── Cover ──
-  cover: { width: "100%", position: "relative", overflow: "hidden" },
+  cover: { width: "100%", position: "relative", overflow: "hidden", backgroundColor: "#000" },
   coverImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   coverEditBtn: {
     position: "absolute", bottom: 46, right: 14,
     flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18,
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14,
     backgroundColor: "rgba(0,0,0,0.42)",
     borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
   },
@@ -1131,11 +1094,10 @@ const s = StyleSheet.create({
   // ── Top bar ──
   topBar: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 16, paddingBottom: 10,
+    paddingHorizontal: 20, paddingBottom: 10,
   },
   topBrand: {
-    fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: -0.4,
-    textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4,
+    fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.4,
   },
   iconBtn: {
     width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center",
@@ -1143,25 +1105,25 @@ const s = StyleSheet.create({
   },
 
   // ── Identity row ──
-  identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 12, marginTop: -38 },
+  identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, gap: 12, marginTop: -38 },
   avatarWrap: { position: "relative" },
-  avatarRing: { width: 88, height: 88, borderRadius: 44, padding: 2.5 },
-  avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: "#fff" },
+  avatarRing: { width: 88, height: 88, borderRadius: 44, padding: 2, backgroundColor: "#fff" },
+  avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: "#F3F3F5" },
   avatarPhoto: { width: "100%", height: "100%", resizeMode: "cover" },
   avatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
-  avatarInitials: { fontSize: 30, fontFamily: "Inter_700Bold", color: "#fff" },
+  avatarInitials: { fontSize: 30, fontFamily: "Inter_600SemiBold", color: "#fff" },
   avatarEditBtn: {
     position: "absolute", bottom: -2, right: -2,
     width: 28, height: 28, borderRadius: 14,
     backgroundColor: "#6C3BFF", alignItems: "center", justifyContent: "center",
-    borderWidth: 2.5, borderColor: BG,
+    borderWidth: 2, borderColor: BG,
   },
 
   // Stats
   statsRow: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   statCol: { flex: 1, alignItems: "center", gap: 2 },
-  statValue: { fontSize: 18, fontFamily: "Inter_700Bold", color: TEXT },
-  statLabel: { fontSize: 10, fontFamily: "Inter_500Medium", color: MUTED, textAlign: "center" },
+  statValue: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: TEXT },
+  statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: MUTED, textAlign: "center" },
 
   // Follow counts
   followRow: { alignItems: "center", paddingTop: 14, gap: 6 },
@@ -1172,65 +1134,65 @@ const s = StyleSheet.create({
   badgeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   badgeChip: {
     flexDirection: "row", alignItems: "center",
-    paddingVertical: 7, paddingHorizontal: 10, borderRadius: 14,
+    paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10,
     backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER,
   },
   badgeChipLocked: { opacity: 0.45, backgroundColor: "rgba(0,0,0,0.04)", borderColor: "rgba(0,0,0,0.08)" },
   badgeEmpty: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, lineHeight: 19 },
-  lockedHeader: { fontSize: 11, letterSpacing: 1, fontFamily: "Inter_700Bold", color: FAINT, marginTop: 4 },
+  lockedHeader: { fontSize: 11, letterSpacing: 1, fontFamily: "Inter_600SemiBold", color: FAINT, marginTop: 4 },
   // Vibes modal
   vibesOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   vibesBackdrop: { ...StyleSheet.absoluteFillObject },
-  vibesSheet: { backgroundColor: BG, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32 },
+  vibesSheet: { backgroundColor: BG, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32 },
   vibesHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.15)", marginBottom: 14 },
-  vibesTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: TEXT },
-  vibesSub: { fontSize: 13, fontFamily: "Inter_500Medium", color: MUTED, marginTop: 2, marginBottom: 12 },
-  vibesRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: BORDER },
+  vibesTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: TEXT },
+  vibesSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, marginTop: 2, marginBottom: 12 },
+  vibesRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.08)" },
   vibesAvatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  vibesAvatarText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  vibesAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   vibesName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: TEXT },
-  vibesMeta: { fontSize: 12, fontFamily: "Inter_500Medium", color: MUTED, marginTop: 2 },
+  vibesMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: MUTED, marginTop: 2 },
 
   // ── Identity meta ──
-  identityMeta: { paddingHorizontal: 16, paddingTop: 14, gap: 6 },
+  identityMeta: { paddingHorizontal: 20, paddingTop: 14, gap: 6 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  names: { flexShrink: 1, fontSize: 19, fontFamily: "Inter_700Bold", color: TEXT, letterSpacing: -0.3 },
-  memberNames: { fontSize: 13.5, fontFamily: "Inter_500Medium", color: MUTED, marginTop: -2 },
-  accountPill: { backgroundColor: SURFACE, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1.5, borderColor: BORDER },
-  accountPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: MUTED },
+  names: { flexShrink: 1, fontSize: 19, fontFamily: "Inter_600SemiBold", color: TEXT, letterSpacing: -0.3 },
+  memberNames: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, marginTop: -2 },
+  accountPill: { backgroundColor: "#F3F3F5", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  accountPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: MUTED },
   vibeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  vibeText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  vibeText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#6C3BFF" },
   travelBadge: {
-    alignSelf: "flex-start", paddingHorizontal: 11, paddingVertical: 5, borderRadius: 14,
-    backgroundColor: "rgba(74,144,226,0.12)", borderWidth: 1, borderColor: "rgba(74,144,226,0.3)",
+    alignSelf: "flex-start", paddingHorizontal: 11, paddingVertical: 5, borderRadius: 10,
+    backgroundColor: "#F3F3F5", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  travelBadgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4A90E2" },
+  travelBadgeText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#15101F" },
 
   // ── Action buttons ──
-  actionRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 16 },
-  primaryBtn: { flex: 1, borderRadius: 12, overflow: "hidden" },
-  primaryBtnGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 11 },
-  primaryBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+  actionRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingTop: 16 },
+  primaryBtn: { flex: 1, borderRadius: 14, overflow: "hidden", backgroundColor: "#6C3BFF" },
+  primaryBtnGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 14 },
+  primaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   secondaryBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
-    paddingVertical: 11, borderRadius: 12, backgroundColor: SURFACE, borderWidth: 1.5, borderColor: BORDER,
+    paddingVertical: 14, borderRadius: 14, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  secondaryBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: TEXT },
+  secondaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: TEXT },
   iconActionBtn: {
-    width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center",
-    backgroundColor: SURFACE, borderWidth: 1.5, borderColor: BORDER,
+    width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center",
+    backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
 
   // ── Grid header ──
   gridHeader: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 16, marginTop: 20, paddingBottom: 10,
-    borderBottomWidth: 1, borderBottomColor: BORDER,
+    paddingHorizontal: 20, marginTop: 24, paddingBottom: 10,
+    borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.08)",
   },
   gridTab: { flexDirection: "row", alignItems: "center", gap: 7 },
-  gridTabText: { fontSize: 14, fontFamily: "Inter_700Bold", color: TEXT },
+  gridTabText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
   gridAddBtn: { flexDirection: "row", alignItems: "center", gap: 5 },
-  gridAddText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  gridAddText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#6C3BFF" },
 
   // ── Media grid (Instagram: edge-to-edge square tiles) ──
   mediaGrid: { flexDirection: "row", flexWrap: "wrap", gap: MEDIA_GAP, paddingTop: 2 },
@@ -1240,98 +1202,98 @@ const s = StyleSheet.create({
   playBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   mediaSlotAdd: {
     width: MEDIA_SIZE, height: MEDIA_SIZE,
-    backgroundColor: "rgba(108,59,255,0.06)", alignItems: "center", justifyContent: "center", gap: 4,
+    backgroundColor: "#F3F3F5", alignItems: "center", justifyContent: "center", gap: 4,
   },
   mediaAddText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
 
   // ── Body ──
-  body: { paddingHorizontal: 16, paddingTop: 18, gap: 12 },
+  body: { paddingHorizontal: 20, paddingTop: 20, gap: 16 },
 
   // ── Section card ──
-  card: { borderRadius: 18, backgroundColor: "#fff", borderWidth: 1.5, borderColor: BORDER, padding: 16, gap: 12, shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 2 },
+  card: { borderRadius: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)", padding: 16, gap: 12 },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
-  cardIconGrad: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  cardTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: TEXT },
-  countPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: "rgba(108,59,255,0.12)" },
-  countPillText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#6C3BFF" },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: BORDER, marginVertical: 2 },
-  cardBody: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, lineHeight: 19 },
+  cardIconGrad: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  cardTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: TEXT },
+  countPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: "#F3F3F5" },
+  countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  divider: { height: 1, backgroundColor: "rgba(0,0,0,0.08)", marginVertical: 2 },
+  cardBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 21 },
 
   // Travel + preferences
   outlineBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
-    paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(74,144,226,0.10)",
-    borderWidth: 1.5, borderColor: "rgba(74,144,226,0.3)",
+    paddingVertical: 10, borderRadius: 12, backgroundColor: "#F3F3F5",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  outlineBtnText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  outlineBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   prefRow: { flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" },
-  prefLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: MUTED },
-  prefValue: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: TEXT },
+  prefLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: MUTED },
+  prefValue: { fontSize: 13, fontFamily: "Inter_500Medium", color: TEXT },
 
   // Inputs (modals)
-  inputLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: MUTED, marginTop: 12, marginBottom: 5 },
+  inputLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: MUTED, marginTop: 12, marginBottom: 5 },
   input: {
-    borderWidth: 1.5, borderColor: BORDER, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11,
-    fontSize: 14, fontFamily: "Inter_500Medium", color: TEXT, backgroundColor: "#fff",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14,
+    fontSize: 14, fontFamily: "Inter_400Regular", color: TEXT, backgroundColor: "#F6F6F8",
   },
-  saveBtn: { borderRadius: 14, overflow: "hidden", marginTop: 16 },
+  saveBtn: { borderRadius: 14, overflow: "hidden", marginTop: 16, backgroundColor: "#6C3BFF" },
   saveBtnGrad: { paddingVertical: 14, alignItems: "center", justifyContent: "center" },
-  saveBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   selectChip: {
-    paddingHorizontal: 13, paddingVertical: 8, borderRadius: 20,
-    backgroundColor: SURFACE, borderWidth: 1.5, borderColor: BORDER,
+    paddingHorizontal: 13, paddingVertical: 8, borderRadius: 10,
+    backgroundColor: "#F3F3F5", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  selectChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
-  selectChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: MUTED },
-  selectChipTextActive: { color: "#fff" },
+  selectChipActive: { backgroundColor: "rgba(108,59,255,0.1)", borderColor: "rgba(108,59,255,0.45)" },
+  selectChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: MUTED },
+  selectChipTextActive: { color: "#6C3BFF" },
 
   // Business Hub mini entry (next to names)
-  bizHubMini: { borderRadius: 11, overflow: "hidden" },
-  bizHubMiniGrad: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5 },
-  bizHubMiniText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
+  bizHubMini: { borderRadius: 10, overflow: "hidden", backgroundColor: "#F3F3F5", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  bizHubMiniGrad: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 4 },
+  bizHubMiniText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#15101F" },
 
   // Chips
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
-  chip: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 20 },
-  chipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  availChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 20, borderWidth: 1.5, borderColor: "rgba(52,199,89,0.3)", backgroundColor: "rgba(52,199,89,0.08)" },
-  availChipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#1F9E45" },
+  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: "#F3F3F5", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
+  availChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)", backgroundColor: "#F3F3F5" },
+  availChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
 
   // Match grid
   matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
-  matchCard: { flex: 1, minWidth: "44%", borderRadius: 14, borderWidth: 1.5, padding: 14, alignItems: "center", gap: 8 },
+  matchCard: { flex: 1, minWidth: "44%", borderRadius: 14, borderWidth: 1, padding: 14, alignItems: "center", gap: 8 },
   matchIconWrap: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  matchLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  matchLabel: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "center" },
 
   // Settings
   settingsRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
   settingsIconWrap: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   settingsText: { flex: 1, gap: 2 },
   settingsLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
-  settingsSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: MUTED },
+  settingsSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
 
   // Premium banner
-  premiumWrap: { borderRadius: 22, overflow: "hidden" },
-  premiumCard: { padding: 22, gap: 16, overflow: "hidden" },
-  premiumDecor1: { position: "absolute", width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(255,255,255,0.08)", top: -80, right: -60 },
-  premiumDecor2: { position: "absolute", width: 140, height: 140, borderRadius: 70, backgroundColor: "rgba(255,140,66,0.12)", bottom: -40, left: -40 },
+  premiumWrap: { borderRadius: 20, overflow: "hidden" },
+  premiumCard: { padding: 22, gap: 16, overflow: "hidden", backgroundColor: "#15101F" },
+  premiumDecor1: { position: "absolute", width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(255,255,255,0.04)", top: -80, right: -60 },
+  premiumDecor2: { position: "absolute", width: 140, height: 140, borderRadius: 70, backgroundColor: "rgba(255,255,255,0.02)", bottom: -40, left: -40 },
   premiumTop: { flexDirection: "row", alignItems: "center", gap: 14 },
   premiumIconWrap: { borderRadius: 16, overflow: "hidden" },
-  premiumIcon: { width: 52, height: 52, alignItems: "center", justifyContent: "center", borderRadius: 16 },
-  premiumTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: -0.3 },
-  premiumSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)", marginTop: 2 },
+  premiumIcon: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 16 },
+  premiumTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.3 },
+  premiumSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.56)", marginTop: 2 },
   premiumFeatures: { gap: 8 },
   premiumFeatureRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  premiumFeatureDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#FFB347" },
-  premiumFeatureText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.9)" },
-  premiumBtn: { borderRadius: 14, overflow: "hidden", marginTop: 4 },
-  premiumBtnGrad: { paddingVertical: 15, alignItems: "center", justifyContent: "center" },
-  premiumBtnText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
-  premiumNote: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.6)", textAlign: "center" },
+  premiumFeatureDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#6C3BFF" },
+  premiumFeatureText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.8)" },
+  premiumBtn: { borderRadius: 14, overflow: "hidden", marginTop: 4, backgroundColor: "#6C3BFF" },
+  premiumBtnGrad: { paddingVertical: 14, alignItems: "center", justifyContent: "center" },
+  premiumBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  premiumNote: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.56)", textAlign: "center" },
 
   // Footer
   resetBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 14, marginTop: 4 },
-  resetText: { fontSize: 12, fontFamily: "Inter_400Regular", color: MUTED },
-  version: { fontSize: 11, fontFamily: "Inter_400Regular", color: FAINT, textAlign: "center", paddingBottom: 8 },
+  resetText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
+  version: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.4)", textAlign: "center", paddingBottom: 8 },
 });

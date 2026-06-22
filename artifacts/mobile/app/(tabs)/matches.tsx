@@ -53,7 +53,7 @@ export default function SocialScreen() {
             key={seg}
             style={[
               styles.segmentBtn,
-              segment === seg && [styles.segmentBtnActive, { backgroundColor: colors.card }],
+              segment === seg && [styles.segmentBtnActive, { backgroundColor: colors.background }],
             ]}
             onPress={() => { Haptics.selectionAsync(); setSegment(seg); }}
             activeOpacity={0.8}
@@ -312,14 +312,14 @@ function CircleCoupleRow({
           styles.circleToggleBtn,
           {
             backgroundColor: isInCircle ? circleColor : "transparent",
-            borderColor: circleColor,
+            borderColor: isInCircle ? circleColor : colors.border,
           },
         ]}
         onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onToggle(); }}
         activeOpacity={0.8}
       >
-        <Feather name={isInCircle ? "check" : "plus"} size={16} color={isInCircle ? "#fff" : circleColor} />
-        <Text style={[styles.circleToggleText, { color: isInCircle ? "#fff" : circleColor }]}>
+        <Feather name={isInCircle ? "check" : "plus"} size={16} color={isInCircle ? "#fff" : colors.foreground} />
+        <Text style={[styles.circleToggleText, { color: isInCircle ? "#fff" : colors.foreground }]}>
           {isInCircle ? "In Circle" : "Add"}
         </Text>
       </TouchableOpacity>
@@ -388,7 +388,7 @@ function FeedCard({
   const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
 
   return (
-    <View style={[styles.feedCard, { backgroundColor: colors.card }]}>
+    <View style={[styles.feedCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
       {/* Card header */}
       <TouchableOpacity
         style={styles.feedCardHeader}
@@ -408,13 +408,12 @@ function FeedCard({
             {post.coupleNames[0]} & {post.coupleNames[1]}
           </Text>
           <View style={styles.feedMetaRow}>
-            <View style={[styles.feedTag, { backgroundColor: TAG_COLORS[post.type] + "20" }]}>
-              <Text style={[styles.feedTagText, { color: TAG_COLORS[post.type] }]}>{post.tag}</Text>
+            <View style={[styles.feedTag, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <Text style={[styles.feedTagText, { color: colors.mutedForeground }]}>{post.tag}</Text>
             </View>
             <Text style={[styles.feedTime, { color: colors.mutedForeground }]}>{post.timeAgo}</Text>
           </View>
         </View>
-        <Text style={styles.feedEmoji}>{post.emoji}</Text>
       </TouchableOpacity>
 
       {/* Content */}
@@ -470,24 +469,16 @@ function FeedCard({
   );
 }
 
-const TAG_COLORS: Record<string, string> = {
-  experience: "#6C3BFF",
-  venue_review: "#4A90E2",
-  date_night: "#FF8C42",
-  travel: "#34C759",
-  networking: "#FF3B30",
-};
-
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 12, gap: 2 },
-  title: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#15101F", letterSpacing: -0.5 },
+  title: { fontSize: 26, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.5 },
   subtitle: { fontSize: 14, fontFamily: "Inter_400Regular" },
 
   // Segment
   segmentWrap: {
     flexDirection: "row",
-    marginHorizontal: 16,
+    marginHorizontal: 20,
     borderRadius: 12,
     padding: 3,
     marginBottom: 12,
@@ -499,75 +490,71 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   segmentBtnActive: {
-    shadowColor: "#2A0E63",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.06,
     shadowRadius: 3,
     elevation: 2,
   },
   segmentText: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  segmentTextActive: { fontFamily: "Inter_700Bold" },
+  segmentTextActive: { fontFamily: "Inter_600SemiBold" },
 
   // Matches list
-  list: { paddingHorizontal: 16, paddingBottom: 100, gap: 12 },
-  card: { borderRadius: 20, overflow: "hidden", shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.24, shadowRadius: 12, elevation: 4 },
+  list: { paddingHorizontal: 20, paddingBottom: 100, gap: 12 },
+  card: { borderRadius: 20, overflow: "hidden", shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4 },
   cardGradient: { borderRadius: 20 },
   cardInner: { flexDirection: "row", alignItems: "center", padding: 16, gap: 14 },
   avatarContainer: { position: "relative" },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "rgba(255,255,255,0.4)" },
-  avatarText: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#ffffff" },
-  verifiedBadge: { position: "absolute", bottom: 0, right: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: "#4A90E2", alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "#fff" },
+  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.4)" },
+  avatarText: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#ffffff" },
+  verifiedBadge: { position: "absolute", bottom: 0, right: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: "#4A90E2", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#fff" },
   cardContent: { flex: 1, gap: 4 },
-  coupleNames: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#ffffff" },
+  coupleNames: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#ffffff" },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   metaText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.75)" },
-  dot: { color: "rgba(255,255,255,0.5)", fontSize: 12 },
   interestsRow: { flexDirection: "row", gap: 6, marginTop: 2 },
   interestChip: { backgroundColor: "rgba(255,255,255,0.2)", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   interestText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#ffffff" },
   chatButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
 
   // Circles
-  circleTabs: { paddingHorizontal: 16, gap: 8, paddingBottom: 8 },
-  circleTabBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1 },
+  circleTabs: { paddingHorizontal: 20, gap: 8, paddingBottom: 8 },
+  circleTabBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },
   circleTabText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   circleBadge: { width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  circleBadgeText: { fontSize: 10, fontFamily: "Inter_700Bold", color: "#fff" },
-  circleContent: { paddingHorizontal: 16, gap: 14, paddingBottom: 120 },
+  circleBadgeText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  circleContent: { paddingHorizontal: 20, gap: 14, paddingBottom: 120 },
   circleDescCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, padding: 14, borderRadius: 14, borderWidth: 1 },
-  circleDescTitle: { fontSize: 14, fontFamily: "Inter_700Bold", marginBottom: 2 },
+  circleDescTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", marginBottom: 2 },
   circleDescSub: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 },
-  circleSubheading: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  circleSubheading: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   circleRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, borderWidth: 1 },
   circleRowAvatar: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
-  circleRowInitials: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#fff" },
+  circleRowInitials: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#fff" },
   circleRowName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   circleRowMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
-  circleToggleBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, borderWidth: 1.5 },
+  circleToggleBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, borderWidth: 1 },
   circleToggleText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
   // Feed
-  feedList: { paddingHorizontal: 16, paddingTop: 4, gap: 14 },
-  feedCard: { borderRadius: 20, padding: 16, gap: 12, shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.20, shadowRadius: 8, elevation: 2 },
+  feedList: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
+  feedCard: { borderRadius: 20, padding: 16, gap: 12, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 16, elevation: 2, borderWidth: 1 },
   feedCardHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
   feedAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  feedAvatarText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
-  feedCoupleNames: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  feedAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  feedCoupleNames: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   feedMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
-  feedTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
-  feedTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  feedTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, borderWidth: 1 },
+  feedTagText: { fontSize: 11, fontFamily: "Inter_500Medium" },
   feedTime: { fontSize: 11, fontFamily: "Inter_400Regular" },
-  feedEmoji: { fontSize: 24 },
-  feedContent: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 22 },
+  feedContent: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21 },
   feedVenueRow: { flexDirection: "row", alignItems: "center", gap: 6, padding: 10, borderRadius: 10, borderWidth: 1 },
   feedVenueText: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  feedActions: { flexDirection: "row", alignItems: "center", borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, gap: 0 },
-  feedActionBtn: { flexDirection: "row", alignItems: "center", gap: 5, marginRight: 20 },
-  feedActionBtnRight: { marginRight: 0, marginLeft: "auto" },
+  feedActions: { flexDirection: "row", alignItems: "center", borderTopWidth: 1, paddingTop: 12, gap: 0 },
+  feedActionBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 4, paddingHorizontal: 12 },
+  feedActionBtnRight: { marginLeft: "auto" },
   feedActionCount: { fontSize: 13, fontFamily: "Inter_500Medium" },
-
-  // Empty state
   emptyState: { alignItems: "center", gap: 12, paddingTop: 80, paddingHorizontal: 40 },
-  emptyTitle: { fontSize: 20, fontFamily: "Inter_700Bold", textAlign: "center" },
+  emptyTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", textAlign: "center" },
   emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 21 },
 });

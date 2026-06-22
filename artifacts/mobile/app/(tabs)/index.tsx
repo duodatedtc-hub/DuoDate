@@ -338,23 +338,10 @@ export default function FeedScreen() {
   const header = (
     <>
       {/* ── Compact header ── */}
-      <LinearGradient
-        colors={["#F1EAFF", "#F6F0FF", "#FFFFFF"]}
-        style={[ss.header, { paddingTop: topPad }]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-      >
+      <View style={[ss.header, { paddingTop: topPad }]}>
         <View style={ss.headerInner}>
           <View style={ss.wordmark}>
-            <LinearGradient
-              colors={["#6C3BFF", "#4A90E2"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={ss.wordmarkGrad}
-            >
-              <Text style={ss.wordmarkText}>DuoDate</Text>
-            </LinearGradient>
-            <Text style={ss.wordmarkSpark}>✦</Text>
+            <Text style={ss.wordmarkText}>DuoDate</Text>
           </View>
           <View style={ss.headerActions}>
             <TouchableOpacity
@@ -362,7 +349,7 @@ export default function FeedScreen() {
               activeOpacity={0.8}
               onPress={() => router.push("/notifications" as any)}
             >
-              <Feather name="bell" size={18} color="rgba(0,0,0,0.7)" />
+              <Feather name="bell" size={18} color="#15101F" />
               <View style={ss.notifDot} />
             </TouchableOpacity>
             <TouchableOpacity
@@ -370,11 +357,11 @@ export default function FeedScreen() {
               activeOpacity={0.8}
               onPress={() => router.push("/(tabs)/messages" as any)}
             >
-              <Feather name="send" size={18} color="rgba(0,0,0,0.7)" />
+              <Feather name="send" size={18} color="#15101F" />
             </TouchableOpacity>
           </View>
         </View>
-      </LinearGradient>
+      </View>
 
       {/* ── Stories ── */}
       <View style={ss.storiesSection}>
@@ -386,34 +373,19 @@ export default function FeedScreen() {
             onPress={handleMyStoryPress}
           >
             {hasStory ? (
-              <LinearGradient
-                colors={["#6C3BFF", "#FF8C42", "#4A90E2"]}
-                style={ss.myStoryRing}
-                start={{ x: 0, y: 1 }}
-                end={{ x: 1, y: 0 }}
-              >
+              <View style={[ss.myStoryRing, { borderWidth: 2, borderColor: "#6C3BFF" }]}>
                 <View style={ss.myStoryInner}>
-                  <LinearGradient
-                    colors={["#6C3BFF", "#4A90E2"]}
-                    style={ss.myStoryAvatar}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
+                  <View style={ss.myStoryAvatar}>
                     <Text style={ss.myStoryInitials}>{myInitials}</Text>
-                  </LinearGradient>
+                  </View>
                 </View>
-              </LinearGradient>
+              </View>
             ) : (
               <View style={ss.myStoryRingEmpty}>
                 <View style={ss.myStoryInner}>
-                  <LinearGradient
-                    colors={["#6C3BFF", "#4A90E2"]}
-                    style={ss.myStoryAvatar}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
+                  <View style={ss.myStoryAvatar}>
                     <Text style={ss.myStoryInitials}>{myInitials}</Text>
-                  </LinearGradient>
+                  </View>
                 </View>
               </View>
             )}
@@ -1023,46 +995,52 @@ const ss = StyleSheet.create({
   list: { gap: 0 },
 
   // Header
-  header: { paddingHorizontal: 18, paddingBottom: 5 },
+  header: {
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    backgroundColor: "#FFFFFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.08)",
+  },
   headerInner: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingTop: 1,
+    paddingTop: 8,
   },
   wordmark: { flexDirection: "row", alignItems: "center", gap: 6 },
   wordmarkGrad: { borderRadius: 4, paddingHorizontal: 2, paddingVertical: 1 },
-  wordmarkText: { fontSize: 24, fontFamily: "Inter_700Bold", color: "#15101F", letterSpacing: -0.5 },
-  wordmarkSpark: { fontSize: 14, color: "#FF8C42" },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  wordmarkText: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.5 },
+  wordmarkSpark: { display: "none" },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerBtn: {
-    width: 36, height: 36, borderRadius: 18,
-    backgroundColor: "rgba(0,0,0,0.04)",
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
+    width: 38, height: 38, borderRadius: 19,
+    backgroundColor: "#F6F6F8",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
     alignItems: "center", justifyContent: "center",
     position: "relative",
   },
   notifDot: {
-    position: "absolute", top: 7, right: 7,
-    width: 7, height: 7, borderRadius: 4,
+    position: "absolute", top: 8, right: 8,
+    width: 8, height: 8, borderRadius: 4,
     backgroundColor: "#FF8C42",
     borderWidth: 1.5, borderColor: "#FFFFFF",
   },
 
   // Stories
-  storiesSection: { paddingVertical: 6 },
+  storiesSection: { paddingVertical: 12, backgroundColor: "#FFFFFF" },
   storiesRow: { flexDirection: "row", alignItems: "center" },
   storiesScroll: { flex: 1 },
   storiesContent: {
-    paddingLeft: 4, paddingRight: 14, paddingBottom: 4, gap: 10,
+    paddingLeft: 4, paddingRight: 20, paddingBottom: 4, gap: 12,
     flexDirection: "row", alignItems: "center",
   },
 
   // Your Story ring
-  myStoryContainer: { alignItems: "center", gap: 5, width: 80 },
+  myStoryContainer: { alignItems: "center", gap: 6, width: 80 },
   myStoryPinned: {
-    paddingLeft: 14, paddingRight: 10, paddingBottom: 4,
+    paddingLeft: 20, paddingRight: 12, paddingBottom: 4,
     backgroundColor: "#FFFFFF", zIndex: 2,
-    shadowColor: "#2A0E63", shadowOffset: { width: 3, height: 0 },
-    shadowOpacity: 0.12, shadowRadius: 6, elevation: 4,
+    shadowColor: "#000", shadowOffset: { width: 4, height: 0 },
+    shadowOpacity: 0.04, shadowRadius: 8, elevation: 4,
   },
   myStoryRing: {
     width: 72, height: 72, borderRadius: 36,
@@ -1071,218 +1049,226 @@ const ss = StyleSheet.create({
   myStoryRingEmpty: {
     width: 72, height: 72, borderRadius: 36,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
     borderStyle: "dashed",
   },
   myStoryInner: {
-    width: 67, height: 67, borderRadius: 34,
+    width: 68, height: 68, borderRadius: 34,
     alignItems: "center", justifyContent: "center",
     backgroundColor: "#FFFFFF", overflow: "hidden",
   },
   myStoryAvatar: {
-    width: 62, height: 62, borderRadius: 31,
+    width: 64, height: 64, borderRadius: 32,
     alignItems: "center", justifyContent: "center",
+    backgroundColor: "#F3F3F5",
   },
-  myStoryInitials: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#fff" },
+  myStoryInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   myStoryAddBadge: {
-    position: "absolute", bottom: 22, right: 10,
-    width: 22, height: 22, borderRadius: 11,
+    position: "absolute", bottom: 22, right: 6,
+    width: 24, height: 24, borderRadius: 12,
     backgroundColor: "#6C3BFF",
     alignItems: "center", justifyContent: "center",
     borderWidth: 2, borderColor: "#FFFFFF",
   },
   myStoryLabel: {
-    fontSize: 11, fontFamily: "Inter_500Medium",
+    fontSize: 12, fontFamily: "Inter_500Medium",
     color: "#15101F", textAlign: "center", maxWidth: 76,
   },
 
   // Following rail
-  followingSection: { paddingBottom: 6, paddingTop: 2 },
+  followingSection: { paddingBottom: 12, paddingTop: 6, backgroundColor: "#FFFFFF" },
   followingHeader: {
     flexDirection: "row", alignItems: "center", gap: 8,
-    paddingHorizontal: 16, marginBottom: 8,
+    paddingHorizontal: 20, marginBottom: 12,
   },
-  followingTitle: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#15101F" },
+  followingTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
   followingCount: {
-    fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#6C3BFF",
-    backgroundColor: "rgba(108,59,255,0.10)",
-    paddingHorizontal: 7, paddingVertical: 1, borderRadius: 8, overflow: "hidden",
+    fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)",
+    backgroundColor: "#F3F3F5",
+    paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: "hidden",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  followingContent: { paddingHorizontal: 14, gap: 14, flexDirection: "row" },
-  followingItem: { alignItems: "center", gap: 4, width: 62 },
+  followingContent: { paddingHorizontal: 20, gap: 16, flexDirection: "row" },
+  followingItem: { alignItems: "center", gap: 6, width: 64 },
   followingAvatar: {
-    width: 54, height: 54, borderRadius: 27,
+    width: 56, height: 56, borderRadius: 28,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: "rgba(108,59,255,0.30)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#F3F3F5",
   },
-  followingInitials: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  followingInitials: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   followingName: {
-    fontSize: 11, fontFamily: "Inter_500Medium", color: "#15101F",
-    textAlign: "center", maxWidth: 60,
+    fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)",
+    textAlign: "center", maxWidth: 64,
   },
 
   // Follow chip (post header)
   followChip: {
     flexDirection: "row", alignItems: "center", gap: 4,
-    backgroundColor: "#6C3BFF", borderRadius: 12,
-    paddingHorizontal: 10, paddingVertical: 5,
+    backgroundColor: "#FFFFFF", borderRadius: 10,
+    paddingHorizontal: 10, paddingVertical: 6,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   followChipActive: {
-    backgroundColor: "rgba(108,59,255,0.08)",
-    borderWidth: 1.5, borderColor: "#6C3BFF",
-    paddingHorizontal: 8.5, paddingVertical: 3.5,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    paddingHorizontal: 10, paddingVertical: 6,
   },
-  followChipText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
-  followChipTextActive: { color: "#6C3BFF" },
+  followChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
+  followChipTextActive: { color: "rgba(21,16,31,0.56)" },
 
   // Composer strip
   composerRow: {
-    flexDirection: "row", alignItems: "center", gap: 10,
-    marginHorizontal: 14, marginTop: 4, marginBottom: 10,
+    flexDirection: "row", alignItems: "center", gap: 12,
+    marginHorizontal: 20, marginTop: 8, marginBottom: 16,
   },
   composerPrompt: {
-    flex: 1, flexDirection: "row", alignItems: "center", gap: 10,
-    backgroundColor: "#ECE7F6", borderRadius: 16,
-    paddingHorizontal: 14, paddingVertical: 12,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    flex: 1, flexDirection: "row", alignItems: "center", gap: 12,
+    backgroundColor: "#F6F6F8", borderRadius: 14,
+    paddingHorizontal: 16, paddingVertical: 14,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  composerPromptText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
+  composerPromptText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
   composerIconBtn: {
-    width: 46, height: 46, borderRadius: 16,
-    backgroundColor: "rgba(108,59,255,0.08)",
+    width: 48, height: 48, borderRadius: 14,
+    backgroundColor: "#F6F6F8",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
 
   // Composer modal
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   modalSheet: {
-    backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    paddingHorizontal: 18, paddingTop: 10, maxHeight: "92%",
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    paddingHorizontal: 20, paddingTop: 12, maxHeight: "92%",
   },
   composerScroll: { flexGrow: 0, flexShrink: 1 },
   composerScrollContent: { paddingBottom: 4 },
   modalHandle: {
     alignSelf: "center", width: 40, height: 4, borderRadius: 2,
-    backgroundColor: "rgba(0,0,0,0.1)", marginBottom: 14,
+    backgroundColor: "rgba(0,0,0,0.1)", marginBottom: 16,
   },
   modalHeader: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20,
   },
-  modalTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#15101F" },
-  modalCancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
-  modalShare: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#9B7BFF" },
-  previewMedia: { width: "100%", height: 220, borderRadius: 16, marginBottom: 14 },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
+  modalCancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
+  modalShare: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  previewMedia: { width: "100%", height: 220, borderRadius: 16, marginBottom: 16 },
   captionInput: {
-    backgroundColor: "#ECE7F6", borderRadius: 14,
-    paddingHorizontal: 14, paddingVertical: 12, minHeight: 70,
+    backgroundColor: "#F6F6F8", borderRadius: 14,
+    paddingHorizontal: 16, paddingVertical: 14, minHeight: 80,
     fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
-    textAlignVertical: "top", marginBottom: 14,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    textAlignVertical: "top", marginBottom: 16,
   },
   mentionBox: {
-    marginTop: -6, marginBottom: 14,
-    backgroundColor: "#fff", borderRadius: 14,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    marginTop: -8, marginBottom: 16,
+    backgroundColor: "#FFFFFF", borderRadius: 14,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
     overflow: "hidden",
   },
   mentionEmpty: {
-    fontSize: 13, fontFamily: "Inter_400Regular",
-    color: "rgba(0,0,0,0.5)", padding: 14,
+    fontSize: 14, fontFamily: "Inter_400Regular",
+    color: "rgba(21,16,31,0.56)", padding: 16,
   },
   mentionRow: {
-    flexDirection: "row", alignItems: "center", gap: 10,
-    paddingHorizontal: 12, paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(108,59,255,0.12)",
+    flexDirection: "row", alignItems: "center", gap: 12,
+    paddingHorizontal: 16, paddingVertical: 12,
+    borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.04)",
   },
   mentionAvatar: {
-    width: 34, height: 34, borderRadius: 17,
+    width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center",
+    backgroundColor: "#F3F3F5",
   },
-  mentionAvatarText: { fontSize: 12, fontFamily: "Inter_700Bold", color: "#fff" },
-  mentionName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
-  mentionMeta: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: 1 },
+  mentionAvatarText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  mentionName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  mentionMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 2 },
   mentionTag: { color: "#6C3BFF", fontFamily: "Inter_600SemiBold" },
-  modalActionsRow: { flexDirection: "row", gap: 10 },
+  modalActionsRow: { flexDirection: "row", gap: 12 },
   modalActionBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    backgroundColor: "rgba(108,59,255,0.08)", borderRadius: 14, paddingVertical: 12,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    backgroundColor: "#FFFFFF", borderRadius: 14, paddingVertical: 14,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  modalActionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
+  modalActionText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
 
-  sheetGrabZone: { paddingTop: 2 },
+  sheetGrabZone: { paddingTop: 4 },
 
   // Destination selector
   destSelector: {
-    backgroundColor: "rgba(108,59,255,0.06)", borderRadius: 16,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.18)",
-    paddingVertical: 12, marginBottom: 14, overflow: "hidden",
+    backgroundColor: "#F6F6F8", borderRadius: 16,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    paddingVertical: 16, marginBottom: 16, overflow: "hidden",
   },
   destPage: {
-    flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16,
+    flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 20,
   },
   destIconWrap: {
-    width: 42, height: 42, borderRadius: 21, backgroundColor: "rgba(108,59,255,0.12)",
+    width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF",
     alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  destTitle: { fontSize: 15.5, fontFamily: "Inter_700Bold", color: "#15101F" },
-  destSubtitle: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
-  destDots: { flexDirection: "row", justifyContent: "center", gap: 7, marginTop: 12 },
+  destTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
+  destSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 2 },
+  destDots: { flexDirection: "row", justifyContent: "center", gap: 8, marginTop: 16 },
   destDot: {
-    width: 7, height: 7, borderRadius: 3.5, backgroundColor: "rgba(108,59,255,0.25)",
+    width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(0,0,0,0.1)",
   },
-  destDotActive: { width: 20, backgroundColor: "#6C3BFF" },
+  destDotActive: { width: 20, backgroundColor: "#15101F" },
   destHint: {
-    fontSize: 11.5, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.4)",
-    textAlign: "center", marginTop: 8,
+    fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)",
+    textAlign: "center", marginTop: 12,
   },
   publishBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    backgroundColor: "#6C3BFF", borderRadius: 14, paddingVertical: 15, marginTop: 12,
+    backgroundColor: "#6C3BFF", borderRadius: 14, paddingVertical: 14, marginTop: 16,
   },
-  publishBtnText: { fontSize: 15.5, fontFamily: "Inter_700Bold", color: "#fff" },
+  publishBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   // User post media
   userPostMedia: { width: "100%", aspectRatio: 4 / 5, borderRadius: 0, marginBottom: 0 },
 
   // Post card
   postCard: {
-    marginHorizontal: 14, marginBottom: 12,
+    marginHorizontal: 20, marginBottom: 16,
     backgroundColor: "#FFFFFF", borderRadius: 20,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
-    shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.20, shadowRadius: 8, elevation: 2,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04, shadowRadius: 12, elevation: 2,
     overflow: "hidden",
   },
   postHeader: {
-    flexDirection: "row", alignItems: "center", gap: 10,
-    padding: 14, paddingBottom: 10,
+    flexDirection: "row", alignItems: "center", gap: 12,
+    padding: 16, paddingBottom: 12,
   },
   postAvatarPhoto: {
-    width: 44, height: 44, borderRadius: 22, flexShrink: 0,
+    width: 48, height: 48, borderRadius: 24, flexShrink: 0,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.04)",
   },
   postAvatarGrad: {
-    width: 44, height: 44, borderRadius: 22,
+    width: 48, height: 48, borderRadius: 24,
     alignItems: "center", justifyContent: "center", flexShrink: 0,
+    backgroundColor: "#F3F3F5",
   },
-  postAvatarText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
-  postNames: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#15101F" },
-  postMetaRow: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 3 },
-  postTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
-  postTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  postTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
-  postEmoji: { fontSize: 22 },
+  postAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  postNames: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
+  postMetaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
+  postTag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  postTagText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  postTime: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
+  postEmoji: { fontSize: 18, color: "rgba(0,0,0,0.5)" }, // Swapped emoji uses in logic
   postDeleteBtn: {
-    width: 32, height: 32, borderRadius: 16,
+    width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.04)",
+    backgroundColor: "#F6F6F8",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   postContent: {
-    fontSize: 14, fontFamily: "Inter_400Regular",
+    fontSize: 15, fontFamily: "Inter_400Regular",
     color: "#15101F", lineHeight: 22,
-    paddingHorizontal: 14, paddingBottom: 12,
+    paddingHorizontal: 16, paddingBottom: 16,
   },
 
   // Media
@@ -1290,41 +1276,41 @@ const ss = StyleSheet.create({
     width: "100%",
     aspectRatio: 4 / 5,
   },
-  feedVideoWrap: { overflow: "hidden", backgroundColor: "#ECE7F6" },
+  feedVideoWrap: { overflow: "hidden", backgroundColor: "#F6F6F8" },
   mediaVenueOverlay: {
     position: "absolute",
-    bottom: 10, left: 12,
-    flexDirection: "row", alignItems: "center", gap: 5,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5,
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.12)",
+    bottom: 12, left: 16,
+    flexDirection: "row", alignItems: "center", gap: 6,
+    backgroundColor: "rgba(0,0,0,0.7)",
+    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6,
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.15)",
   },
   mediaVenueText: {
-    fontSize: 12, fontFamily: "Inter_500Medium", color: "#fff",
+    fontSize: 13, fontFamily: "Inter_500Medium", color: "#fff",
     maxWidth: 220,
   },
 
   // Venue chip (no-media fallback)
   venueRow: {
-    flexDirection: "row", alignItems: "center", gap: 6,
-    backgroundColor: "rgba(108,59,255,0.06)", borderRadius: 10,
-    paddingHorizontal: 10, paddingVertical: 7,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
-    marginHorizontal: 14, marginBottom: 10,
+    flexDirection: "row", alignItems: "center", gap: 8,
+    backgroundColor: "#F6F6F8", borderRadius: 10,
+    paddingHorizontal: 12, paddingVertical: 8,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    marginHorizontal: 16, marginBottom: 12,
   },
-  venueText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#9B7BFF" },
+  venueText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.7)" },
 
   // Actions
   postActions: {
     flexDirection: "row", alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "rgba(108,59,255,0.20)",
-    paddingVertical: 12, paddingHorizontal: 14, gap: 0,
+    borderTopColor: "rgba(0,0,0,0.08)",
+    paddingVertical: 14, paddingHorizontal: 16, gap: 0,
   },
-  actionBtn: { flexDirection: "row", alignItems: "center", gap: 5, marginRight: 18 },
+  actionBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginRight: 20 },
   actionBtnRight: { marginRight: 0, marginLeft: "auto" },
-  actionCount: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
+  actionCount: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
 
-  feedFooter: { alignItems: "center", paddingVertical: 24 },
-  feedFooterText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)" },
+  feedFooter: { alignItems: "center", paddingVertical: 32 },
+  feedFooterText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
 });

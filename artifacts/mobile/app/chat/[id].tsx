@@ -283,17 +283,18 @@ const styles = StyleSheet.create({
   },
   headerAvatarText: {
     fontSize: 15,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#fff",
   },
   headerIdentity: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   headerInfo: { flex: 1 },
   headerNames: {
     fontSize: 16,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
+    letterSpacing: -0.2,
   },
   headerSub: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: "Inter_400Regular",
   },
   profileBtn: {
@@ -324,7 +325,7 @@ const styles = StyleSheet.create({
   },
   msgAvatarText: {
     fontSize: 11,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#fff",
   },
   msgSender: {
@@ -362,13 +363,16 @@ const styles = StyleSheet.create({
   },
   icebreakerChip: {
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#FFFFFF",
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
   icebreakerText: {
     fontSize: 14,
     fontFamily: "Inter_500Medium",
+    color: "#15101F",
     lineHeight: 20,
   },
   safetyBanner: {
@@ -405,6 +409,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Inter_400Regular",
     maxHeight: 100,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
   },
   sendBtn: {
     width: 40,

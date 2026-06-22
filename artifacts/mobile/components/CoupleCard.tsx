@@ -161,10 +161,10 @@ export default function CoupleCard({
       {isTop && (
         <>
           <Animated.View style={[ss.stamp, ss.likeStamp, { opacity: likeOpacity }]}>
-            <Text style={ss.likeStampText}>💜  VIBE</Text>
+            <Text style={ss.likeStampText}>VIBE</Text>
           </Animated.View>
           <Animated.View style={[ss.stamp, ss.passStamp, { opacity: passOpacity }]}>
-            <Text style={ss.passStampText}>PASS  ✕</Text>
+            <Text style={ss.passStampText}>PASS</Text>
           </Animated.View>
         </>
       )}
@@ -211,7 +211,7 @@ export default function CoupleCard({
             </View>
 
             <View style={ss.connector}>
-              <Text style={ss.connectorHeart}>♥</Text>
+              <Feather name="plus" size={13} color="rgba(255,255,255,0.85)" />
             </View>
 
             <View style={[ss.avatarWrap, ss.avatarRight]}>
@@ -230,7 +230,6 @@ export default function CoupleCard({
           </View>
 
           <View style={ss.vibeCentre}>
-            <Text style={ss.vibeEmoji}>✦</Text>
             <Text style={ss.vibeCentreText}>{couple.vibe}</Text>
           </View>
         </>
@@ -300,7 +299,7 @@ export default function CoupleCard({
             {/* Vibe pill in glass panel when photo is present */}
             {hasPhoto && (
               <View style={ss.vibePill}>
-                <Text style={ss.vibePillText}>✦ {couple.vibe}</Text>
+                <Text style={ss.vibePillText}>{couple.vibe}</Text>
               </View>
             )}
           </View>
@@ -315,13 +314,13 @@ const ss = StyleSheet.create({
     position: "absolute",
     width: SCREEN_WIDTH - 28,
     height: CARD_HEIGHT,
-    borderRadius: 28,
+    borderRadius: 22,
     overflow: "hidden",
-    shadowColor: "#2A0E63",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.24,
-    shadowRadius: 24,
-    elevation: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 6,
     backgroundColor: "#FFFFFF",
   },
   topGlow: {
@@ -332,21 +331,21 @@ const ss = StyleSheet.create({
   stamp: {
     position: "absolute",
     top: 52, zIndex: 20,
-    borderWidth: 3, borderRadius: 10,
+    borderWidth: 2, borderRadius: 8,
     paddingHorizontal: 14, paddingVertical: 6,
   },
   likeStamp: {
-    left: 18, borderColor: "#6C3BFF",
-    backgroundColor: "rgba(108,59,255,0.2)",
-    transform: [{ rotate: "-12deg" }],
+    left: 18, borderColor: "#fff",
+    backgroundColor: "rgba(108,59,255,0.85)",
+    transform: [{ rotate: "-10deg" }],
   },
-  likeStampText: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 18, letterSpacing: 2 },
+  likeStampText: { color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 16, letterSpacing: 2 },
   passStamp: {
-    right: 18, borderColor: "#FF3B30",
-    backgroundColor: "rgba(255,59,48,0.2)",
-    transform: [{ rotate: "12deg" }],
+    right: 18, borderColor: "#fff",
+    backgroundColor: "rgba(21,16,31,0.7)",
+    transform: [{ rotate: "10deg" }],
   },
-  passStampText: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 18, letterSpacing: 2 },
+  passStampText: { color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 16, letterSpacing: 2 },
 
   topBar: {
     position: "absolute",
@@ -359,23 +358,23 @@ const ss = StyleSheet.create({
   compatPill: {
     flexDirection: "row", alignItems: "center", gap: 5,
     paddingHorizontal: 10, paddingVertical: 5,
-    borderRadius: 20, borderWidth: 1.5,
+    borderRadius: 10, borderWidth: 1,
   },
-  compatText: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  compatText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   verifiedPill: {
     flexDirection: "row", alignItems: "center", gap: 4,
     paddingHorizontal: 10, paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: "rgba(74,144,226,0.2)",
-    borderWidth: 1.5, borderColor: "rgba(74,144,226,0.4)",
+    borderRadius: 10,
+    backgroundColor: "rgba(74,144,226,0.14)",
+    borderWidth: 1, borderColor: "rgba(74,144,226,0.3)",
   },
   verifiedPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#4A90E2" },
   viewProfileBtn: {
     flexDirection: "row", alignItems: "center", gap: 3,
     paddingHorizontal: 10, paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
   },
   viewProfileText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.9)" },
 
@@ -399,18 +398,17 @@ const ss = StyleSheet.create({
   },
   avatarNameTag: {
     backgroundColor: "rgba(255,255,255,0.18)",
-    borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3,
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
+    borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3,
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.22)",
   },
   avatarNameText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
   connector: {
-    width: 32, height: 32, borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.12)",
+    width: 30, height: 30, borderRadius: 15,
+    backgroundColor: "rgba(255,255,255,0.14)",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.2)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
     zIndex: 3, marginBottom: 28,
   },
-  connectorHeart: { fontSize: 14, color: "#FF8C42" },
 
   vibeCentre: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
@@ -440,24 +438,24 @@ const ss = StyleSheet.create({
   },
   nameAgeRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   nameBig: {
-    fontSize: 21, fontFamily: "Inter_700Bold", color: "#15101F",
+    fontSize: 19, fontFamily: "Inter_600SemiBold", color: "#15101F",
     flex: 1, letterSpacing: -0.3,
   },
   agePill: {
-    backgroundColor: "rgba(0,0,0,0.06)", borderRadius: 20,
+    backgroundColor: "#F3F3F5", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   locationText: {
-    fontSize: 12, fontFamily: "Inter_400Regular",
-    color: "rgba(0,0,0,0.5)", flex: 1,
+    fontSize: 13, fontFamily: "Inter_400Regular",
+    color: "rgba(21,16,31,0.56)", flex: 1,
   },
   liveDot: {
-    backgroundColor: "rgba(52,199,89,0.25)", borderRadius: 6,
+    backgroundColor: "rgba(52,199,89,0.18)", borderRadius: 6,
     paddingHorizontal: 5, paddingVertical: 1,
-    borderWidth: 1.5, borderColor: "rgba(52,199,89,0.5)",
+    borderWidth: 1, borderColor: "rgba(52,199,89,0.4)",
   },
   liveDotText: { fontSize: 8, fontFamily: "Inter_700Bold", color: "#34C759", letterSpacing: 0.5 },
   levelPill: {
@@ -466,28 +464,28 @@ const ss = StyleSheet.create({
   },
   levelPillText: { fontSize: 10, fontFamily: "Inter_700Bold", color: "#FFD700" },
   bio: {
-    fontSize: 13, fontFamily: "Inter_400Regular",
-    color: "rgba(0,0,0,0.8)", lineHeight: 19,
+    fontSize: 14, fontFamily: "Inter_400Regular",
+    color: "rgba(21,16,31,0.8)", lineHeight: 20,
   },
-  interestsRow: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
+  interestsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: {
-    backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
-    paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.16)",
+    backgroundColor: "#F3F3F5", borderRadius: 10,
+    paddingHorizontal: 10, paddingVertical: 5,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  chipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#15101F" },
+  chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.7)" },
   matchTypesRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   matchTypePill: {
     flexDirection: "row", alignItems: "center", gap: 4,
-    backgroundColor: "rgba(108,59,255,0.15)", borderRadius: 20,
-    paddingHorizontal: 9, paddingVertical: 4,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.3)",
+    backgroundColor: "rgba(108,59,255,0.08)", borderRadius: 10,
+    paddingHorizontal: 9, paddingVertical: 5,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.22)",
   },
-  matchTypePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  matchTypePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
   vibePill: {
-    backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
-    paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.16)",
+    backgroundColor: "#F3F3F5", borderRadius: 10,
+    paddingHorizontal: 10, paddingVertical: 5,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#15101F", fontStyle: "italic" },
+  vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.7)", fontStyle: "italic" },
 });

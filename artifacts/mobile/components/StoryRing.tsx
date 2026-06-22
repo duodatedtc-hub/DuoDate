@@ -45,14 +45,14 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
       activeOpacity={0.8}
     >
       {viewed ? (
-        <View style={[ss.ring, { borderColor: "transparent", backgroundColor: colors.muted }]}>
+        <View style={[ss.ring, { borderColor: colors.border, borderWidth: 1, backgroundColor: "transparent" }]}>
           <View style={[ss.inner, { backgroundColor: colors.background }]}>
             {avatarContent}
           </View>
         </View>
       ) : (
         <LinearGradient
-          colors={["#6C3BFF", "#FF8C42", "#4A90E2"]}
+          colors={["#6C3BFF", "#4A90E2"]}
           style={ss.ring}
           start={{ x: 0, y: 1 }}
           end={{ x: 1, y: 0 }}
@@ -61,10 +61,6 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
             {avatarContent}
           </View>
         </LinearGradient>
-      )}
-
-      {!viewed && (
-        <View style={[ss.unreadDot, { backgroundColor: "#6C3BFF", borderColor: colors.background }]} />
       )}
 
       {couple.verified && !viewed && (
@@ -98,11 +94,7 @@ const ss = StyleSheet.create({
     width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2,
     alignItems: "center", justifyContent: "center",
   },
-  initials: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff" },
-  unreadDot: {
-    position: "absolute", top: 3, left: 6,
-    width: 10, height: 10, borderRadius: 5, borderWidth: 2,
-  },
+  initials: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#fff" },
   verifiedBadge: {
     position: "absolute", top: 2, right: 7,
     width: 14, height: 14, borderRadius: 7,

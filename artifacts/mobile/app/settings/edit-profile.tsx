@@ -109,7 +109,6 @@ export default function EditProfileScreen() {
                   onPress={() => { Haptics.selectionAsync(); setVibe(sel ? "" : v.label); }}
                   activeOpacity={0.8}
                 >
-                  <Feather name={v.icon as any} size={13} color={sel ? "#fff" : "#9B7BFF"} />
                   <Text style={[s.vibeChipText, sel && { color: "#fff" }]}>{v.label}</Text>
                 </TouchableOpacity>
               );
@@ -126,16 +125,16 @@ export default function EditProfileScreen() {
                   key={m.id}
                   style={[
                     s.matchCard,
-                    { borderColor: sel ? m.color : "rgba(255,255,255,0.1)", backgroundColor: sel ? m.color + "20" : "rgba(255,255,255,0.03)" },
+                    sel && { borderColor: "rgba(108,59,255,0.45)", backgroundColor: "rgba(108,59,255,0.1)" }
                   ]}
                   onPress={() => toggle(matchTypes, setMatchTypes, m.id)}
                   activeOpacity={0.8}
                 >
-                  <View style={[s.matchIcon, { backgroundColor: m.color + "26" }]}>
+                  <View style={[s.matchIcon, { backgroundColor: m.color + "20" }]}>
                     <Feather name={m.icon as any} size={16} color={m.color} />
                   </View>
-                  <Text style={[s.matchLabel, { color: sel ? "#fff" : "rgba(0,0,0,0.5)" }]}>{m.label}</Text>
-                  {sel && <Feather name="check-circle" size={15} color={m.color} />}
+                  <Text style={[s.matchLabel, { color: sel ? "#6C3BFF" : "rgba(21,16,31,0.56)" }]}>{m.label}</Text>
+                  {sel && <Feather name="check-circle" size={15} color="#6C3BFF" />}
                 </TouchableOpacity>
               );
             })}
@@ -178,10 +177,10 @@ export default function EditProfileScreen() {
           </View>
 
           <TouchableOpacity style={s.saveBtn} onPress={handleSave} activeOpacity={0.9}>
-            <LinearGradient colors={["#6C3BFF", "#4A90E2"]} style={s.saveBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+            <View style={s.saveBtnSolid}>
               <Feather name="check" size={18} color="#fff" />
               <Text style={s.saveBtnText}>Save Changes</Text>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -192,15 +191,15 @@ export default function EditProfileScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 10 },
-  label: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#15101F", marginTop: 10 },
-  labelCount: { color: "#9B7BFF", fontFamily: "Inter_600SemiBold" },
+  label: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F", marginTop: 10 },
+  labelCount: { color: "rgba(0,0,0,0.5)", fontFamily: "Inter_500Medium" },
   row: { flexDirection: "row", gap: 10 },
   nameStack: { gap: 10 },
   input: {
     flex: 1,
-    backgroundColor: "#ECE7F6",
-    borderWidth: 1.5,
-    borderColor: "rgba(108,59,255,0.20)",
+    backgroundColor: "#F3F3F5",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 13,
@@ -212,21 +211,21 @@ const s = StyleSheet.create({
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 20,
-    backgroundColor: "#ECE7F6",
-    borderWidth: 1.5,
-    borderColor: "rgba(108,59,255,0.20)",
+    borderRadius: 10,
+    backgroundColor: "#F3F3F5",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
   },
   chipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
-  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
+  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
   vibeChip: {
     flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 13, paddingVertical: 9, borderRadius: 20,
-    backgroundColor: "#ECE7F6",
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.3)",
+    paddingHorizontal: 13, paddingVertical: 9, borderRadius: 10,
+    backgroundColor: "#F3F3F5",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   vibeChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
-  vibeChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#9B7BFF" },
+  vibeChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
   matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   matchCard: {
     width: "47.5%",
@@ -235,11 +234,13 @@ const s = StyleSheet.create({
     gap: 10,
     padding: 12,
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderWidth: 1,
+    backgroundColor: "#F3F3F5",
+    borderColor: "rgba(0,0,0,0.08)",
   },
   matchIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   matchLabel: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  saveBtn: { marginTop: 24, borderRadius: 16, overflow: "hidden" },
-  saveBtnGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 16 },
-  saveBtnText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  saveBtn: { marginTop: 24, borderRadius: 14, overflow: "hidden" },
+  saveBtnSolid: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, backgroundColor: "#6C3BFF" },
+  saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });

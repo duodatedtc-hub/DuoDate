@@ -132,15 +132,12 @@ export default function BusinessHubScreen() {
     requestBusinessConnection(id);
   }
 
-  const topPad = (Platform.OS === "web" ? 52 : insets.top) + 8;
+  const topPad = Platform.OS === "web" ? 52 : insets.top;
 
   return (
     <View style={[s.container, { backgroundColor: colors.background }]}>
-      <LinearGradient
-        colors={["#F1EAFF", "#F6F0FF", "#FFFFFF"]}
-        style={[s.header, { paddingTop: topPad }]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
+      <View
+        style={[s.header, { paddingTop: topPad + 8 }]}
       >
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
           <Feather name="arrow-left" size={20} color="#15101F" />
@@ -149,7 +146,7 @@ export default function BusinessHubScreen() {
           <Text style={s.headerTitle} numberOfLines={1}>DuoDate Business Hub</Text>
           <Text style={s.headerSub} numberOfLines={1}>Connect with couple-run businesses</Text>
         </View>
-      </LinearGradient>
+      </View>
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
@@ -164,14 +161,9 @@ export default function BusinessHubScreen() {
                 activeOpacity={0.85}
                 onPress={() => { Haptics.selectionAsync(); setComposeOpen(true); }}
               >
-                <LinearGradient
-                  colors={["#6C3BFF", "#4A90E2"]}
-                  style={s.composeIcon}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
+                <View style={[s.composeIcon, { backgroundColor: colors.primary }]}>
                   <Feather name="plus" size={18} color="#fff" />
-                </LinearGradient>
+                </View>
                 <Text style={[s.composeCtaText, { color: colors.mutedForeground }]}>
                   Share an update, offer or collaboration…
                 </Text>
@@ -237,7 +229,7 @@ export default function BusinessHubScreen() {
           </View>
         ) : (
           <View style={s.section}>
-            <View style={[s.gateNote, { backgroundColor: colors.primary + "0D", borderColor: colors.border }]}>
+            <View style={[s.gateNote, { backgroundColor: colors.primary + "0A", borderColor: colors.border }]}>
               <Feather name="info" size={16} color={colors.primary} />
               <Text style={[s.gateNoteText, { color: colors.mutedForeground }]}>
                 Only verified business accounts can post & connect. Add a verified business to your profile to join in.
@@ -404,25 +396,28 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingBottom: 14,
+    backgroundColor: "#FFFFFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.08)",
   },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "rgba(0,0,0,0.04)",
-    borderWidth: 1.5,
-    borderColor: "rgba(108,59,255,0.22)",
+    backgroundColor: "#F6F6F8",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#15101F" },
-  headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
+  headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
+  headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 1 },
 
-  section: { paddingHorizontal: 16, paddingTop: 16 },
-  sectionHeaderRow: { paddingHorizontal: 16, paddingTop: 22, paddingBottom: 10 },
-  sectionHeader: { fontSize: 17, fontFamily: "Inter_700Bold" },
+  section: { paddingHorizontal: 20, paddingTop: 20 },
+  sectionHeaderRow: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 12 },
+  sectionHeader: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
 
   composeCta: {
     flexDirection: "row",
@@ -430,74 +425,74 @@ const s = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: 16,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   composeIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   composeCtaText: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
 
-  composeCard: { borderRadius: 18, borderWidth: 1.5, padding: 16, gap: 12 },
-  composeTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  composeCard: { borderRadius: 20, borderWidth: 1, padding: 18, gap: 14 },
+  composeTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
   typeRow: { gap: 8, paddingVertical: 2 },
-  typeChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1 },
+  typeChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, borderWidth: 1 },
   typeChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  input: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 11, fontSize: 14, fontFamily: "Inter_400Regular" },
-  inputMulti: { minHeight: 90, textAlignVertical: "top" },
-  composeActions: { flexDirection: "row", gap: 12, marginTop: 2 },
-  cancelBtn: { flex: 1, paddingVertical: 13, borderRadius: 14, borderWidth: 1.5, alignItems: "center" },
+  input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: "Inter_400Regular" },
+  inputMulti: { minHeight: 100, textAlignVertical: "top" },
+  composeActions: { flexDirection: "row", gap: 12, marginTop: 4 },
+  cancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, borderWidth: 1, alignItems: "center" },
   cancelBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  postBtn: { flex: 2, paddingVertical: 13, borderRadius: 14, alignItems: "center" },
-  postBtnText: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  postBtn: { flex: 2, paddingVertical: 14, borderRadius: 14, alignItems: "center" },
+  postBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
 
   gateNote: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    padding: 14,
+    gap: 12,
+    padding: 16,
     borderRadius: 16,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   gateNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 19 },
 
-  rail: { paddingHorizontal: 16, gap: 12, paddingBottom: 4 },
-  bizCard: { width: 200, borderRadius: 18, borderWidth: 1.5, padding: 14, gap: 4 },
+  rail: { paddingHorizontal: 20, gap: 14, paddingBottom: 4 },
+  bizCard: { width: 220, borderRadius: 20, borderWidth: 1, padding: 16, gap: 5 },
   bizLogo: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   bizLogoEmoji: { fontSize: 26 },
   bizNameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  bizName: { flexShrink: 1, fontSize: 15, fontFamily: "Inter_700Bold" },
-  bizOwners: { fontSize: 12, fontFamily: "Inter_400Regular", marginBottom: 4 },
+  bizName: { flexShrink: 1, fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  bizOwners: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 4 },
   bizMetaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  bizMeta: { flex: 1, fontSize: 12, fontFamily: "Inter_500Medium" },
+  bizMeta: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
   bizRatingRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6, marginBottom: 4 },
-  bizRating: { fontSize: 13, fontFamily: "Inter_700Bold" },
-  bizReviews: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  bizRating: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  bizReviews: { fontSize: 13, fontFamily: "Inter_400Regular" },
   connectBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 9,
+    paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
     marginTop: 4,
   },
-  connectBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  connectBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 
-  feed: { paddingHorizontal: 16, gap: 16 },
-  postCard: { borderRadius: 18, borderWidth: 1.5, overflow: "hidden" },
-  postBanner: { height: 84, justifyContent: "flex-start", alignItems: "flex-start", padding: 12 },
-  postTypeTag: { backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
-  postTypeTagText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#15101F" },
-  postBody: { padding: 16, gap: 8 },
-  postBizRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  postBizLogo: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  feed: { paddingHorizontal: 20, gap: 16 },
+  postCard: { borderRadius: 20, borderWidth: 1, overflow: "hidden" },
+  postBanner: { height: 90, justifyContent: "flex-start", alignItems: "flex-start", padding: 16 },
+  postTypeTag: { backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
+  postTypeTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  postBody: { padding: 18, gap: 10 },
+  postBizRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  postBizLogo: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   postBizLogoEmoji: { fontSize: 20 },
   postBizNameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  postBizName: { flexShrink: 1, fontSize: 14, fontFamily: "Inter_700Bold" },
-  postBizMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
+  postBizName: { flexShrink: 1, fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  postBizMeta: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 1 },
   postTime: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  postTitle: { fontSize: 16, fontFamily: "Inter_700Bold", marginTop: 2 },
-  postText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20 },
-  actionRow: { flexDirection: "row", alignItems: "center", gap: 18, borderTopWidth: 1, paddingTop: 12, marginTop: 4 },
+  postTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", marginTop: 4 },
+  postText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21 },
+  actionRow: { flexDirection: "row", alignItems: "center", gap: 18, borderTopWidth: 1, paddingTop: 14, marginTop: 6 },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
   actionText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
 });

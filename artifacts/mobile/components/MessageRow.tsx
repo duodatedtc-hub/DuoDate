@@ -30,7 +30,7 @@ export default function MessageRow({ couple, lastMessage, unread, onPress }: Mes
 
   return (
     <TouchableOpacity
-      style={styles.row}
+      style={[styles.row, { borderColor: colors.border }]}
       onPress={onPress}
       activeOpacity={0.7}
     >
@@ -90,17 +90,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 14,
     paddingHorizontal: 14,
-    marginHorizontal: 14,
+    marginHorizontal: 20,
     marginBottom: 10,
     gap: 12,
     backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: "rgba(108,59,255,0.20)",
-    shadowColor: "#2A0E63",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
     elevation: 2,
   },
   avatar: {
@@ -113,7 +112,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 20,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
   },
   verifiedDot: {
@@ -141,7 +140,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bold: {
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
   },
   time: {
     fontSize: 12,
@@ -170,7 +169,7 @@ const styles = StyleSheet.create({
   },
   unreadText: {
     fontSize: 11,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#fff",
   },
 });
