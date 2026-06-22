@@ -67,7 +67,7 @@ export default function ExperienceCard({ experience, onPress }: ExperienceCardPr
 
         <View style={styles.row}>
           <View style={styles.ratingRow}>
-            <Feather name="star" size={12} color="#15101F" />
+            <Feather name="star" size={12} color="#000000" />
             <Text style={[styles.rating, { color: colors.foreground }]}>
               {experience.rating}
             </Text>

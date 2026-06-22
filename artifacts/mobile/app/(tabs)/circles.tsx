@@ -200,7 +200,7 @@ export default function CirclesScreen() {
                   >
                     <View style={ss.optionInner}>
                       <Feather name={meta.icon as any} size={18} color={active ? "#6C3BFF" : "rgba(0,0,0,0.5)"} />
-                      <Text style={[ss.optionText, active && { color: "#15101F" }]}>{meta.label}</Text>
+                      <Text style={[ss.optionText, active && { color: "#000000" }]}>{meta.label}</Text>
                     </View>
                   </TouchableOpacity>
                 );
@@ -223,7 +223,7 @@ export default function CirclesScreen() {
                     onPress={() => { Haptics.selectionAsync(); setVisibility(opt.v); }}
                   >
                     <Feather name={opt.icon as any} size={16} color={active ? "#6C3BFF" : "rgba(0,0,0,0.5)"} />
-                    <Text style={[ss.visLabel, active && { color: "#15101F" }]}>{opt.label}</Text>
+                    <Text style={[ss.visLabel, active && { color: "#000000" }]}>{opt.label}</Text>
                     <Text style={[ss.visSub, active && { color: "rgba(0,0,0,0.7)" }]}>{opt.sub}</Text>
                   </TouchableOpacity>
                 );
@@ -352,7 +352,7 @@ function EmptyState({ onCreate, compact }: { onCreate: () => void; compact?: boo
   return (
     <View style={ss.empty}>
       <View style={ss.emptyIcon}>
-        <Feather name="users" size={30} color="#15101F" />
+        <Feather name="users" size={30} color="#000000" />
       </View>
       <Text style={ss.emptyTitle}>No circles yet</Text>
       <Text style={ss.emptySub}>
@@ -376,7 +376,7 @@ const ss = StyleSheet.create({
   // Header
   header: { paddingHorizontal: 20, paddingBottom: 7, backgroundColor: "#FFFFFF" },
   headerInner: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 2 },
-  headerTitle: { fontSize: 26, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.5 },
+  headerTitle: { fontSize: 26, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.5 },
   headerSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: 2 },
   createBtn: { borderRadius: 14, overflow: "hidden" },
   createBtnContent: { backgroundColor: "#6C3BFF", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 14 },
@@ -388,7 +388,7 @@ const ss = StyleSheet.create({
   section: { gap: 12 },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
   sectionIcon: { width: 24, height: 24, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  sectionTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
+  sectionTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.2 },
   sectionCount: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, minWidth: 20, alignItems: "center", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   sectionCountText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
@@ -398,9 +398,9 @@ const ss = StyleSheet.create({
   avatarCol: { width: 80, alignItems: "center", gap: 6 },
   avatarWrap: { position: "relative" },
   avatarImage: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
-  avatarInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  avatarInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000" },
   avatarBadge: { position: "absolute", bottom: 0, right: 0, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#FFFFFF" },
-  avatarName: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center", lineHeight: 16 },
+  avatarName: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#000000", textAlign: "center", lineHeight: 16 },
   avatarMembers: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", textAlign: "center" },
 
   // Divider / separators
@@ -409,7 +409,7 @@ const ss = StyleSheet.create({
   // Suggested
   suggestedHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   suggestedIcon: { width: 24, height: 24, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,140,66,0.16)" },
-  suggestedTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
+  suggestedTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.2 },
   suggestedSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: -4, marginBottom: 8 },
   suggestRow: {
     flexDirection: "row", alignItems: "center", gap: 14,
@@ -423,11 +423,11 @@ const ss = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 8,
     borderWidth: 1, borderColor: "rgba(74,144,226,0.4)",
   },
-  joinText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#4A90E2" },
+  joinText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
 
   rowIcon: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   rowMid: { flex: 1, gap: 6 },
-  rowName: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  rowName: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
   rowMeta: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   tag: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#FFFFFF", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   tagText: { fontSize: 11, fontFamily: "Inter_500Medium" },
@@ -436,7 +436,7 @@ const ss = StyleSheet.create({
   // Empty state
   empty: { alignItems: "center", gap: 14, paddingHorizontal: 30, paddingTop: 70 },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", backgroundColor: "#D3C4F2", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
-  emptyTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  emptyTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000" },
   emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center", lineHeight: 22 },
   emptyBtn: { borderRadius: 14, overflow: "hidden", marginTop: 8 },
   emptyBtnContent: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingVertical: 14, backgroundColor: "#6C3BFF" },
@@ -447,7 +447,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#DDD0F7", borderRadius: 18, padding: 20, gap: 8, alignItems: "center",
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
-  emptyCompactTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center" },
+  emptyCompactTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000", textAlign: "center" },
   emptyCompactSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center", marginBottom: 6 },
 
   // Modal
@@ -459,12 +459,12 @@ const ss = StyleSheet.create({
     shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.14, shadowRadius: 10, elevation: 10,
   },
   sheetHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(108,59,255,0.28)", alignSelf: "center", marginBottom: 12 },
-  sheetTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F", marginBottom: 8 },
+  sheetTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#000000", marginBottom: 8 },
 
   fieldLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 1.2, color: "rgba(0,0,0,0.5)", marginTop: 12, marginBottom: 4 },
   input: {
     backgroundColor: "#D3C4F2", borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14,
-    fontSize: 15, fontFamily: "Inter_500Medium", color: "#15101F",
+    fontSize: 15, fontFamily: "Inter_500Medium", color: "#000000",
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
 

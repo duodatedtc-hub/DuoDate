@@ -342,7 +342,7 @@ const ss = StyleSheet.create({
   likeStampText: { color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 16, letterSpacing: 2 },
   passStamp: {
     right: 18, borderColor: "#fff",
-    backgroundColor: "rgba(21,16,31,0.7)",
+    backgroundColor: "rgba(0,0,0,0.7)",
     transform: [{ rotate: "10deg" }],
   },
   passStampText: { color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 16, letterSpacing: 2 },
@@ -368,7 +368,7 @@ const ss = StyleSheet.create({
     backgroundColor: "rgba(74,144,226,0.14)",
     borderWidth: 1, borderColor: "rgba(74,144,226,0.3)",
   },
-  verifiedPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#4A90E2" },
+  verifiedPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
   viewProfileBtn: {
     flexDirection: "row", alignItems: "center", gap: 3,
     paddingHorizontal: 10, paddingVertical: 5,
@@ -423,7 +423,7 @@ const ss = StyleSheet.create({
     backgroundColor: "rgba(255,140,66,0.2)", borderRadius: 20,
     paddingHorizontal: 8, paddingVertical: 2,
   },
-  streakPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#FF8C42" },
+  streakPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
 
   glassPanel: {
     position: "absolute",
@@ -438,7 +438,7 @@ const ss = StyleSheet.create({
   },
   nameAgeRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   nameBig: {
-    fontSize: 19, fontFamily: "Inter_600SemiBold", color: "#15101F",
+    fontSize: 19, fontFamily: "Inter_600SemiBold", color: "#000000",
     flex: 1, letterSpacing: -0.3,
   },
   agePill: {
@@ -446,18 +446,18 @@ const ss = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 4,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
-  agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#000000" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   locationText: {
     fontSize: 13, fontFamily: "Inter_400Regular",
-    color: "rgba(21,16,31,0.56)", flex: 1,
+    color: "rgba(0,0,0,0.56)", flex: 1,
   },
   liveDot: {
     backgroundColor: "rgba(52,199,89,0.18)", borderRadius: 6,
     paddingHorizontal: 5, paddingVertical: 1,
     borderWidth: 1, borderColor: "rgba(52,199,89,0.4)",
   },
-  liveDotText: { fontSize: 8, fontFamily: "Inter_700Bold", color: "#34C759", letterSpacing: 0.5 },
+  liveDotText: { fontSize: 8, fontFamily: "Inter_700Bold", color: "#000000", letterSpacing: 0.5 },
   levelPill: {
     backgroundColor: "rgba(255,215,0,0.18)", borderRadius: 8,
     paddingHorizontal: 7, paddingVertical: 2,
@@ -465,7 +465,7 @@ const ss = StyleSheet.create({
   levelPillText: { fontSize: 10, fontFamily: "Inter_700Bold", color: "#FFD700" },
   bio: {
     fontSize: 14, fontFamily: "Inter_400Regular",
-    color: "rgba(21,16,31,0.8)", lineHeight: 20,
+    color: "rgba(0,0,0,0.8)", lineHeight: 20,
   },
   interestsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: {
@@ -473,7 +473,7 @@ const ss = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 5,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
-  chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.7)" },
+  chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.7)" },
   matchTypesRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   matchTypePill: {
     flexDirection: "row", alignItems: "center", gap: 4,
@@ -481,11 +481,11 @@ const ss = StyleSheet.create({
     paddingHorizontal: 9, paddingVertical: 5,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.22)",
   },
-  matchTypePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  matchTypePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#000000" },
   vibePill: {
     backgroundColor: "#D3C4F2", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 5,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
-  vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.7)", fontStyle: "italic" },
+  vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.7)", fontStyle: "italic" },
 });

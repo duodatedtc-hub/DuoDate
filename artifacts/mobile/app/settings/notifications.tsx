@@ -92,7 +92,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: "#DDD0F7", borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  label: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  label: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
   sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(108,59,255,0.34)" },
   note: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", lineHeight: 18, paddingHorizontal: 4 },

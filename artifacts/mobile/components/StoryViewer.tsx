@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
   streakText: {
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
-    color: "#FF8C42",
+    color: "#000000",
   },
   slideEmoji: {
     fontSize: 48,

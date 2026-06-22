@@ -124,7 +124,7 @@ export default function CoupleDetailScreen() {
   if (!couple) {
     return (
       <View style={[ss.container, { backgroundColor: "#FFFFFF" }]}>
-        <Text style={{ color: "#15101F", padding: 24 }}>Couple not found.</Text>
+        <Text style={{ color: "#000000", padding: 24 }}>Couple not found.</Text>
       </View>
     );
   }
@@ -458,7 +458,7 @@ export default function CoupleDetailScreen() {
                         color={insight.highlight ? compatColor : "rgba(0,0,0,0.35)"}
                       />
                     </View>
-                    <Text style={[ss.insightText, { color: insight.highlight ? "#15101F" : "rgba(0,0,0,0.5)", fontFamily: insight.highlight ? "Inter_500Medium" : "Inter_400Regular" }]}>
+                    <Text style={[ss.insightText, { color: insight.highlight ? "#000000" : "rgba(0,0,0,0.5)", fontFamily: insight.highlight ? "Inter_500Medium" : "Inter_400Regular" }]}>
                       {insight.text}
                     </Text>
                   </View>
@@ -702,7 +702,7 @@ const ss = StyleSheet.create({
     color: "#2A2540", textAlignVertical: "top", marginBottom: 14,
   },
   reasonText: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium", color: "#2A2540" },
-  reasonTextSelected: { color: "#6C3BFF", fontFamily: "Inter_600SemiBold" },
+  reasonTextSelected: { color: "#000000", fontFamily: "Inter_600SemiBold" },
   reasonCheck: {
     width: 22, height: 22, borderRadius: 11, backgroundColor: "#6C3BFF",
     alignItems: "center", justifyContent: "center", marginLeft: 8,
@@ -902,7 +902,7 @@ const ss = StyleSheet.create({
     alignItems: "center", gap: 4,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
-  socialValue: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  socialValue: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#000000" },
   socialLabel: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
 
   // Sticky bottom
@@ -951,7 +951,7 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   waitingEmoji: { fontSize: 24 },
-  waitingTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  waitingTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
   waitingSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 2 },
 
   // Vibe modal
@@ -969,7 +969,7 @@ const ss = StyleSheet.create({
     backgroundColor: "rgba(108,59,255,0.28)",
     alignSelf: "center", marginBottom: 4,
   },
-  sheetTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  sheetTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000" },
   sheetSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: -8 },
 
   vibeList: { gap: 10 },
@@ -987,7 +987,7 @@ const ss = StyleSheet.create({
     flex: 1, fontSize: 13, fontFamily: "Inter_400Regular",
     color: "rgba(0,0,0,0.6)", lineHeight: 19,
   },
-  vibeOptionTextSelected: { color: "#15101F", fontFamily: "Inter_500Medium" },
+  vibeOptionTextSelected: { color: "#000000", fontFamily: "Inter_500Medium" },
   vibeCheckmark: {
     width: 22, height: 22, borderRadius: 11,
     backgroundColor: "#6C3BFF",
@@ -1003,5 +1003,5 @@ const ss = StyleSheet.create({
     alignItems: "center", gap: 12, paddingVertical: 24,
   },
   sentEmoji: { fontSize: 40, color: "#6C3BFF" },
-  sentTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  sentTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000" },
 });

@@ -167,7 +167,7 @@ function BookingCard({
         {booking.splitPayment && (
           <View style={[bs.policyChip, { backgroundColor: "#FF8C4212", borderColor: "#FF8C4230" }]}>
             <Feather name="users" size={11} color="#FF8C42" />
-            <Text style={[bs.policyChipText, { color: "#FF8C42" }]}>Split payment</Text>
+            <Text style={[bs.policyChipText, { color: "#000000" }]}>Split payment</Text>
           </View>
         )}
       </View>

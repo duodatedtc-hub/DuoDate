@@ -88,7 +88,7 @@ const s = StyleSheet.create({
   title: {
     fontSize: 19,
     fontFamily: "Inter_600SemiBold",
-    color: "#15101F",
+    color: "#000000",
     textAlign: "center",
     letterSpacing: -0.3,
   },

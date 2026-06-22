@@ -472,7 +472,7 @@ function FeedCard({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 12, gap: 2 },
-  title: { fontSize: 26, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.5 },
+  title: { fontSize: 26, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.5 },
   subtitle: { fontSize: 14, fontFamily: "Inter_400Regular" },
 
   // Segment

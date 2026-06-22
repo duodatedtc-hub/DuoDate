@@ -774,7 +774,7 @@ function UserPostCard({
           <Text style={ss.postNames}>{authorName}</Text>
           <View style={ss.postMetaRow}>
             <View style={[ss.postTag, { backgroundColor: "#34C75922" }]}>
-              <Text style={[ss.postTagText, { color: "#34C759" }]}>Your Post</Text>
+              <Text style={[ss.postTagText, { color: "#000000" }]}>Your Post</Text>
             </View>
             <Text style={ss.postTime}>{timeAgo(post.timestamp)}</Text>
           </View>
@@ -813,7 +813,7 @@ function UserPostCard({
         </TouchableOpacity>
         <TouchableOpacity style={[ss.actionBtn, ss.actionBtnRight]} onPress={onSave} activeOpacity={0.7}>
           <Feather name="bookmark" size={17} color={isSaved ? "#FF8C42" : "rgba(0,0,0,0.35)"} />
-          <Text style={[ss.actionCount, isSaved && { color: "#FF8C42" }]}>{isSaved ? 1 : 0}</Text>
+          <Text style={[ss.actionCount, isSaved && { color: "#000000" }]}>{isSaved ? 1 : 0}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -987,7 +987,7 @@ function FeedPostCard({
 
         <TouchableOpacity style={[ss.actionBtn, ss.actionBtnRight]} onPress={onSave} activeOpacity={0.7}>
           <Feather name="bookmark" size={17} color={isSaved ? "#FF8C42" : "rgba(0,0,0,0.35)"} />
-          <Text style={[ss.actionCount, isSaved && { color: "#FF8C42" }]}>
+          <Text style={[ss.actionCount, isSaved && { color: "#000000" }]}>
             {post.saved + (isSaved ? 1 : 0)}
           </Text>
         </TouchableOpacity>
@@ -1014,7 +1014,7 @@ const ss = StyleSheet.create({
   },
   wordmark: { flexDirection: "row", alignItems: "center", gap: 6 },
   wordmarkGrad: { borderRadius: 4, paddingHorizontal: 2, paddingVertical: 1 },
-  wordmarkText: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.5 },
+  wordmarkText: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.5 },
   wordmarkSpark: { display: "none" },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerBtn: {
@@ -1068,7 +1068,7 @@ const ss = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
     backgroundColor: "#D3C4F2",
   },
-  myStoryInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  myStoryInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000" },
   myStoryAddBadge: {
     position: "absolute", bottom: 22, right: 6,
     width: 24, height: 24, borderRadius: 12,
@@ -1078,7 +1078,7 @@ const ss = StyleSheet.create({
   },
   myStoryLabel: {
     fontSize: 12, fontFamily: "Inter_500Medium",
-    color: "#15101F", textAlign: "center", maxWidth: 76,
+    color: "#000000", textAlign: "center", maxWidth: 76,
   },
 
   // Following rail
@@ -1087,9 +1087,9 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 8,
     paddingHorizontal: 20, marginBottom: 12,
   },
-  followingTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
+  followingTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.2 },
   followingCount: {
-    fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)",
+    fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)",
     backgroundColor: "#D3C4F2",
     paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: "hidden",
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
@@ -1102,9 +1102,9 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     backgroundColor: "#D3C4F2",
   },
-  followingInitials: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  followingInitials: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
   followingName: {
-    fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)",
+    fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)",
     textAlign: "center", maxWidth: 64,
   },
 
@@ -1120,8 +1120,8 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     paddingHorizontal: 10, paddingVertical: 6,
   },
-  followChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
-  followChipTextActive: { color: "rgba(21,16,31,0.56)" },
+  followChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  followChipTextActive: { color: "rgba(0,0,0,0.56)" },
 
   // Composer strip
   composerRow: {
@@ -1134,7 +1134,7 @@ const ss = StyleSheet.create({
     paddingHorizontal: 16, paddingVertical: 14,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
-  composerPromptText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
+  composerPromptText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
   composerIconBtn: {
     width: 48, height: 48, borderRadius: 14,
     backgroundColor: "#DDD0F7",
@@ -1157,14 +1157,14 @@ const ss = StyleSheet.create({
   modalHeader: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20,
   },
-  modalTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
-  modalCancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
-  modalShare: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.3 },
+  modalCancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  modalShare: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
   previewMedia: { width: "100%", height: 220, borderRadius: 16, marginBottom: 16 },
   captionInput: {
     backgroundColor: "#DDD0F7", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14, minHeight: 80,
-    fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
+    fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000",
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     textAlignVertical: "top", marginBottom: 16,
   },
@@ -1176,7 +1176,7 @@ const ss = StyleSheet.create({
   },
   mentionEmpty: {
     fontSize: 14, fontFamily: "Inter_400Regular",
-    color: "rgba(21,16,31,0.56)", padding: 16,
+    color: "rgba(0,0,0,0.56)", padding: 16,
   },
   mentionRow: {
     flexDirection: "row", alignItems: "center", gap: 12,
@@ -1188,17 +1188,17 @@ const ss = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
     backgroundColor: "#D3C4F2",
   },
-  mentionAvatarText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
-  mentionName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
-  mentionMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 2 },
-  mentionTag: { color: "#6C3BFF", fontFamily: "Inter_600SemiBold" },
+  mentionAvatarText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  mentionName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  mentionMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", marginTop: 2 },
+  mentionTag: { color: "#000000", fontFamily: "Inter_600SemiBold" },
   modalActionsRow: { flexDirection: "row", gap: 12 },
   modalActionBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     backgroundColor: "#FFFFFF", borderRadius: 14, paddingVertical: 14,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
-  modalActionText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  modalActionText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
 
   sheetGrabZone: { paddingTop: 4 },
 
@@ -1216,15 +1216,15 @@ const ss = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
-  destTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
-  destSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 2 },
+  destTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.2 },
+  destSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", marginTop: 2 },
   destDots: { flexDirection: "row", justifyContent: "center", gap: 8, marginTop: 16 },
   destDot: {
     width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(108,59,255,0.28)",
   },
   destDotActive: { width: 20, backgroundColor: "#15101F" },
   destHint: {
-    fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)",
+    fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)",
     textAlign: "center", marginTop: 12,
   },
   publishBtn: {
@@ -1258,12 +1258,12 @@ const ss = StyleSheet.create({
     alignItems: "center", justifyContent: "center", flexShrink: 0,
     backgroundColor: "#D3C4F2",
   },
-  postAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
-  postNames: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
+  postAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  postNames: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.2 },
   postMetaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
   postTag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   postTagText: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  postTime: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
+  postTime: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
   postEmoji: { fontSize: 18, color: "rgba(0,0,0,0.5)" }, // Swapped emoji uses in logic
   postDeleteBtn: {
     width: 36, height: 36, borderRadius: 18,
@@ -1273,7 +1273,7 @@ const ss = StyleSheet.create({
   },
   postContent: {
     fontSize: 15, fontFamily: "Inter_400Regular",
-    color: "#15101F", lineHeight: 22,
+    color: "#000000", lineHeight: 22,
     paddingHorizontal: 16, paddingBottom: 16,
   },
 
@@ -1304,7 +1304,7 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     marginHorizontal: 16, marginBottom: 12,
   },
-  venueText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.7)" },
+  venueText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.7)" },
 
   // Actions
   postActions: {
@@ -1315,8 +1315,8 @@ const ss = StyleSheet.create({
   },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginRight: 20 },
   actionBtnRight: { marginRight: 0, marginLeft: "auto" },
-  actionCount: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
+  actionCount: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
 
   feedFooter: { alignItems: "center", paddingVertical: 32 },
-  feedFooterText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
+  feedFooterText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
 });

@@ -85,3 +85,14 @@ Real generated images live in `assets/images/` (`couple_1..5.jpg`, `venue_1..5.j
 
 ## Circles page separators
 - `app/(tabs)/circles.tsx` has `ss.divider` separators between the social/business sections and before the suggested list (only when prior sections rendered). Suggested-icon chip is orange; Join button is blue; suggested-row tags are type-coloured. Create/submit CTAs stay purple.
+
+## All text → pure black (supersedes the #15101F dark-text token)
+**Why:** user asked that ALL readable text be black. This overrides earlier "dark text #15101F" guidance — text tokens are now `#000000`.
+- Tokens: `constants/colors.ts` text/foreground/cardForeground → `#000000`, mutedForeground → `rgba(0,0,0,0.6)`; `constants/accents.ts` DARK → `#000000`; `profile.tsx const TEXT` → `#000000`.
+- **Scope = readable TEXT only.** Coloured ICONS stay multicolour, coloured box/chip/pill BACKGROUNDS stay coloured, and white text on gradients/photos/saturated CTAs stays white for legibility. Decorative emoji-glyph styles (e.g. `sentEmoji`, `avatarConnectorHeart`, `bothVerifiedEmoji`) keep their colour — they are iconography, not text.
+- **Gotcha — sed missed text whose style key doesn't end in `Text`/`TextActive`.** Active/selected text variants like `vibeLabelActive`, `tileTitleActive`, `tileMeaningActive`, `reasonTextSelected`, `subStrong`, `vibeCount`, `modalShare`, `mentionTag` only override `color` and were missed by name-pattern sed. When blackening text, grep `color:\s*"(#6C3BFF|#4A90E2|#FF8C42|#34C759|#E0457B)"` and classify each: text-style → black; icon-data config (arrays feeding `Feather color=`, e.g. MATCH_META, SETTINGS_ROWS, notification/interest maps) → leave; emoji glyph → leave.
+- 3 remaining `#15101F` literals are BACKGROUNDS (premiumCard, BadgeDetailModal bg, feed destDotActive) — intentionally not text, do not touch.
+
+## Profile "Business Hub" button = deep blue, larger
+**Why:** user wanted it back to deep blue (not purple) and bigger.
+- `profile.tsx` `bizHubMini`: bg `#1D4ED8` (deep blue), border `#1A45BD`, radius 12; `bizHubMiniGrad` larger padding (H14/V9, gap7); `bizHubMiniText` white 14px SemiBold; briefcase icon 16, check-circle icon 14. White-on-deep-blue is the intended high-contrast look (a sanctioned exception to all-text-black).

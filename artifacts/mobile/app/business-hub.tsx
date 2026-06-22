@@ -140,7 +140,7 @@ export default function BusinessHubScreen() {
         style={[s.header, { paddingTop: topPad + 8 }]}
       >
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Feather name="arrow-left" size={20} color="#15101F" />
+          <Feather name="arrow-left" size={20} color="#000000" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle} numberOfLines={1}>DuoDate Business Hub</Text>
@@ -412,8 +412,8 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
-  headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 1 },
+  headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.3 },
+  headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", marginTop: 1 },
 
   section: { paddingHorizontal: 20, paddingTop: 20 },
   sectionHeaderRow: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 12 },
@@ -481,7 +481,7 @@ const s = StyleSheet.create({
   postCard: { borderRadius: 20, borderWidth: 1, overflow: "hidden" },
   postBanner: { height: 90, justifyContent: "flex-start", alignItems: "flex-start", padding: 16 },
   postTypeTag: { backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
-  postTypeTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  postTypeTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
   postBody: { padding: 18, gap: 10 },
   postBizRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   postBizLogo: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },

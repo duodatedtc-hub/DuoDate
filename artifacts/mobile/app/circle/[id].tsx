@@ -90,7 +90,7 @@ export default function CircleRoomScreen() {
         style={[s.header, { paddingTop: Platform.OS === "web" ? 60 : insets.top + 6 }]}
       >
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-          <Feather name="arrow-left" size={22} color="#15101F" />
+          <Feather name="arrow-left" size={22} color="#000000" />
         </TouchableOpacity>
 
         <LinearGradient colors={meta.gradient} style={s.headerIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
@@ -150,7 +150,7 @@ export default function CircleRoomScreen() {
                     <MediaView uri={item.media.uri} kind={item.media.kind} style={s.media} />
                   )}
                   {!!item.text && (
-                    <Text style={[s.bubbleText, { color: isMe ? "#fff" : "#15101F" }, item.media && { marginTop: 8 }]}>{item.text}</Text>
+                    <Text style={[s.bubbleText, { color: isMe ? "#fff" : "#000000" }, item.media && { marginTop: 8 }]}>{item.text}</Text>
                   )}
                 </View>
                 <Text style={s.time}>{formatTime(item.timestamp)}</Text>
@@ -200,22 +200,22 @@ const s = StyleSheet.create({
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   headerIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   headerInfo: { flex: 1 },
-  headerName: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  headerName: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
   headerMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#34C759" },
-  headerMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
+  headerMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
   infoBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(108,59,255,0.15)", alignItems: "center", justifyContent: "center" },
 
   list: { paddingHorizontal: 14, paddingVertical: 16, gap: 12 },
   systemRow: { alignItems: "center", marginVertical: 6, paddingHorizontal: 30 },
-  systemText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)", textAlign: "center", backgroundColor: "#D3C4F2", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, overflow: "hidden" },
+  systemText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)", textAlign: "center", backgroundColor: "#D3C4F2", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, overflow: "hidden" },
 
   msgRow: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginBottom: 4 },
   msgRowMe: { justifyContent: "flex-end" },
   msgRowThem: { justifyContent: "flex-start" },
   avatar: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  senderName: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.56)", marginLeft: 4 },
+  senderName: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.56)", marginLeft: 4 },
 
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
   bubbleMe: { backgroundColor: "#6C3BFF", borderBottomRightRadius: 4 },
@@ -223,7 +223,7 @@ const s = StyleSheet.create({
   bubbleMedia: { padding: 6 },
   media: { width: 220, aspectRatio: 4 / 3, borderRadius: 12 },
   bubbleText: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 21, paddingHorizontal: 4 },
-  time: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.40)", paddingHorizontal: 4 },
+  time: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.40)", paddingHorizontal: 4 },
 
   composer: {
     flexDirection: "row", alignItems: "flex-end", gap: 8,
@@ -235,7 +235,7 @@ const s = StyleSheet.create({
   input: {
     flex: 1, backgroundColor: "#D3C4F2", borderRadius: 20,
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
-    fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F", maxHeight: 100,
+    fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000", maxHeight: 100,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.28)",
   },
   sendBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },

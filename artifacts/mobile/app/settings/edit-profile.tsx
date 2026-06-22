@@ -133,7 +133,7 @@ export default function EditProfileScreen() {
                   <View style={[s.matchIcon, { backgroundColor: m.color + "20" }]}>
                     <Feather name={m.icon as any} size={16} color={m.color} />
                   </View>
-                  <Text style={[s.matchLabel, { color: sel ? "#6C3BFF" : "rgba(21,16,31,0.56)" }]}>{m.label}</Text>
+                  <Text style={[s.matchLabel, { color: sel ? "#6C3BFF" : "rgba(0,0,0,0.56)" }]}>{m.label}</Text>
                   {sel && <Feather name="check-circle" size={15} color="#6C3BFF" />}
                 </TouchableOpacity>
               );
@@ -191,7 +191,7 @@ export default function EditProfileScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 10 },
-  label: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F", marginTop: 10 },
+  label: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000", marginTop: 10 },
   labelCount: { color: "rgba(0,0,0,0.5)", fontFamily: "Inter_500Medium" },
   row: { flexDirection: "row", gap: 10 },
   nameStack: { gap: 10 },
@@ -205,7 +205,7 @@ const s = StyleSheet.create({
     paddingVertical: 13,
     fontSize: 15,
     fontFamily: "Inter_500Medium",
-    color: "#15101F",
+    color: "#000000",
   },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
@@ -217,7 +217,7 @@ const s = StyleSheet.create({
     borderColor: "rgba(108,59,255,0.34)",
   },
   chipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
-  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
+  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
   vibeChip: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 13, paddingVertical: 9, borderRadius: 10,
@@ -225,7 +225,7 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   vibeChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
-  vibeChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
+  vibeChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
   matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   matchCard: {
     width: "47.5%",

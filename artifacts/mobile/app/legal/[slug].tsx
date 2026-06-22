@@ -75,7 +75,7 @@ const s = StyleSheet.create({
   section: { gap: 8 },
   sectionHeadingRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   sectionNum: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  sectionHeading: { flex: 1, fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  sectionHeading: { flex: 1, fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
   sectionBody: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",

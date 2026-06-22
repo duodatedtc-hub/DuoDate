@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontFamily: "Inter_600SemiBold",
-    color: "#15101F",
+    color: "#000000",
     letterSpacing: -0.5,
   },
   headerRight: {

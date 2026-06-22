@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   icebreakerText: {
     fontSize: 14,
     fontFamily: "Inter_500Medium",
-    color: "#15101F",
+    color: "#000000",
     lineHeight: 20,
   },
   safetyBanner: {

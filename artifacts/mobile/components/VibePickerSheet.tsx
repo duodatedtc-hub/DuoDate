@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginBottom: 16,
   },
-  title: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center" },
+  title: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000", textAlign: "center" },
   sub: {
     fontSize: 13.5,
     color: "rgba(0,0,0,0.55)",
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 18,
   },
-  subStrong: { color: "#6C3BFF", fontFamily: "Inter_600SemiBold" },
+  subStrong: { color: "#000000", fontFamily: "Inter_600SemiBold" },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -202,10 +202,10 @@ const styles = StyleSheet.create({
   },
   tileActive: { borderColor: "rgba(108,59,255,0.45)", backgroundColor: "rgba(108,59,255,0.06)" },
   tileEmoji: { fontSize: 28, marginBottom: 6 },
-  tileTitle: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#15101F" },
-  tileTitleActive: { color: "#6C3BFF" },
+  tileTitle: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  tileTitleActive: { color: "#000000" },
   tileMeaning: { fontSize: 10.5, color: "rgba(0,0,0,0.45)", marginTop: 1 },
-  tileMeaningActive: { color: "#6C3BFF" },
+  tileMeaningActive: { color: "#000000" },
   purpose: {
     fontSize: 13,
     lineHeight: 19,
@@ -220,6 +220,6 @@ const styles = StyleSheet.create({
   sendBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_600SemiBold" },
   sentBox: { alignItems: "center", paddingVertical: 30 },
   sentEmoji: { fontSize: 48, marginBottom: 12 },
-  sentTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  sentTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000" },
   sentSub: { fontSize: 14, color: "rgba(0,0,0,0.55)", marginTop: 4 },
 });

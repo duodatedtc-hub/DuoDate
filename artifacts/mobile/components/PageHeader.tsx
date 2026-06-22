@@ -18,7 +18,7 @@ export default function PageHeader({
   return (
     <View style={[h.header, { paddingTop: topPad + 8 }]}>
       <TouchableOpacity style={h.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-        <Feather name="arrow-left" size={20} color="#15101F" />
+        <Feather name="arrow-left" size={20} color="#000000" />
       </TouchableOpacity>
       <View style={{ flex: 1 }}>
         <Text style={h.title} numberOfLines={1}>{title}</Text>
@@ -49,6 +49,6 @@ const h = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
-  subtitle: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 1 },
+  title: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.3 },
+  subtitle: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", marginTop: 1 },
 });

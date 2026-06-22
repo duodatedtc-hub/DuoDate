@@ -44,7 +44,7 @@ export default function FollowButton({
         onPress={handlePress}
         activeOpacity={0.85}
       >
-        <Feather name="check" size={sm ? 14 : 16} color="#15101F" />
+        <Feather name="check" size={sm ? 14 : 16} color="#000000" />
         <Text style={[styles.outlineText, { fontSize }]}>Following</Text>
       </TouchableOpacity>
     );
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(108,59,255,0.34)",
     backgroundColor: "#FFFFFF",
   },
-  outlineText: { color: "#15101F", fontFamily: "Inter_600SemiBold" },
+  outlineText: { color: "#000000", fontFamily: "Inter_600SemiBold" },
 });
 
 // Re-export a small inline counts row helper for convenience in profiles/cards.
@@ -112,7 +112,7 @@ export function FollowCounts({
 const countStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
   item: { alignItems: "center", paddingHorizontal: 18 },
-  value: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  value: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000000" },
   label: { fontSize: 11.5, color: "rgba(0,0,0,0.5)", marginTop: 1 },
   divider: { width: 1, height: 26, backgroundColor: "rgba(108,59,255,0.28)" },
 });

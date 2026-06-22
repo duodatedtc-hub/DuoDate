@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 22,
     fontFamily: "Inter_600SemiBold",
-    color: "#15101F",
+    color: "#000000",
     textAlign: "center",
     letterSpacing: -0.5,
   },
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   },
   reqRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   reqDot: { width: 6, height: 6, borderRadius: 3 },
-  reqText: { fontSize: 13.5, color: "#15101F", fontFamily: "Inter_400Regular", flex: 1 },
+  reqText: { fontSize: 13.5, color: "#000000", fontFamily: "Inter_400Regular", flex: 1 },
   closeBtn: {
     backgroundColor: "#15101F",
     borderRadius: 14,

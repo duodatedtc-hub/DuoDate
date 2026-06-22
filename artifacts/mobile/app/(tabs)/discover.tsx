@@ -251,7 +251,7 @@ export default function DiscoverScreen() {
                 ]}
               >
                 <Feather name="zap" size={11} color="#6C3BFF" />
-                <Text style={[ss.nearbyText, { color: "#6C3BFF" }]}>{remaining.swipes} left</Text>
+                <Text style={[ss.nearbyText, { color: "#000000" }]}>{remaining.swipes} left</Text>
               </View>
             )}
             {nearbyCount > 0 && (
@@ -414,7 +414,7 @@ export default function DiscoverScreen() {
           ) : (
             <View style={ss.locGrantedRow}>
               <Feather name="check-circle" size={13} color="#34C759" />
-              <Text style={[ss.locGrantedText, { color: "#34C759" }]}>Using your live location</Text>
+              <Text style={[ss.locGrantedText, { color: "#000000" }]}>Using your live location</Text>
             </View>
           )}
           <Text style={ss.filterSectionLabel}>DISTANCE RADIUS</Text>
@@ -684,7 +684,7 @@ const ss = StyleSheet.create({
   discoverTitle: {
     fontSize: 26,
     fontFamily: "Inter_600SemiBold",
-    color: "#15101F",
+    color: "#000000",
     letterSpacing: -0.5,
   },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 12 },
@@ -695,7 +695,7 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   nearbyDot: { width: 6, height: 6, borderRadius: 3 },
-  nearbyText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
+  nearbyText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
   filterIconBtn: {
     width: 38, height: 38, borderRadius: 19,
     backgroundColor: "#DDD0F7",
@@ -728,7 +728,7 @@ const ss = StyleSheet.create({
   likedLabel: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 },
   likedDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#6C3BFF" },
   likedLabelText: {
-    fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.56)",
+    fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.56)",
     whiteSpace: "nowrap",
   } as any,
   likedAvatarScroll: { flex: 1 },
@@ -744,7 +744,7 @@ const ss = StyleSheet.create({
   likedLock: {
     position: "absolute", top: "50%", left: "50%",
     width: 20, height: 20, borderRadius: 10,
-    backgroundColor: "rgba(21,16,31,0.8)",
+    backgroundColor: "rgba(0,0,0,0.8)",
     alignItems: "center", justifyContent: "center",
     transform: [{ translateX: -10 }, { translateY: -10 }],
   },
@@ -757,7 +757,7 @@ const ss = StyleSheet.create({
   likedHeartText: { display: "none" }, // removed emoji, using background color directly in JSX for accent
   likedUnlockBtn: { borderRadius: 14, overflow: "hidden", flexShrink: 0, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   likedUnlockGrad: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#FFFFFF" },
-  likedUnlockText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  likedUnlockText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#000000" },
 
   // ── Filter panel ─────────────────────────────────────────────────────────────
   filterPanel: {
@@ -774,12 +774,12 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     backgroundColor: "#DDD0F7",
   },
-  locBannerText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", flex: 1 },
+  locBannerText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", flex: 1 },
   locGrantedRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   locGrantedText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   filterSectionLabel: {
     fontSize: 11, fontFamily: "Inter_600SemiBold",
-    letterSpacing: 0.5, color: "rgba(21,16,31,0.56)", textTransform: "uppercase",
+    letterSpacing: 0.5, color: "rgba(0,0,0,0.56)", textTransform: "uppercase",
   },
   radiusChips: { gap: 8, flexDirection: "row", paddingBottom: 4 },
   radiusChip: {
@@ -790,7 +790,7 @@ const ss = StyleSheet.create({
   radiusChipGrad: { paddingHorizontal: 12, paddingVertical: 6 },
   radiusChipText: {
     paddingHorizontal: 12, paddingVertical: 6,
-    fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)",
+    fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)",
   },
 
   // ── Card area ─────────────────────────────────────────────────────────────────
@@ -804,10 +804,10 @@ const ss = StyleSheet.create({
   emptyState: { alignItems: "center", gap: 16, paddingHorizontal: 40 },
   emptyIcon: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center", backgroundColor: "#D3C4F2" },
   emptyIconEmoji: { display: "none" },
-  emptyTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center", letterSpacing: -0.3 },
+  emptyTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#000000", textAlign: "center", letterSpacing: -0.3 },
   emptySub: {
     fontSize: 15, fontFamily: "Inter_400Regular",
-    color: "rgba(21,16,31,0.56)", textAlign: "center", lineHeight: 22,
+    color: "rgba(0,0,0,0.56)", textAlign: "center", lineHeight: 22,
   },
   clearBtn: {
     marginTop: 8, borderRadius: 14, borderWidth: 1,
@@ -815,7 +815,7 @@ const ss = StyleSheet.create({
     paddingHorizontal: 24, paddingVertical: 12,
     backgroundColor: "#FFFFFF",
   },
-  clearBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  clearBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
 
   // ── Action buttons ───────────────────────────────────────────────────────────
   actions: {
@@ -878,17 +878,17 @@ const ss = StyleSheet.create({
   matchAvatarR: { zIndex: 1, marginLeft: -16 },
   matchAvatarImg: { width: "100%", height: "100%", resizeMode: "cover" },
   matchAvatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
-  matchAvatarInitial: { fontSize: 24, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  matchAvatarInitial: { fontSize: 24, fontFamily: "Inter_600SemiBold", color: "#000000" },
   matchHeartCircle: {
     width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF",
     alignItems: "center", justifyContent: "center", zIndex: 3,
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   matchHeartEmoji: { display: "none" },
-  matchSparkText: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
+  matchSparkText: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.3 },
   matchSub: {
     fontSize: 15, fontFamily: "Inter_400Regular",
-    color: "rgba(21,16,31,0.56)", textAlign: "center", lineHeight: 24,
+    color: "rgba(0,0,0,0.56)", textAlign: "center", lineHeight: 24,
   },
   matchChatBtn: { width: "100%", borderRadius: 14, overflow: "hidden", marginTop: 12 },
   matchChatGrad: {
@@ -903,7 +903,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   matchVibeEmoji: { display: "none" },
-  matchVibeText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  matchVibeText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
   matchSkip: { paddingVertical: 8, marginTop: 8 },
-  matchSkipText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
+  matchSkipText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
 });

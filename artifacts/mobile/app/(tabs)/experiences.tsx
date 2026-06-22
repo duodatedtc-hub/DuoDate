@@ -75,7 +75,7 @@ export default function ExperiencesScreen() {
           activeOpacity={0.8}
         >
           <Feather name="calendar" size={12} color={BLUE.solid} />
-          <Text style={[styles.doubleDateBadgeText, { color: BLUE.solid }]}>
+          <Text style={[styles.doubleDateBadgeText, { color: "#000000" }]}>
             My Bookings
           </Text>
         </TouchableOpacity>
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontFamily: "Inter_600SemiBold",
-    color: "#15101F",
+    color: "#000000",
     letterSpacing: -0.5,
   },
   subtitle: {

@@ -9,7 +9,7 @@ export interface Accent {
   on: string; // contrast-safe foreground when placed on top of `solid`
 }
 
-const DARK = "#15101F";
+const DARK = "#000000";
 const WHITE = "#FFFFFF";
 
 export const ACCENTS: Accent[] = [
