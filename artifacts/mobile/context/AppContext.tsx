@@ -24,7 +24,7 @@ import {
   type ActivitySnapshot,
   type BadgeDef,
 } from "@/data/badgeData";
-import { MOCK_BUSINESS_POSTS, type BusinessPost, type BusinessPostType } from "@/data/businessData";
+import { MOCK_BUSINESS_POSTS, type BusinessComment, type BusinessPost, type BusinessPostType } from "@/data/businessData";
 
 export type AccountType = "couple" | "friends" | "group" | "business";
 export type CircleCategory = "social" | "business" | "activity";
@@ -184,6 +184,7 @@ const STORAGE_KEYS = {
   BUSINESS_LIKES:"@duodate:businessLikes",
   BUSINESS_SAVES:"@duodate:businessSaves",
   BUSINESS_CONNECTIONS: "@duodate:businessConnections",
+  BUSINESS_COMMENTS: "@duodate:businessComments",
 };
 
 export interface TravelMode {
@@ -308,6 +309,8 @@ interface AppContextType {
   toggleBusinessSave: (postId: string) => void;
   businessConnections: Record<string, "pending" | "connected">;
   requestBusinessConnection: (businessId: string) => void;
+  businessComments: Record<string, BusinessComment[]>;
+  addBusinessComment: (postId: string, text: string) => void;
   // Safety
   blocked: string[];
   blockCouple: (coupleId: string) => void;
@@ -362,6 +365,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [likedBusinessPosts, setLikedBusinessPosts] = useState<string[]>([]);
   const [savedBusinessPosts, setSavedBusinessPosts] = useState<string[]>([]);
   const [businessConnections, setBusinessConnections] = useState<Record<string, "pending" | "connected">>({});
+  const [businessComments, setBusinessComments] = useState<Record<string, BusinessComment[]>>({});
 
   const isPremium = false;
 
@@ -455,18 +459,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (blockedStr) setBlocked(JSON.parse(blockedStr));
       if (removedFollowersStr) setRemovedFollowers(JSON.parse(removedFollowersStr));
 
-      const [flaggedStr, bizPostsStr, bizLikesStr, bizSavesStr, bizConnStr] = await Promise.all([
+      const [flaggedStr, bizPostsStr, bizLikesStr, bizSavesStr, bizConnStr, bizCommentsStr] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.FLAGGED),
         AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_POSTS),
         AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_LIKES),
         AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_SAVES),
         AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_CONNECTIONS),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_COMMENTS),
       ]);
       if (flaggedStr) setFlaggedProfiles(JSON.parse(flaggedStr));
       if (bizPostsStr) setBusinessPosts(JSON.parse(bizPostsStr));
       if (bizLikesStr) setLikedBusinessPosts(JSON.parse(bizLikesStr));
       if (bizSavesStr) setSavedBusinessPosts(JSON.parse(bizSavesStr));
       if (bizConnStr) setBusinessConnections(JSON.parse(bizConnStr));
+      if (bizCommentsStr) setBusinessComments(JSON.parse(bizCommentsStr));
 
       const usageStr = await AsyncStorage.getItem(STORAGE_KEYS.USAGE);
       if (usageStr) {
@@ -965,6 +971,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  function addBusinessComment(postId: string, text: string) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const comment: BusinessComment = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      text: trimmed,
+      timestamp: new Date().toISOString(),
+    };
+    setBusinessComments((prev) => {
+      const updated = { ...prev, [postId]: [...(prev[postId] ?? []), comment] };
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_COMMENTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
   // ── Safety ─────────────────────────────────────────────────────────
   function blockCouple(coupleId: string) {
     setBlocked((prev) => {
@@ -1167,6 +1188,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleBusinessSave,
         businessConnections,
         requestBusinessConnection,
+        businessComments,
+        addBusinessComment,
         blocked,
         blockCouple,
         reportCouple,

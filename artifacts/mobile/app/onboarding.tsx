@@ -306,7 +306,6 @@ export default function OnboardingScreen() {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           setAccountType("business");
           setAccountName(bizName.trim());
-          if (bizLogo) setProfilePhoto(bizLogo);
           setBusinessVerified(true);
           setStep(2);
         }}

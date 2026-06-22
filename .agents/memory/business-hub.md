@@ -1,0 +1,17 @@
+---
+name: Business Hub interactions & business images
+description: How Business Hub buttons/links work and the two-image model for business accounts
+---
+
+# Business Hub interactions
+
+- Comments live in AppContext as `businessComments: Record<postId, BusinessComment[]>` persisted to AsyncStorage. `addBusinessComment` is NOT gated on `business.verified` — it matches likes/saves. Only posting a hub post and "Connect" require verification.
+- Displayed comment count = `post.comments` (seeded mock number on MOCK posts) + user-added `businessComments[id].length`. Because the seed is just a number with no objects, the comment modal can show a count while listing zero items — the empty state copy switches to "Join the conversation…" when `post.comments > 0` to avoid the "No comments yet" contradiction. If you ever want real seeded threads, add `BusinessComment[]` seed data instead of a bare number.
+- Website links: both the rail business cards and feed posts open `biz.website` via `openWebsite` (normalizes to https:// then `Linking.openURL`). MOCK_BUSINESSES carry `website`; "me" posts read it from `profile.business.website`.
+
+# Two images for business accounts
+
+**Rule:** a business account has TWO independent images — the duo `profilePhoto` (people) and `business.logo` (brand). They must never be the same value.
+- **Why:** onboarding used to copy the logo into `profilePhoto` on verification, collapsing them into one. Removed so each is uploaded/edited separately.
+- **How to apply:** onboarding step 7 collects `profilePhoto`; `handleFinish` stores `business.logo` separately. profile.tsx has a business-only logo upload card (`accountType === "business"`) that does `updateProfile({ business: { ...profile.business, logo: uri } })`. Never re-add a logo→profilePhoto copy.
+- `business.logo` may be an emoji (legacy/mock) OR an image URI. Use the `isImageUri` helper (`/^(file|https?|data|content|assets-library|ph):/`) to decide between `<Image>` and `<Text>` — present in both business-hub.tsx and profile.tsx.

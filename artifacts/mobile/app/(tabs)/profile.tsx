@@ -32,6 +32,10 @@ import { BADGES, highestAchievement } from "@/data/badgeData";
 import { formatCount } from "@/data/followData";
 import { ACCENTS, PURPLE, BLUE, ORANGE, GREEN, PINK, accentAt } from "@/constants/accents";
 
+function isImageUri(value?: string): boolean {
+  return !!value && /^(file|https?|data|content|assets-library|ph):/.test(value);
+}
+
 const SW = Dimensions.get("window").width;
 const MEDIA_GAP = 2;
 const MEDIA_COLS = 3;
@@ -266,6 +270,36 @@ export default function ProfileScreen() {
     );
   }
 
+  async function changeBusinessLogoFrom(source: "camera" | "library") {
+    setMediaLoading(true);
+    try {
+      const media = source === "camera" ? await captureMedia() : await pickMedia();
+      if (media && profile?.business) {
+        updateProfile({ business: { ...profile.business, logo: media.uri } });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } finally {
+      setMediaLoading(false);
+    }
+  }
+
+  function handleChangeBusinessLogo() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (Platform.OS === "web") {
+      changeBusinessLogoFrom("library");
+      return;
+    }
+    Alert.alert(
+      "Update business logo",
+      "Take a new photo with your camera, or choose one from your library.",
+      [
+        { text: "Take Photo", onPress: () => changeBusinessLogoFrom("camera") },
+        { text: "Choose from Library", onPress: () => changeBusinessLogoFrom("library") },
+        { text: "Cancel", style: "cancel" },
+      ],
+    );
+  }
+
   function handleAddMedia() {
     if (!isPremium && remaining.photos <= 0) {
       promptUpgrade({
@@ -413,6 +447,36 @@ export default function ProfileScreen() {
             ) : null}
           </View>
         </View>
+
+        {profile.accountType === "business" && (
+          <View style={s.bizLogoCard}>
+            <TouchableOpacity
+              style={s.bizLogoThumbWrap}
+              onPress={handleChangeBusinessLogo}
+              activeOpacity={0.85}
+            >
+              <View style={s.bizLogoThumb}>
+                {profile.business?.logo && isImageUri(profile.business.logo) ? (
+                  <Image source={{ uri: profile.business.logo }} style={s.bizLogoThumbImg} />
+                ) : (
+                  <Text style={s.bizLogoThumbEmoji}>{profile.business?.logo ?? "💼"}</Text>
+                )}
+              </View>
+              <View style={s.bizLogoThumbEdit}>
+                <Feather name="camera" size={12} color="#fff" />
+              </View>
+            </TouchableOpacity>
+            <View style={{ flex: 1 }}>
+              <Text style={s.bizLogoCardTitle}>Business logo</Text>
+              <Text style={s.bizLogoCardSub} numberOfLines={2}>
+                Shown on your Business Hub posts, separate from your duo photo.
+              </Text>
+            </View>
+            <TouchableOpacity style={s.bizLogoCardBtn} onPress={handleChangeBusinessLogo} activeOpacity={0.85}>
+              <Text style={s.bizLogoCardBtnText}>{profile.business?.logo && isImageUri(profile.business.logo) ? "Change" : "Upload"}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         <TouchableOpacity
           style={s.bizHubMini}
@@ -1246,6 +1310,54 @@ const s = StyleSheet.create({
   selectChipTextActive: { color: "#000000" },
 
   // Business Hub mini entry (next to names)
+  bizLogoCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginHorizontal: 16,
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: SURFACE,
+    borderWidth: 1,
+    borderColor: "rgba(108,59,255,0.28)",
+  },
+  bizLogoThumbWrap: { position: "relative" },
+  bizLogoThumb: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "rgba(108,59,255,0.28)",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  bizLogoThumbImg: { width: 52, height: 52, borderRadius: 14 },
+  bizLogoThumbEmoji: { fontSize: 26 },
+  bizLogoThumbEdit: {
+    position: "absolute",
+    bottom: -4,
+    right: -4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "#6C3BFF",
+    borderWidth: 2,
+    borderColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bizLogoCardTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
+  bizLogoCardSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: MUTED, marginTop: 2, lineHeight: 16 },
+  bizLogoCardBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: "#6C3BFF",
+  },
+  bizLogoCardBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },
   bizHubMini: { borderRadius: 12, overflow: "hidden", backgroundColor: "#1D4ED8", borderWidth: 1, borderColor: "#1A45BD", marginHorizontal: 16, marginTop: 14 },
   bizHubMiniGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 11 },
   bizHubMiniText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },

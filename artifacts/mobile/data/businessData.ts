@@ -36,6 +36,12 @@ export interface BusinessPost {
   comments: number;
 }
 
+export interface BusinessComment {
+  id: string;
+  text: string;
+  timestamp: string;
+}
+
 export const BUSINESS_INDUSTRIES: string[] = [
   "Hospitality",
   "Food & Drink",

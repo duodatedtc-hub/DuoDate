@@ -4,6 +4,11 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
   Platform,
   ScrollView,
   Share,
@@ -24,6 +29,22 @@ import {
   type BusinessPost,
   type BusinessPostType,
 } from "@/data/businessData";
+
+function isImageUri(value?: string): boolean {
+  return !!value && /^(file|https?|data|content|assets-library|ph):/.test(value);
+}
+
+async function openWebsite(raw?: string) {
+  if (!raw) return;
+  const url = /^https?:\/\//.test(raw) ? raw : `https://${raw}`;
+  try {
+    const ok = await Linking.canOpenURL(url);
+    if (ok) await Linking.openURL(url);
+    else Alert.alert("Can't open link", url);
+  } catch {
+    Alert.alert("Can't open link", url);
+  }
+}
 
 const POST_TYPES: BusinessPostType[] = [
   "update",
@@ -50,6 +71,8 @@ interface PostBusinessInfo {
   industry?: string;
   location?: string;
   logoEmoji: string;
+  logoImage?: string;
+  website?: string;
   gradient: [string, string];
   verified: boolean;
 }
@@ -68,6 +91,8 @@ export default function BusinessHubScreen() {
     toggleBusinessSave,
     businessConnections,
     requestBusinessConnection,
+    businessComments,
+    addBusinessComment,
   } = useApp();
 
   const isVerifiedBusiness = !!profile?.business?.verified;
@@ -76,6 +101,8 @@ export default function BusinessHubScreen() {
   const [postType, setPostType] = useState<BusinessPostType>("update");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [commentPostId, setCommentPostId] = useState<string | null>(null);
+  const [commentDraft, setCommentDraft] = useState("");
 
   const sortedPosts = useMemo(
     () =>
@@ -88,12 +115,15 @@ export default function BusinessHubScreen() {
   function resolvePostBusiness(post: BusinessPost): PostBusinessInfo {
     if (post.businessId === "me") {
       const biz = profile?.business;
+      const logoIsImage = isImageUri(biz?.logo);
       return {
         name: biz?.name ?? profile?.accountName ?? "Your Business",
         owners: [profile?.name1, profile?.name2].filter(Boolean).join(" & ") || undefined,
         industry: biz?.industry,
         location: biz?.location,
-        logoEmoji: biz?.logo ?? "💼",
+        logoEmoji: logoIsImage ? "💼" : (biz?.logo ?? "💼"),
+        logoImage: logoIsImage ? biz?.logo : undefined,
+        website: biz?.website,
         gradient: post.gradient,
         verified: !!biz?.verified,
       };
@@ -105,6 +135,7 @@ export default function BusinessHubScreen() {
       industry: biz?.industry,
       location: biz?.location,
       logoEmoji: biz?.logoEmoji ?? "💼",
+      website: biz?.website,
       gradient: biz?.gradient ?? post.gradient,
       verified: !!biz?.verified,
     };
@@ -124,6 +155,19 @@ export default function BusinessHubScreen() {
     try {
       await Share.share({ message: `${post.title}\n\n${post.body}\n\nvia DuoDate Business Hub` });
     } catch (_) {}
+  }
+
+  function openComments(postId: string) {
+    Haptics.selectionAsync();
+    setCommentDraft("");
+    setCommentPostId(postId);
+  }
+
+  function handleSendComment() {
+    if (!commentPostId || !commentDraft.trim()) return;
+    addBusinessComment(commentPostId, commentDraft.trim());
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setCommentDraft("");
   }
 
   function handleConnect(id: string) {
@@ -277,6 +321,18 @@ export default function BusinessHubScreen() {
                   <Text style={[s.bizRating, { color: colors.foreground }]}>{biz.rating.toFixed(1)}</Text>
                   <Text style={[s.bizReviews, { color: colors.mutedForeground }]}>({biz.reviews})</Text>
                 </View>
+                {biz.website ? (
+                  <TouchableOpacity
+                    style={s.bizWebsiteRow}
+                    activeOpacity={0.8}
+                    onPress={() => { Haptics.selectionAsync(); openWebsite(biz.website); }}
+                  >
+                    <Feather name="globe" size={11} color={colors.primary} />
+                    <Text style={[s.bizWebsiteText, { color: colors.primary }]} numberOfLines={1}>
+                      {biz.website.replace(/^https?:\/\//, "")}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
                 <TouchableOpacity
                   style={[s.connectBtn, {
                     backgroundColor: state === "connected"
@@ -323,6 +379,7 @@ export default function BusinessHubScreen() {
             const liked = likedBusinessPosts.includes(post.id);
             const saved = savedBusinessPosts.includes(post.id);
             const likeCount = post.likes + (liked ? 1 : 0);
+            const commentCount = post.comments + (businessComments[post.id]?.length ?? 0);
             return (
               <View key={post.id} style={[s.postCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <LinearGradient
@@ -339,7 +396,11 @@ export default function BusinessHubScreen() {
                 <View style={s.postBody}>
                   <View style={s.postBizRow}>
                     <View style={[s.postBizLogo, { backgroundColor: colors.muted }]}>
-                      <Text style={s.postBizLogoEmoji}>{biz.logoEmoji}</Text>
+                      {biz.logoImage ? (
+                        <Image source={{ uri: biz.logoImage }} style={s.postBizLogoImg} />
+                      ) : (
+                        <Text style={s.postBizLogoEmoji}>{biz.logoEmoji}</Text>
+                      )}
                     </View>
                     <View style={{ flex: 1 }}>
                       <View style={s.postBizNameRow}>
@@ -356,6 +417,20 @@ export default function BusinessHubScreen() {
                   <Text style={[s.postTitle, { color: colors.foreground }]}>{post.title}</Text>
                   <Text style={[s.postText, { color: colors.mutedForeground }]}>{post.body}</Text>
 
+                  {biz.website ? (
+                    <TouchableOpacity
+                      style={[s.websiteRow, { borderColor: colors.border }]}
+                      onPress={() => { Haptics.selectionAsync(); openWebsite(biz.website); }}
+                      activeOpacity={0.8}
+                    >
+                      <Feather name="globe" size={14} color={colors.primary} />
+                      <Text style={[s.websiteText, { color: colors.primary }]} numberOfLines={1}>
+                        {biz.website.replace(/^https?:\/\//, "")}
+                      </Text>
+                      <Feather name="external-link" size={13} color={colors.primary} />
+                    </TouchableOpacity>
+                  ) : null}
+
                   <View style={[s.actionRow, { borderTopColor: colors.border }]}>
                     <TouchableOpacity
                       style={s.actionBtn}
@@ -364,10 +439,10 @@ export default function BusinessHubScreen() {
                       <Feather name="heart" size={17} color={liked ? colors.primary : colors.mutedForeground} />
                       <Text style={[s.actionText, { color: liked ? colors.primary : colors.mutedForeground }]}>{likeCount}</Text>
                     </TouchableOpacity>
-                    <View style={s.actionBtn}>
+                    <TouchableOpacity style={s.actionBtn} onPress={() => openComments(post.id)}>
                       <Feather name="message-circle" size={17} color={colors.mutedForeground} />
-                      <Text style={[s.actionText, { color: colors.mutedForeground }]}>{post.comments}</Text>
-                    </View>
+                      <Text style={[s.actionText, { color: colors.mutedForeground }]}>{commentCount}</Text>
+                    </TouchableOpacity>
                     <TouchableOpacity style={s.actionBtn} onPress={() => handleShare(post)}>
                       <Feather name="share-2" size={17} color={colors.mutedForeground} />
                       <Text style={[s.actionText, { color: colors.mutedForeground }]}>Share</Text>
@@ -386,6 +461,75 @@ export default function BusinessHubScreen() {
           })}
         </View>
       </ScrollView>
+
+      <Modal
+        visible={commentPostId !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCommentPostId(null)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={s.commentOverlay}
+        >
+          <TouchableOpacity
+            style={s.commentBackdrop}
+            activeOpacity={1}
+            onPress={() => setCommentPostId(null)}
+          />
+          <View style={[s.commentSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={s.commentHandle} />
+            <View style={s.commentHeaderRow}>
+              <Text style={[s.commentTitle, { color: colors.foreground }]}>Comments</Text>
+              <TouchableOpacity onPress={() => setCommentPostId(null)}>
+                <Feather name="x" size={22} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={s.commentList} keyboardShouldPersistTaps="handled">
+              {(commentPostId ? businessComments[commentPostId] ?? [] : []).length === 0 ? (
+                <View style={s.commentEmpty}>
+                  <Feather name="message-circle" size={32} color={colors.mutedForeground} />
+                  <Text style={[s.commentEmptyText, { color: colors.mutedForeground }]}>
+                    {(commentPostId ? sortedPosts.find((p) => p.id === commentPostId)?.comments ?? 0 : 0) > 0
+                      ? "Join the conversation — add your comment below."
+                      : "No comments yet. Be the first to reply."}
+                  </Text>
+                </View>
+              ) : (
+                (commentPostId ? businessComments[commentPostId] ?? [] : []).map((c) => (
+                  <View key={c.id} style={[s.commentItem, { borderBottomColor: colors.border }]}>
+                    <View style={[s.commentAvatar, { backgroundColor: colors.primary + "1A" }]}>
+                      <Feather name="user" size={15} color={colors.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[s.commentAuthor, { color: colors.foreground }]}>You</Text>
+                      <Text style={[s.commentText, { color: colors.foreground }]}>{c.text}</Text>
+                      <Text style={[s.commentTime, { color: colors.mutedForeground }]}>{timeAgo(c.timestamp)}</Text>
+                    </View>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+            <View style={[s.commentInputRow, { borderTopColor: colors.border }]}>
+              <TextInput
+                style={[s.commentInput, { backgroundColor: colors.muted, color: colors.foreground }]}
+                placeholder="Add a comment…"
+                placeholderTextColor={colors.mutedForeground}
+                value={commentDraft}
+                onChangeText={setCommentDraft}
+                multiline
+              />
+              <TouchableOpacity
+                style={[s.commentSend, { backgroundColor: commentDraft.trim() ? colors.primary : colors.muted }]}
+                disabled={!commentDraft.trim()}
+                onPress={handleSendComment}
+              >
+                <Feather name="send" size={18} color={commentDraft.trim() ? "#fff" : colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -465,6 +609,8 @@ const s = StyleSheet.create({
   bizRatingRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6, marginBottom: 4 },
   bizRating: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   bizReviews: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  bizWebsiteRow: { flexDirection: "row", alignItems: "center", gap: 5, marginBottom: 6 },
+  bizWebsiteText: { flex: 1, fontSize: 12, fontFamily: "Inter_600SemiBold" },
   connectBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -484,8 +630,9 @@ const s = StyleSheet.create({
   postTypeTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
   postBody: { padding: 18, gap: 10 },
   postBizRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  postBizLogo: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  postBizLogo: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   postBizLogoEmoji: { fontSize: 20 },
+  postBizLogoImg: { width: 40, height: 40, borderRadius: 12 },
   postBizNameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   postBizName: { flexShrink: 1, fontSize: 15, fontFamily: "Inter_600SemiBold" },
   postBizMeta: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 1 },
@@ -495,4 +642,58 @@ const s = StyleSheet.create({
   actionRow: { flexDirection: "row", alignItems: "center", gap: 18, borderTopWidth: 1, paddingTop: 14, marginTop: 6 },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
   actionText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+
+  websiteRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  websiteText: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold" },
+
+  commentOverlay: { flex: 1, justifyContent: "flex-end" },
+  commentBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.4)" },
+  commentSheet: {
+    maxHeight: "80%",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+  },
+  commentHandle: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "rgba(0,0,0,0.18)",
+    marginTop: 10,
+    marginBottom: 8,
+  },
+  commentHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
+  commentTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
+  commentList: { flexGrow: 0 },
+  commentEmpty: { alignItems: "center", gap: 10, paddingVertical: 40 },
+  commentEmptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+  commentItem: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 12, borderBottomWidth: 1 },
+  commentAvatar: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  commentText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20, marginTop: 2 },
+  commentTime: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 3 },
+  commentInputRow: { flexDirection: "row", alignItems: "flex-end", gap: 10, borderTopWidth: 1, paddingTop: 12, marginTop: 4 },
+  commentInput: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 110,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+  },
+  commentSend: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
 });
