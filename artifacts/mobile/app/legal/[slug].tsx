@@ -28,7 +28,7 @@ export default function LegalScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[s.introCard, { backgroundColor: "#E8DFFA", borderColor: "rgba(108,59,255,0.26)" }]}>
+        <View style={[s.introCard, { backgroundColor: "#DDD0F7", borderColor: "rgba(108,59,255,0.34)" }]}>
           <View style={[s.introIcon, { backgroundColor: "rgba(108,59,255,0.12)" }]}>
             <Feather name={doc.icon as any} size={18} color={doc.accent} />
           </View>

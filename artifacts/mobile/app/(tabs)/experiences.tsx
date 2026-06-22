@@ -18,6 +18,7 @@ import ExperienceCard from "@/components/ExperienceCard";
 import { MOCK_EXPERIENCES, type Experience } from "@/data/mockData";
 import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
+import { BLUE, ORANGE, PINK, accentAt } from "@/constants/accents";
 
 const CATEGORIES = [
   { id: "all", label: "All", icon: "grid" },
@@ -66,15 +67,15 @@ export default function ExperiencesScreen() {
           </Text>
         </View>
         <TouchableOpacity
-          style={[styles.doubleDateBadge, { backgroundColor: colors.muted, borderColor: colors.border }]}
+          style={[styles.doubleDateBadge, { backgroundColor: BLUE.soft, borderColor: BLUE.border }]}
           onPress={() => {
             Haptics.selectionAsync();
             router.push("/bookings");
           }}
           activeOpacity={0.8}
         >
-          <Feather name="calendar" size={12} color={colors.primary} />
-          <Text style={[styles.doubleDateBadgeText, { color: colors.primary }]}>
+          <Feather name="calendar" size={12} color={BLUE.solid} />
+          <Text style={[styles.doubleDateBadgeText, { color: BLUE.solid }]}>
             My Bookings
           </Text>
         </TouchableOpacity>
@@ -86,16 +87,17 @@ export default function ExperiencesScreen() {
         contentContainerStyle={styles.categoriesContainer}
         style={styles.categories}
       >
-        {CATEGORIES.map((cat) => {
+        {CATEGORIES.map((cat, index) => {
           const active = activeCategory === cat.id;
+          const accent = accentAt(index);
           return (
             <TouchableOpacity
               key={cat.id}
               style={[
                 styles.categoryChip,
                 {
-                  backgroundColor: active ? colors.primary : colors.muted,
-                  borderColor: active ? colors.primary : colors.border,
+                  backgroundColor: active ? accent.solid : accent.soft,
+                  borderColor: active ? accent.solid : accent.border,
                 },
               ]}
               onPress={() => {
@@ -107,12 +109,12 @@ export default function ExperiencesScreen() {
               <Feather
                 name={cat.icon as "grid"}
                 size={14}
-                color={active ? "#fff" : colors.mutedForeground}
+                color={active ? accent.on : accent.solid}
               />
               <Text
                 style={[
                   styles.categoryLabel,
-                  { color: active ? "#fff" : colors.foreground },
+                  { color: active ? accent.on : colors.foreground },
                 ]}
               >
                 {cat.label}
@@ -123,8 +125,8 @@ export default function ExperiencesScreen() {
       </ScrollView>
 
       {/* Invite hint banner */}
-      <View style={[styles.hintBanner, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-        <Feather name="calendar" size={13} color={colors.foreground} />
+      <View style={[styles.hintBanner, { backgroundColor: ORANGE.soft, borderColor: ORANGE.border }]}>
+        <Feather name="calendar" size={13} color={ORANGE.solid} />
         <Text style={[styles.hintText, { color: colors.foreground }]}>
           Tap any venue to propose it as a double date with one of your matches
         </Text>
@@ -140,7 +142,7 @@ export default function ExperiencesScreen() {
         scrollEnabled={filtered.length > 0}
         ListEmptyComponent={
           <View style={styles.emptyState}>
-            <Feather name="map" size={40} color={colors.mutedForeground} />
+            <Feather name="map" size={40} color={PINK.solid} />
             <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
               No experiences in this category yet.
             </Text>

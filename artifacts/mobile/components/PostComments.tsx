@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 18, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: "rgba(108,59,255,0.26)",
+    borderBottomWidth: 1, borderBottomColor: "rgba(108,59,255,0.34)",
   },
   title: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   listContent: { paddingHorizontal: 16, paddingVertical: 12, gap: 16 },
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   commentRow: { flexDirection: "row", gap: 10 },
   avatar: {
     width: 36, height: 36, borderRadius: 18,
-    alignItems: "center", justifyContent: "center", backgroundColor: "#E2D7F6",
+    alignItems: "center", justifyContent: "center", backgroundColor: "#D3C4F2",
   },
   avatarText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.56)" },
   commentBody: { flex: 1, gap: 2 },
@@ -162,14 +162,14 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: "row", alignItems: "flex-end", gap: 10,
     paddingHorizontal: 14, paddingTop: 10,
-    borderTopWidth: 1, borderTopColor: "rgba(108,59,255,0.26)",
+    borderTopWidth: 1, borderTopColor: "rgba(108,59,255,0.34)",
   },
   input: {
     flex: 1, maxHeight: 110,
-    backgroundColor: "#E2D7F6",
+    backgroundColor: "#D3C4F2",
     borderRadius: 14, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
     fontSize: 14, fontFamily: "Inter_400Regular", color: "#15101F",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   sendBtn: {
     width: 40, height: 40, borderRadius: 14,

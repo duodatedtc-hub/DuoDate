@@ -32,6 +32,7 @@ import { MOCK_COUPLES, type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
+import { accentAt, BLUE, ORANGE } from "@/constants/accents";
 import { captureMedia, pickMedia, type PickedMedia } from "@/utils/media";
 import { confirmDialog } from "@/utils/dialog";
 
@@ -346,19 +347,19 @@ export default function FeedScreen() {
           </View>
           <View style={ss.headerActions}>
             <TouchableOpacity
-              style={ss.headerBtn}
+              style={[ss.headerBtn, { backgroundColor: BLUE.soft, borderColor: BLUE.border }]}
               activeOpacity={0.8}
               onPress={() => router.push("/notifications" as any)}
             >
-              <Feather name="bell" size={18} color="#15101F" />
+              <Feather name="bell" size={18} color={BLUE.solid} />
               <View style={ss.notifDot} />
             </TouchableOpacity>
             <TouchableOpacity
-              style={ss.headerBtn}
+              style={[ss.headerBtn, { backgroundColor: ORANGE.soft, borderColor: ORANGE.border }]}
               activeOpacity={0.8}
               onPress={() => router.push("/(tabs)/messages" as any)}
             >
-              <Feather name="send" size={18} color="#15101F" />
+              <Feather name="send" size={18} color={ORANGE.solid} />
             </TouchableOpacity>
           </View>
         </View>
@@ -421,7 +422,7 @@ export default function FeedScreen() {
           <Text style={ss.composerPromptText}>Share a moment with the community…</Text>
         </TouchableOpacity>
         <TouchableOpacity style={ss.composerIconBtn} activeOpacity={0.8} onPress={startPick}>
-          <Feather name="image" size={18} color="#9B7BFF" />
+          <Feather name="image" size={18} color={BLUE.solid} />
         </TouchableOpacity>
       </View>
     </>
@@ -570,17 +571,20 @@ export default function FeedScreen() {
                 onMomentumScrollEnd={(e) => onDestScrollEnd(e.nativeEvent.contentOffset.x)}
                 scrollEventThrottle={16}
               >
-                {DESTINATIONS.map((d) => (
+                {DESTINATIONS.map((d, i) => {
+                  const accent = accentAt(i);
+                  return (
                   <View key={d.key} style={[ss.destPage, selWidth > 0 && { width: selWidth }]}>
-                    <View style={ss.destIconWrap}>
-                      <Feather name={d.icon} size={20} color="#6C3BFF" />
+                    <View style={[ss.destIconWrap, { backgroundColor: accent.soft, borderColor: accent.border }]}>
+                      <Feather name={d.icon} size={20} color={accent.solid} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={ss.destTitle}>{d.title}</Text>
                       <Text style={ss.destSubtitle}>{d.subtitle}</Text>
                     </View>
                   </View>
-                ))}
+                  );
+                })}
               </ScrollView>
               <View style={ss.destDots}>
                 {DESTINATIONS.map((d, i) => (
@@ -656,11 +660,11 @@ export default function FeedScreen() {
 
             <View style={ss.modalActionsRow}>
               <TouchableOpacity style={ss.modalActionBtn} onPress={startCapture} activeOpacity={0.8}>
-                <Feather name="camera" size={16} color="#9B7BFF" />
+                <Feather name="camera" size={16} color={BLUE.solid} />
                 <Text style={ss.modalActionText}>Retake</Text>
               </TouchableOpacity>
               <TouchableOpacity style={ss.modalActionBtn} onPress={startPick} activeOpacity={0.8}>
-                <Feather name="image" size={16} color="#9B7BFF" />
+                <Feather name="image" size={16} color={ORANGE.solid} />
                 <Text style={ss.modalActionText}>Library</Text>
               </TouchableOpacity>
             </View>
@@ -804,7 +808,7 @@ function UserPostCard({
           <Text style={[ss.actionCount, isLiked && { color: "#FF3B30" }]}>{isLiked ? 1 : 0}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={ss.actionBtn} onPress={onOpenComments} activeOpacity={0.7}>
-          <Feather name="message-circle" size={17} color="rgba(0,0,0,0.35)" />
+          <Feather name="message-circle" size={17} color={BLUE.solid} />
           <Text style={ss.actionCount}>{commentCount}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[ss.actionBtn, ss.actionBtnRight]} onPress={onSave} activeOpacity={0.7}>
@@ -965,7 +969,7 @@ function FeedPostCard({
 
         {isMatch && (
           <TouchableOpacity style={ss.actionBtn} onPress={onOpenComments} activeOpacity={0.7}>
-            <Feather name="message-circle" size={17} color="rgba(0,0,0,0.35)" />
+            <Feather name="message-circle" size={17} color={BLUE.solid} />
             <Text style={ss.actionCount}>{commentCount}</Text>
           </TouchableOpacity>
         )}
@@ -1002,7 +1006,7 @@ const ss = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(108,59,255,0.26)",
+    borderBottomColor: "rgba(108,59,255,0.34)",
   },
   headerInner: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
@@ -1015,8 +1019,8 @@ const ss = StyleSheet.create({
   headerActions: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: "#E8DFFA",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    backgroundColor: "#DDD0F7",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     alignItems: "center", justifyContent: "center",
     position: "relative",
   },
@@ -1051,7 +1055,7 @@ const ss = StyleSheet.create({
   myStoryRingEmpty: {
     width: 72, height: 72, borderRadius: 36,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     borderStyle: "dashed",
   },
   myStoryInner: {
@@ -1062,13 +1066,13 @@ const ss = StyleSheet.create({
   myStoryAvatar: {
     width: 64, height: 64, borderRadius: 32,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#E2D7F6",
+    backgroundColor: "#D3C4F2",
   },
   myStoryInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   myStoryAddBadge: {
     position: "absolute", bottom: 22, right: 6,
     width: 24, height: 24, borderRadius: 12,
-    backgroundColor: "#6C3BFF",
+    backgroundColor: "#E0457B",
     alignItems: "center", justifyContent: "center",
     borderWidth: 2, borderColor: "#FFFFFF",
   },
@@ -1086,17 +1090,17 @@ const ss = StyleSheet.create({
   followingTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
   followingCount: {
     fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)",
-    backgroundColor: "#E2D7F6",
+    backgroundColor: "#D3C4F2",
     paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: "hidden",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   followingContent: { paddingHorizontal: 20, gap: 16, flexDirection: "row" },
   followingItem: { alignItems: "center", gap: 6, width: 64 },
   followingAvatar: {
     width: 56, height: 56, borderRadius: 28,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
-    backgroundColor: "#E2D7F6",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
+    backgroundColor: "#D3C4F2",
   },
   followingInitials: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   followingName: {
@@ -1109,11 +1113,11 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 4,
     backgroundColor: "#FFFFFF", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 6,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   followChipActive: {
     backgroundColor: "#FFFFFF",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     paddingHorizontal: 10, paddingVertical: 6,
   },
   followChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
@@ -1126,16 +1130,16 @@ const ss = StyleSheet.create({
   },
   composerPrompt: {
     flex: 1, flexDirection: "row", alignItems: "center", gap: 12,
-    backgroundColor: "#E8DFFA", borderRadius: 14,
+    backgroundColor: "#DDD0F7", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   composerPromptText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
   composerIconBtn: {
     width: 48, height: 48, borderRadius: 14,
-    backgroundColor: "#E8DFFA",
+    backgroundColor: "#DDD0F7",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
 
   // Composer modal
@@ -1148,7 +1152,7 @@ const ss = StyleSheet.create({
   composerScrollContent: { paddingBottom: 4 },
   modalHandle: {
     alignSelf: "center", width: 40, height: 4, borderRadius: 2,
-    backgroundColor: "rgba(108,59,255,0.2)", marginBottom: 16,
+    backgroundColor: "rgba(108,59,255,0.28)", marginBottom: 16,
   },
   modalHeader: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20,
@@ -1158,16 +1162,16 @@ const ss = StyleSheet.create({
   modalShare: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
   previewMedia: { width: "100%", height: 220, borderRadius: 16, marginBottom: 16 },
   captionInput: {
-    backgroundColor: "#E8DFFA", borderRadius: 14,
+    backgroundColor: "#DDD0F7", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14, minHeight: 80,
     fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     textAlignVertical: "top", marginBottom: 16,
   },
   mentionBox: {
     marginTop: -8, marginBottom: 16,
     backgroundColor: "#FFFFFF", borderRadius: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     overflow: "hidden",
   },
   mentionEmpty: {
@@ -1182,7 +1186,7 @@ const ss = StyleSheet.create({
   mentionAvatar: {
     width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#E2D7F6",
+    backgroundColor: "#D3C4F2",
   },
   mentionAvatarText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   mentionName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
@@ -1192,7 +1196,7 @@ const ss = StyleSheet.create({
   modalActionBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     backgroundColor: "#FFFFFF", borderRadius: 14, paddingVertical: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   modalActionText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
 
@@ -1200,8 +1204,8 @@ const ss = StyleSheet.create({
 
   // Destination selector
   destSelector: {
-    backgroundColor: "#E8DFFA", borderRadius: 16,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    backgroundColor: "#DDD0F7", borderRadius: 16,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     paddingVertical: 16, marginBottom: 16, overflow: "hidden",
   },
   destPage: {
@@ -1210,13 +1214,13 @@ const ss = StyleSheet.create({
   destIconWrap: {
     width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   destTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
   destSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 2 },
   destDots: { flexDirection: "row", justifyContent: "center", gap: 8, marginTop: 16 },
   destDot: {
-    width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(108,59,255,0.2)",
+    width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(108,59,255,0.28)",
   },
   destDotActive: { width: 20, backgroundColor: "#15101F" },
   destHint: {
@@ -1236,7 +1240,7 @@ const ss = StyleSheet.create({
   postCard: {
     marginHorizontal: 20, marginBottom: 16,
     backgroundColor: "#FFFFFF", borderRadius: 20,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08, shadowRadius: 12, elevation: 2,
     overflow: "hidden",
@@ -1252,20 +1256,20 @@ const ss = StyleSheet.create({
   postAvatarGrad: {
     width: 48, height: 48, borderRadius: 24,
     alignItems: "center", justifyContent: "center", flexShrink: 0,
-    backgroundColor: "#E2D7F6",
+    backgroundColor: "#D3C4F2",
   },
   postAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   postNames: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
   postMetaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
-  postTag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.26)" },
+  postTag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   postTagText: { fontSize: 12, fontFamily: "Inter_500Medium" },
   postTime: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
   postEmoji: { fontSize: 18, color: "rgba(0,0,0,0.5)" }, // Swapped emoji uses in logic
   postDeleteBtn: {
     width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#E8DFFA",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    backgroundColor: "#DDD0F7",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   postContent: {
     fontSize: 15, fontFamily: "Inter_400Regular",
@@ -1278,7 +1282,7 @@ const ss = StyleSheet.create({
     width: "100%",
     aspectRatio: 4 / 5,
   },
-  feedVideoWrap: { overflow: "hidden", backgroundColor: "#E8DFFA" },
+  feedVideoWrap: { overflow: "hidden", backgroundColor: "#DDD0F7" },
   mediaVenueOverlay: {
     position: "absolute",
     bottom: 12, left: 16,
@@ -1295,9 +1299,9 @@ const ss = StyleSheet.create({
   // Venue chip (no-media fallback)
   venueRow: {
     flexDirection: "row", alignItems: "center", gap: 8,
-    backgroundColor: "#E8DFFA", borderRadius: 10,
+    backgroundColor: "#DDD0F7", borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 8,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     marginHorizontal: 16, marginBottom: 12,
   },
   venueText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.7)" },
@@ -1306,7 +1310,7 @@ const ss = StyleSheet.create({
   postActions: {
     flexDirection: "row", alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "rgba(108,59,255,0.26)",
+    borderTopColor: "rgba(108,59,255,0.34)",
     paddingVertical: 14, paddingHorizontal: 16, gap: 0,
   },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginRight: 20 },

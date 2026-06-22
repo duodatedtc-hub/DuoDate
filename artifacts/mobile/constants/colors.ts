@@ -6,7 +6,7 @@ const colors = {
     background: "#FFFFFF",
     foreground: "#15101F",
 
-    card: "#E8DFFA",
+    card: "#DDD0F7",
     cardForeground: "#15101F",
 
     primary: "#6C3BFF",
@@ -15,8 +15,8 @@ const colors = {
     secondary: "#4A90E2",
     secondaryForeground: "#FFFFFF",
 
-    muted: "#E2D7F6",
-    mutedForeground: "rgba(21,16,31,0.56)",
+    muted: "#D3C4F2",
+    mutedForeground: "rgba(21,16,31,0.6)",
 
     accent: "#FF8C42",
     accentForeground: "#FFFFFF",
@@ -24,8 +24,8 @@ const colors = {
     destructive: "#FF3B30",
     destructiveForeground: "#FFFFFF",
 
-    border: "rgba(108,59,255,0.26)",
-    input: "rgba(108,59,255,0.2)",
+    border: "rgba(108,59,255,0.34)",
+    input: "rgba(108,59,255,0.28)",
 
     success: "#34C759",
     verified: "#4A90E2",

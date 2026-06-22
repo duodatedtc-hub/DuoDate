@@ -691,14 +691,14 @@ const ss = StyleSheet.create({
   reasonOption: {
     flexDirection: "row", alignItems: "center",
     paddingVertical: 14, paddingHorizontal: 16,
-    borderRadius: 14, borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
-    backgroundColor: "#E8DFFA", marginBottom: 8,
+    borderRadius: 14, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
+    backgroundColor: "#DDD0F7", marginBottom: 8,
   },
   reasonOptionSelected: { borderColor: "#6C3BFF", backgroundColor: "rgba(108,59,255,0.08)" },
   reportInputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#2A2540", marginBottom: 8 },
   reportInput: {
-    minHeight: 84, borderRadius: 14, borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
-    backgroundColor: "#E8DFFA", padding: 14, fontSize: 14, fontFamily: "Inter_400Regular",
+    minHeight: 84, borderRadius: 14, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
+    backgroundColor: "#DDD0F7", padding: 14, fontSize: 14, fontFamily: "Inter_400Regular",
     color: "#2A2540", textAlignVertical: "top", marginBottom: 14,
   },
   reasonText: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium", color: "#2A2540" },
@@ -762,7 +762,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     alignItems: "center", justifyContent: "center",
     zIndex: 3,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   avatarConnectorHeart: { fontSize: 14, color: "#FF8C42" },
   verifiedBadge: {
@@ -822,7 +822,7 @@ const ss = StyleSheet.create({
   compatDot: { width: 8, height: 8, borderRadius: 4 },
   compatBarText: { fontSize: 12, fontFamily: "Inter_600SemiBold", flex: 1 },
   compatTrack: {
-    width: 60, height: 4, backgroundColor: "rgba(108,59,255,0.26)",
+    width: 60, height: 4, backgroundColor: "rgba(108,59,255,0.34)",
     borderRadius: 2, overflow: "hidden",
   },
   compatFill: { height: "100%", borderRadius: 2 },
@@ -842,8 +842,8 @@ const ss = StyleSheet.create({
   // Content cards
   content: { paddingHorizontal: 16, paddingTop: 16, gap: 12 },
   card: {
-    backgroundColor: "#E8DFFA", borderRadius: 20, padding: 18, gap: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    backgroundColor: "#DDD0F7", borderRadius: 20, padding: 18, gap: 14,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     shadowColor: "#6C3BFF",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.1, shadowRadius: 16, elevation: 2,
@@ -867,7 +867,7 @@ const ss = StyleSheet.create({
   galleryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   galleryTile: {
     width: "31.5%", aspectRatio: 1, borderRadius: 12, overflow: "hidden",
-    backgroundColor: "#E2D7F6",
+    backgroundColor: "#D3C4F2",
   },
   galleryImg: { width: "100%", height: "100%" },
 
@@ -898,9 +898,9 @@ const ss = StyleSheet.create({
 
   socialRow: { flexDirection: "row", gap: 10 },
   socialCard: {
-    flex: 1, backgroundColor: "#E8DFFA", borderRadius: 20, padding: 16,
+    flex: 1, backgroundColor: "#DDD0F7", borderRadius: 20, padding: 16,
     alignItems: "center", gap: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   socialValue: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   socialLabel: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
@@ -946,9 +946,9 @@ const ss = StyleSheet.create({
 
   waitingCard: {
     flexDirection: "row", alignItems: "center", gap: 12,
-    backgroundColor: "#E8DFFA", borderRadius: 14,
+    backgroundColor: "#DDD0F7", borderRadius: 14,
     paddingHorizontal: 18, paddingVertical: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   waitingEmoji: { fontSize: 24 },
   waitingTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
@@ -961,12 +961,12 @@ const ss = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
     padding: 20,
-    borderTopWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    borderTopWidth: 1, borderColor: "rgba(108,59,255,0.34)",
     gap: 16,
   },
   sheetHandle: {
     width: 40, height: 4, borderRadius: 2,
-    backgroundColor: "rgba(108,59,255,0.2)",
+    backgroundColor: "rgba(108,59,255,0.28)",
     alignSelf: "center", marginBottom: 4,
   },
   sheetTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
@@ -975,8 +975,8 @@ const ss = StyleSheet.create({
   vibeList: { gap: 10 },
   vibeOption: {
     flexDirection: "row", alignItems: "flex-start", gap: 12,
-    backgroundColor: "#E8DFFA", borderRadius: 14,
-    padding: 14, borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    backgroundColor: "#DDD0F7", borderRadius: 14,
+    padding: 14, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
   vibeOptionSelected: {
     backgroundColor: "rgba(108,59,255,0.08)",

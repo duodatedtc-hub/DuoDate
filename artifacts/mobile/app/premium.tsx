@@ -73,7 +73,7 @@ export default function PremiumScreen() {
             return (
               <TouchableOpacity
                 key={p.id}
-                style={[s.plan, { borderColor: sel ? "rgba(108,59,255,0.45)" : "rgba(108,59,255,0.26)", backgroundColor: sel ? "rgba(108,59,255,0.04)" : "#FFFFFF" }]}
+                style={[s.plan, { borderColor: sel ? "rgba(108,59,255,0.45)" : "rgba(108,59,255,0.34)", backgroundColor: sel ? "rgba(108,59,255,0.04)" : "#FFFFFF" }]}
                 onPress={() => { Haptics.selectionAsync(); setPlan(p.id); }}
                 activeOpacity={0.85}
               >
@@ -110,11 +110,11 @@ export default function PremiumScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 20, paddingBottom: 60, gap: 20 },
-  hero: { borderRadius: 20, padding: 22, alignItems: "center", gap: 8, backgroundColor: "#E8DFFA", borderWidth: 1, borderColor: "rgba(108,59,255,0.26)" },
+  hero: { borderRadius: 20, padding: 22, alignItems: "center", gap: 8, backgroundColor: "#DDD0F7", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   heroBadge: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 4, backgroundColor: "rgba(108,59,255,0.1)" },
   heroTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.5 },
   heroSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", textAlign: "center", lineHeight: 20 },
-  features: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 8, borderWidth: 1, borderColor: "rgba(108,59,255,0.26)" },
+  features: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 8, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10 },
   featureIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(108,59,255,0.1)", alignItems: "center", justifyContent: "center" },
   featureTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },

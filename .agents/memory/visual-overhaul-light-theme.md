@@ -71,3 +71,17 @@ Real generated images live in `assets/images/` (`couple_1..5.jpg`, `venue_1..5.j
 - Own profile (app/(tabs)/profile.tsx): cover banner (bundled `venue_1` via mediaImage) at top of ScrollView, height `topPad+150`, with a dark->transparent->white LinearGradient scrim. Top bar overlays it (white title + text shadow, settings icon on translucent dark circle). Identity row pulled up (`marginTop:-38`) so the avatar overlaps the cover bottom.
 - Visitor profile (app/couple/[id].tsx): background `Image` (couple's own photo via `resolveMedia(couple.photoUrl)`, fallback `mediaImage("venue_1")`) sits absolute-fill inside `heroWrap` (now position:relative, overflow:hidden) BEHIND the existing gradient hero. Lowered hero gradient top opacity (CC/AA -> B3/8C) so the photo shows through while keeping white nav controls readable; gradient still fades to opaque white at bottom so dark hero names stay clean.
 - **Gotcha:** `couple.photoUrl` is optional (`string | undefined`) — guard before passing to resolveMedia (which requires string).
+
+## Multicolour accent palette (supersedes all-purple look)
+**Why:** after a "premium" pass the app had drifted to mostly purple/lavender; user asked to bring back colour VARIETY across icons/buttons/boxes while keeping the light theme and purple as the primary-CTA anchor.
+- Shared palette lives in `constants/accents.ts`: `ACCENTS` array of `{solid, soft, border, on}` for purple/blue/orange/green/pink, named exports `PURPLE/BLUE/ORANGE/GREEN/PINK`, and `accentAt(index)` (wraps via modulo) for cycling colours across repeated UI (stat tiles, chips, menu rows, icon chips).
+- **`on` field = contrast-safe foreground on top of `solid`:** white for purple/blue/pink, dark `#15101F` for the LIGHT accents orange `#FF8C42` and green `#34C759`. Always use `accent.on` (never hardcoded `#fff`) for text/icons sitting on a `solid` fill, or light accents become illegible (this was a real regression in the experiences active category chips).
+- Convention: primary CTA per screen stays purple; secondary/contextual buttons + repeated icon chips cycle the palette (`bg = accent.soft`, `border = accent.border`, `icon/text = accent.solid` on light, or `accent.on` when on `accent.solid`).
+
+## Deeper colour pass (token + literals)
+**Why:** user asked to make the site colours deeper overall.
+- Deepened in `constants/colors.ts`: card `#E8DFFA→#DDD0F7`, muted `#E2D7F6→#D3C4F2` (mutedForeground 0.56→0.6), border alpha 0.26→0.34, input 0.2→0.28. Same literal swaps were sed'd across `app/` + `components/` to match.
+- **`components/BackgroundDecor.tsx` is deliberately faint — do NOT deepen it** (the decorative brand blobs must stay subtle/low-contrast).
+
+## Circles page separators
+- `app/(tabs)/circles.tsx` has `ss.divider` separators between the social/business sections and before the suggested list (only when prior sections rendered). Suggested-icon chip is orange; Join button is blue; suggested-row tags are type-coloured. Create/submit CTAs stay purple.
