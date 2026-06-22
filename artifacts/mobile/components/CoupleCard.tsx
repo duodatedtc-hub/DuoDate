@@ -247,7 +247,7 @@ export default function CoupleCard({
         />
         <View style={ss.panelContent}>
           <View style={ss.nameAgeRow}>
-            <Text style={ss.nameBig}>
+            <Text style={ss.nameBig} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {couple.names[0]} & {couple.names[1]}
             </Text>
             <View style={ss.agePill}>

@@ -304,7 +304,7 @@ export default function CoupleDetailScreen() {
             </View>
 
             {/* Names */}
-            <Text style={ss.heroNames}>
+            <Text style={ss.heroNames} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
               {couple.names[0]} & {couple.names[1]}
             </Text>
 
