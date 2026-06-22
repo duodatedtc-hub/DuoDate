@@ -388,19 +388,6 @@ export default function ProfileScreen() {
               {topBadge && (
                 <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
               )}
-              <TouchableOpacity
-                style={s.bizHubMini}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
-                activeOpacity={0.85}
-              >
-                <View style={s.bizHubMiniGrad}>
-                  <Feather name="briefcase" size={12} color="#fff" />
-                  <Text style={s.bizHubMiniText}>Business Hub</Text>
-                  {profile.business?.verified && (
-                    <Feather name="check-circle" size={11} color="#fff" />
-                  )}
-                </View>
-              </TouchableOpacity>
             </View>
             {hasAccountName && (
               <Text style={s.memberNames} numberOfLines={1}>{memberNames}</Text>
@@ -426,6 +413,20 @@ export default function ProfileScreen() {
             ) : null}
           </View>
         </View>
+
+        <TouchableOpacity
+          style={s.bizHubMini}
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
+          activeOpacity={0.85}
+        >
+          <View style={s.bizHubMiniGrad}>
+            <Feather name="briefcase" size={14} color="#fff" />
+            <Text style={s.bizHubMiniText}>Business Hub</Text>
+            {profile.business?.verified && (
+              <Feather name="check-circle" size={13} color="#fff" />
+            )}
+          </View>
+        </TouchableOpacity>
 
       {/* ─────────── STATS: Posts · Vibes · Circles · DuoDates ─────────── */}
         <View style={s.statsRow}>
@@ -1245,9 +1246,9 @@ const s = StyleSheet.create({
   selectChipTextActive: { color: "#000000" },
 
   // Business Hub mini entry (next to names)
-  bizHubMini: { borderRadius: 10, overflow: "hidden", backgroundColor: "#1D4ED8", borderWidth: 1, borderColor: "#1A45BD" },
-  bizHubMiniGrad: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 3 },
-  bizHubMiniText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  bizHubMini: { borderRadius: 12, overflow: "hidden", backgroundColor: "#1D4ED8", borderWidth: 1, borderColor: "#1A45BD", marginHorizontal: 16, marginTop: 14 },
+  bizHubMiniGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 11 },
+  bizHubMiniText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   // Chips
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
