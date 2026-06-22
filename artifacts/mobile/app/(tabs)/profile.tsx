@@ -1109,7 +1109,7 @@ const s = StyleSheet.create({
   avatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
   avatarInitials: { fontSize: 30, fontFamily: "Inter_600SemiBold", color: "#fff" },
   avatarEditBtn: {
-    position: "absolute", top: 23, left: 23,
+    position: "absolute", top: 64, left: 23,
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center",
     borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)",
