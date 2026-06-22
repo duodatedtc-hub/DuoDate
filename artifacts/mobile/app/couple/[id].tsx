@@ -543,10 +543,8 @@ export default function CoupleDetailScreen() {
               onPress={handleVibePress}
               activeOpacity={0.85}
             >
-              <View style={ss.vibeBtnInner}>
-                <Text style={ss.vibeBtnEmoji}>{vibed ? "✓" : "✦"}</Text>
-                <Text style={ss.vibeBtnText}>{vibed ? "Vibed" : "Send a Vibe"}</Text>
-              </View>
+              <Text style={ss.vibeBtnEmoji}>{vibed ? "✓" : "✦"}</Text>
+              <Text style={ss.vibeBtnText}>{vibed ? "Vibed" : "Send a Vibe"}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -565,66 +563,45 @@ export default function CoupleDetailScreen() {
               </LinearGradient>
             </TouchableOpacity>
           </View>
-        ) : (
-          <>
-            {/* Send a Vibe + Follow — available for any duo */}
-            <View style={[ss.ctaRow, { marginBottom: 10 }]}>
-              <TouchableOpacity
-                style={ss.vibeBtn}
-                onPress={handleVibePress}
-                activeOpacity={0.85}
-              >
-                <View style={ss.vibeBtnInner}>
-                  <Text style={ss.vibeBtnEmoji}>{vibed ? "✓" : "✦"}</Text>
-                  <Text style={ss.vibeBtnText}>{vibed ? "Vibed" : "Send a Vibe"}</Text>
-                </View>
-              </TouchableOpacity>
-              <FollowButton
-                following={followingThem}
-                onToggle={handleToggleFollow}
-                size="md"
-              />
+        ) : isLiked ? (
+          /* Already liked, waiting */
+          <View style={ss.waitingCard}>
+            <Text style={ss.waitingEmoji}>💜</Text>
+            <View>
+              <Text style={ss.waitingTitle}>You already liked them!</Text>
+              <Text style={ss.waitingSub}>Waiting for {couple.names[0]} & {couple.names[1]} to match back.</Text>
             </View>
+          </View>
+        ) : (
+          /* Pass · Send Vibe · Connect — three equal buttons */
+          <View style={ss.ctaRow}>
+            <TouchableOpacity
+              style={ss.passBtn}
+              onPress={handlePass}
+              activeOpacity={0.85}
+            >
+              <Feather name="x" size={20} color="#fff" />
+              <Text style={ss.passBtnText}>Pass</Text>
+            </TouchableOpacity>
 
-            {isLiked ? (
-              /* Already liked, waiting */
-              <View style={ss.waitingCard}>
-                <Text style={ss.waitingEmoji}>💜</Text>
-                <View>
-                  <Text style={ss.waitingTitle}>You already liked them!</Text>
-                  <Text style={ss.waitingSub}>Waiting for {couple.names[0]} & {couple.names[1]} to match back.</Text>
-                </View>
-              </View>
-            ) : (
-              /* Not yet swiped: Like + Pass */
-              <View style={ss.ctaRow}>
-                <TouchableOpacity
-                  style={ss.passBtn}
-                  onPress={handlePass}
-                  activeOpacity={0.85}
-                >
-                  <Feather name="x" size={22} color="#FF3B30" />
-                  <Text style={ss.passBtnText}>Pass</Text>
-                </TouchableOpacity>
+            <TouchableOpacity
+              style={ss.vibeBtn}
+              onPress={handleVibePress}
+              activeOpacity={0.85}
+            >
+              <Text style={ss.vibeBtnEmoji}>{vibed ? "✓" : "✦"}</Text>
+              <Text style={ss.vibeBtnText}>{vibed ? "Vibed" : "Send Vibe"}</Text>
+            </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={ss.connectBtn}
-                  onPress={handleLike}
-                  activeOpacity={0.85}
-                >
-                  <LinearGradient
-                    colors={["#6C3BFF", "#4A90E2"]}
-                    style={ss.connectBtnGrad}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                  >
-                    <Feather name="heart" size={18} color="#fff" />
-                    <Text style={ss.connectBtnText}>💜 Connect</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-              </View>
-            )}
-          </>
+            <TouchableOpacity
+              style={ss.connectBtn}
+              onPress={handleLike}
+              activeOpacity={0.85}
+            >
+              <Feather name="heart" size={18} color="#fff" />
+              <Text style={ss.connectBtnText}>Connect</Text>
+            </TouchableOpacity>
+          </View>
         )}
       </View>
 
@@ -941,20 +918,15 @@ const ss = StyleSheet.create({
   stickyFade: {
     position: "absolute", top: -40, left: 0, right: 0, height: 52,
   },
-  ctaRow: { flexDirection: "row", gap: 12, alignItems: "center" },
+  ctaRow: { flexDirection: "row", gap: 10, alignItems: "stretch" },
 
   vibeBtn: {
-    flex: 1, borderRadius: 16,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.5)",
-    backgroundColor: "rgba(108,59,255,0.12)",
-    overflow: "hidden",
+    flex: 1, borderRadius: 16, paddingVertical: 15,
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
+    backgroundColor: "#6C3BFF",
   },
-  vibeBtnInner: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 7, paddingVertical: 15,
-  },
-  vibeBtnEmoji: { fontSize: 14, color: "#9B7BFF" },
-  vibeBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#9B7BFF" },
+  vibeBtnEmoji: { fontSize: 14, color: "#fff" },
+  vibeBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
 
   chatBtn: { flex: 1, borderRadius: 16, overflow: "hidden" },
   chatBtnGrad: {
@@ -964,19 +936,18 @@ const ss = StyleSheet.create({
   chatBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
 
   passBtn: {
-    flex: 0.45, borderRadius: 16, paddingVertical: 15,
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7,
-    backgroundColor: "rgba(255,59,48,0.1)",
-    borderWidth: 1.5, borderColor: "rgba(255,59,48,0.4)",
+    flex: 1, borderRadius: 16, paddingVertical: 15,
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
+    backgroundColor: "#FF3B30",
   },
-  passBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#FF3B30" },
+  passBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
 
-  connectBtn: { flex: 1, borderRadius: 16, overflow: "hidden" },
-  connectBtnGrad: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    gap: 8, paddingVertical: 15,
+  connectBtn: {
+    flex: 1, borderRadius: 16, paddingVertical: 15,
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
+    backgroundColor: "#4A90E2",
   },
-  connectBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  connectBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
 
   waitingCard: {
     flexDirection: "row", alignItems: "center", gap: 12,

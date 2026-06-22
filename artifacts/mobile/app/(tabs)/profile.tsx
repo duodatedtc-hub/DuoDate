@@ -423,6 +423,24 @@ export default function ProfileScreen() {
           {topBadge && (
             <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
           )}
+          <TouchableOpacity
+            style={s.bizHubMini}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
+            activeOpacity={0.85}
+          >
+            <LinearGradient
+              colors={["#4A90E2", "#6C3BFF"]}
+              style={s.bizHubMiniGrad}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <Feather name="briefcase" size={13} color="#fff" />
+              <Text style={s.bizHubMiniText}>Business</Text>
+              {profile.business?.verified && (
+                <Feather name="check-circle" size={12} color="#fff" />
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
         </View>
         {hasAccountName && (
           <Text style={s.memberNames} numberOfLines={1}>{memberNames}</Text>
@@ -670,38 +688,6 @@ export default function ProfileScreen() {
             )}
           </View>
         </View>
-
-        {/* ─────────── BUSINESS HUB ENTRY ─────────── */}
-        <TouchableOpacity
-          style={s.bizHubBtn}
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
-          activeOpacity={0.9}
-        >
-          <LinearGradient
-            colors={["#4A90E2", "#6C3BFF"]}
-            style={s.bizHubGrad}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <View style={s.bizHubIcon}>
-              <Feather name="briefcase" size={20} color="#fff" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.bizHubTitle}>DuoDate Business Hub</Text>
-              <Text style={s.bizHubSub}>
-                {profile.business?.verified
-                  ? "Post updates & connect with verified duos"
-                  : "Discover businesses run by duos"}
-              </Text>
-            </View>
-            {profile.business?.verified && (
-              <View style={s.bizHubVerified}>
-                <Feather name="check" size={11} color="#fff" />
-              </View>
-            )}
-            <Feather name="chevron-right" size={20} color="rgba(255,255,255,0.85)" />
-          </LinearGradient>
-        </TouchableOpacity>
 
         {/* ─────────── BADGES & ACHIEVEMENTS ─────────── */}
         <View style={s.card}>
@@ -1300,13 +1286,10 @@ const s = StyleSheet.create({
   selectChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: MUTED },
   selectChipTextActive: { color: "#fff" },
 
-  // Business Hub entry
-  bizHubBtn: { borderRadius: 18, overflow: "hidden", shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 2 },
-  bizHubGrad: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
-  bizHubIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
-  bizHubTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
-  bizHubSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)", marginTop: 2 },
-  bizHubVerified: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#34C759", alignItems: "center", justifyContent: "center" },
+  // Business Hub mini entry (next to names)
+  bizHubMini: { borderRadius: 11, overflow: "hidden" },
+  bizHubMiniGrad: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5 },
+  bizHubMiniText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
 
   // Chips
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
