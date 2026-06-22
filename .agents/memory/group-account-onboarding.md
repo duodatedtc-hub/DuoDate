@@ -1,7 +1,14 @@
 ---
 name: Group account onboarding
-description: 10-step onboarding with Group account type, email, password, DOB/18+ verification, profile photo
+description: 10-step onboarding with Group account type, email, password, DOB/18+ verification, profile photo; plus Business-vs-Social category gate
 ---
+
+## Business vs Social category gate
+- Onboarding first shows a CategoryGate (Social vs Business). Social = existing multi-step flow; Business = self-contained `BusinessOnboarding` component (separate step set, not the social TOTAL_STEPS).
+- `AccountType` now includes `"business"`. Business `setupProfile` sets **`name2: ""`** (single contact person in `name1`) and stores a `BusinessProfile` (name/description/industry/location/website/registrationNumber/logo/verified:false).
+- **Gotcha — empty name2 crashes initials:** any code doing `profile.name2[0].toUpperCase()` (e.g. profile avatar initials) throws for business accounts. Always guard: `profile.name2?.[0]?.toUpperCase() ?? ""`. **Why:** business accounts have no second person. **How to apply:** when adding UI that assumes two names, handle the single-name business case.
+- When adding new BusinessProfile fields collected in onboarding, add the field to the `BusinessProfile` interface AND persist it in `finishBusiness()`'s setupProfile payload — easy to collect-but-drop (regNumber was initially dropped).
+
 
 ## Rule
 - `AccountType` in AppContext = `"couple" | "friends" | "group"` (not just couple/friends)

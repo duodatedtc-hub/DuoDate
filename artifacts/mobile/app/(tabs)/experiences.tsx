@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import BackgroundDecor from "@/components/BackgroundDecor";
 import DoubleDateSheet from "@/components/DoubleDateSheet";
 import ExperienceCard from "@/components/ExperienceCard";
 import { MOCK_EXPERIENCES, type Experience } from "@/data/mockData";
@@ -56,6 +57,7 @@ export default function ExperiencesScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <BackgroundDecor variant="warm" />
       <View style={[styles.header, { paddingTop: topPad }]}>
         <View>
           <Text style={[styles.title, { color: colors.foreground }]}>Experiences</Text>

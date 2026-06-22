@@ -242,7 +242,7 @@ export default function DoubleDateSheet({
                 <View
                   style={[
                     styles.venueRecap,
-                    { backgroundColor: "#EFE9FB", borderColor: colors.border },
+                    { backgroundColor: "#E8DFFA", borderColor: colors.border },
                   ]}
                 >
                   <View style={[styles.venueRecapIcon, { backgroundColor: colors.primary }]}>

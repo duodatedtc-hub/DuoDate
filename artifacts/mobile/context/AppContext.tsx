@@ -26,7 +26,7 @@ import {
 } from "@/data/badgeData";
 import { MOCK_BUSINESS_POSTS, type BusinessPost, type BusinessPostType } from "@/data/businessData";
 
-export type AccountType = "couple" | "friends" | "group";
+export type AccountType = "couple" | "friends" | "group" | "business";
 export type CircleCategory = "social" | "business" | "activity";
 
 export interface Circles {
@@ -200,6 +200,7 @@ export interface BusinessProfile {
   industry: string;
   location?: string;
   website?: string;
+  registrationNumber?: string;
   logo?: string;
   verified: boolean;
 }

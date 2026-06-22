@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.18)",
+    borderColor: "rgba(108,59,255,0.26)",
     backgroundColor: "#FFFFFF",
   },
   outlineText: { color: "#15101F", fontFamily: "Inter_600SemiBold" },

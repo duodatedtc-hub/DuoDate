@@ -21,6 +21,7 @@ import type { AccountType } from "@/context/AppContext";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 import { isValidPassword, passwordIssue } from "@/utils/auth";
+import BackgroundDecor from "@/components/BackgroundDecor";
 
 const TOTAL_STEPS = 12;
 
@@ -72,6 +73,7 @@ export default function OnboardingScreen() {
   const { setupProfile, saveCredentials } = useApp();
 
   const [step, setStep] = useState(1);
+  const [category, setCategory] = useState<null | "social" | "business">(null);
   const [accountType, setAccountType] = useState<AccountType>("couple");
   const [accountName, setAccountName] = useState("");
   const [name1, setName1] = useState("");
@@ -84,7 +86,7 @@ export default function OnboardingScreen() {
   const [dob2, setDob2] = useState("");
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
-  const [selectedVibe, setSelectedVibe] = useState("");
+  const [selectedVibes, setSelectedVibes] = useState<string[]>([]);
   const [selectedMatchTypes, setSelectedMatchTypes] = useState<string[]>([]);
   const [selectedAvailability, setSelectedAvailability] = useState<string[]>([]);
   const [location, setLocation] = useState("");
@@ -168,8 +170,8 @@ export default function OnboardingScreen() {
       return;
     }
 
-    if (step === 10 && !selectedVibe) {
-      Alert.alert("Choose Your Vibe", "Please select a vibe that describes you.");
+    if (step === 10 && selectedVibes.length === 0) {
+      Alert.alert("Choose Your Vibe", "Please select at least one vibe (up to 3) that describes you.");
       return;
     }
 
@@ -199,7 +201,7 @@ export default function OnboardingScreen() {
       accountName: accountName.trim() || undefined,
       profilePhoto: profilePhoto ?? undefined,
       interests: selectedInterests,
-      vibe: selectedVibe,
+      vibe: selectedVibes.join(" · "),
       matchTypes: selectedMatchTypes,
       matchingInterests: selectedMatchingInterests,
       location: location.trim() || undefined,
@@ -219,6 +221,18 @@ export default function OnboardingScreen() {
     setSelectedInterests((prev) =>
       prev.includes(interest) ? prev.filter((i) => i !== interest) : [...prev, interest]
     );
+  }
+
+  function toggleVibe(vibe: string) {
+    Haptics.selectionAsync();
+    setSelectedVibes((prev) => {
+      if (prev.includes(vibe)) return prev.filter((v) => v !== vibe);
+      if (prev.length >= 3) {
+        Alert.alert("Up to 3 Vibes", "You can choose up to 3 vibes. Deselect one to pick another.");
+        return prev;
+      }
+      return [...prev, vibe];
+    });
   }
 
   function toggleMatchType(type: string) {
@@ -248,13 +262,27 @@ export default function OnboardingScreen() {
   ];
 
   return (
+    <>
+    {category === null ? (
+      <CategoryGate
+        topPad={topPad}
+        bottomPad={insets.bottom + 24}
+        onSelect={(c) => { Haptics.selectionAsync(); setCategory(c); }}
+      />
+    ) : category === "business" ? (
+      <BusinessOnboarding topPad={topPad} onBack={() => setCategory(null)} />
+    ) : (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={[styles.container, { paddingTop: topPad }]}>
+        <BackgroundDecor variant="default" />
         <View style={styles.header}>
-          {step > 1 && (
+          <TouchableOpacity style={styles.backButton} onPress={() => (step > 1 ? goBack() : setCategory(null))}>
+            <Feather name="arrow-left" size={20} color="#15101F" />
+          </TouchableOpacity>
+          {false && (
             <TouchableOpacity style={styles.backButton} onPress={goBack}>
               <Feather name="arrow-left" size={20} color="#15101F" />
             </TouchableOpacity>
@@ -265,7 +293,7 @@ export default function OnboardingScreen() {
                 key={i}
                 style={[
                   styles.progressDot,
-                  { backgroundColor: i + 1 <= step ? "#6C3BFF" : "rgba(108,59,255,0.18)" },
+                  { backgroundColor: i + 1 <= step ? "#6C3BFF" : "rgba(108,59,255,0.26)" },
                   i + 1 === step && styles.progressDotActive,
                 ]}
               />
@@ -365,8 +393,8 @@ export default function OnboardingScreen() {
             <StepVibe
               colors={colors}
               accountType={accountType}
-              selected={selectedVibe}
-              onSelect={(v) => { Haptics.selectionAsync(); setSelectedVibe(v); }}
+              selected={selectedVibes}
+              onToggle={toggleVibe}
             />
           )}
           {step === 11 && (
@@ -395,6 +423,299 @@ export default function OnboardingScreen() {
           {step === TOTAL_STEPS && (
             <TouchableOpacity onPress={handleFinish} style={styles.skipLink}>
               <Text style={styles.skipText}>Skip for now</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    </KeyboardAvoidingView>
+    )}
+    </>
+  );
+}
+
+function CategoryGate({ topPad, bottomPad, onSelect }: {
+  topPad: number;
+  bottomPad: number;
+  onSelect: (c: "social" | "business") => void;
+}) {
+  const OPTIONS = [
+    {
+      type: "social" as const,
+      icon: "users" as const,
+      title: "Social Account",
+      desc: "For couples, duos and groups looking to meet other people for double dates, social events and experiences.",
+      accent: "#6C3BFF",
+    },
+    {
+      type: "business" as const,
+      icon: "briefcase" as const,
+      title: "Business Account",
+      desc: "For venues, brands and organisers. Get verified, host experiences and reach our community.",
+      accent: "#FF8C42",
+    },
+  ];
+  return (
+    <View style={[styles.container, { paddingTop: topPad }]}>
+      <BackgroundDecor variant="default" />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.gateBadge}>
+          <Feather name="heart" size={20} color="#6C3BFF" />
+        </View>
+        <Text style={styles.gateTitle}>Welcome to DuoDate</Text>
+        <Text style={styles.gateSubtitle}>
+          The premium social platform for building real connections. How are you joining?
+        </Text>
+        <View style={styles.gateGrid}>
+          {OPTIONS.map(({ type, icon, title, desc, accent }) => (
+            <TouchableOpacity
+              key={type}
+              style={styles.gateCard}
+              onPress={() => onSelect(type)}
+              activeOpacity={0.85}
+            >
+              <View style={[styles.gateIconWrap, { backgroundColor: accent + "1A", borderColor: accent + "40" }]}>
+                <Feather name={icon} size={22} color={accent} />
+              </View>
+              <Text style={styles.gateCardTitle}>{title}</Text>
+              <Text style={styles.gateCardDesc}>{desc}</Text>
+              <View style={styles.gateCardArrow}>
+                <Feather name="arrow-right" size={16} color={accent} />
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function BusinessOnboarding({ topPad, onBack }: {
+  topPad: number;
+  onBack: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { setupProfile, saveCredentials } = useApp();
+
+  const BIZ_STEPS = ["Details", "Contact", "Verification", "Logo"];
+  const BIZ_TOTAL = BIZ_STEPS.length;
+
+  const [bizStep, setBizStep] = useState(1);
+  const [bizName, setBizName] = useState("");
+  const [industry, setIndustry] = useState("");
+  const [description, setDescription] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [bizEmail, setBizEmail] = useState("");
+  const [bizPassword, setBizPassword] = useState("");
+  const [regNumber, setRegNumber] = useState("");
+  const [address, setAddress] = useState("");
+  const [website, setWebsite] = useState("");
+  const [logo, setLogo] = useState<string | null>(null);
+
+  function bizBack() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (bizStep > 1) setBizStep((s) => s - 1);
+    else onBack();
+  }
+
+  async function pickLogo() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      setLogo(result.assets[0].uri);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  }
+
+  function bizNext() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (bizStep === 1) {
+      if (!bizName.trim()) { Alert.alert("Business Name Required", "Please enter your business name."); return; }
+      if (!industry.trim()) { Alert.alert("Industry Required", "Please tell us your industry or category."); return; }
+      if (description.trim().length < 10) { Alert.alert("Add a Description", "Please add a short description (at least 10 characters)."); return; }
+    }
+    if (bizStep === 2) {
+      if (!contactName.trim()) { Alert.alert("Contact Name Required", "Please enter a contact name."); return; }
+      if (!isValidEmail(bizEmail)) { Alert.alert("Invalid Email", "Please enter a valid business email address."); return; }
+      if (!isValidPassword(bizPassword)) { Alert.alert("Weak Password", "Password must be at least 8 characters and include letters and numbers."); return; }
+    }
+    if (bizStep === 3) {
+      if (!regNumber.trim()) { Alert.alert("Verification Required", "Please enter your company or registration number so we can verify your business."); return; }
+      if (!address.trim()) { Alert.alert("Address Required", "Please enter your registered business address."); return; }
+    }
+    if (bizStep < BIZ_TOTAL) setBizStep((s) => s + 1);
+    else finishBusiness();
+  }
+
+  async function finishBusiness() {
+    await setupProfile({
+      name1: contactName.trim(),
+      name2: "",
+      email1: bizEmail.trim() || undefined,
+      accountName: bizName.trim(),
+      profilePhoto: logo ?? undefined,
+      interests: [],
+      vibe: "",
+      matchTypes: ["networking"],
+      matchingInterests: [],
+      location: address.trim() || undefined,
+      accountType: "business",
+      availability: [],
+      business: {
+        name: bizName.trim(),
+        description: description.trim(),
+        industry: industry.trim(),
+        location: address.trim() || undefined,
+        website: website.trim() || undefined,
+        registrationNumber: regNumber.trim() || undefined,
+        logo: logo ?? undefined,
+        verified: false,
+      },
+    });
+    await saveCredentials([{ email: bizEmail.trim(), password: bizPassword }]);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    router.replace("/(tabs)");
+  }
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <View style={[styles.container, { paddingTop: topPad }]}>
+        <BackgroundDecor variant="warm" />
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backButton} onPress={bizBack}>
+            <Feather name="arrow-left" size={20} color="#15101F" />
+          </TouchableOpacity>
+          <View style={styles.progressContainer}>
+            {Array.from({ length: BIZ_TOTAL }, (_, i) => (
+              <View
+                key={i}
+                style={[
+                  styles.progressDot,
+                  { backgroundColor: i + 1 <= bizStep ? "#FF8C42" : "rgba(255,140,66,0.2)" },
+                  i + 1 === bizStep && styles.progressDotActive,
+                ]}
+              />
+            ))}
+          </View>
+          <View style={styles.bizLabelWrap}>
+            <Text style={styles.bizLabel}>{BIZ_STEPS[bizStep - 1]}</Text>
+          </View>
+        </View>
+
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {bizStep === 1 && (
+            <View style={step.container}>
+              <Text style={step.title}>Business Details</Text>
+              <Text style={step.subtitle}>Tell us about your business. This is how you'll appear on DuoDate.</Text>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Business Name</Text>
+                <TextInput style={step.input} placeholder="e.g. The Clapham Grand" placeholderTextColor="rgba(21,16,31,0.4)" value={bizName} onChangeText={setBizName} autoCapitalize="words" />
+              </View>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Industry / Category</Text>
+                <TextInput style={step.input} placeholder="e.g. Bar & Live Music Venue" placeholderTextColor="rgba(21,16,31,0.4)" value={industry} onChangeText={setIndustry} autoCapitalize="words" />
+              </View>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Description</Text>
+                <TextInput style={[step.input, styles.bizTextArea]} placeholder="What does your business offer the DuoDate community?" placeholderTextColor="rgba(21,16,31,0.4)" value={description} onChangeText={setDescription} multiline />
+              </View>
+            </View>
+          )}
+
+          {bizStep === 2 && (
+            <View style={step.container}>
+              <Text style={step.title}>Contact & Security</Text>
+              <Text style={step.subtitle}>Your account login and primary contact details.</Text>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Contact Name</Text>
+                <TextInput style={step.input} placeholder="Full name" placeholderTextColor="rgba(21,16,31,0.4)" value={contactName} onChangeText={setContactName} autoCapitalize="words" />
+              </View>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Business Email</Text>
+                <TextInput style={step.input} placeholder="you@business.com" placeholderTextColor="rgba(21,16,31,0.4)" value={bizEmail} onChangeText={setBizEmail} autoCapitalize="none" keyboardType="email-address" />
+              </View>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Password</Text>
+                <TextInput style={step.input} placeholder="At least 8 characters" placeholderTextColor="rgba(21,16,31,0.4)" value={bizPassword} onChangeText={setBizPassword} secureTextEntry />
+              </View>
+            </View>
+          )}
+
+          {bizStep === 3 && (
+            <View style={step.container}>
+              <Text style={step.title}>Verification</Text>
+              <Text style={step.subtitle}>We verify every business to keep DuoDate safe and premium. Your details stay private.</Text>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Company / Registration Number</Text>
+                <TextInput style={step.input} placeholder="e.g. 12345678" placeholderTextColor="rgba(21,16,31,0.4)" value={regNumber} onChangeText={setRegNumber} autoCapitalize="characters" />
+              </View>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Registered Address</Text>
+                <TextInput style={[step.input, styles.bizTextArea]} placeholder="Street, city, postcode" placeholderTextColor="rgba(21,16,31,0.4)" value={address} onChangeText={setAddress} multiline />
+              </View>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Website (optional)</Text>
+                <TextInput style={step.input} placeholder="https://" placeholderTextColor="rgba(21,16,31,0.4)" value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" />
+              </View>
+              <View style={styles.bizVerifyNote}>
+                <Feather name="shield" size={14} color="#FF8C42" />
+                <Text style={styles.bizVerifyNoteText}>Our team reviews verification within 1–2 business days. You can start setting up right away.</Text>
+              </View>
+            </View>
+          )}
+
+          {bizStep === 4 && (
+            <View style={step.container}>
+              <Text style={step.title}>Business Logo</Text>
+              <Text style={step.subtitle}>Add your logo so the community recognises you. You can change this anytime.</Text>
+              <View style={step.photoUploadArea}>
+                <TouchableOpacity style={step.photoPicker} onPress={pickLogo} activeOpacity={0.85}>
+                  {logo ? (
+                    <>
+                      <Image source={{ uri: logo }} style={step.photoPreview} />
+                      <View style={step.photoEditBadge}>
+                        <Feather name="edit-2" size={14} color="#fff" />
+                      </View>
+                    </>
+                  ) : (
+                    <View style={step.photoPlaceholder}>
+                      <View style={[StyleSheet.absoluteFill, { backgroundColor: "#FFE7D6" }]} />
+                      <Feather name="image" size={38} color="rgba(21,16,31,0.4)" />
+                      <Text style={step.photoPlaceholderText}>Add your logo</Text>
+                      <Text style={step.photoPlaceholderSub}>Tap to choose from library</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+        </ScrollView>
+
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
+          <TouchableOpacity style={[styles.nextButton, styles.bizNextButton]} onPress={bizNext} activeOpacity={0.85}>
+            <Text style={styles.nextText}>{bizStep === BIZ_TOTAL ? "Create Business Account" : "Continue"}</Text>
+            <Feather name={bizStep === BIZ_TOTAL ? "check" : "arrow-right"} size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+          {bizStep === BIZ_TOTAL && (
+            <TouchableOpacity onPress={finishBusiness} style={styles.skipLink}>
+              <Text style={styles.skipText}>Skip logo for now</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -931,7 +1252,7 @@ function StepProfilePhoto({ accountType, photo, onPhoto }: {
           ) : (
             <View style={step.photoPlaceholder}>
               <View
-                style={[StyleSheet.absoluteFill, { backgroundColor: "#ECE5F9" }]}
+                style={[StyleSheet.absoluteFill, { backgroundColor: "#E2D7F6" }]}
               />
               <Feather name="camera" size={38} color="rgba(21,16,31,0.4)" />
               <Text style={step.photoPlaceholderText}>
@@ -1040,33 +1361,34 @@ function StepMatchingInterests({ accountType, selected, onToggle }: {
   );
 }
 
-function StepVibe({ colors, accountType, selected, onSelect }: {
+function StepVibe({ colors, accountType, selected, onToggle }: {
   colors: ReturnType<typeof useColors>;
   accountType: AccountType;
-  selected: string;
-  onSelect: (v: string) => void;
+  selected: string[];
+  onToggle: (v: string) => void;
 }) {
   return (
     <View style={step.container}>
       <Text style={step.title}>Your Vibe</Text>
       <Text style={step.subtitle}>
         What best describes you{" "}
-        {accountType === "group" ? "as a group" : accountType === "friends" ? "as a duo" : "as a couple"}?
+        {accountType === "group" ? "as a group" : accountType === "friends" ? "as a duo" : "as a couple"}? Choose up to 3.
       </Text>
+      <Text style={step.vibeCount}>{selected.length}/3 selected</Text>
       <View style={step.vibeGrid}>
         {VIBES.map((vibe) => {
-          const active = selected === vibe.label;
+          const active = selected.includes(vibe.label);
           return (
             <TouchableOpacity
               key={vibe.label}
               style={[step.vibeCard, active && step.vibeCardActive]}
-              onPress={() => onSelect(vibe.label)}
+              onPress={() => onToggle(vibe.label)}
               activeOpacity={0.8}
             >
               <Feather
                 name={vibe.icon as "compass"}
                 size={28}
-                color={active ? "#6C3BFF" : "rgba(255,255,255,0.7)"}
+                color={active ? "#6C3BFF" : "rgba(21,16,31,0.45)"}
               />
               <Text style={[step.vibeLabel, active && step.vibeLabelActive]}>
                 {vibe.label}
@@ -1172,16 +1494,16 @@ const step = StyleSheet.create({
   // Account type
   accountTypeGrid: { gap: 14 },
   accountCard: {
-    backgroundColor: "#ECE5F9", borderRadius: 20, padding: 20, gap: 8,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)", position: "relative",
+    backgroundColor: "#E2D7F6", borderRadius: 20, padding: 20, gap: 8,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)", position: "relative",
   },
   accountCardActive: { backgroundColor: "#FFFFFF", borderColor: "rgba(108,59,255,0.45)" },
   accountCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   accountEmoji: { fontSize: 36 },
   feeBadge: {
-    backgroundColor: "#ECE5F9", borderRadius: 10,
+    backgroundColor: "#E2D7F6", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   feeBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   accountTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F" },
@@ -1195,8 +1517,8 @@ const step = StyleSheet.create({
   },
   groupInfoCard: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
-    backgroundColor: "#EFE9FB", borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    backgroundColor: "#E8DFFA", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   groupInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19, flex: 1 },
 
@@ -1204,15 +1526,15 @@ const step = StyleSheet.create({
   inputGroup: { gap: 8 },
   inputLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)", letterSpacing: 0.2, textTransform: "uppercase" },
   input: {
-    backgroundColor: "#EFE9FB", borderRadius: 14,
+    backgroundColor: "#E8DFFA", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14,
     fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   passwordRow: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: "#EFE9FB", borderRadius: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    backgroundColor: "#E8DFFA", borderRadius: 14,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
     paddingRight: 12,
   },
   passwordInput: {
@@ -1222,7 +1544,7 @@ const step = StyleSheet.create({
   passwordToggle: { padding: 4 },
   groupMemberNote: {
     flexDirection: "row", gap: 8, alignItems: "center",
-    backgroundColor: "#EFE9FB", borderRadius: 10, padding: 10,
+    backgroundColor: "#E8DFFA", borderRadius: 10, padding: 10,
   },
   groupMemberNoteText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", flex: 1 },
 
@@ -1239,9 +1561,9 @@ const step = StyleSheet.create({
   // Age verification
   ageHeaderRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: -8 },
   ageBadge: {
-    backgroundColor: "#EFE9FB", borderRadius: 10,
+    backgroundColor: "#E8DFFA", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 5,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)"
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)"
   },
   ageBadgeText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   ageNotice: {
@@ -1274,13 +1596,13 @@ const step = StyleSheet.create({
   photoPlaceholder: {
     flex: 1, alignItems: "center", justifyContent: "center", gap: 8,
     borderWidth: 1, borderColor: "rgba(0,0,0,0.15)", borderRadius: 70,
-    backgroundColor: "#ECE5F9", borderStyle: "dashed",
+    backgroundColor: "#E2D7F6", borderStyle: "dashed",
   },
   photoPlaceholderText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center" },
   photoPlaceholderSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", textAlign: "center" },
   photoSuccessRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   photoSuccessText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#34C759" },
-  photoWhyCard: { backgroundColor: "#EFE9FB", borderRadius: 16, padding: 16, gap: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.18)" },
+  photoWhyCard: { backgroundColor: "#E8DFFA", borderRadius: 16, padding: 16, gap: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.26)" },
   photoWhyRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   photoWhyText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", flex: 1 },
 
@@ -1288,18 +1610,19 @@ const step = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10,
-    backgroundColor: "#ECE5F9", borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    backgroundColor: "#E2D7F6", borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   chipActive: { backgroundColor: "rgba(108,59,255,0.1)", borderColor: "rgba(108,59,255,0.45)" },
   chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
   chipTextActive: { color: "#6C3BFF" },
 
   // Vibe
+  vibeCount: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF", marginBottom: 10 },
   vibeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   vibeCard: {
-    width: "47%", backgroundColor: "#EFE9FB", borderRadius: 16,
+    width: "47%", backgroundColor: "#E8DFFA", borderRadius: 16,
     paddingVertical: 20, paddingHorizontal: 16, alignItems: "center", gap: 10,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   vibeCardActive: { backgroundColor: "rgba(108,59,255,0.05)", borderColor: "rgba(108,59,255,0.45)" },
   vibeLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.56)", textAlign: "center" },
@@ -1308,11 +1631,11 @@ const step = StyleSheet.create({
   // Goals
   goalRow: {
     flexDirection: "row", alignItems: "center", gap: 14, padding: 16,
-    borderRadius: 16, backgroundColor: "#EFE9FB",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderRadius: 16, backgroundColor: "#E8DFFA",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   goalRowActive: { backgroundColor: "rgba(108,59,255,0.05)", borderColor: "rgba(108,59,255,0.45)" },
-  goalIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(108,59,255,0.18)" },
+  goalIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(108,59,255,0.26)" },
   goalIconActive: { backgroundColor: "rgba(108,59,255,0.1)", borderColor: "rgba(108,59,255,0.45)" },
   goalLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   goalLabelActive: { color: "#15101F" },
@@ -1323,16 +1646,16 @@ const step = StyleSheet.create({
   availabilityGrid: { gap: 8 },
   availSlot: {
     flexDirection: "row", alignItems: "center", gap: 12, padding: 14,
-    borderRadius: 14, backgroundColor: "#EFE9FB",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderRadius: 14, backgroundColor: "#E8DFFA",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   availSlotActive: { backgroundColor: "rgba(108,59,255,0.05)", borderColor: "rgba(108,59,255,0.45)" },
   availText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
   availTextActive: { color: "#15101F" },
   availSummary: {
     flexDirection: "row", alignItems: "center", gap: 6,
-    backgroundColor: "#EFE9FB", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)"
+    backgroundColor: "#E8DFFA", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)"
   },
   availSummaryText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
 });
@@ -1345,17 +1668,17 @@ const styles = StyleSheet.create({
   },
   backButton: {
     width: 36, height: 36, borderRadius: 18,
-    backgroundColor: "#ECE5F9",
+    backgroundColor: "#E2D7F6",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)"
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)"
   },
   progressContainer: { flex: 1, flexDirection: "row", gap: 3 },
   progressDot: { flex: 1, height: 4, borderRadius: 2 },
   progressDotActive: { flex: 2 },
   stepLabelWrap: {
-    backgroundColor: "#ECE5F9", borderRadius: 10,
+    backgroundColor: "#E2D7F6", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)"
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)"
   },
   stepLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.56)", textTransform: "uppercase", letterSpacing: 0.5 },
   scroll: { flex: 1 },
@@ -1368,4 +1691,39 @@ const styles = StyleSheet.create({
   nextText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
   skipLink: { alignItems: "center", paddingVertical: 6 },
   skipText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
+
+  // Category gate
+  gateBadge: {
+    width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center",
+    backgroundColor: "#E8DFFA", borderWidth: 1, borderColor: "rgba(108,59,255,0.22)", marginBottom: 16,
+  },
+  gateTitle: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#15101F", letterSpacing: -0.6 },
+  gateSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 22, marginTop: 8, marginBottom: 24 },
+  gateGrid: { gap: 14 },
+  gateCard: {
+    backgroundColor: "#E8DFFA", borderRadius: 20, padding: 20, gap: 10,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.2)",
+    shadowColor: "#6C3BFF", shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+  },
+  gateIconWrap: {
+    width: 46, height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 1,
+  },
+  gateCardTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  gateCardDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19 },
+  gateCardArrow: { position: "absolute", top: 20, right: 20 },
+
+  // Business onboarding
+  bizLabelWrap: {
+    backgroundColor: "#FFE7D6", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4,
+    borderWidth: 1, borderColor: "rgba(255,140,66,0.3)",
+  },
+  bizLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#C25A12", textTransform: "uppercase", letterSpacing: 0.5 },
+  bizTextArea: { minHeight: 88, paddingTop: 12, textAlignVertical: "top" },
+  bizVerifyNote: {
+    flexDirection: "row", gap: 10, alignItems: "flex-start",
+    backgroundColor: "#FFF3EA", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(255,140,66,0.28)",
+  },
+  bizVerifyNoteText: { flex: 1, fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.62)", lineHeight: 18 },
+  bizNextButton: { backgroundColor: "#FF8C42" },
 });

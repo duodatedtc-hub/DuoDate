@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import BackgroundDecor from "@/components/BackgroundDecor";
 import MessageRow from "@/components/MessageRow";
 import NotificationPrompt from "@/components/NotificationPrompt";
 import { useApp } from "@/context/AppContext";
@@ -44,6 +45,7 @@ export default function MessagesScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <BackgroundDecor variant="cool" />
       <View style={[styles.header, { paddingTop: topPad }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>Messages</Text>
         <View style={styles.headerRight}>

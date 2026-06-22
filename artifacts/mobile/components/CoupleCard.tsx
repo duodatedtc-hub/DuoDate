@@ -149,7 +149,7 @@ export default function CoupleCard({
       <LinearGradient
         colors={
           hasPhoto
-            ? ["rgba(108,59,255,0.18)", "rgba(108,59,255,0.22)", "rgba(10,0,32,0.92)"]
+            ? ["rgba(108,59,255,0.26)", "rgba(108,59,255,0.22)", "rgba(10,0,32,0.92)"]
             : ["rgba(108,59,255,0.12)", "transparent"]
         }
         style={hasPhoto ? StyleSheet.absoluteFill : ss.topGlow}
@@ -442,9 +442,9 @@ const ss = StyleSheet.create({
     flex: 1, letterSpacing: -0.3,
   },
   agePill: {
-    backgroundColor: "#ECE5F9", borderRadius: 10,
+    backgroundColor: "#E2D7F6", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -469,9 +469,9 @@ const ss = StyleSheet.create({
   },
   interestsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: {
-    backgroundColor: "#ECE5F9", borderRadius: 10,
+    backgroundColor: "#E2D7F6", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 5,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.7)" },
   matchTypesRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
@@ -483,9 +483,9 @@ const ss = StyleSheet.create({
   },
   matchTypePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
   vibePill: {
-    backgroundColor: "#ECE5F9", borderRadius: 10,
+    backgroundColor: "#E2D7F6", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 5,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.7)", fontStyle: "italic" },
 });

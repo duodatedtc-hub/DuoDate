@@ -17,6 +17,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import BackgroundDecor from "@/components/BackgroundDecor";
 import CoupleCard from "@/components/CoupleCard";
 import { useApp } from "@/context/AppContext";
 import { MOCK_COUPLES } from "@/data/mockData";
@@ -235,6 +236,7 @@ export default function DiscoverScreen() {
 
   return (
     <View style={[ss.container, { backgroundColor: "#FFFFFF" }]}>
+      <BackgroundDecor variant="cool" />
 
       {/* ── Header ── */}
       <View style={[ss.headerGrad, { paddingTop: topPad }]}>
@@ -672,7 +674,7 @@ const ss = StyleSheet.create({
   container: { flex: 1 },
 
   // ── Header ──────────────────────────────────────────────────────────────────
-  headerGrad: { paddingHorizontal: 20, paddingBottom: 14, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(108,59,255,0.18)" },
+  headerGrad: { paddingHorizontal: 20, paddingBottom: 14, backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(108,59,255,0.26)" },
   headerInner: {
     flexDirection: "row",
     alignItems: "center",
@@ -688,16 +690,16 @@ const ss = StyleSheet.create({
   headerRight: { flexDirection: "row", alignItems: "center", gap: 12 },
   nearbyPill: {
     flexDirection: "row", alignItems: "center", gap: 6,
-    backgroundColor: "#ECE5F9", borderRadius: 10,
+    backgroundColor: "#E2D7F6", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 6,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   nearbyDot: { width: 6, height: 6, borderRadius: 3 },
   nearbyText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
   filterIconBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: "#EFE9FB",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    backgroundColor: "#E8DFFA",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
     alignItems: "center", justifyContent: "center",
   },
   filterIconBtnActive: { backgroundColor: "rgba(108,59,255,0.08)", borderColor: "rgba(108,59,255,0.45)" },
@@ -720,7 +722,7 @@ const ss = StyleSheet.create({
     paddingVertical: 12,
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(108,59,255,0.18)",
+    borderBottomColor: "rgba(108,59,255,0.26)",
     backgroundColor: "#FFFFFF",
   },
   likedLabel: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 },
@@ -735,7 +737,7 @@ const ss = StyleSheet.create({
   likedAvatar: {
     width: 44, height: 44, borderRadius: 22,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   likedAvatarBlur: { opacity: 0.3 },
   likedInitials: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
@@ -753,7 +755,7 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "#FFFFFF",
   },
   likedHeartText: { display: "none" }, // removed emoji, using background color directly in JSX for accent
-  likedUnlockBtn: { borderRadius: 14, overflow: "hidden", flexShrink: 0, borderWidth: 1, borderColor: "rgba(108,59,255,0.18)" },
+  likedUnlockBtn: { borderRadius: 14, overflow: "hidden", flexShrink: 0, borderWidth: 1, borderColor: "rgba(108,59,255,0.26)" },
   likedUnlockGrad: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#FFFFFF" },
   likedUnlockText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
 
@@ -761,7 +763,7 @@ const ss = StyleSheet.create({
   filterPanel: {
     marginHorizontal: 20, marginBottom: 12, marginTop: 12,
     backgroundColor: "#FFFFFF", borderRadius: 20, padding: 16,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)", gap: 12,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)", gap: 12,
     shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08, shadowRadius: 12, elevation: 6,
   },
@@ -769,8 +771,8 @@ const ss = StyleSheet.create({
   locBannerGrad: {
     flexDirection: "row", alignItems: "center", gap: 10,
     paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
-    backgroundColor: "#EFE9FB",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
+    backgroundColor: "#E8DFFA",
   },
   locBannerText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", flex: 1 },
   locGrantedRow: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -781,8 +783,8 @@ const ss = StyleSheet.create({
   },
   radiusChips: { gap: 8, flexDirection: "row", paddingBottom: 4 },
   radiusChip: {
-    borderRadius: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.18)", overflow: "hidden",
-    backgroundColor: "#ECE5F9",
+    borderRadius: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.26)", overflow: "hidden",
+    backgroundColor: "#E2D7F6",
   },
   radiusChipActive: { borderColor: "rgba(108,59,255,0.45)", backgroundColor: "rgba(108,59,255,0.08)" },
   radiusChipGrad: { paddingHorizontal: 12, paddingVertical: 6 },
@@ -800,7 +802,7 @@ const ss = StyleSheet.create({
   },
 
   emptyState: { alignItems: "center", gap: 16, paddingHorizontal: 40 },
-  emptyIcon: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center", backgroundColor: "#ECE5F9" },
+  emptyIcon: { width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center", backgroundColor: "#E2D7F6" },
   emptyIconEmoji: { display: "none" },
   emptyTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center", letterSpacing: -0.3 },
   emptySub: {
@@ -809,7 +811,7 @@ const ss = StyleSheet.create({
   },
   clearBtn: {
     marginTop: 8, borderRadius: 14, borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.18)",
+    borderColor: "rgba(108,59,255,0.26)",
     paddingHorizontal: 24, paddingVertical: 12,
     backgroundColor: "#FFFFFF",
   },
@@ -823,7 +825,7 @@ const ss = StyleSheet.create({
   passBtn: {
     width: 60, height: 60, borderRadius: 30,
     backgroundColor: "#FFFFFF",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
     alignItems: "center", justifyContent: "center",
     shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08, shadowRadius: 10, elevation: 4,
@@ -831,7 +833,7 @@ const ss = StyleSheet.create({
   followBtn: {
     width: 56, height: 56, borderRadius: 28,
     backgroundColor: "#FFFFFF",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
     alignItems: "center", justifyContent: "center",
     shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08, shadowRadius: 10, elevation: 4,
@@ -853,24 +855,24 @@ const ss = StyleSheet.create({
   matchBg: StyleSheet.absoluteFillObject,
   ring1: {
     position: "absolute", width: 360, height: 360, borderRadius: 180,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)", alignSelf: "center", top: "25%",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)", alignSelf: "center", top: "25%",
   },
   ring2: {
     position: "absolute", width: 220, height: 220, borderRadius: 110,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)", alignSelf: "center", top: "30%",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)", alignSelf: "center", top: "30%",
   },
   matchCard: {
     width: "100%", backgroundColor: "#FFFFFF", borderRadius: 20,
     paddingHorizontal: 28, paddingVertical: 32,
     alignItems: "center", gap: 16,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
     shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.12, shadowRadius: 24, elevation: 20,
   },
   matchAvatars: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
   matchAvatar: {
     width: 80, height: 80, borderRadius: 40, overflow: "hidden",
-    borderWidth: 2, borderColor: "#FFFFFF", backgroundColor: "#ECE5F9",
+    borderWidth: 2, borderColor: "#FFFFFF", backgroundColor: "#E2D7F6",
   },
   matchAvatarL: { zIndex: 2, marginRight: -16 },
   matchAvatarR: { zIndex: 1, marginLeft: -16 },
@@ -880,7 +882,7 @@ const ss = StyleSheet.create({
   matchHeartCircle: {
     width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF",
     alignItems: "center", justifyContent: "center", zIndex: 3,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   matchHeartEmoji: { display: "none" },
   matchSparkText: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
@@ -898,7 +900,7 @@ const ss = StyleSheet.create({
     width: "100%", borderRadius: 14, marginTop: 8,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10,
     paddingVertical: 14,
-    backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "rgba(108,59,255,0.26)",
   },
   matchVibeEmoji: { display: "none" },
   matchVibeText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
