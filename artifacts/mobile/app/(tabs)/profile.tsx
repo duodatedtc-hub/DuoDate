@@ -359,7 +359,7 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* ─────────── IDENTITY ROW (Instagram-style) ─────────── */}
+      {/* ─────────── IDENTITY ROW (avatar + name/meta) ─────────── */}
         <View style={s.identityRow}>
           <View style={s.avatarWrap}>
             <View style={s.avatarRing}>
@@ -376,83 +376,83 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Stats: Posts · Vibes · Circles · DuoDates */}
-          <View style={s.statsRow}>
-            {[
-              { value: postCount,          label: "Posts",     onPress: undefined as undefined | (() => void) },
-              { value: vibeCount,          label: "Vibes",     onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
-              { value: circleRooms.length, label: "Circles",   onPress: () => { Haptics.selectionAsync(); setCirclesVisible(true); } },
-              { value: bookings.length,    label: "DuoDates",  onPress: undefined as undefined | (() => void) },
-            ].map((stat, i) => (
+          {/* NAME + META beside the avatar */}
+          <View style={s.identityMeta}>
+            <View style={s.nameRow}>
+              <Text style={s.names} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+                {accountTitle}
+              </Text>
+              <View style={[s.accountPill, { backgroundColor: "#fff", borderColor: BLUE.border }]}>
+                <Text style={[s.accountPillText, { color: "#000000" }]}>{accountLabel}</Text>
+              </View>
+              {topBadge && (
+                <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
+              )}
               <TouchableOpacity
-                key={stat.label}
-                style={s.statCol}
-                onPress={stat.onPress}
-                disabled={!stat.onPress}
-                activeOpacity={0.7}
+                style={s.bizHubMini}
+                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
+                activeOpacity={0.85}
               >
-                <Text style={[s.statValue, { color: "#000000" }]} numberOfLines={1}>{stat.value}</Text>
-                <Text
-                  style={s.statLabel}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
-                >
-                  {stat.label}
-                </Text>
+                <View style={s.bizHubMiniGrad}>
+                  <Feather name="briefcase" size={12} color="#fff" />
+                  <Text style={s.bizHubMiniText}>Business Hub</Text>
+                  {profile.business?.verified && (
+                    <Feather name="check-circle" size={11} color="#fff" />
+                  )}
+                </View>
               </TouchableOpacity>
-            ))}
+            </View>
+            {hasAccountName && (
+              <Text style={s.memberNames} numberOfLines={1}>{memberNames}</Text>
+            )}
+            {profile.vibe ? (
+              <View style={s.vibeRow}>
+                <Feather name="star" size={12} color="#6C3BFF" />
+                <Text style={s.vibeText}>{profile.vibe}</Text>
+              </View>
+            ) : null}
+            {profile.travel?.active && (
+              <View style={s.travelBadge}>
+                <Text style={s.travelBadgeText}>
+                  Travelling in {profile.travel.city || profile.travel.country || "another city"}
+                </Text>
+              </View>
+            )}
+            {profile.location ? (
+              <View style={s.vibeRow}>
+                <Feather name="map-pin" size={12} color="#4A90E2" />
+                <Text style={[s.vibeText, { color: "#000000" }]}>{profile.location}</Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
-      {/* ─────────── NAME + META ─────────── */}
-        <View style={s.identityMeta}>
-          <View style={s.nameRow}>
-            <Text style={s.names} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
-              {accountTitle}
-            </Text>
-            <View style={[s.accountPill, { backgroundColor: "#fff", borderColor: BLUE.border }]}>
-              <Text style={[s.accountPillText, { color: "#000000" }]}>{accountLabel}</Text>
-            </View>
-            {topBadge && (
-              <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
-            )}
+      {/* ─────────── STATS: Posts · Vibes · Circles · DuoDates ─────────── */}
+        <View style={s.statsRow}>
+          {[
+            { value: postCount,          label: "Posts",     onPress: undefined as undefined | (() => void) },
+            { value: vibeCount,          label: "Vibes",     onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
+            { value: circleRooms.length, label: "Circles",   onPress: () => { Haptics.selectionAsync(); setCirclesVisible(true); } },
+            { value: bookings.length,    label: "DuoDates",  onPress: undefined as undefined | (() => void) },
+          ].map((stat) => (
             <TouchableOpacity
-              style={s.bizHubMini}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
-              activeOpacity={0.85}
+              key={stat.label}
+              style={s.statCol}
+              onPress={stat.onPress}
+              disabled={!stat.onPress}
+              activeOpacity={0.7}
             >
-              <View style={s.bizHubMiniGrad}>
-                <Feather name="briefcase" size={12} color="#fff" />
-                <Text style={s.bizHubMiniText}>Business Hub</Text>
-                {profile.business?.verified && (
-                  <Feather name="check-circle" size={11} color="#fff" />
-                )}
-              </View>
-            </TouchableOpacity>
-          </View>
-          {hasAccountName && (
-            <Text style={s.memberNames} numberOfLines={1}>{memberNames}</Text>
-          )}
-          {profile.vibe ? (
-            <View style={s.vibeRow}>
-              <Feather name="star" size={12} color="#6C3BFF" />
-              <Text style={s.vibeText}>{profile.vibe}</Text>
-            </View>
-          ) : null}
-          {profile.travel?.active && (
-            <View style={s.travelBadge}>
-              <Text style={s.travelBadgeText}>
-                Travelling in {profile.travel.city || profile.travel.country || "another city"}
+              <Text style={[s.statValue, { color: "#000000" }]} numberOfLines={1}>{stat.value}</Text>
+              <Text
+                style={s.statLabel}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
+                {stat.label}
               </Text>
-            </View>
-          )}
-          {profile.location ? (
-            <View style={s.vibeRow}>
-              <Feather name="map-pin" size={12} color="#4A90E2" />
-              <Text style={[s.vibeText, { color: "#000000" }]}>{profile.location}</Text>
-            </View>
-          ) : null}
+            </TouchableOpacity>
+          ))}
         </View>
 
       {/* ─────────── FOLLOW COUNTS ─────────── */}
@@ -1101,7 +1101,7 @@ const s = StyleSheet.create({
   },
 
   // ── Identity row ──
-  identityRow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: 16, gap: 14, marginTop: 4 },
+  identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 14, marginTop: 4 },
   avatarWrap: { position: "relative" },
   avatarRing: { width: 82, height: 82, borderRadius: 41, padding: 2, backgroundColor: "#fff", borderWidth: 2, borderColor: "#000" },
   avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: "#fff" },
@@ -1116,7 +1116,7 @@ const s = StyleSheet.create({
   },
 
   // Stats
-  statsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  statsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, marginTop: 16 },
   statCol: { flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 2 },
   statValue: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: TEXT },
   statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: MUTED, textAlign: "center", letterSpacing: -0.2, alignSelf: "stretch" },
@@ -1150,7 +1150,7 @@ const s = StyleSheet.create({
   vibesMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: MUTED, marginTop: 2 },
 
   // ── Identity meta ──
-  identityMeta: { paddingHorizontal: 20, paddingTop: 14, gap: 6 },
+  identityMeta: { flex: 1, gap: 6 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   names: { flexShrink: 1, fontSize: 19, fontFamily: "Inter_600SemiBold", color: TEXT, letterSpacing: -0.3 },
   memberNames: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, marginTop: -2 },
