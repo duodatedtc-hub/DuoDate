@@ -4,10 +4,12 @@ description: 10-step onboarding with Group account type, email, password, DOB/18
 ---
 
 ## Business vs Social category gate
-- Onboarding first shows a CategoryGate (Social vs Business). Social = existing multi-step flow; Business = self-contained `BusinessOnboarding` component (separate step set, not the social TOTAL_STEPS).
-- `AccountType` now includes `"business"`. Business `setupProfile` sets **`name2: ""`** (single contact person in `name1`) and stores a `BusinessProfile` (name/description/industry/location/website/registrationNumber/logo/verified:false).
-- **Gotcha — empty name2 crashes initials:** any code doing `profile.name2[0].toUpperCase()` (e.g. profile avatar initials) throws for business accounts. Always guard: `profile.name2?.[0]?.toUpperCase() ?? ""`. **Why:** business accounts have no second person. **How to apply:** when adding UI that assumes two names, handle the single-name business case.
-- When adding new BusinessProfile fields collected in onboarding, add the field to the `BusinessProfile` interface AND persist it in `finishBusiness()`'s setupProfile payload — easy to collect-but-drop (regNumber was initially dropped).
+- Onboarding first shows a CategoryGate (Social vs Business). Social = standard multi-step flow. Business = a 2-step **verification gate** (`BusinessVerification`: Details + required registration number) that THEN merges into the SAME standard flow at step 2 with `accountType="business"`. Business is NOT a separate self-contained flow that terminates on its own (the old `BusinessOnboarding` did that — replaced).
+- `BusinessVerification` collects only business metadata (name/industry/description/regNumber/website/logo) lifted to the parent via props; it calls `onVerified()` (which sets accountType="business", accountName, profilePhoto from logo, step=2) — it does NOT call setupProfile/saveCredentials/router. The standard flow then collects names/emails/passwords/etc and `handleFinish` writes the `business` object + credentials.
+- **Gate↔standard handoff invariant:** selecting a category from the gate MUST reset control state (`setStep(1)`, `setBusinessVerified(false)`, social→`setAccountType("couple")`). **Why:** backing out of business (step2→gate→category) then picking Social otherwise leaks business mode (step stuck at 2, accountType still "business", social step-1 skipped). **How to apply:** any new entry/back path into onboarding mode must reset step+accountType+businessVerified together.
+- Business at standard step 2: header back → `setBusinessVerified(false)` returns to the verification gate (not the prior step).
+- `AccountType` includes `"business"`. Business stores a `BusinessProfile` (name/description/industry/location/website/registrationNumber/logo/verified:false). name2 is "" (single account; guard `profile.name2?.[0]?.toUpperCase() ?? ""` everywhere assuming two names).
+- When adding new BusinessProfile fields collected in onboarding, add the field to the `BusinessProfile` interface AND persist it in `handleFinish`'s setupProfile payload — easy to collect-but-drop (regNumber was initially dropped).
 
 
 ## Rule

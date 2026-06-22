@@ -74,6 +74,13 @@ export default function OnboardingScreen() {
 
   const [step, setStep] = useState(1);
   const [category, setCategory] = useState<null | "social" | "business">(null);
+  const [businessVerified, setBusinessVerified] = useState(false);
+  const [bizName, setBizName] = useState("");
+  const [bizIndustry, setBizIndustry] = useState("");
+  const [bizDescription, setBizDescription] = useState("");
+  const [bizRegNumber, setBizRegNumber] = useState("");
+  const [bizWebsite, setBizWebsite] = useState("");
+  const [bizLogo, setBizLogo] = useState<string | null>(null);
   const [accountType, setAccountType] = useState<AccountType>("couple");
   const [accountName, setAccountName] = useState("");
   const [name1, setName1] = useState("");
@@ -207,6 +214,16 @@ export default function OnboardingScreen() {
       location: location.trim() || undefined,
       accountType,
       availability: selectedAvailability,
+      business: accountType === "business" ? {
+        name: bizName.trim() || accountName.trim(),
+        description: bizDescription.trim(),
+        industry: bizIndustry.trim(),
+        location: location.trim() || undefined,
+        website: bizWebsite.trim() || undefined,
+        registrationNumber: bizRegNumber.trim() || undefined,
+        logo: bizLogo ?? undefined,
+        verified: false,
+      } : undefined,
     });
     await saveCredentials([
       { email: email1.trim(), password: password1 },
@@ -267,10 +284,33 @@ export default function OnboardingScreen() {
       <CategoryGate
         topPad={topPad}
         bottomPad={insets.bottom + 24}
-        onSelect={(c) => { Haptics.selectionAsync(); setCategory(c); }}
+        onSelect={(c) => {
+          Haptics.selectionAsync();
+          setStep(1);
+          setBusinessVerified(false);
+          if (c === "social") setAccountType("couple");
+          setCategory(c);
+        }}
       />
-    ) : category === "business" ? (
-      <BusinessOnboarding topPad={topPad} onBack={() => setCategory(null)} />
+    ) : category === "business" && !businessVerified ? (
+      <BusinessVerification
+        topPad={topPad}
+        onBack={() => setCategory(null)}
+        name={bizName} setName={setBizName}
+        industry={bizIndustry} setIndustry={setBizIndustry}
+        description={bizDescription} setDescription={setBizDescription}
+        regNumber={bizRegNumber} setRegNumber={setBizRegNumber}
+        website={bizWebsite} setWebsite={setBizWebsite}
+        logo={bizLogo} setLogo={setBizLogo}
+        onVerified={() => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          setAccountType("business");
+          setAccountName(bizName.trim());
+          if (bizLogo) setProfilePhoto(bizLogo);
+          setBusinessVerified(true);
+          setStep(2);
+        }}
+      />
     ) : (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -279,7 +319,11 @@ export default function OnboardingScreen() {
       <View style={[styles.container, { paddingTop: topPad }]}>
         <BackgroundDecor variant="default" />
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => (step > 1 ? goBack() : setCategory(null))}>
+          <TouchableOpacity style={styles.backButton} onPress={() => {
+            if (accountType === "business" && step === 2) { setBusinessVerified(false); return; }
+            if (step > 1) { goBack(); return; }
+            setCategory(null);
+          }}>
             <Feather name="arrow-left" size={20} color="#000000" />
           </TouchableOpacity>
           {false && (
@@ -493,28 +537,27 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
   );
 }
 
-function BusinessOnboarding({ topPad, onBack }: {
+function BusinessVerification({
+  topPad, onBack, onVerified,
+  name, setName, industry, setIndustry, description, setDescription,
+  regNumber, setRegNumber, website, setWebsite, logo, setLogo,
+}: {
   topPad: number;
   onBack: () => void;
+  onVerified: () => void;
+  name: string; setName: (v: string) => void;
+  industry: string; setIndustry: (v: string) => void;
+  description: string; setDescription: (v: string) => void;
+  regNumber: string; setRegNumber: (v: string) => void;
+  website: string; setWebsite: (v: string) => void;
+  logo: string | null; setLogo: (v: string | null) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const { setupProfile, saveCredentials } = useApp();
 
-  const BIZ_STEPS = ["Details", "Contact", "Verification", "Logo"];
+  const BIZ_STEPS = ["Details", "Verification"];
   const BIZ_TOTAL = BIZ_STEPS.length;
 
   const [bizStep, setBizStep] = useState(1);
-  const [bizName, setBizName] = useState("");
-  const [industry, setIndustry] = useState("");
-  const [description, setDescription] = useState("");
-  const [contactName, setContactName] = useState("");
-  const [bizEmail, setBizEmail] = useState("");
-  const [bizPassword, setBizPassword] = useState("");
-  const [regNumber, setRegNumber] = useState("");
-  const [address, setAddress] = useState("");
-  const [website, setWebsite] = useState("");
-  const [logo, setLogo] = useState<string | null>(null);
 
   function bizBack() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -539,51 +582,15 @@ function BusinessOnboarding({ topPad, onBack }: {
   function bizNext() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (bizStep === 1) {
-      if (!bizName.trim()) { Alert.alert("Business Name Required", "Please enter your business name."); return; }
+      if (!name.trim()) { Alert.alert("Business Name Required", "Please enter your business name."); return; }
       if (!industry.trim()) { Alert.alert("Industry Required", "Please tell us your industry or category."); return; }
       if (description.trim().length < 10) { Alert.alert("Add a Description", "Please add a short description (at least 10 characters)."); return; }
     }
     if (bizStep === 2) {
-      if (!contactName.trim()) { Alert.alert("Contact Name Required", "Please enter a contact name."); return; }
-      if (!isValidEmail(bizEmail)) { Alert.alert("Invalid Email", "Please enter a valid business email address."); return; }
-      if (!isValidPassword(bizPassword)) { Alert.alert("Weak Password", "Password must be at least 8 characters and include letters and numbers."); return; }
-    }
-    if (bizStep === 3) {
       if (!regNumber.trim()) { Alert.alert("Verification Required", "Please enter your company or registration number so we can verify your business."); return; }
-      if (!address.trim()) { Alert.alert("Address Required", "Please enter your registered business address."); return; }
     }
     if (bizStep < BIZ_TOTAL) setBizStep((s) => s + 1);
-    else finishBusiness();
-  }
-
-  async function finishBusiness() {
-    await setupProfile({
-      name1: contactName.trim(),
-      name2: "",
-      email1: bizEmail.trim() || undefined,
-      accountName: bizName.trim(),
-      profilePhoto: logo ?? undefined,
-      interests: [],
-      vibe: "",
-      matchTypes: ["networking"],
-      matchingInterests: [],
-      location: address.trim() || undefined,
-      accountType: "business",
-      availability: [],
-      business: {
-        name: bizName.trim(),
-        description: description.trim(),
-        industry: industry.trim(),
-        location: address.trim() || undefined,
-        website: website.trim() || undefined,
-        registrationNumber: regNumber.trim() || undefined,
-        logo: logo ?? undefined,
-        verified: false,
-      },
-    });
-    await saveCredentials([{ email: bizEmail.trim(), password: bizPassword }]);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.replace("/(tabs)");
+    else onVerified();
   }
 
   return (
@@ -626,7 +633,7 @@ function BusinessOnboarding({ topPad, onBack }: {
               <Text style={step.subtitle}>Tell us about your business. This is how you'll appear on DuoDate.</Text>
               <View style={step.inputGroup}>
                 <Text style={step.inputLabel}>Business Name</Text>
-                <TextInput style={step.input} placeholder="e.g. The Clapham Grand" placeholderTextColor="rgba(0,0,0,0.4)" value={bizName} onChangeText={setBizName} autoCapitalize="words" />
+                <TextInput style={step.input} placeholder="e.g. The Clapham Grand" placeholderTextColor="rgba(0,0,0,0.4)" value={name} onChangeText={setName} autoCapitalize="words" />
               </View>
               <View style={step.inputGroup}>
                 <Text style={step.inputLabel}>Industry / Category</Text>
@@ -636,29 +643,23 @@ function BusinessOnboarding({ topPad, onBack }: {
                 <Text style={step.inputLabel}>Description</Text>
                 <TextInput style={[step.input, styles.bizTextArea]} placeholder="What does your business offer the DuoDate community?" placeholderTextColor="rgba(0,0,0,0.4)" value={description} onChangeText={setDescription} multiline />
               </View>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Business Logo (optional)</Text>
+                <TouchableOpacity style={styles.bizLogoPicker} onPress={pickLogo} activeOpacity={0.85}>
+                  {logo ? (
+                    <Image source={{ uri: logo }} style={styles.bizLogoPreview} />
+                  ) : (
+                    <>
+                      <Feather name="image" size={20} color="rgba(0,0,0,0.4)" />
+                      <Text style={styles.bizLogoPickerText}>Add your logo</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
           )}
 
           {bizStep === 2 && (
-            <View style={step.container}>
-              <Text style={step.title}>Contact & Security</Text>
-              <Text style={step.subtitle}>Your account login and primary contact details.</Text>
-              <View style={step.inputGroup}>
-                <Text style={step.inputLabel}>Contact Name</Text>
-                <TextInput style={step.input} placeholder="Full name" placeholderTextColor="rgba(0,0,0,0.4)" value={contactName} onChangeText={setContactName} autoCapitalize="words" />
-              </View>
-              <View style={step.inputGroup}>
-                <Text style={step.inputLabel}>Business Email</Text>
-                <TextInput style={step.input} placeholder="you@business.com" placeholderTextColor="rgba(0,0,0,0.4)" value={bizEmail} onChangeText={setBizEmail} autoCapitalize="none" keyboardType="email-address" />
-              </View>
-              <View style={step.inputGroup}>
-                <Text style={step.inputLabel}>Password</Text>
-                <TextInput style={step.input} placeholder="At least 8 characters" placeholderTextColor="rgba(0,0,0,0.4)" value={bizPassword} onChangeText={setBizPassword} secureTextEntry />
-              </View>
-            </View>
-          )}
-
-          {bizStep === 3 && (
             <View style={step.container}>
               <Text style={step.title}>Verification</Text>
               <Text style={step.subtitle}>We verify every business to keep DuoDate safe and premium. Your details stay private.</Text>
@@ -667,42 +668,12 @@ function BusinessOnboarding({ topPad, onBack }: {
                 <TextInput style={step.input} placeholder="e.g. 12345678" placeholderTextColor="rgba(0,0,0,0.4)" value={regNumber} onChangeText={setRegNumber} autoCapitalize="characters" />
               </View>
               <View style={step.inputGroup}>
-                <Text style={step.inputLabel}>Registered Address</Text>
-                <TextInput style={[step.input, styles.bizTextArea]} placeholder="Street, city, postcode" placeholderTextColor="rgba(0,0,0,0.4)" value={address} onChangeText={setAddress} multiline />
-              </View>
-              <View style={step.inputGroup}>
                 <Text style={step.inputLabel}>Website (optional)</Text>
                 <TextInput style={step.input} placeholder="https://" placeholderTextColor="rgba(0,0,0,0.4)" value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" />
               </View>
               <View style={styles.bizVerifyNote}>
                 <Feather name="shield" size={14} color="#FF8C42" />
-                <Text style={styles.bizVerifyNoteText}>Our team reviews verification within 1–2 business days. You can start setting up right away.</Text>
-              </View>
-            </View>
-          )}
-
-          {bizStep === 4 && (
-            <View style={step.container}>
-              <Text style={step.title}>Business Logo</Text>
-              <Text style={step.subtitle}>Add your logo so the community recognises you. You can change this anytime.</Text>
-              <View style={step.photoUploadArea}>
-                <TouchableOpacity style={step.photoPicker} onPress={pickLogo} activeOpacity={0.85}>
-                  {logo ? (
-                    <>
-                      <Image source={{ uri: logo }} style={step.photoPreview} />
-                      <View style={step.photoEditBadge}>
-                        <Feather name="edit-2" size={14} color="#fff" />
-                      </View>
-                    </>
-                  ) : (
-                    <View style={step.photoPlaceholder}>
-                      <View style={[StyleSheet.absoluteFill, { backgroundColor: "#FFE7D6" }]} />
-                      <Feather name="image" size={38} color="rgba(0,0,0,0.4)" />
-                      <Text style={step.photoPlaceholderText}>Add your logo</Text>
-                      <Text style={step.photoPlaceholderSub}>Tap to choose from library</Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
+                <Text style={styles.bizVerifyNoteText}>Our team reviews verification within 1–2 business days. Next, set up your profile like any other DuoDate account.</Text>
               </View>
             </View>
           )}
@@ -710,14 +681,9 @@ function BusinessOnboarding({ topPad, onBack }: {
 
         <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
           <TouchableOpacity style={[styles.nextButton, styles.bizNextButton]} onPress={bizNext} activeOpacity={0.85}>
-            <Text style={styles.nextText}>{bizStep === BIZ_TOTAL ? "Create Business Account" : "Continue"}</Text>
+            <Text style={styles.nextText}>{bizStep === BIZ_TOTAL ? "Verify & Continue" : "Continue"}</Text>
             <Feather name={bizStep === BIZ_TOTAL ? "check" : "arrow-right"} size={18} color="#FFFFFF" />
           </TouchableOpacity>
-          {bizStep === BIZ_TOTAL && (
-            <TouchableOpacity onPress={finishBusiness} style={styles.skipLink}>
-              <Text style={styles.skipText}>Skip logo for now</Text>
-            </TouchableOpacity>
-          )}
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -809,22 +775,26 @@ function StepNames({ colors, accountType, accountName, name1, name2, onAccountNa
   onName1: (v: string) => void;
   onName2: (v: string) => void;
 }) {
-  const label1 = accountType === "friends" ? "Friend 1" : accountType === "group" ? "Group Leader" : "Partner 1";
-  const label2 = accountType === "friends" ? "Friend 2" : accountType === "group" ? "Member 2" : "Partner 2";
-  const title = accountType === "group" ? "Your Group" : "Your Names";
+  const label1 = accountType === "friends" ? "Friend 1" : accountType === "group" ? "Group Leader" : accountType === "business" ? "Representative 1" : "Partner 1";
+  const label2 = accountType === "friends" ? "Friend 2" : accountType === "group" ? "Member 2" : accountType === "business" ? "Representative 2" : "Partner 2";
+  const title = accountType === "group" ? "Your Group" : accountType === "business" ? "Your Representatives" : "Your Names";
   const subtitle = accountType === "group"
     ? "Give your group a name and add your first two members. You can invite more after setup."
     : accountType === "friends"
     ? "Enter both your names — this is how you'll appear to others."
+    : accountType === "business"
+    ? "Enter the two people who'll represent your business on DuoDate."
     : "Enter both partner names — this is how you'll appear to other couples.";
 
   const accountNameLabel =
     accountType === "group" ? "Group Name (optional)" :
     accountType === "friends" ? "Duo Name (optional)" :
+    accountType === "business" ? "Business Name" :
     "Couple Name (optional)";
   const accountNamePlaceholder =
     accountType === "group" ? "e.g. The Powerpuff Girls" :
     accountType === "friends" ? "e.g. OutKast" :
+    accountType === "business" ? "e.g. The Clapham Grand" :
     "e.g. Mr & Mrs Smith";
 
   return (
@@ -1726,4 +1696,12 @@ const styles = StyleSheet.create({
   },
   bizVerifyNoteText: { flex: 1, fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.62)", lineHeight: 18 },
   bizNextButton: { backgroundColor: "#FF8C42" },
+  bizLogoPicker: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+    height: 64, borderRadius: 14, backgroundColor: "#FFF3EA",
+    borderWidth: 1, borderColor: "rgba(255,140,66,0.28)", borderStyle: "dashed",
+    overflow: "hidden",
+  },
+  bizLogoPickerText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
+  bizLogoPreview: { width: "100%", height: "100%" },
 });
