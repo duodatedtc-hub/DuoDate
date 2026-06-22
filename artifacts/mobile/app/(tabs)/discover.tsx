@@ -30,6 +30,7 @@ import { calcCompatibility } from "@/hooks/useCompatibility";
 import { useColors } from "@/hooks/useColors";
 import { useNotifications } from "@/hooks/useNotifications";
 import NotificationPrompt from "@/components/NotificationPrompt";
+import VibePickerSheet from "@/components/VibePickerSheet";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -67,11 +68,13 @@ export default function DiscoverScreen() {
     followCouple,
     unfollowCouple,
     blocked,
+    sendVibe,
   } = useApp();
   const location = useLocation();
   const notif = useNotifications();
 
   const [matchModalCouple, setMatchModalCouple] = useState<string | null>(null);
+  const [vibeSheetVisible, setVibeSheetVisible] = useState(false);
   const [radiusFilter, setRadiusFilter] = useState<RadiusValue>(null);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const matchAnim = useRef(new Animated.Value(0)).current;
@@ -185,6 +188,22 @@ export default function DiscoverScreen() {
         setTimeout(() => notif.showPrompt(), 600);
       }
     });
+  }
+
+  function handleStartChat() {
+    const id = matchModalCouple;
+    closeMatchModal();
+    if (id) router.push(`/chat/${id}` as any);
+  }
+
+  function handleOpenVibe() {
+    Haptics.selectionAsync();
+    setVibeSheetVisible(true);
+  }
+
+  function handleSendVibe(vibeId: string) {
+    if (matchModalCouple) sendVibe(matchModalCouple, vibeId);
+    setVibeSheetVisible(false);
   }
 
   function handleLocationRequest() {
@@ -578,7 +597,7 @@ export default function DiscoverScreen() {
               </Text>
             )}
 
-            <TouchableOpacity style={ss.matchChatBtn} onPress={closeMatchModal} activeOpacity={0.85}>
+            <TouchableOpacity style={ss.matchChatBtn} onPress={handleStartChat} activeOpacity={0.85}>
               <LinearGradient
                 colors={["#6C3BFF", "#4A90E2"]}
                 style={ss.matchChatGrad}
@@ -586,8 +605,13 @@ export default function DiscoverScreen() {
                 end={{ x: 1, y: 0 }}
               >
                 <Feather name="message-circle" size={18} color="#fff" />
-                <Text style={ss.matchChatText}>Start Chatting</Text>
+                <Text style={ss.matchChatText}>Keep Chatting</Text>
               </LinearGradient>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={ss.matchVibeBtn} onPress={handleOpenVibe} activeOpacity={0.85}>
+              <Text style={ss.matchVibeEmoji}>✦</Text>
+              <Text style={ss.matchVibeText}>Send a Vibe</Text>
             </TouchableOpacity>
 
             <TouchableOpacity onPress={closeMatchModal} style={ss.matchSkip}>
@@ -602,6 +626,13 @@ export default function DiscoverScreen() {
         trigger="match"
         onAllow={notif.requestPermission}
         onDismiss={notif.dismiss}
+      />
+
+      <VibePickerSheet
+        visible={vibeSheetVisible}
+        coupleName={matchCouple ? `${matchCouple.names[0]} & ${matchCouple.names[1]}` : ""}
+        onClose={() => setVibeSheetVisible(false)}
+        onSend={handleSendVibe}
       />
 
     </View>
@@ -862,6 +893,14 @@ const ss = StyleSheet.create({
     gap: 8, paddingVertical: 16,
   },
   matchChatText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
-  matchSkip: { paddingVertical: 6 },
+  matchVibeBtn: {
+    width: "100%", borderRadius: 16, marginTop: 10,
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+    paddingVertical: 15,
+    backgroundColor: "#F0EBFF", borderWidth: 1.5, borderColor: "#6C3BFF",
+  },
+  matchVibeEmoji: { fontSize: 15, color: "#6C3BFF" },
+  matchVibeText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#6C3BFF" },
+  matchSkip: { paddingVertical: 6, marginTop: 4 },
   matchSkipText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.35)" },
 });
