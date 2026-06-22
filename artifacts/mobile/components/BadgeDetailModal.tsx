@@ -56,7 +56,7 @@ export default function BadgeDetailModal({
                 style={[
                   styles.statusPill,
                   {
-                    backgroundColor: earned ? def.color + "18" : "rgba(0,0,0,0.05)",
+                    backgroundColor: earned ? def.color + "18" : "rgba(108,59,255,0.14)",
                   },
                 ]}
               >
@@ -167,13 +167,13 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   reqBox: {
-    backgroundColor: "#F6F6F8",
+    backgroundColor: "#EFE9FB",
     borderRadius: 14,
     padding: 16,
     marginTop: 20,
     gap: 10,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
+    borderColor: "rgba(108,59,255,0.18)",
   },
   reqHeader: {
     fontSize: 11,

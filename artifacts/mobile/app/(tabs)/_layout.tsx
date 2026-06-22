@@ -58,7 +58,7 @@ function ClassicTabLayout() {
           right: 0,
           backgroundColor: isIOS ? "transparent" : "#FFFFFF",
           borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: "rgba(0,0,0,0.08)",
+          borderTopColor: "rgba(108,59,255,0.18)",
           elevation: 0,
           ...(isWeb ? { height: 64, paddingBottom: 6 } : {}),
         },

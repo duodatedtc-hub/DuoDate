@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
   icebreakerChip: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
+    borderColor: "rgba(108,59,255,0.18)",
     backgroundColor: "#FFFFFF",
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     maxHeight: 100,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
+    borderColor: "rgba(108,59,255,0.18)",
   },
   sendBtn: {
     width: 40,

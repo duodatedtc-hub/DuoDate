@@ -149,8 +149,8 @@ export default function CoupleCard({
       <LinearGradient
         colors={
           hasPhoto
-            ? ["rgba(0,0,0,0.08)", "rgba(0,0,0,0.12)", "rgba(10,0,32,0.92)"]
-            : ["rgba(0,0,0,0.04)", "transparent"]
+            ? ["rgba(108,59,255,0.18)", "rgba(108,59,255,0.22)", "rgba(10,0,32,0.92)"]
+            : ["rgba(108,59,255,0.12)", "transparent"]
         }
         style={hasPhoto ? StyleSheet.absoluteFill : ss.topGlow}
         start={{ x: 0, y: 0 }}
@@ -316,9 +316,9 @@ const ss = StyleSheet.create({
     height: CARD_HEIGHT,
     borderRadius: 22,
     overflow: "hidden",
-    shadowColor: "#000",
+    shadowColor: "#6C3BFF",
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.14,
     shadowRadius: 20,
     elevation: 6,
     backgroundColor: "#FFFFFF",
@@ -442,9 +442,9 @@ const ss = StyleSheet.create({
     flex: 1, letterSpacing: -0.3,
   },
   agePill: {
-    backgroundColor: "#F3F3F5", borderRadius: 10,
+    backgroundColor: "#ECE5F9", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
   },
   agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -469,9 +469,9 @@ const ss = StyleSheet.create({
   },
   interestsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: {
-    backgroundColor: "#F3F3F5", borderRadius: 10,
+    backgroundColor: "#ECE5F9", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 5,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
   },
   chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.7)" },
   matchTypesRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
@@ -483,9 +483,9 @@ const ss = StyleSheet.create({
   },
   matchTypePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
   vibePill: {
-    backgroundColor: "#F3F3F5", borderRadius: 10,
+    backgroundColor: "#ECE5F9", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 5,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
   },
   vibePillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.7)", fontStyle: "italic" },
 });

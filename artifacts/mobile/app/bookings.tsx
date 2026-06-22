@@ -362,7 +362,7 @@ const rs = StyleSheet.create({
     borderTopLeftRadius: 20, borderTopRightRadius: 20,
     borderTopWidth: 1, padding: 20, gap: 14, paddingBottom: 34,
   },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.1)", alignSelf: "center", marginBottom: 4 },
+  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(108,59,255,0.2)", alignSelf: "center", marginBottom: 4 },
   title: { fontSize: 18, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
   sub: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: -6 },
   ratingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
+    borderColor: "rgba(108,59,255,0.18)",
     backgroundColor: "#FFFFFF",
   },
   outlineText: { color: "#15101F", fontFamily: "Inter_600SemiBold" },
@@ -114,5 +114,5 @@ const countStyles = StyleSheet.create({
   item: { alignItems: "center", paddingHorizontal: 18 },
   value: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   label: { fontSize: 11.5, color: "rgba(0,0,0,0.5)", marginTop: 1 },
-  divider: { width: 1, height: 26, backgroundColor: "rgba(0,0,0,0.1)" },
+  divider: { width: 1, height: 26, backgroundColor: "rgba(108,59,255,0.2)" },
 });

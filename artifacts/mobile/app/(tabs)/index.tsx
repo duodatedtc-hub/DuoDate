@@ -1000,7 +1000,7 @@ const ss = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.08)",
+    borderBottomColor: "rgba(108,59,255,0.18)",
   },
   headerInner: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
@@ -1013,8 +1013,8 @@ const ss = StyleSheet.create({
   headerActions: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: "#F6F6F8",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#EFE9FB",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
     alignItems: "center", justifyContent: "center",
     position: "relative",
   },
@@ -1039,8 +1039,8 @@ const ss = StyleSheet.create({
   myStoryPinned: {
     paddingLeft: 20, paddingRight: 12, paddingBottom: 4,
     backgroundColor: "#FFFFFF", zIndex: 2,
-    shadowColor: "#000", shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.04, shadowRadius: 8, elevation: 4,
+    shadowColor: "#6C3BFF", shadowOffset: { width: 4, height: 0 },
+    shadowOpacity: 0.08, shadowRadius: 8, elevation: 4,
   },
   myStoryRing: {
     width: 72, height: 72, borderRadius: 36,
@@ -1049,7 +1049,7 @@ const ss = StyleSheet.create({
   myStoryRingEmpty: {
     width: 72, height: 72, borderRadius: 36,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
     borderStyle: "dashed",
   },
   myStoryInner: {
@@ -1060,7 +1060,7 @@ const ss = StyleSheet.create({
   myStoryAvatar: {
     width: 64, height: 64, borderRadius: 32,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#F3F3F5",
+    backgroundColor: "#ECE5F9",
   },
   myStoryInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   myStoryAddBadge: {
@@ -1084,17 +1084,17 @@ const ss = StyleSheet.create({
   followingTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
   followingCount: {
     fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)",
-    backgroundColor: "#F3F3F5",
+    backgroundColor: "#ECE5F9",
     paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: "hidden",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
   },
   followingContent: { paddingHorizontal: 20, gap: 16, flexDirection: "row" },
   followingItem: { alignItems: "center", gap: 6, width: 64 },
   followingAvatar: {
     width: 56, height: 56, borderRadius: 28,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
-    backgroundColor: "#F3F3F5",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    backgroundColor: "#ECE5F9",
   },
   followingInitials: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   followingName: {
@@ -1107,11 +1107,11 @@ const ss = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 4,
     backgroundColor: "#FFFFFF", borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 6,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
   },
   followChipActive: {
     backgroundColor: "#FFFFFF",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
     paddingHorizontal: 10, paddingVertical: 6,
   },
   followChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
@@ -1124,16 +1124,16 @@ const ss = StyleSheet.create({
   },
   composerPrompt: {
     flex: 1, flexDirection: "row", alignItems: "center", gap: 12,
-    backgroundColor: "#F6F6F8", borderRadius: 14,
+    backgroundColor: "#EFE9FB", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
   },
   composerPromptText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
   composerIconBtn: {
     width: 48, height: 48, borderRadius: 14,
-    backgroundColor: "#F6F6F8",
+    backgroundColor: "#EFE9FB",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
   },
 
   // Composer modal
@@ -1146,7 +1146,7 @@ const ss = StyleSheet.create({
   composerScrollContent: { paddingBottom: 4 },
   modalHandle: {
     alignSelf: "center", width: 40, height: 4, borderRadius: 2,
-    backgroundColor: "rgba(0,0,0,0.1)", marginBottom: 16,
+    backgroundColor: "rgba(108,59,255,0.2)", marginBottom: 16,
   },
   modalHeader: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20,
@@ -1156,16 +1156,16 @@ const ss = StyleSheet.create({
   modalShare: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
   previewMedia: { width: "100%", height: 220, borderRadius: 16, marginBottom: 16 },
   captionInput: {
-    backgroundColor: "#F6F6F8", borderRadius: 14,
+    backgroundColor: "#EFE9FB", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14, minHeight: 80,
     fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
     textAlignVertical: "top", marginBottom: 16,
   },
   mentionBox: {
     marginTop: -8, marginBottom: 16,
     backgroundColor: "#FFFFFF", borderRadius: 14,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
     overflow: "hidden",
   },
   mentionEmpty: {
@@ -1175,12 +1175,12 @@ const ss = StyleSheet.create({
   mentionRow: {
     flexDirection: "row", alignItems: "center", gap: 12,
     paddingHorizontal: 16, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.04)",
+    borderBottomWidth: 1, borderBottomColor: "rgba(108,59,255,0.12)",
   },
   mentionAvatar: {
     width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#F3F3F5",
+    backgroundColor: "#ECE5F9",
   },
   mentionAvatarText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   mentionName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
@@ -1190,7 +1190,7 @@ const ss = StyleSheet.create({
   modalActionBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
     backgroundColor: "#FFFFFF", borderRadius: 14, paddingVertical: 14,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
   },
   modalActionText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
 
@@ -1198,8 +1198,8 @@ const ss = StyleSheet.create({
 
   // Destination selector
   destSelector: {
-    backgroundColor: "#F6F6F8", borderRadius: 16,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#EFE9FB", borderRadius: 16,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
     paddingVertical: 16, marginBottom: 16, overflow: "hidden",
   },
   destPage: {
@@ -1208,13 +1208,13 @@ const ss = StyleSheet.create({
   destIconWrap: {
     width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
   },
   destTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
   destSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 2 },
   destDots: { flexDirection: "row", justifyContent: "center", gap: 8, marginTop: 16 },
   destDot: {
-    width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(0,0,0,0.1)",
+    width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(108,59,255,0.2)",
   },
   destDotActive: { width: 20, backgroundColor: "#15101F" },
   destHint: {
@@ -1234,9 +1234,9 @@ const ss = StyleSheet.create({
   postCard: {
     marginHorizontal: 20, marginBottom: 16,
     backgroundColor: "#FFFFFF", borderRadius: 20,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
-    shadowColor: "#000", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04, shadowRadius: 12, elevation: 2,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08, shadowRadius: 12, elevation: 2,
     overflow: "hidden",
   },
   postHeader: {
@@ -1245,25 +1245,25 @@ const ss = StyleSheet.create({
   },
   postAvatarPhoto: {
     width: 48, height: 48, borderRadius: 24, flexShrink: 0,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.04)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.12)",
   },
   postAvatarGrad: {
     width: 48, height: 48, borderRadius: 24,
     alignItems: "center", justifyContent: "center", flexShrink: 0,
-    backgroundColor: "#F3F3F5",
+    backgroundColor: "#ECE5F9",
   },
   postAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   postNames: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.2 },
   postMetaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
-  postTag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  postTag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.18)" },
   postTagText: { fontSize: 12, fontFamily: "Inter_500Medium" },
   postTime: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
   postEmoji: { fontSize: 18, color: "rgba(0,0,0,0.5)" }, // Swapped emoji uses in logic
   postDeleteBtn: {
     width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#F6F6F8",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#EFE9FB",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
   },
   postContent: {
     fontSize: 15, fontFamily: "Inter_400Regular",
@@ -1276,7 +1276,7 @@ const ss = StyleSheet.create({
     width: "100%",
     aspectRatio: 4 / 5,
   },
-  feedVideoWrap: { overflow: "hidden", backgroundColor: "#F6F6F8" },
+  feedVideoWrap: { overflow: "hidden", backgroundColor: "#EFE9FB" },
   mediaVenueOverlay: {
     position: "absolute",
     bottom: 12, left: 16,
@@ -1293,9 +1293,9 @@ const ss = StyleSheet.create({
   // Venue chip (no-media fallback)
   venueRow: {
     flexDirection: "row", alignItems: "center", gap: 8,
-    backgroundColor: "#F6F6F8", borderRadius: 10,
+    backgroundColor: "#EFE9FB", borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 8,
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
     marginHorizontal: 16, marginBottom: 12,
   },
   venueText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.7)" },
@@ -1304,7 +1304,7 @@ const ss = StyleSheet.create({
   postActions: {
     flexDirection: "row", alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.08)",
+    borderTopColor: "rgba(108,59,255,0.18)",
     paddingVertical: 14, paddingHorizontal: 16, gap: 0,
   },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginRight: 20 },

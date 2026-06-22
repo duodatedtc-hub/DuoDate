@@ -9,11 +9,20 @@ The app was refined from bright/oversized/bubble/gamified to premium/minimal/edi
 
 **Source of truth:** `.local/duodate-design-system.md` — always read it before any styling work so screens stay cohesive.
 
+## Color-forward adjustment (supersedes the original accent-only neutral pass)
+The user later asked for "~35% more colour on every page." The app was tinted purple-led app-wide (token + global pass):
+- **Borders** are now purple-tinted, not neutral black: `rgba(0,0,0,0.04–0.12)` → `rgba(108,59,255,0.12–0.22)` (the standard hairline is `rgba(108,59,255,0.18)`).
+- **Surfaces** are soft lavender, not neutral grey: card `#F6F6F8`→`#EFE9FB`, muted `#F3F3F5`→`#ECE5F9`.
+- **Shadows** are purple, not black: `shadowColor "#000"`→`"#6C3BFF"`, opacity bumped ~+0.04.
+- These live in `constants/colors.ts` tokens (card/muted/border/input) AND inline across ~32 files.
+- **Why:** explicit user request for more color; brand is purple-led so the wash stays cohesive.
+- **Keep visible / no clash:** dark text `#15101F` on lavender = high contrast; white text/icons only over solid purple, gradients, or photos. Photo scrims keep a DEEP dark bottom stop (e.g. `rgba(10,0,32,0.92)`) so white text over images stays legible — do not tint that bottom stop.
+
 ## Durable rules (the non-obvious ones)
-- **Purple is accent-only.** Default borders/surfaces are neutral; purple appears only on primary CTAs, selected states, and small icon accents. Do NOT use purple for default card borders/backgrounds/shadows.
-- **Selected states keep purple** intentionally: border `rgba(108,59,255,0.45)`, bg `rgba(108,59,255,0.08)`. This is the one place purple borders are correct.
-- **Borders are hairline** `rgba(0,0,0,0.08)` at width `1` (never 1.5).
-- **Shadows are soft black**, never purple: `#000`, opacity `0.06`, radius `16`, offset `{0,6}`. Heavy purple shadows (`#2A0E63`, opacity 0.2+) are banned.
+- **Purple leads but text contrast is sacred.** Surfaces/borders/shadows are purple-tinted; never tint a value that white text or icons sit directly on (photo scrim bottom stops, modal backdrops `rgba(0,0,0,0.6)`).
+- **Selected states keep stronger purple**: border `rgba(108,59,255,0.45)`, bg `rgba(108,59,255,0.08)`.
+- Borders stay width `1` (never 1.5).
+- Heavy legacy purple shadows (`#2A0E63`, opacity 0.2+) remain banned — the new purple shadow is low-opacity (`#6C3BFF`, ~0.08–0.14).
 - **Radii:** cards/sheets 20, buttons 14, chips/pills 10, avatars circular. Circular icon buttons and decorative blobs are exempt.
 - **Type:** prefer `Inter_600SemiBold` over `Inter_700Bold` for headings/labels.
 - **No decorative emoji in UI chrome** — use Feather icons instead (e.g. ♥/✦/💜/🛡️ → Feather plus/heart/check/shield).

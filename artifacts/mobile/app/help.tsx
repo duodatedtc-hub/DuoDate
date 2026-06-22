@@ -178,21 +178,21 @@ const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 16 },
 
-  contactCard: { backgroundColor: "#F6F6F8", borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  contactCard: { backgroundColor: "#EFE9FB", borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.18)" },
   blockTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   blockSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginBottom: 4, lineHeight: 19 },
-  contactBtn: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 14, padding: 12 },
+  contactBtn: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(108,59,255,0.12)", borderRadius: 14, padding: 12 },
   contactIcon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   contactLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   contactValue: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
 
   sectionLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.5)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4, marginLeft: 4 },
 
-  faqCard: { backgroundColor: "#F6F6F8", borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)" },
+  faqCard: { backgroundColor: "#EFE9FB", borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: "rgba(108,59,255,0.18)" },
   faqRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 15 },
   faqQ: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   faqA: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", lineHeight: 21, paddingBottom: 15 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(0,0,0,0.06)" },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(108,59,255,0.15)" },
 
   legalRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   legalIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
