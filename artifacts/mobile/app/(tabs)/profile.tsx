@@ -1120,7 +1120,7 @@ const s = StyleSheet.create({
   // ── Identity row ──
   identityRow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: 16, gap: 14, marginTop: -38 },
   avatarWrap: { position: "relative" },
-  avatarRing: { width: 82, height: 82, borderRadius: 41, padding: 2, backgroundColor: "#fff" },
+  avatarRing: { width: 82, height: 82, borderRadius: 41, padding: 2, backgroundColor: "#fff", borderWidth: 2, borderColor: "#000" },
   avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: "#fff" },
   avatarPhoto: { width: "100%", height: "100%", resizeMode: "cover" },
   avatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
