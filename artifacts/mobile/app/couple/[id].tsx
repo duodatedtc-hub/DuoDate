@@ -307,7 +307,7 @@ export default function CoupleDetailScreen() {
               </View>
 
               <View style={ss.avatarConnector}>
-                <Text style={ss.avatarConnectorHeart}>♥</Text>
+                <Feather name="plus" size={14} color="#6C3BFF" />
               </View>
 
               <View style={[ss.avatarOuter, ss.avatarR]}>
@@ -349,7 +349,7 @@ export default function CoupleDetailScreen() {
             {/* Vibe + location */}
             <View style={ss.heroMeta}>
               <View style={ss.vibePill}>
-                <Text style={ss.vibePillText}>✦ {couple.vibe}</Text>
+                <Text style={ss.vibePillText}>{couple.vibe}</Text>
               </View>
               <View style={ss.locPill}>
                 <Feather name="map-pin" size={11} color="rgba(255,255,255,0.95)" />
@@ -443,7 +443,7 @@ export default function CoupleDetailScreen() {
 
           {/* Why you'd get along */}
           {insights.length > 0 && (
-            <View style={[ss.card, { borderColor: compatColor + "35", borderWidth: 1.5 }]}>
+            <View style={[ss.card, { borderColor: compatColor + "35", borderWidth: 1 }]}>
               <View style={ss.cardHeader}>
                 <Feather name="zap" size={14} color={compatColor} />
                 <Text style={[ss.cardLabel, { color: compatColor }]}>WHY YOU'D GET ALONG</Text>
@@ -543,7 +543,7 @@ export default function CoupleDetailScreen() {
               onPress={handleVibePress}
               activeOpacity={0.85}
             >
-              <Text style={ss.vibeBtnEmoji}>{vibed ? "✓" : "✦"}</Text>
+              <Feather name={vibed ? "check" : "heart"} size={15} color="#fff" />
               <Text style={ss.vibeBtnText}>{vibed ? "Vibed" : "Send a Vibe"}</Text>
             </TouchableOpacity>
 
@@ -552,21 +552,16 @@ export default function CoupleDetailScreen() {
               onPress={() => router.push(`/chat/${id}`)}
               activeOpacity={0.85}
             >
-              <LinearGradient
-                colors={["#6C3BFF", "#4A90E2"]}
-                style={ss.chatBtnGrad}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-              >
+              <View style={[ss.chatBtnGrad, { backgroundColor: "#6C3BFF" }]}>
                 <Feather name="message-circle" size={18} color="#fff" />
                 <Text style={ss.chatBtnText}>Open Chat</Text>
-              </LinearGradient>
+              </View>
             </TouchableOpacity>
           </View>
         ) : isLiked ? (
           /* Already liked, waiting */
           <View style={ss.waitingCard}>
-            <Text style={ss.waitingEmoji}>💜</Text>
+            <Feather name="heart" size={22} color="#6C3BFF" />
             <View>
               <Text style={ss.waitingTitle}>You already liked them!</Text>
               <Text style={ss.waitingSub}>Waiting for {couple.names[0]} & {couple.names[1]} to match back.</Text>
@@ -589,7 +584,7 @@ export default function CoupleDetailScreen() {
               onPress={handleVibePress}
               activeOpacity={0.85}
             >
-              <Text style={ss.vibeBtnEmoji}>{vibed ? "✓" : "✦"}</Text>
+              <Feather name={vibed ? "check" : "heart"} size={15} color="#fff" />
               <Text style={ss.vibeBtnText}>{vibed ? "Vibed" : "Send Vibe"}</Text>
             </TouchableOpacity>
 
@@ -629,7 +624,7 @@ export default function CoupleDetailScreen() {
 
             {reportDone ? (
               <View style={ss.sentConfirmation}>
-                <Text style={ss.sentEmoji}>🛡️</Text>
+                <Feather name="shield" size={36} color="#6C3BFF" />
                 <Text style={ss.sentTitle}>Report submitted. Thanks for keeping DuoDate safe.</Text>
               </View>
             ) : (
@@ -696,14 +691,14 @@ const ss = StyleSheet.create({
   reasonOption: {
     flexDirection: "row", alignItems: "center",
     paddingVertical: 14, paddingHorizontal: 16,
-    borderRadius: 14, borderWidth: 1.5, borderColor: "#ECE7F6",
-    backgroundColor: "#FBFAFF", marginBottom: 8,
+    borderRadius: 14, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#F6F6F8", marginBottom: 8,
   },
-  reasonOptionSelected: { borderColor: "#6C3BFF", backgroundColor: "#F1EAFF" },
+  reasonOptionSelected: { borderColor: "#6C3BFF", backgroundColor: "rgba(108,59,255,0.08)" },
   reportInputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#2A2540", marginBottom: 8 },
   reportInput: {
-    minHeight: 84, borderRadius: 14, borderWidth: 1.5, borderColor: "#ECE7F6",
-    backgroundColor: "#FBFAFF", padding: 14, fontSize: 14, fontFamily: "Inter_400Regular",
+    minHeight: 84, borderRadius: 14, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#F6F6F8", padding: 14, fontSize: 14, fontFamily: "Inter_400Regular",
     color: "#2A2540", textAlignVertical: "top", marginBottom: 14,
   },
   reasonText: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium", color: "#2A2540" },
@@ -714,9 +709,9 @@ const ss = StyleSheet.create({
   },
   reportSubmitBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    backgroundColor: "#FF3B30", borderRadius: 16, paddingVertical: 15, marginTop: 8,
+    backgroundColor: "#FF3B30", borderRadius: 14, paddingVertical: 15, marginTop: 8,
   },
-  reportSubmitText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  reportSubmitText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   // Hero
   heroWrap: { position: "relative", overflow: "hidden" },
@@ -729,12 +724,12 @@ const ss = StyleSheet.create({
   },
   heroRing1: {
     position: "absolute", width: 320, height: 320, borderRadius: 160,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
     top: -80, right: -80,
   },
   heroRing2: {
     position: "absolute", width: 180, height: 180, borderRadius: 90,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
     top: 60, left: -60,
   },
   navBar: {
@@ -743,9 +738,9 @@ const ss = StyleSheet.create({
   },
   navBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: "rgba(0,0,0,0.05)",
+    backgroundColor: "rgba(0,0,0,0.18)",
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.22)",
   },
   navRight: { flexDirection: "row", gap: 8 },
 
@@ -761,13 +756,13 @@ const ss = StyleSheet.create({
   avatarL: { zIndex: 2, marginRight: -14 },
   avatarR: { zIndex: 1, marginLeft: -14 },
   avatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
-  avatarInit: { fontSize: 32, fontFamily: "Inter_700Bold", color: "#fff" },
+  avatarInit: { fontSize: 32, fontFamily: "Inter_600SemiBold", color: "#fff" },
   avatarConnector: {
-    width: 34, height: 34, borderRadius: 17,
+    width: 32, height: 32, borderRadius: 16,
     backgroundColor: "#FFFFFF",
     alignItems: "center", justifyContent: "center",
     zIndex: 3,
-    borderWidth: 2, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   avatarConnectorHeart: { fontSize: 14, color: "#FF8C42" },
   verifiedBadge: {
@@ -779,20 +774,20 @@ const ss = StyleSheet.create({
     zIndex: 10,
   },
   heroNames: {
-    fontSize: 26, fontFamily: "Inter_700Bold", color: "#FFFFFF",
+    fontSize: 24, fontFamily: "Inter_600SemiBold", color: "#FFFFFF",
     textAlign: "center", letterSpacing: -0.3, marginTop: 14,
     textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8,
   },
   heroAgesRow: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 16,
+    backgroundColor: "rgba(0,0,0,0.18)", borderRadius: 16,
     marginTop: 12, paddingVertical: 12, paddingHorizontal: 8,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.15)",
   },
   heroBubble: { flex: 1, alignItems: "center", gap: 2 },
   heroBubbleLabel: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.8)" },
   heroBubbleValue: {
-    fontSize: 16, fontFamily: "Inter_700Bold", color: "#FFFFFF",
+    fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#FFFFFF",
     textShadowColor: "rgba(0,0,0,0.3)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6,
   },
   heroSep: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,0.3)" },
@@ -801,9 +796,9 @@ const ss = StyleSheet.create({
     flexWrap: "wrap", marginTop: 12,
   },
   vibePill: {
-    backgroundColor: "rgba(108,59,255,0.25)", borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 10,
     paddingHorizontal: 14, paddingVertical: 6,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.4)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
   },
   vibePillText: {
     fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", fontStyle: "italic",
@@ -811,9 +806,9 @@ const ss = StyleSheet.create({
   },
   locPill: {
     flexDirection: "row", alignItems: "center", gap: 5,
-    backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.18)", borderRadius: 10,
     paddingHorizontal: 12, paddingVertical: 6,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
+    borderWidth: 1, borderColor: "rgba(255,255,255,0.2)",
   },
   locPillText: {
     fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.95)",
@@ -821,8 +816,8 @@ const ss = StyleSheet.create({
   },
   compatBar: {
     marginTop: 14, flexDirection: "row", alignItems: "center", gap: 8,
-    backgroundColor: "rgba(0,0,0,0.02)", borderRadius: 14,
-    paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1.5,
+    backgroundColor: "rgba(0,0,0,0.18)", borderRadius: 14,
+    paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1,
   },
   compatDot: { width: 8, height: 8, borderRadius: 4 },
   compatBarText: { fontSize: 12, fontFamily: "Inter_600SemiBold", flex: 1 },
@@ -847,23 +842,23 @@ const ss = StyleSheet.create({
   // Content cards
   content: { paddingHorizontal: 16, paddingTop: 16, gap: 12 },
   card: {
-    backgroundColor: "#ECE7F6", borderRadius: 20, padding: 18, gap: 14,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
-    shadowColor: "#2A0E63",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.20, shadowRadius: 8, elevation: 2,
+    backgroundColor: "#F6F6F8", borderRadius: 20, padding: 18, gap: 14,
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06, shadowRadius: 16, elevation: 2,
   },
   cardHeader: { flexDirection: "row", alignItems: "center", gap: 7 },
   cardLabel: {
-    fontSize: 11, fontFamily: "Inter_700Bold",
+    fontSize: 11, fontFamily: "Inter_600SemiBold",
     letterSpacing: 1.2, textTransform: "uppercase", color: "#9B7BFF",
     flex: 1,
   },
   countBadge: {
-    backgroundColor: "rgba(108,59,255,0.2)", borderRadius: 10,
+    backgroundColor: "rgba(108,59,255,0.10)", borderRadius: 8,
     paddingHorizontal: 8, paddingVertical: 2,
   },
-  countBadgeText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#9B7BFF" },
+  countBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#9B7BFF" },
   bioText: {
     fontSize: 15, fontFamily: "Inter_400Regular",
     color: "rgba(0,0,0,0.8)", lineHeight: 24,
@@ -872,7 +867,7 @@ const ss = StyleSheet.create({
   galleryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   galleryTile: {
     width: "31.5%", aspectRatio: 1, borderRadius: 12, overflow: "hidden",
-    backgroundColor: "rgba(108,59,255,0.06)",
+    backgroundColor: "#F3F3F5",
   },
   galleryImg: { width: "100%", height: "100%" },
 
@@ -892,7 +887,7 @@ const ss = StyleSheet.create({
 
   matchTypesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   matchTypeCard: {
-    flex: 1, minWidth: "44%", borderRadius: 16, borderWidth: 1.5,
+    flex: 1, minWidth: "44%", borderRadius: 14, borderWidth: 1,
     padding: 14, alignItems: "center", gap: 8,
   },
   matchTypeIcon: {
@@ -903,11 +898,11 @@ const ss = StyleSheet.create({
 
   socialRow: { flexDirection: "row", gap: 10 },
   socialCard: {
-    flex: 1, backgroundColor: "#ECE7F6", borderRadius: 16, padding: 16,
+    flex: 1, backgroundColor: "#F6F6F8", borderRadius: 20, padding: 16,
     alignItems: "center", gap: 4,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.20)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  socialValue: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#15101F" },
+  socialValue: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   socialLabel: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
 
   // Sticky bottom
@@ -921,42 +916,42 @@ const ss = StyleSheet.create({
   ctaRow: { flexDirection: "row", gap: 10, alignItems: "stretch" },
 
   vibeBtn: {
-    flex: 1, borderRadius: 16, paddingVertical: 15,
+    flex: 1, borderRadius: 14, paddingVertical: 15,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
     backgroundColor: "#6C3BFF",
   },
   vibeBtnEmoji: { fontSize: 14, color: "#fff" },
-  vibeBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+  vibeBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
-  chatBtn: { flex: 1, borderRadius: 16, overflow: "hidden" },
+  chatBtn: { flex: 1, borderRadius: 14, overflow: "hidden" },
   chatBtnGrad: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
     gap: 8, paddingVertical: 15,
   },
-  chatBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  chatBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   passBtn: {
-    flex: 1, borderRadius: 16, paddingVertical: 15,
+    flex: 1, borderRadius: 14, paddingVertical: 15,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
     backgroundColor: "#FF3B30",
   },
-  passBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+  passBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   connectBtn: {
-    flex: 1, borderRadius: 16, paddingVertical: 15,
+    flex: 1, borderRadius: 14, paddingVertical: 15,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
     backgroundColor: "#4A90E2",
   },
-  connectBtnText: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#fff" },
+  connectBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   waitingCard: {
     flexDirection: "row", alignItems: "center", gap: 12,
-    backgroundColor: "rgba(108,59,255,0.12)", borderRadius: 16,
+    backgroundColor: "#F6F6F8", borderRadius: 14,
     paddingHorizontal: 18, paddingVertical: 14,
-    borderWidth: 1.5, borderColor: "rgba(108,59,255,0.3)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   waitingEmoji: { fontSize: 24 },
-  waitingTitle: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#15101F" },
+  waitingTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   waitingSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 2 },
 
   // Vibe modal
@@ -966,7 +961,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
     padding: 20,
-    borderTopWidth: 1, borderColor: "rgba(108,59,255,0.20)",
+    borderTopWidth: 1, borderColor: "rgba(0,0,0,0.08)",
     gap: 16,
   },
   sheetHandle: {
@@ -974,18 +969,18 @@ const ss = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.1)",
     alignSelf: "center", marginBottom: 4,
   },
-  sheetTitle: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#15101F" },
+  sheetTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   sheetSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: -8 },
 
   vibeList: { gap: 10 },
   vibeOption: {
     flexDirection: "row", alignItems: "flex-start", gap: 12,
-    backgroundColor: "rgba(0,0,0,0.02)", borderRadius: 16,
-    padding: 14, borderWidth: 1.5, borderColor: "rgba(108,59,255,0.22)",
+    backgroundColor: "#F6F6F8", borderRadius: 14,
+    padding: 14, borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   vibeOptionSelected: {
-    backgroundColor: "rgba(108,59,255,0.1)",
-    borderColor: "rgba(108,59,255,0.3)",
+    backgroundColor: "rgba(108,59,255,0.08)",
+    borderColor: "rgba(108,59,255,0.45)",
   },
   vibeOptionEmoji: { fontSize: 22, lineHeight: 26 },
   vibeOptionText: {
@@ -1000,13 +995,13 @@ const ss = StyleSheet.create({
     flexShrink: 0, alignSelf: "center",
   },
 
-  sendVibeBtn: { borderRadius: 16, overflow: "hidden" },
+  sendVibeBtn: { borderRadius: 14, overflow: "hidden" },
   sendVibeBtnGrad: { paddingVertical: 16, alignItems: "center" },
-  sendVibeBtnText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  sendVibeBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   sentConfirmation: {
     alignItems: "center", gap: 12, paddingVertical: 24,
   },
   sentEmoji: { fontSize: 40, color: "#6C3BFF" },
-  sentTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#15101F" },
+  sentTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F" },
 });

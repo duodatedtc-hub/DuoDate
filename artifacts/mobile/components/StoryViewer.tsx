@@ -329,18 +329,18 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: "rgba(255,255,255,0.6)",
   },
   headerInitials: {
     fontSize: 14,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#fff",
   },
   headerInfo: { gap: 1 },
   headerName: {
     fontSize: 14,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
   },
   headerSub: {
@@ -385,12 +385,12 @@ const styles = StyleSheet.create({
   },
   largeAvatarText: {
     fontSize: 42,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
   },
   slideName: {
     fontSize: 28,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
     textAlign: "center",
   },
@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
   },
   slideHeading: {
     fontSize: 26,
-    fontFamily: "Inter_700Bold",
+    fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
     textAlign: "center",
   },

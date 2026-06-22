@@ -9,3 +9,4 @@
 - [Free/Premium usage limits](usage-limits.md) — central usage caps in AppContext (usageRef for atomicity); guard at EVERY call site or caps silently bypass; global UpgradePrompt at nav root
 - [Notifications activity screen](notifications-activity-screen.md) — feed bell → /notifications (activity list), distinct from /settings/notifications (prefs); list derived from AppContext + mock incoming likes/vibes
 - [Light-theme overhaul](visual-overhaul-light-theme.md) — app is now WHITE/light (white text only on gradients/photos); all gamification incl. streak removed (data kept); IG profile (Posts/Vibes); local images via require key-map, never {uri}
+- [Premium design system](premium-design-system.md) — Hinge-level editorial refinement; purple=accent-only, hairline borders, soft black shadows, radii 20/14/10, SemiBold, Feather icons over emoji; spec at .local/duodate-design-system.md
