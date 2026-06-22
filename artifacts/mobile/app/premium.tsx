@@ -22,8 +22,8 @@ const FEATURES = [
 ];
 
 const PLANS = [
-  { id: "annual", label: "Annual", price: "£59.99", per: "/year", note: "Best value · £5/mo", highlight: true },
-  { id: "monthly", label: "Monthly", price: "£9.99", per: "/month", note: "Cancel anytime", highlight: false },
+  { id: "annual", label: "Annual", price: "£149.99", per: "/year", note: "Best value · £12.50/mo", highlight: true },
+  { id: "monthly", label: "Monthly", price: "£24.99", per: "/month", note: "Cancel anytime", highlight: false },
 ];
 
 export default function PremiumScreen() {
