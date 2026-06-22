@@ -187,7 +187,7 @@ export interface MyProfile {
   email2?: string;
   dob1?: string;
   dob2?: string;
-  groupName?: string;
+  accountName?: string;
   profilePhoto?: string;
   coverPhoto?: string;
   interests: string[];
@@ -340,6 +340,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       if (profileStr) {
         const parsed = JSON.parse(profileStr);
+        if (parsed && parsed.accountName == null && parsed.groupName != null) {
+          parsed.accountName = parsed.groupName;
+        }
+        delete parsed?.groupName;
         setProfile({ accountType: "couple", availability: [], ...parsed });
       }
       if (likedStr) setLiked(JSON.parse(likedStr));

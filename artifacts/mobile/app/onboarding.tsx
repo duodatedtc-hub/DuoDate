@@ -35,6 +35,14 @@ function isValidEmail(e: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
 }
 
+// Auto-format DOB as the user types: insert a dash after the day (2nd digit)
+// and after the month (4th digit) → DD-MM-YYYY.
+function formatDob(input: string): string {
+  const digits = input.replace(/\D/g, "").slice(0, 8);
+  const parts = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter(Boolean);
+  return parts.join("-");
+}
+
 function parseDate(dob: string): Date | null {
   const parts = dob.replace(/[./]/g, "-").split("-");
   if (parts.length !== 3) return null;
@@ -62,7 +70,7 @@ export default function OnboardingScreen() {
 
   const [step, setStep] = useState(1);
   const [accountType, setAccountType] = useState<AccountType>("couple");
-  const [groupName, setGroupName] = useState("");
+  const [accountName, setAccountName] = useState("");
   const [name1, setName1] = useState("");
   const [name2, setName2] = useState("");
   const [email1, setEmail1] = useState("");
@@ -85,10 +93,6 @@ export default function OnboardingScreen() {
     if (step === 2) {
       if (!name1.trim() || !name2.trim()) {
         Alert.alert("Missing Names", "Please enter both names to continue.");
-        return;
-      }
-      if (accountType === "group" && !groupName.trim()) {
-        Alert.alert("Group Name", "Please enter your group name.");
         return;
       }
     }
@@ -187,7 +191,7 @@ export default function OnboardingScreen() {
       email2: email2.trim() || undefined,
       dob1: dob1.trim() || undefined,
       dob2: dob2.trim() || undefined,
-      groupName: accountType === "group" ? groupName.trim() : undefined,
+      accountName: accountName.trim() || undefined,
       profilePhoto: profilePhoto ?? undefined,
       interests: selectedInterests,
       vibe: selectedVibe,
@@ -281,10 +285,10 @@ export default function OnboardingScreen() {
             <StepNames
               colors={colors}
               accountType={accountType}
-              groupName={groupName}
+              accountName={accountName}
               name1={name1}
               name2={name2}
-              onGroupName={setGroupName}
+              onAccountName={setAccountName}
               onName1={setName1}
               onName2={setName2}
             />
@@ -454,13 +458,13 @@ function StepAccountType({ selected, onSelect }: {
   );
 }
 
-function StepNames({ colors, accountType, groupName, name1, name2, onGroupName, onName1, onName2 }: {
+function StepNames({ colors, accountType, accountName, name1, name2, onAccountName, onName1, onName2 }: {
   colors: ReturnType<typeof useColors>;
   accountType: AccountType;
-  groupName: string;
+  accountName: string;
   name1: string;
   name2: string;
-  onGroupName: (v: string) => void;
+  onAccountName: (v: string) => void;
   onName1: (v: string) => void;
   onName2: (v: string) => void;
 }) {
@@ -473,25 +477,32 @@ function StepNames({ colors, accountType, groupName, name1, name2, onGroupName, 
     ? "Enter both your names — this is how you'll appear to others."
     : "Enter both partner names — this is how you'll appear to other couples.";
 
+  const accountNameLabel =
+    accountType === "group" ? "Group Name (optional)" :
+    accountType === "friends" ? "Duo Name (optional)" :
+    "Couple Name (optional)";
+  const accountNamePlaceholder =
+    accountType === "group" ? "e.g. The Powerpuff Girls" :
+    accountType === "friends" ? "e.g. OutKast" :
+    "e.g. Mr & Mrs Smith";
+
   return (
     <View style={step.container}>
       <Text style={step.title}>{title}</Text>
       <Text style={step.subtitle}>{subtitle}</Text>
 
-      {accountType === "group" && (
-        <View style={step.inputGroup}>
-          <Text style={step.inputLabel}>Group Name</Text>
-          <TextInput
-            style={step.input}
-            placeholder="e.g. The Clapham Crew"
-            placeholderTextColor="rgba(255,255,255,0.5)"
-            value={groupName}
-            onChangeText={onGroupName}
-            autoCapitalize="words"
-            returnKeyType="next"
-          />
-        </View>
-      )}
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>{accountNameLabel}</Text>
+        <TextInput
+          style={step.input}
+          placeholder={accountNamePlaceholder}
+          placeholderTextColor="rgba(255,255,255,0.5)"
+          value={accountName}
+          onChangeText={onAccountName}
+          autoCapitalize="words"
+          returnKeyType="next"
+        />
+      </View>
 
       <View style={step.inputGroup}>
         <Text style={step.inputLabel}>{label1}</Text>
@@ -737,8 +748,8 @@ function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, on
           placeholder="DD-MM-YYYY"
           placeholderTextColor="rgba(255,255,255,0.5)"
           value={dob1}
-          onChangeText={onDob1}
-          keyboardType="numbers-and-punctuation"
+          onChangeText={(t) => onDob1(formatDob(t))}
+          keyboardType="number-pad"
           returnKeyType="next"
           maxLength={10}
         />
@@ -763,8 +774,8 @@ function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, on
           placeholder="DD-MM-YYYY"
           placeholderTextColor="rgba(255,255,255,0.5)"
           value={dob2}
-          onChangeText={onDob2}
-          keyboardType="numbers-and-punctuation"
+          onChangeText={(t) => onDob2(formatDob(t))}
+          keyboardType="number-pad"
           returnKeyType="done"
           maxLength={10}
         />

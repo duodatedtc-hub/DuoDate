@@ -157,6 +157,10 @@ export default function ProfileScreen() {
   const accountLabel = profile.accountType === "friends" ? "Friends" :
                        profile.accountType === "group"   ? "Group"   : "Couple";
 
+  const memberNames = `${profile.name1} & ${profile.name2}`;
+  const hasAccountName = !!profile.accountName?.trim();
+  const accountTitle = hasAccountName ? profile.accountName!.trim() : memberNames;
+
   async function addFromSource(source: "camera" | "library") {
     setMediaLoading(true);
     try {
@@ -347,7 +351,9 @@ export default function ProfileScreen() {
       {/* ─────────── NAME + META ─────────── */}
       <View style={s.identityMeta}>
         <View style={s.nameRow}>
-          <Text style={s.names}>{profile.name1} & {profile.name2}</Text>
+          <Text style={s.names} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {accountTitle}
+          </Text>
           <View style={s.accountPill}>
             <Text style={s.accountPillText}>{accountLabel}</Text>
           </View>
@@ -355,6 +361,9 @@ export default function ProfileScreen() {
             <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
           )}
         </View>
+        {hasAccountName && (
+          <Text style={s.memberNames} numberOfLines={1}>{memberNames}</Text>
+        )}
         {profile.vibe ? (
           <View style={s.vibeRow}>
             <Feather name="star" size={12} color="#6C3BFF" />
@@ -907,7 +916,8 @@ const s = StyleSheet.create({
   // ── Identity meta ──
   identityMeta: { paddingHorizontal: 16, paddingTop: 14, gap: 6 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  names: { fontSize: 19, fontFamily: "Inter_700Bold", color: TEXT, letterSpacing: -0.3 },
+  names: { flexShrink: 1, fontSize: 19, fontFamily: "Inter_700Bold", color: TEXT, letterSpacing: -0.3 },
+  memberNames: { fontSize: 13.5, fontFamily: "Inter_500Medium", color: MUTED, marginTop: -2 },
   accountPill: { backgroundColor: SURFACE, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1.5, borderColor: BORDER },
   accountPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: MUTED },
   vibeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
