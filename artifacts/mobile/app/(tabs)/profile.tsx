@@ -389,14 +389,13 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Stats: Posts · Followers · Vibes · Circles · DuoDates */}
+        {/* Stats: Posts · Vibes · Circles · DuoDates */}
         <View style={s.statsRow}>
           {[
             { value: postCount,          label: "Posts",     onPress: undefined as undefined | (() => void) },
-            { value: followerIds.length, label: "Followers", onPress: handleViewFollowers },
             { value: vibeCount,          label: "Vibes",     onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
             { value: circleRooms.length, label: "Circles",   onPress: () => { Haptics.selectionAsync(); setCirclesVisible(true); } },
-            { value: bookings.length,    label: "DuoDates",  onPress: () => { Haptics.selectionAsync(); router.push("/bookings"); } },
+            { value: bookings.length,    label: "DuoDates",  onPress: undefined as undefined | (() => void) },
           ].map((stat) => (
             <TouchableOpacity
               key={stat.label}

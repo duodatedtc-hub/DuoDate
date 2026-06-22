@@ -156,11 +156,6 @@ export default function FeedScreen() {
     );
   }
 
-  // Couples the user follows (resolved + filtered) for the "Following" rail.
-  const followedCouples = MOCK_COUPLES.filter(
-    (c) => following.includes(c.id) && !blocked.includes(c.id),
-  );
-
   // Hide blocked duos' content, and surface followed duos' posts first.
   const visibleFeedPosts = FEED_POSTS.filter((p) => !blocked.includes(p.coupleId));
   const feedItems: FeedItem[] = [
@@ -445,49 +440,6 @@ export default function FeedScreen() {
           </ScrollView>
         </View>
       </View>
-
-      {/* ── Following rail ── */}
-      {followedCouples.length > 0 && (
-        <View style={ss.followingSection}>
-          <View style={ss.followingHeader}>
-            <Text style={ss.followingTitle}>Following</Text>
-            <Text style={ss.followingCount}>{followedCouples.length}</Text>
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={ss.followingContent}
-          >
-            {followedCouples.map((couple) => {
-              const initials = (couple.names[0][0] + couple.names[1][0]).toUpperCase();
-              return (
-                <TouchableOpacity
-                  key={couple.id}
-                  style={ss.followingItem}
-                  activeOpacity={0.8}
-                  onPress={() => router.push(`/couple/${couple.id}` as any)}
-                >
-                  {couple.photoUrl && coupleImage(couple.photoUrl) ? (
-                    <Image source={coupleImage(couple.photoUrl)!} style={ss.followingAvatar} />
-                  ) : (
-                    <LinearGradient
-                      colors={couple.gradientColors as [string, string]}
-                      style={ss.followingAvatar}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                    >
-                      <Text style={ss.followingInitials}>{initials}</Text>
-                    </LinearGradient>
-                  )}
-                  <Text style={ss.followingName} numberOfLines={1}>
-                    {couple.names[0]}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
-      )}
 
       {/* ── Composer ── */}
       <View style={ss.composerRow}>
