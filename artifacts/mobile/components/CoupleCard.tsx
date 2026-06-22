@@ -342,7 +342,7 @@ const ss = StyleSheet.create({
   likeStampText: { color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 16, letterSpacing: 2 },
   passStamp: {
     right: 18, borderColor: "#fff",
-    backgroundColor: "rgba(0,0,0,0.7)",
+    backgroundColor: "rgba(255,59,48,0.85)",
     transform: [{ rotate: "10deg" }],
   },
   passStampText: { color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 16, letterSpacing: 2 },
