@@ -382,8 +382,8 @@ export default function ProfileScreen() {
               <Text style={s.names} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {accountTitle}
               </Text>
-              <View style={[s.accountPill, { backgroundColor: "#fff", borderColor: BLUE.border }]}>
-                <Text style={[s.accountPillText, { color: "#000000" }]}>{accountLabel}</Text>
+              <View style={[s.accountPill, { backgroundColor: "#E8631E", borderColor: "#E8631E" }]}>
+                <Text style={[s.accountPillText, { color: "#FFFFFF" }]}>{accountLabel}</Text>
               </View>
               {topBadge && (
                 <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
@@ -1153,7 +1153,7 @@ const s = StyleSheet.create({
   identityMeta: { flex: 1, gap: 6 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   names: { flexShrink: 1, fontSize: 19, fontFamily: "Inter_600SemiBold", color: TEXT, letterSpacing: -0.3 },
-  memberNames: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, marginTop: -2 },
+  memberNames: { fontSize: 13, fontFamily: "Inter_700Bold", color: TEXT, marginTop: -2 },
   accountPill: { backgroundColor: "#fff", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   accountPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: MUTED },
   vibeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
