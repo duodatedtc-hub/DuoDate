@@ -26,9 +26,13 @@ import { isValidPassword, passwordIssue } from "@/utils/auth";
 const TOTAL_STEPS = 12;
 
 const AVAILABILITY_OPTIONS = [
-  "Monday Evening", "Tuesday Evening", "Wednesday Evening", "Thursday Evening",
-  "Friday Evening", "Saturday Morning", "Saturday Afternoon", "Saturday Evening",
-  "Sunday Brunch", "Sunday Afternoon",
+  "Monday Morning", "Monday Afternoon", "Monday Evening",
+  "Tuesday Morning", "Tuesday Afternoon", "Tuesday Evening",
+  "Wednesday Morning", "Wednesday Afternoon", "Wednesday Evening",
+  "Thursday Morning", "Thursday Afternoon", "Thursday Evening",
+  "Friday Morning", "Friday Afternoon", "Friday Evening",
+  "Saturday Morning", "Saturday Afternoon", "Saturday Evening",
+  "Sunday Morning", "Sunday Brunch", "Sunday Afternoon", "Sunday Evening",
 ];
 
 function isValidEmail(e: string) {
