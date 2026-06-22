@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Platform,
@@ -24,6 +24,27 @@ const ICEBREAKERS = [
   "What's your favourite game night game?",
 ];
 
+// ── Safety: lightweight client-side checks that warn (never block) the sender ──
+const PERSONAL_DETAILS = /\d{6,16}/; // runs of 6–16 digits (cards, accounts, phone numbers)
+const INAPPROPRIATE =
+  /\b(sex|sexy|nude|nudes|naked|hookup|hook[\s-]?up|horny|nsfw|dick|tits|boobs|f[\W_]*u[\W_]*c[\W_]*k|wtf|bitch|slut|whore|cunt)\b/i;
+
+type SafetyWarning = "personal" | "inappropriate" | null;
+
+function evaluateSafety(text: string): SafetyWarning {
+  if (!text.trim()) return null;
+  if (PERSONAL_DETAILS.test(text.replace(/[\s-]/g, ""))) return "personal";
+  if (INAPPROPRIATE.test(text)) return "inappropriate";
+  return null;
+}
+
+const SAFETY_COPY: Record<Exclude<SafetyWarning, null>, string> = {
+  personal:
+    "It may be unsafe to share personal details such as bank details, account numbers, or private information. Please stay safe.",
+  inappropriate:
+    "This message may be inappropriate or unwarranted. Please keep your conversations respectful.",
+};
+
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
@@ -37,6 +58,16 @@ export default function ChatScreen() {
   const messages: MessageItem[] = conversations[id ?? ""] ?? [];
   const systemMessages = messages.filter((m) => m.senderId === "system");
   const realMessages = messages.filter((m) => m.senderId !== "system");
+
+  // Safety: warn (never block) when a draft contains personal details or
+  // inappropriate language. The warning is dismissible and resets whenever the
+  // type of issue changes.
+  const safetyWarning = useMemo(() => evaluateSafety(inputText), [inputText]);
+  const [warningDismissed, setWarningDismissed] = useState(false);
+  useEffect(() => {
+    setWarningDismissed(false);
+  }, [safetyWarning]);
+  const showWarning = safetyWarning !== null && !warningDismissed;
 
   function handleSend() {
     if (!inputText.trim() || !id) return;
@@ -162,6 +193,20 @@ export default function ChatScreen() {
           );
         }}
       />
+
+      {showWarning && safetyWarning && (
+        <View style={[styles.safetyBanner, { backgroundColor: "#FFF4E8", borderColor: "#FF8C42" }]}>
+          <Feather name="shield" size={16} color="#FF8C42" style={{ marginTop: 1 }} />
+          <Text style={[styles.safetyText, { color: "#8A4B12" }]}>{SAFETY_COPY[safetyWarning]}</Text>
+          <TouchableOpacity
+            onPress={() => setWarningDismissed(true)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            activeOpacity={0.7}
+          >
+            <Feather name="x" size={16} color="#8A4B12" />
+          </TouchableOpacity>
+        </View>
+      )}
 
       <View
         style={[
@@ -306,6 +351,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_500Medium",
     lineHeight: 20,
+  },
+  safetyBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    marginHorizontal: 12,
+    marginBottom: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  safetyText: {
+    flex: 1,
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontFamily: "Inter_500Medium",
   },
   inputContainer: {
     flexDirection: "row",

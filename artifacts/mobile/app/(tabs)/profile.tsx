@@ -81,13 +81,14 @@ export default function ProfileScreen() {
   const {
     profile, matches, photos, photoCaptions, addPhoto, removePhoto, updateProfile,
     isPremium, remaining, promptUpgrade,
-    following, followerIds, earnedBadgeIds, earnedBadges,
+    following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
   } = useApp();
   const router = useRouter();
   const [mediaLoading, setMediaLoading] = useState(false);
   const [coverLoading, setCoverLoading] = useState(false);
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const [vibesVisible, setVibesVisible] = useState(false);
+  const [circlesVisible, setCirclesVisible] = useState(false);
   const [badgeModal, setBadgeModal] = useState<string | null>(null);
   const [followersVisible, setFollowersVisible] = useState(false);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -133,6 +134,11 @@ export default function ProfileScreen() {
     setVibesVisible(false);
     setFollowersVisible(false);
     router.push(`/couple/${cid}` as any);
+  };
+
+  const openCircle = (cid: string) => {
+    setCirclesVisible(false);
+    router.push(`/circle/${cid}` as any);
   };
 
   function handleViewFollowers() {
@@ -317,12 +323,12 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Stats: Posts · Vibes · Interests */}
+        {/* Stats: Posts · Vibes · Circles */}
         <View style={s.statsRow}>
           {[
-            { value: postCount,                 label: "Posts",     onPress: undefined as undefined | (() => void) },
-            { value: vibeCount,                 label: "Vibes",     onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
-            { value: profile.interests.length,  label: "Interests", onPress: undefined as undefined | (() => void) },
+            { value: postCount,         label: "Posts",   onPress: undefined as undefined | (() => void) },
+            { value: vibeCount,         label: "Vibes",   onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
+            { value: circleRooms.length, label: "Circles", onPress: () => { Haptics.selectionAsync(); setCirclesVisible(true); } },
           ].map((stat) => (
             <TouchableOpacity
               key={stat.label}
@@ -702,6 +708,63 @@ export default function ProfileScreen() {
                   <Feather name="chevron-right" size={18} color={FAINT} />
                 </TouchableOpacity>
               ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Your Circles */}
+      <Modal
+        visible={circlesVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCirclesVisible(false)}
+      >
+        <View style={s.vibesOverlay}>
+          <TouchableOpacity style={s.vibesBackdrop} onPress={() => setCirclesVisible(false)} activeOpacity={1} />
+          <View style={s.vibesSheet}>
+            <View style={s.vibesHandle} />
+            <Text style={s.vibesTitle}>Your Circles</Text>
+            <Text style={s.vibesSub}>
+              {circleRooms.length === 0
+                ? "You haven't joined any circles yet."
+                : `${circleRooms.length} ${circleRooms.length === 1 ? "circle" : "circles"}`}
+            </Text>
+            <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
+              {circleRooms.map((c) => (
+                <TouchableOpacity
+                  key={c.id}
+                  style={s.vibesRow}
+                  onPress={() => openCircle(c.id)}
+                  activeOpacity={0.7}
+                >
+                  <LinearGradient
+                    colors={c.type === "business" ? ["#4A90E2", "#6C3BFF"] : ["#6C3BFF", "#FF8C42"]}
+                    style={s.vibesAvatar}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Feather name={c.type === "business" ? "briefcase" : "users"} size={18} color="#fff" />
+                  </LinearGradient>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.vibesName}>{c.name}</Text>
+                    <Text style={s.vibesMeta} numberOfLines={1}>
+                      {c.memberCount} member{c.memberCount !== 1 ? "s" : ""} · {c.visibility === "private" ? "Private" : "Public"}
+                    </Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={FAINT} />
+                </TouchableOpacity>
+              ))}
+              {circleRooms.length === 0 && (
+                <TouchableOpacity
+                  style={[s.vibesRow, { justifyContent: "center" }]}
+                  onPress={() => { setCirclesVisible(false); router.push("/(tabs)/circles" as any); }}
+                  activeOpacity={0.7}
+                >
+                  <Feather name="compass" size={16} color="#6C3BFF" />
+                  <Text style={[s.vibesName, { color: "#6C3BFF" }]}>Discover circles to join</Text>
+                </TouchableOpacity>
+              )}
             </ScrollView>
           </View>
         </View>
