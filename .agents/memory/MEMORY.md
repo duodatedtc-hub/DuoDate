@@ -4,6 +4,7 @@
 - [Circles visibility invariant](circles-visibility-invariant.md) — private circles never shown in suggestions/discovery; enforce public-only on load + in joinCircle (AppContext)
 - [Story & media patterns](story-and-media-patterns.md) — header camera posts to own 24h story (not feed); ephemeral TTL filtering; MediaView loop/paused/onEnd props for video stories
 - [Follow/Badge/Vibe systems](follow-badge-vibe-systems.md) — auto-badge engine gating (profile+route), trending needs persisted seed timestamps, follow≠match, free-user identity gating, block/report
+- [Booking guest rules](booking-guest-rules.md) — guest count by accountType (group 3-20 step1 / couple+friends 2-10 step2 even); build valid-options list intersected w/ venue capacity, never round min/max independently
 - [Free/Premium usage limits](usage-limits.md) — central usage caps in AppContext (usageRef for atomicity); guard at EVERY call site or caps silently bypass; global UpgradePrompt at nav root
 - [Notifications activity screen](notifications-activity-screen.md) — feed bell → /notifications (activity list), distinct from /settings/notifications (prefs); list derived from AppContext + mock incoming likes/vibes
 - [Light-theme overhaul](visual-overhaul-light-theme.md) — app is now WHITE/light (white text only on gradients/photos); all gamification incl. streak removed (data kept); IG profile (Posts/Vibes); local images via require key-map, never {uri}

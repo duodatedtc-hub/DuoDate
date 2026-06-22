@@ -1,0 +1,299 @@
+Implement the following updates across the DuoDate application. Ensure all features are fully functional across frontend, backend, database, permissions, moderation systems, and user experience flows.
+1. BUSINESS HUB — VERIFIED BUSINESS NETWORK PAGE
+Create a dedicated page called:
+DuoDate Business Hub
+This page is accessible through a user's profile only if their account has the verified Business Badge.
+Purpose:
+A dedicated networking space for verified entrepreneur couples/business duos to connect, collaborate, promote, and share.
+Access Rules
+Viewing:
+All DuoDate users can view the Business Hub
+All users can browse:
+Verified business profiles
+Business posts
+Products/services
+Business updates
+Posting & Interaction:
+Only verified business accounts can:
+Create posts
+Share updates
+Upload products/services
+Connect with other businesses
+Start business conversations
+Business Hub Features
+Include:
+Business Feed:
+Posts containing:
+Business updates
+Product launches
+Services
+Offers
+Collaborations
+Success stories
+Actions:
+Like
+Comment
+Share
+Save
+Message
+Business Profiles:
+Include:
+Business name
+Duo/business owners
+Logo/profile image
+Business description
+Industry category
+Location
+Website/social links
+Products/services
+Reviews/ratings
+Verification badge
+Business Connections:
+Allow verified businesses to:
+Follow businesses
+Connect
+Message
+Collaborate
+Add:
+Connection requests
+Accept/reject system
+2. CHAT SAFETY WARNING SYSTEM
+Create automated message safety monitoring.
+This applies to:
+Open chats
+Business chats
+Duo conversations
+Group conversations
+Personal Details Warning System
+When a user types:
+6–16 consecutive numbers
+Example:
+Bank details
+Phone numbers
+Account numbers
+Trigger warning popup.
+Warning Message:
+Display:
+"It may be unsafe to share personal details such as bank details, account numbers, or private information. Please stay safe."
+Popup requirements:
+Appears above keyboard/message area
+Has X button
+User can dismiss
+Does not block sending
+Logs warning event internally
+Sexual/Inappropriate Message Detection
+Create keyword and phrase monitoring.
+Detect:
+Explicit sexual terms
+Sexual requests
+Harassment phrases
+Unwanted sexual messages
+When triggered show:
+"This message may be inappropriate or unwarranted. Please make sure your conversations remain respectful."
+Requirements:
+X button dismissal
+Does not automatically delete message
+Keeps moderation logs
+Repeated warnings can trigger account review
+3. DATE OF BIRTH INPUT UPDATE
+Update onboarding DOB field.
+Requirements:
+Placeholder:
+Example: DD/MM/YYYY
+Input behaviour:
+When typing:
+Example: 01011990
+Automatically formats:
+01/01/1990
+Validation:
+Must be valid date
+Must confirm 18+ requirement
+4. PROFILE FLAGGING SYSTEM UPDATE
+When users flag a profile:
+Open a dropdown selection.
+Flag Reasons:
+Options:
+Inappropriate (Sexual)
+Harassment
+Violent Behaviour
+Fake Account
+Spam
+Scam/Fraud
+Hate Speech
+Underage Account
+Dangerous Behaviour
+Other
+Requirements:
+Required selection
+Optional description box
+Submit report
+Store moderation record
+5. EXPERIENCE BOOKING — GUEST SELECTION
+Update experience booking flow.
+Guest selector:
+Only allow increments of 2.
+Options:
+2 Guests
+4 Guests
+6 Guests
+8 Guests
+10 Guests
+Applies to:
+Restaurant bookings
+Activities
+Experiences
+Events
+6. LOCATION INPUT DURING ONBOARDING
+Add location field.
+User can enter:
+Option 1: First part of postcode
+Example:
+SW19
+CR4
+M1
+Option 2: Area
+Example:
+Wimbledon
+Manchester
+Birmingham
+Use location for:
+Discover matching
+Experience recommendations
+Duo suggestions
+7. TRAVEL MODE FEATURE
+Create a travel feature allowing users to temporarily change location.
+Travel Mode
+Users can enable:
+"I'm travelling"
+Options:
+Destination country
+Destination city
+Travel dates
+When enabled:
+Profile displays:
+✈️ Travelling
+Example:
+"Travelling in Spain"
+Use travel mode for:
+Discover nearby duos
+Meet people abroad
+Find activities
+Experience recommendations
+8. MATCHING COUPLES INTERESTS
+Add onboarding section:
+"Matching Couples Interests"
+Purpose:
+Allows users to select what type of duos they want to connect with.
+Use existing interest system.
+Examples:
+Gaming
+Fashion
+Travel
+Fitness
+Food
+Cars
+Music
+Movies
+Books
+Cigars
+Trains
+Sports
+Technology
+Nightlife
+Rules:
+Multiple selections allowed
+Editable in profile settings
+Used by discovery algorithm
+9. OPEN CHAT MESSAGE NAME TAGS
+For duo/group accounts:
+Each person must have their own identity label in chats.
+Example:
+Instead of:
+"Hi"
+Display:
+James (The Jetsons): Hi
+Sarah (The Jetsons): Hello
+Requirements:
+Each member has their own profile name
+Show sender identity in every message
+Works for:
+Couples
+Duos
+Groups
+10. PROFILE ACTIVITY TRACKING UPDATE
+Replace profile activity stats.
+Remove:
+Likes
+Matches etc.
+Replace with:
+Profile Activity Tabs:
+Posts
+Follows
+Vibes
+Circles
+DuoDates
+Display counts:
+Example:
+Posts: 45
+Followers: 320
+Vibes: 210
+Circles: 18
+DuoDates: 12
+11. UN-VIBE FEATURE
+If not already implemented, add ability to remove a vibe connection.
+When viewing another profile:
+Button:
+"Vibed"
+When clicked:
+Options:
+Remove Vibe
+Confirmation:
+"Are you sure you want to remove this vibe?"
+Effects:
+Removes connection
+Updates profile counts
+Stops appearing in vibe interactions
+12. DATABASE / BACKEND REQUIREMENTS
+Add/update:
+Business:
+business_profiles
+business_verification
+business_posts
+business_connections
+Safety:
+message_warning_logs
+flagged_profiles
+moderation_actions
+Travel:
+travel_mode
+travel_destination
+travel_dates
+Matching:
+matching_interests
+Profile:
+vibes
+follows
+circles
+duodates
+Chat:
+member_sender_identity
+13. SECURITY REQUIREMENTS
+Ensure:
+GDPR compliance
+Secure document handling
+Encrypted sensitive data
+Abuse reporting system
+Rate limiting
+Spam prevention
+14. FINAL UX REQUIREMENT
+All new features must maintain DuoDate's brand identity:
+"Double the Connection."
+The app remains:
+A social network for duos
+Not a dating/swinging platform
+Focused on friendships, experiences, communities and business connections
+All features must work together seamlessly across:
+Couples
+Friends/Duos
+Groups
+Entrepreneur Couples

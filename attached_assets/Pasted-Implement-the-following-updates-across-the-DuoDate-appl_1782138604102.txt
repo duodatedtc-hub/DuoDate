@@ -1,0 +1,151 @@
+Implement the following updates across the DuoDate application. Ensure changes apply to frontend UI, backend logic, database schema, onboarding flows, and payment systems where relevant.
+1. PRICING UPDATE
+Subscription Plans
+Update pricing as follows:
+Premium Plan (Couple / Duo / Group compatible where applicable)
+New price: £24.99 / month
+Update yearly price accordingly:
+Apply ~15–20% discount from total monthly cost
+Yearly pricing must be dynamically calculated (no hardcoding)
+Group Account Plan
+New price: £34.99 / month
+Yearly equivalent should follow same discount logic
+Requirements:
+Update Stripe (or payment provider) products + pricing tiers
+Ensure billing system reflects updated prices everywhere
+Apply changes across:
+Subscription page
+Checkout flow
+Onboarding pricing screen
+Ensure consistent display across app
+2. GROUP ACCOUNT SECURITY (ONBOARDING)
+Add enhanced verification for Group Accounts only during onboarding.
+Requirements:
+Mandatory identity verification step for at least one admin user
+Upload required:
+Passport OR Driving License
+Upload rules:
+Front side required
+Back side optional (depending on document type)
+Validation rules:
+Block account creation until verification is completed
+Add verification status system:
+Pending
+Approved
+Rejected
+Security:
+Encrypt and securely store uploaded documents
+Ensure GDPR compliance for all stored identity data
+3. MEDIA FEATURES (PROFILE, FEED, LIVE STORIES)
+Add media upload functionality across:
+Supported Areas:
+Couple Profiles
+Duo Profiles
+Group Profiles
+Feed Posts
+Live Stories
+Media Input Button:
+Add a unified Media button with options:
+Upload Photo
+Upload Video
+Capture Photo / Video
+Select from Gallery
+Post Controls (for all media):
+Edit caption
+Delete media/post
+Reorder media (multi-upload support)
+Privacy settings:
+Public
+Friends only
+Private
+Performance requirements:
+Image/video compression
+CDN or optimized storage system
+Lazy loading in feeds
+4. INTERESTS SYSTEM EXPANSION
+Expand selectable interests for all user types.
+Add new interests:
+Cigars
+Gaming
+Fashion
+Trains
+Books
+Travel
+Fitness
+Music
+Movies
+Nightlife
+Sports
+Tech
+Food
+Cars
+Rules:
+Multiple interests selectable per account
+Editable at any time in settings
+Used for:
+Matching system
+Feed personalization
+Discovery recommendations
+5. VIBE SYSTEM UPDATE
+Rules:
+Users can select up to 3 vibes per selection event
+Enforce max limit in UI + backend validation
+UI behavior:
+Display selected vibes as chips/tags
+Allow toggle to deselect
+Prevent submission above 3 selections
+6. OPTIONAL NAME SYSTEM (BASED ON ACCOUNT TYPE)
+Add optional naming fields depending on account type:
+A) Couple Accounts
+Field: Couple Name (optional)
+Examples:
+“Mr & Mrs Smith”
+“Brangelina”
+“The Jetsons”
+Display:
+Show above profile picture OR next to both first names in header
+B) Duo Accounts
+Field: Duo Name (optional)
+Examples:
+“OutKast”
+“The White Stripes”
+Display:
+Prominently shown on duo profile header above profile image
+C) Group Accounts
+Field: Group Name (optional)
+Examples:
+“The Powerpuff Girls”
+“The Avengers”
+“Wu-Tang Clan”
+“Pink Ladies”
+Display:
+Primary title on group profile page
+Overrides default group label if provided
+7. DATABASE / BACKEND UPDATES
+Update schema to include:
+subscription_plans (updated pricing fields)
+group_verification_documents
+media_assets (if not already existing)
+user_interests (array)
+vibe_selections (max 3 enforced server-side)
+optional naming fields:
+couple_name
+duo_name
+group_name
+8. VALIDATION & SECURITY REQUIREMENTS
+Enforce server-side validation for:
+Media uploads
+Max 3 vibe selections
+Group verification requirement
+Ensure GDPR compliance for ID storage
+Secure file upload handling (signed URLs or equivalent storage security)
+9. UX / FLOW REQUIREMENTS
+No Individual account flows anywhere in the app
+Onboarding must dynamically adapt based on:
+Couple account
+Duo account
+Group account
+UX standards:
+Use chip-based selection for vibes + interests
+Keep media upload UX TikTok/Instagram-style
+Ensure smooth onboarding progression with minimal friction

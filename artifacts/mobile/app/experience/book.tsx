@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -41,7 +41,7 @@ export default function BookScreen() {
   const router = useRouter();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { addBooking, matches } = useApp();
+  const { addBooking, matches, profile } = useApp();
 
   const exp = MOCK_EXPERIENCES.find((e) => e.id === id);
   const pkg = EXPERIENCE_PACKAGES.find((p) => p.experienceId === id);
@@ -61,6 +61,43 @@ export default function BookScreen() {
   const [agreed, setAgreed] = useState({ terms: false, privacy: false, cancel: false, extras: false, guidelines: false });
   const [processing, setProcessing] = useState(false);
   const [confirmed, setConfirmed] = useState<Booking | null>(null);
+
+  // Guest-count rules adapt to account type:
+  //  · Group accounts: 3–20 guests, in steps of 1 (any whole number).
+  //  · Couple / Duo (friends) accounts: 2–10 guests, in steps of 2 (even only).
+  // The account range is then intersected with the venue/package capacity, and
+  // we build the exact list of valid options so we never offer (or coerce to) a
+  // value outside the venue's capacity — even when capacity is narrow or odd.
+  const isGroup = profile?.accountType === "group";
+  const guestStep = isGroup ? 1 : 2;
+  const acctMin = isGroup ? 3 : 2;
+  const acctMax = isGroup ? 20 : 10;
+  const guestOptions = React.useMemo(() => {
+    const lo = Math.max(acctMin, pkg?.minCapacity ?? acctMin);
+    const hi = Math.min(acctMax, pkg?.maxCapacity ?? acctMax);
+    let start = lo;
+    if (!isGroup && start % 2 !== 0) start += 1; // standard accounts book in pairs
+    const opts: number[] = [];
+    for (let v = start; v <= hi; v += guestStep) opts.push(v);
+    return opts;
+  }, [isGroup, guestStep, acctMin, acctMax, pkg?.minCapacity, pkg?.maxCapacity]);
+
+  const hasValidGuests = guestOptions.length > 0;
+  const guestMin = hasValidGuests ? guestOptions[0] : 0;
+  const guestMax = hasValidGuests ? guestOptions[guestOptions.length - 1] : 0;
+
+  // Keep the selected count valid whenever the rules change (e.g. account type
+  // or package), snapping into range and onto an allowed increment.
+  useEffect(() => {
+    if (!hasValidGuests) return;
+    setAttendees((a) => {
+      let v = a;
+      if (!isGroup && v % 2 !== 0) v += 1;
+      if (v < guestMin) v = guestMin;
+      if (v > guestMax) v = guestMax;
+      return v;
+    });
+  }, [guestMin, guestMax, isGroup, hasValidGuests]);
 
   if (!exp || !pkg) {
     return (
@@ -85,7 +122,7 @@ export default function BookScreen() {
 
   const canNext = [
     selDate !== "" && selTime !== "",
-    attendees >= pkg.minCapacity && attendees <= pkg.maxCapacity,
+    hasValidGuests && attendees >= guestMin && attendees <= guestMax && (isGroup || attendees % 2 === 0),
     payMethod !== "card" || (cardNum.replace(/\s/g, "").length >= 13 && cardExp.length >= 5 && cardCvc.length >= 3),
     allAgreed,
   ];
@@ -106,6 +143,15 @@ export default function BookScreen() {
   async function handlePay() {
     if (!allAgreed) {
       Alert.alert("Please agree to all terms", "Tick all checkboxes before proceeding.");
+      return;
+    }
+    if (attendees < guestMin || attendees > guestMax || (!isGroup && attendees % 2 !== 0)) {
+      Alert.alert(
+        "Invalid guest count",
+        isGroup
+          ? `Choose between ${guestMin} and ${guestMax} guests.`
+          : `Standard accounts book in pairs — choose an even number between ${guestMin} and ${guestMax}.`,
+      );
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -307,27 +353,44 @@ export default function BookScreen() {
           <View style={ss.stepContent}>
             <Text style={[ss.stepHeading, { color: colors.foreground }]}>Number of Guests</Text>
             <Text style={[ss.stepSub, { color: colors.mutedForeground }]}>
-              {pkg.pricingType === "per_couple" ? "Priced per couple" : "Priced per person"} · {pkg.minCapacity}–{pkg.maxCapacity} guests
+              {hasValidGuests
+                ? `${pkg.pricingType === "per_couple" ? "Priced per couple" : "Priced per person"} · ${guestMin}–${guestMax} guests · in steps of ${guestStep}`
+                : "This venue's capacity doesn't fit your account's group size."}
             </Text>
 
-            <View style={[ss.attendeeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <TouchableOpacity
-                style={[ss.attendeeBtn, { backgroundColor: colors.muted, opacity: attendees <= pkg.minCapacity ? 0.4 : 1 }]}
-                onPress={() => { if (attendees > pkg.minCapacity) { Haptics.selectionAsync(); setAttendees((a) => a - 1); } }}
-              >
-                <Feather name="minus" size={20} color={colors.foreground} />
-              </TouchableOpacity>
-              <View style={ss.attendeeCenter}>
-                <Text style={[ss.attendeeNum, { color: colors.foreground }]}>{attendees}</Text>
-                <Text style={[ss.attendeeSub, { color: colors.mutedForeground }]}>guests</Text>
+            {!hasValidGuests ? (
+              <View style={[ss.infoBox, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+                <Feather name="users" size={14} color={colors.mutedForeground} />
+                <Text style={[ss.infoText, { color: colors.mutedForeground }]}>
+                  {isGroup
+                    ? `Group bookings need ${acctMin}–${acctMax} guests, but this venue can't accommodate that range. Try another experience.`
+                    : `Couple & Duo bookings come in pairs of ${acctMin}–${acctMax}, which this venue can't accommodate. Try another experience.`}
+                </Text>
               </View>
-              <TouchableOpacity
-                style={[ss.attendeeBtn, { backgroundColor: colors.muted, opacity: attendees >= pkg.maxCapacity ? 0.4 : 1 }]}
-                onPress={() => { if (attendees < pkg.maxCapacity) { Haptics.selectionAsync(); setAttendees((a) => a + 1); } }}
-              >
-                <Feather name="plus" size={20} color={colors.foreground} />
-              </TouchableOpacity>
-            </View>
+            ) : (
+              <View style={[ss.attendeeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <TouchableOpacity
+                  style={[ss.attendeeBtn, { backgroundColor: colors.muted, opacity: attendees <= guestMin ? 0.4 : 1 }]}
+                  disabled={attendees <= guestMin}
+                  onPress={() => { if (attendees > guestMin) { Haptics.selectionAsync(); setAttendees((a) => Math.max(guestMin, a - guestStep)); } }}
+                >
+                  <Feather name="minus" size={20} color={colors.foreground} />
+                  <Text style={[ss.attendeeBtnStep, { color: colors.mutedForeground }]}>{guestStep}</Text>
+                </TouchableOpacity>
+                <View style={ss.attendeeCenter}>
+                  <Text style={[ss.attendeeNum, { color: colors.foreground }]}>{attendees}</Text>
+                  <Text style={[ss.attendeeSub, { color: colors.mutedForeground }]}>guests</Text>
+                </View>
+                <TouchableOpacity
+                  style={[ss.attendeeBtn, { backgroundColor: colors.muted, opacity: attendees >= guestMax ? 0.4 : 1 }]}
+                  disabled={attendees >= guestMax}
+                  onPress={() => { if (attendees < guestMax) { Haptics.selectionAsync(); setAttendees((a) => Math.min(guestMax, a + guestStep)); } }}
+                >
+                  <Feather name="plus" size={20} color={colors.foreground} />
+                  <Text style={[ss.attendeeBtnStep, { color: colors.mutedForeground }]}>{guestStep}</Text>
+                </TouchableOpacity>
+              </View>
+            )}
 
             <View style={[ss.totalRow, { backgroundColor: colors.primary + "10", borderColor: colors.primary + "30" }]}>
               <Text style={[ss.totalLabel, { color: colors.foreground }]}>Total</Text>
@@ -666,6 +729,7 @@ const ss = StyleSheet.create({
 
   attendeeCard: { flexDirection: "row", alignItems: "center", borderRadius: 18, borderWidth: 1.5, padding: 10, gap: 20, alignSelf: "center" },
   attendeeBtn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  attendeeBtnStep: { fontSize: 10, fontWeight: "700", marginTop: 1 },
   attendeeCenter: { alignItems: "center", minWidth: 60 },
   attendeeNum: { fontSize: 38, fontFamily: "Inter_700Bold" },
   attendeeSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
