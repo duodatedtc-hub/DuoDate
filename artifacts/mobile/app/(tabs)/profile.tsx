@@ -24,6 +24,11 @@ import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { captureMedia, pickMedia } from "@/utils/media";
 import { confirmDialog } from "@/utils/dialog";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
+import Badge from "@/components/Badge";
+import BadgeDetailModal from "@/components/BadgeDetailModal";
+import { FollowCounts } from "@/components/FollowButton";
+import { BADGES, highestAchievement } from "@/data/badgeData";
+import { formatCount } from "@/data/followData";
 
 const SW = Dimensions.get("window").width;
 const MEDIA_GAP = 2;
@@ -73,12 +78,18 @@ const SETTINGS_ROWS = [
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, matches, photos, photoCaptions, addPhoto, removePhoto, updateProfile, isPremium, remaining, promptUpgrade } = useApp();
+  const {
+    profile, matches, photos, photoCaptions, addPhoto, removePhoto, updateProfile,
+    isPremium, remaining, promptUpgrade,
+    following, followerIds, earnedBadgeIds, earnedBadges,
+  } = useApp();
   const router = useRouter();
   const [mediaLoading, setMediaLoading] = useState(false);
   const [coverLoading, setCoverLoading] = useState(false);
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const [vibesVisible, setVibesVisible] = useState(false);
+  const [badgeModal, setBadgeModal] = useState<string | null>(null);
+  const [followersVisible, setFollowersVisible] = useState(false);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const coverImg = profile?.coverPhoto ? { uri: profile.coverPhoto } : mediaImage("venue_1")!;
   const placeholderAvatar = coupleImage("couple_1")!;
@@ -109,10 +120,33 @@ export default function ProfileScreen() {
     .map((mid) => MOCK_COUPLES.find((c) => c.id === mid))
     .filter((c): c is (typeof MOCK_COUPLES)[number] => Boolean(c));
 
+  // Badges: highest achievement for the header + earned/locked sets for the grid.
+  const topBadge = highestAchievement(earnedBadgeIds);
+  const lockedBadgeIds = BADGES.map((b) => b.id).filter((id) => !earnedBadgeIds.includes(id));
+
+  // Follower couples (only revealed to Premium; free users see a gated count).
+  const followerCouples = followerIds
+    .map((fid) => MOCK_COUPLES.find((c) => c.id === fid))
+    .filter((c): c is (typeof MOCK_COUPLES)[number] => Boolean(c));
+
   const openCouple = (cid: string) => {
     setVibesVisible(false);
+    setFollowersVisible(false);
     router.push(`/couple/${cid}` as any);
   };
+
+  function handleViewFollowers() {
+    Haptics.selectionAsync();
+    const n = followerIds.length;
+    if (isPremium) {
+      setFollowersVisible(true);
+      return;
+    }
+    promptUpgrade({
+      title: "See who's interested",
+      message: `${n} ${n === 1 ? "duo is" : "duos are"} interested in your profile. Upgrade to DuoDate Premium to see who's following you.`,
+    });
+  }
 
   const accountLabel = profile.accountType === "friends" ? "Friends" :
                        profile.accountType === "group"   ? "Group"   : "Couple";
@@ -311,6 +345,9 @@ export default function ProfileScreen() {
           <View style={s.accountPill}>
             <Text style={s.accountPillText}>{accountLabel}</Text>
           </View>
+          {topBadge && (
+            <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
+          )}
         </View>
         {profile.vibe ? (
           <View style={s.vibeRow}>
@@ -319,6 +356,24 @@ export default function ProfileScreen() {
           </View>
         ) : null}
       </View>
+
+      {/* ─────────── FOLLOW COUNTS ─────────── */}
+      <TouchableOpacity
+        style={s.followRow}
+        onPress={handleViewFollowers}
+        activeOpacity={0.7}
+      >
+        <FollowCounts
+          followers={formatCount(followerIds.length)}
+          following={formatCount(following.length)}
+        />
+        {!isPremium && (
+          <View style={s.followHint}>
+            <Feather name="lock" size={11} color="#6C3BFF" />
+            <Text style={s.followHintText}>Tap to see who's interested</Text>
+          </View>
+        )}
+      </TouchableOpacity>
 
       {/* ─────────── ACTION BUTTONS ─────────── */}
       <View style={s.actionRow}>
@@ -444,6 +499,53 @@ export default function ProfileScreen() {
             </View>
           </View>
         )}
+
+        {/* ─────────── BADGES & ACHIEVEMENTS ─────────── */}
+        <View style={s.card}>
+          <View style={s.cardHeader}>
+            <View style={s.cardHeaderLeft}>
+              <LinearGradient colors={["#6C3BFF", "#8B5CF6"]} style={s.cardIconGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                <Feather name="award" size={13} color="#fff" />
+              </LinearGradient>
+              <Text style={s.cardTitle}>Badges</Text>
+            </View>
+            <View style={s.countPill}>
+              <Text style={s.countPillText}>{earnedBadgeIds.length}</Text>
+            </View>
+          </View>
+
+          {earnedBadgeIds.length > 0 ? (
+            <View style={s.badgeGrid}>
+              {earnedBadgeIds.map((id) => (
+                <View key={id} style={s.badgeChip}>
+                  <Badge id={id} size="md" showLabel onPress={() => setBadgeModal(id)} />
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={s.badgeEmpty}>
+              Complete your profile and start connecting to earn your first badges.
+            </Text>
+          )}
+
+          {lockedBadgeIds.length > 0 && (
+            <>
+              <Text style={s.lockedHeader}>LOCKED</Text>
+              <View style={s.badgeGrid}>
+                {lockedBadgeIds.map((id) => (
+                  <TouchableOpacity
+                    key={id}
+                    style={[s.badgeChip, s.badgeChipLocked]}
+                    onPress={() => setBadgeModal(id)}
+                    activeOpacity={0.8}
+                  >
+                    <Badge id={id} size="md" showLabel />
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          )}
+        </View>
 
         {/* ─────────── AVAILABILITY ─────────── */}
         {profile.availability && profile.availability.length > 0 && (
@@ -604,6 +706,59 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Followers (Premium-only reveal) */}
+      <Modal
+        visible={followersVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setFollowersVisible(false)}
+      >
+        <View style={s.vibesOverlay}>
+          <TouchableOpacity style={s.vibesBackdrop} onPress={() => setFollowersVisible(false)} activeOpacity={1} />
+          <View style={s.vibesSheet}>
+            <View style={s.vibesHandle} />
+            <Text style={s.vibesTitle}>Followers</Text>
+            <Text style={s.vibesSub}>
+              {followerCouples.length === 0
+                ? "No one is following you yet."
+                : `${followerCouples.length} ${followerCouples.length === 1 ? "duo is" : "duos are"} interested in your profile`}
+            </Text>
+            <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
+              {followerCouples.map((c) => (
+                <TouchableOpacity
+                  key={c.id}
+                  style={s.vibesRow}
+                  onPress={() => openCouple(c.id)}
+                  activeOpacity={0.7}
+                >
+                  <LinearGradient
+                    colors={c.gradientColors as [string, string]}
+                    style={s.vibesAvatar}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={s.vibesAvatarText}>
+                      {c.names[0][0].toUpperCase()}{c.names[1][0].toUpperCase()}
+                    </Text>
+                  </LinearGradient>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.vibesName}>{c.names[0]} & {c.names[1]}</Text>
+                    <Text style={s.vibesMeta} numberOfLines={1}>{c.vibe}</Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={FAINT} />
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      <BadgeDetailModal
+        badgeId={badgeModal}
+        earnedDate={badgeModal ? earnedBadges[badgeModal] ?? null : null}
+        onClose={() => setBadgeModal(null)}
+      />
     </ScrollView>
   );
 }
@@ -657,6 +812,22 @@ const s = StyleSheet.create({
   statCol: { alignItems: "center", gap: 2 },
   statValue: { fontSize: 21, fontFamily: "Inter_700Bold", color: TEXT },
   statLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: MUTED },
+
+  // Follow counts
+  followRow: { alignItems: "center", paddingTop: 14, gap: 6 },
+  followHint: { flexDirection: "row", alignItems: "center", gap: 5 },
+  followHintText: { fontSize: 11.5, fontFamily: "Inter_500Medium", color: "#6C3BFF" },
+
+  // Badges
+  badgeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  badgeChip: {
+    flexDirection: "row", alignItems: "center",
+    paddingVertical: 7, paddingHorizontal: 10, borderRadius: 14,
+    backgroundColor: SURFACE, borderWidth: 1, borderColor: BORDER,
+  },
+  badgeChipLocked: { opacity: 0.45, backgroundColor: "rgba(0,0,0,0.04)", borderColor: "rgba(0,0,0,0.08)" },
+  badgeEmpty: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, lineHeight: 19 },
+  lockedHeader: { fontSize: 11, letterSpacing: 1, fontFamily: "Inter_700Bold", color: FAINT, marginTop: 4 },
   // Vibes modal
   vibesOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   vibesBackdrop: { ...StyleSheet.absoluteFillObject },

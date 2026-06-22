@@ -1,0 +1,122 @@
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
+import React from "react";
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+
+/**
+ * Follow / Following toggle button.
+ *
+ * Follow is a lightweight social connection (distinct from a match). When
+ * following, the button shows a subtle outlined "Following" state.
+ *
+ * Props:
+ * - following: current follow state
+ * - onToggle: called when tapped (parent owns the state)
+ * - size: "sm" | "md" (default "md")
+ * - followsYou: shows a "Follows you" hint when true and not yet following back
+ */
+export default function FollowButton({
+  following,
+  onToggle,
+  size = "md",
+  followsYou = false,
+}: {
+  following: boolean;
+  onToggle: () => void;
+  size?: "sm" | "md";
+  followsYou?: boolean;
+}) {
+  const sm = size === "sm";
+  const padV = sm ? 8 : 12;
+  const padH = sm ? 14 : 20;
+  const fontSize = sm ? 13 : 14.5;
+
+  function handlePress() {
+    if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onToggle();
+  }
+
+  if (following) {
+    return (
+      <TouchableOpacity
+        style={[styles.outline, { paddingVertical: padV, paddingHorizontal: padH }]}
+        onPress={handlePress}
+        activeOpacity={0.85}
+      >
+        <Feather name="check" size={sm ? 14 : 16} color="#6C3BFF" />
+        <Text style={[styles.outlineText, { fontSize }]}>Following</Text>
+      </TouchableOpacity>
+    );
+  }
+
+  return (
+    <TouchableOpacity onPress={handlePress} activeOpacity={0.9} style={styles.wrap}>
+      <LinearGradient
+        colors={["#6C3BFF", "#4A90E2"]}
+        style={[styles.solid, { paddingVertical: padV, paddingHorizontal: padH }]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+      >
+        <Feather name="user-plus" size={sm ? 14 : 16} color="#FFFFFF" />
+        <Text style={[styles.solidText, { fontSize }]}>
+          {followsYou ? "Follow back" : "Follow"}
+        </Text>
+      </LinearGradient>
+    </TouchableOpacity>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { borderRadius: 14, overflow: "hidden" },
+  solid: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 14,
+  },
+  solidText: { color: "#FFFFFF", fontFamily: "Inter_600SemiBold" },
+  outline: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: "#6C3BFF",
+    backgroundColor: "rgba(108,59,255,0.06)",
+  },
+  outlineText: { color: "#6C3BFF", fontFamily: "Inter_600SemiBold" },
+});
+
+// Re-export a small inline counts row helper for convenience in profiles/cards.
+export function FollowCounts({
+  followers,
+  following,
+}: {
+  followers: string;
+  following: string;
+}) {
+  return (
+    <View style={countStyles.row}>
+      <View style={countStyles.item}>
+        <Text style={countStyles.value}>{followers}</Text>
+        <Text style={countStyles.label}>Followers</Text>
+      </View>
+      <View style={countStyles.divider} />
+      <View style={countStyles.item}>
+        <Text style={countStyles.value}>{following}</Text>
+        <Text style={countStyles.label}>Following</Text>
+      </View>
+    </View>
+  );
+}
+
+const countStyles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center" },
+  item: { alignItems: "center", paddingHorizontal: 18 },
+  value: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#15101F" },
+  label: { fontSize: 11.5, color: "rgba(0,0,0,0.5)", marginTop: 1 },
+  divider: { width: 1, height: 26, backgroundColor: "rgba(0,0,0,0.1)" },
+});

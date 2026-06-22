@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   INITIAL_CONVERSATIONS,
   INITIAL_MATCHES,
@@ -16,6 +16,14 @@ import {
   type CircleVisibility,
   type CircleMessage,
 } from "@/data/circleData";
+import type { SentVibe, ReceivedVibe } from "@/data/vibeData";
+import { USER_FOLLOWER_IDS } from "@/data/followData";
+import {
+  computeEarnedBadges,
+  getBadge,
+  type ActivitySnapshot,
+  type BadgeDef,
+} from "@/data/badgeData";
 
 export type AccountType = "couple" | "friends" | "group";
 export type CircleCategory = "social" | "business" | "activity";
@@ -133,6 +141,17 @@ export interface PostComment {
   timestamp: string;
 }
 
+/** Seed a few inbound vibes so the "who interacted with you" surface has content. */
+function seedReceivedVibes(): ReceivedVibe[] {
+  const now = Date.now();
+  const h = 60 * 60 * 1000;
+  return [
+    { id: "rv1", fromCoupleId: "c3", vibeId: "spark", timestamp: new Date(now - 2 * h).toISOString() },
+    { id: "rv2", fromCoupleId: "c6", vibeId: "coffee", timestamp: new Date(now - 20 * h).toISOString() },
+    { id: "rv3", fromCoupleId: "c2", vibeId: "wine", timestamp: new Date(now - 44 * h).toISOString() },
+  ];
+}
+
 const STORAGE_KEYS = {
   PROFILE:       "@duodate:profile",
   LIKED:         "@duodate:liked",
@@ -153,6 +172,12 @@ const STORAGE_KEYS = {
   POST_COMMENTS: "@duodate:postComments",
   CREDENTIALS:   "@duodate:credentials",
   USAGE:         "@duodate:usage",
+  FOLLOWING:     "@duodate:following",
+  SENT_VIBES:    "@duodate:sentVibes",
+  RECEIVED_VIBES:"@duodate:receivedVibes",
+  EARNED_BADGES: "@duodate:earnedBadges",
+  BLOCKED:       "@duodate:blocked",
+  REMOVED_FOLLOWERS: "@duodate:removedFollowers",
 };
 
 export interface MyProfile {
@@ -220,6 +245,27 @@ interface AppContextType {
   addStorySegment: (media: { uri: string; kind: "image" | "video" }) => void;
   removeStorySegment: (id: string) => void;
   addPostComment: (postId: string, text: string) => void;
+  // Follow system
+  following: string[];
+  isFollowing: (coupleId: string) => boolean;
+  followCouple: (coupleId: string) => void;
+  unfollowCouple: (coupleId: string) => void;
+  followerIds: string[];
+  removeFollower: (coupleId: string) => void;
+  // Vibe system
+  sentVibes: SentVibe[];
+  receivedVibes: ReceivedVibe[];
+  sendVibe: (coupleId: string, vibeId: string) => void;
+  // Safety
+  blocked: string[];
+  blockCouple: (coupleId: string) => void;
+  reportCouple: (coupleId: string) => void;
+  // Badges
+  activity: ActivitySnapshot;
+  earnedBadges: Record<string, string>;
+  earnedBadgeIds: string[];
+  pendingBadge: BadgeDef | null;
+  dismissBadgePrompt: () => void;
 }
 
 const EMPTY_CIRCLES: Circles = { social: [], business: [], activity: [] };
@@ -251,6 +297,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // read the freshest counts and stay atomic — React state alone lags a tick.
   const usageRef = useRef<Usage>(usage);
   const [upgradePrompt, setUpgradePrompt] = useState<{ title: string; message: string } | null>(null);
+  const [following, setFollowing] = useState<string[]>([]);
+  const [sentVibes, setSentVibes] = useState<SentVibe[]>([]);
+  const [receivedVibes, setReceivedVibes] = useState<ReceivedVibe[]>(seedReceivedVibes());
+  const [earnedBadges, setEarnedBadges] = useState<Record<string, string>>({});
+  const [blocked, setBlocked] = useState<string[]>([]);
+  const [removedFollowers, setRemovedFollowers] = useState<string[]>([]);
+  const [pendingBadge, setPendingBadge] = useState<BadgeDef | null>(null);
 
   const isPremium = false;
 
@@ -315,6 +368,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       }
       if (postCommentsStr) setPostComments(JSON.parse(postCommentsStr));
+
+      const [followingStr, sentVibesStr, receivedVibesStr, earnedBadgesStr, blockedStr, removedFollowersStr] =
+        await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEYS.FOLLOWING),
+          AsyncStorage.getItem(STORAGE_KEYS.SENT_VIBES),
+          AsyncStorage.getItem(STORAGE_KEYS.RECEIVED_VIBES),
+          AsyncStorage.getItem(STORAGE_KEYS.EARNED_BADGES),
+          AsyncStorage.getItem(STORAGE_KEYS.BLOCKED),
+          AsyncStorage.getItem(STORAGE_KEYS.REMOVED_FOLLOWERS),
+        ]);
+      if (followingStr) setFollowing(JSON.parse(followingStr));
+      if (sentVibesStr) setSentVibes(JSON.parse(sentVibesStr));
+      if (receivedVibesStr) {
+        setReceivedVibes(JSON.parse(receivedVibesStr));
+      } else {
+        // Persist the seed once so timestamps stay stable across restarts —
+        // otherwise "trending" (last-7-day vibes) would never truly expire.
+        const seed = seedReceivedVibes();
+        setReceivedVibes(seed);
+        AsyncStorage.setItem(STORAGE_KEYS.RECEIVED_VIBES, JSON.stringify(seed));
+      }
+      if (earnedBadgesStr) setEarnedBadges(JSON.parse(earnedBadgesStr));
+      if (blockedStr) setBlocked(JSON.parse(blockedStr));
+      if (removedFollowersStr) setRemovedFollowers(JSON.parse(removedFollowersStr));
 
       const usageStr = await AsyncStorage.getItem(STORAGE_KEYS.USAGE);
       if (usageStr) {
@@ -690,6 +767,160 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  // ── Follow system ──────────────────────────────────────────────────
+  function isFollowing(coupleId: string): boolean {
+    return following.includes(coupleId);
+  }
+
+  function followCouple(coupleId: string) {
+    setFollowing((prev) => {
+      if (prev.includes(coupleId)) return prev;
+      const updated = [...prev, coupleId];
+      AsyncStorage.setItem(STORAGE_KEYS.FOLLOWING, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function unfollowCouple(coupleId: string) {
+    setFollowing((prev) => {
+      const updated = prev.filter((id) => id !== coupleId);
+      AsyncStorage.setItem(STORAGE_KEYS.FOLLOWING, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function removeFollower(coupleId: string) {
+    setRemovedFollowers((prev) => {
+      if (prev.includes(coupleId)) return prev;
+      const updated = [...prev, coupleId];
+      AsyncStorage.setItem(STORAGE_KEYS.REMOVED_FOLLOWERS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  // ── Vibe system ────────────────────────────────────────────────────
+  function sendVibe(coupleId: string, vibeId: string) {
+    const vibe: SentVibe = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      coupleId,
+      vibeId,
+      timestamp: new Date().toISOString(),
+    };
+    setSentVibes((prev) => {
+      const updated = [vibe, ...prev];
+      AsyncStorage.setItem(STORAGE_KEYS.SENT_VIBES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  // ── Safety ─────────────────────────────────────────────────────────
+  function blockCouple(coupleId: string) {
+    setBlocked((prev) => {
+      if (prev.includes(coupleId)) return prev;
+      const updated = [...prev, coupleId];
+      AsyncStorage.setItem(STORAGE_KEYS.BLOCKED, JSON.stringify(updated));
+      return updated;
+    });
+    // Blocking severs any existing follow/match relationship.
+    setFollowing((prev) => {
+      const updated = prev.filter((id) => id !== coupleId);
+      AsyncStorage.setItem(STORAGE_KEYS.FOLLOWING, JSON.stringify(updated));
+      return updated;
+    });
+    setMatches((prev) => {
+      const updated = prev.filter((id) => id !== coupleId);
+      AsyncStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function reportCouple(coupleId: string) {
+    // Reporting also blocks the duo so they no longer surface to the user.
+    blockCouple(coupleId);
+  }
+
+  function dismissBadgePrompt() {
+    setPendingBadge(null);
+  }
+
+  const followerIds = USER_FOLLOWER_IDS.filter(
+    (id) => !removedFollowers.includes(id) && !blocked.includes(id),
+  );
+
+  // ── Badge activity snapshot ────────────────────────────────────────
+  const activity: ActivitySnapshot = useMemo(() => {
+    const messageCount = Object.values(conversations).reduce(
+      (sum, msgs) => sum + msgs.filter((m) => m.senderId === "me").length,
+      0,
+    );
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
+    const recentVibes = receivedVibes.filter(
+      (v) => Date.now() - new Date(v.timestamp).getTime() < weekMs,
+    ).length;
+    const profileComplete =
+      !!profile &&
+      !!profile.name1 &&
+      !!profile.name2 &&
+      profile.interests.length > 0 &&
+      !!profile.vibe &&
+      profile.matchTypes.length > 0 &&
+      (!!profile.profilePhoto || photos.length > 0);
+    return {
+      profileComplete,
+      hasProfilePhoto: !!profile?.profilePhoto || photos.length > 0,
+      interestsCount: profile?.interests.length ?? 0,
+      postCount: userPosts.length,
+      storyCount: myStory.length,
+      vibesSent: sentVibes.length,
+      vibesReceived: receivedVibes.length,
+      followerCount: followerIds.length,
+      followingCount: following.length,
+      connectionCount: matches.length,
+      messageCount,
+      activeDays: streakDays,
+      verified: !!(profile?.email1 && profile?.dob1),
+      businessEnabled: !!profile?.matchTypes?.includes("networking"),
+      locationsVisited: new Set(bookings.map((b) => b.venueName)).size,
+      reportsReceived: 0,
+      foundingMember: true,
+      trending: recentVibes >= 3,
+    };
+  }, [profile, photos, userPosts, myStory, sentVibes, receivedVibes, following, followerIds.length, matches, conversations, streakDays, bookings]);
+
+  // Automatic badge engine: award newly-earned badges, expire dynamic ones.
+  // Gated on an existing profile so celebrations never fire during onboarding.
+  useEffect(() => {
+    if (isLoading || !profile) return;
+    const earnedNow = computeEarnedBadges(activity);
+    setEarnedBadges((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      let newest: string | null = null;
+      for (const id of earnedNow) {
+        if (!next[id]) {
+          next[id] = new Date().toISOString();
+          changed = true;
+          newest = id;
+        }
+      }
+      // "Trending" is a temporary badge — drop it when activity drops.
+      if (next.trending && !earnedNow.includes("trending")) {
+        delete next.trending;
+        changed = true;
+      }
+      if (changed) {
+        AsyncStorage.setItem(STORAGE_KEYS.EARNED_BADGES, JSON.stringify(next));
+        if (newest) {
+          const def = getBadge(newest);
+          if (def) setPendingBadge(def);
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [activity, isLoading]);
+
+  const earnedBadgeIds = Object.keys(earnedBadges);
+
   const liveUsage = rollUsage(usage);
   const remaining: Remaining = {
     swipes: isPremium ? Infinity : Math.max(0, FREE_LIMITS.swipesPerDay - liveUsage.swipes),
@@ -750,6 +981,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addStorySegment,
         removeStorySegment,
         addPostComment,
+        following,
+        isFollowing,
+        followCouple,
+        unfollowCouple,
+        followerIds,
+        removeFollower,
+        sentVibes,
+        receivedVibes,
+        sendVibe,
+        blocked,
+        blockCouple,
+        reportCouple,
+        activity,
+        earnedBadges,
+        earnedBadgeIds,
+        pendingBadge,
+        dismissBadgePrompt,
       }}
     >
       {children}

@@ -1,0 +1,86 @@
+Update the existing DuoDate app by adding a Follow system.
+Do not change or remove any existing features.
+Important:
+DuoDate already has Circles, so do NOT create a new Circles feature.
+The Follow feature should work separately from Matches, Vibes, Messaging, and Circles.
+Follow Feature
+Add a new follow button on duo profiles.
+Users can:
+✅ Follow other couples/duos
+✅ Unfollow couples/duos
+✅ View couples they follow
+✅ View follower/following counts on profiles
+Profile Updates
+On every duo profile add:
+Follow button
+Following status
+Follower count
+Following count
+Example:
+"Follow"
+After selecting:
+"Following"
+Free User Rules
+Free users can:
+Follow unlimited couples/duos
+See profiles they follow
+View posts and stories from followed profiles
+Free users cannot see:
+Who followed them
+Full follower list
+Who liked them
+Who sent them a vibe
+Instead display:
+"You have followers"
+or
+"3 duos are interested in your profile"
+with identities hidden.
+Premium User Rules
+Premium users unlock:
+See all followers
+See who follows them
+See who liked their profile
+See who sent a vibe
+Follow-back suggestions
+Feed Integration
+Followed couples should appear in the user's feed.
+Prioritise:
+Followed profiles
+Matches
+Existing connections
+Recommended profiles
+Discover Integration
+Add Follow option when viewing profiles.
+Users should have three actions:
+❤️ Send Vibe
+➕ Follow
+💬 Message (where available)
+Notifications
+Create notifications for:
+Someone followed you
+Someone unfollowed you
+Someone followed back
+For free users:
+Show notification but hide identity.
+Example:
+"Someone followed your duo 🔒 Upgrade to Premium to see who"
+Privacy & Safety
+Allow users to:
+Remove followers
+Block users
+Report users
+Follow should not automatically create a match.
+Follow = interest/social connection
+Vibe = stronger connection request
+Design Requirements
+Match existing DuoDate design
+Use current colour theme
+Keep mobile optimisation
+Make the feature feel like a modern social platform
+Only implement the Follow system. Do not change existing:
+Circles
+Feed
+Discover
+Messaging
+Premium pricing
+Account structure

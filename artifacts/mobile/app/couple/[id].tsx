@@ -4,10 +4,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Animated,
   Image,
   Modal,
-  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
@@ -19,21 +17,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import { confirmDialog } from "@/utils/dialog";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
+import VibePickerSheet from "@/components/VibePickerSheet";
+import FollowButton, { FollowCounts } from "@/components/FollowButton";
+import Badge from "@/components/Badge";
+import BadgeDetailModal from "@/components/BadgeDetailModal";
 import { MOCK_COUPLES } from "@/data/mockData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
+import { coupleSocial, formatCount } from "@/data/followData";
+import { CARD_STATUS_BADGES } from "@/data/badgeData";
 import { useColors } from "@/hooks/useColors";
 import {
   buildInsights,
   calcCompatibility,
   compatTier,
 } from "@/hooks/useCompatibility";
-
-const VIBES: Array<{ emoji: string; label: string; message: string }> = [
-  { emoji: "🤗", label: "A Hug", message: "🤗 Sent you a hug!" },
-  { emoji: "😘", label: "A Kiss", message: "😘 Blew you a kiss!" },
-  { emoji: "👊", label: "A Fist Bump", message: "👊 Sent you a fist bump!" },
-  { emoji: "🤝", label: "A Handshake", message: "🤝 Offered you a handshake!" },
-];
 
 const MATCH_TYPE_ICONS: Record<string, { icon: string; color: string; label: string }> = {
   "double-date": { icon: "coffee",    color: "#FF8C42", label: "Double Dates" },
@@ -58,10 +55,13 @@ export default function CoupleDetailScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, matches, liked, likeCouple, passCouple, unmatch, sendMessage, isPremium, remaining, promptUpgrade } = useApp();
-  const [vibeModalVisible, setVibeModalVisible] = useState(false);
-  const [selectedVibe, setSelectedVibe] = useState<number | null>(null);
-  const [vibeSent, setVibeSent] = useState(false);
+  const {
+    profile, matches, liked, likeCouple, passCouple, unmatch,
+    isPremium, remaining, promptUpgrade,
+    isFollowing, followCouple, unfollowCouple, sendVibe, blockCouple, reportCouple,
+  } = useApp();
+  const [vibeSheetVisible, setVibeSheetVisible] = useState(false);
+  const [badgeModalId, setBadgeModalId] = useState<string | null>(null);
   const [reportVisible, setReportVisible] = useState(false);
   const [reportReason, setReportReason] = useState<string | null>(null);
   const [reportDone, setReportDone] = useState(false);
@@ -69,36 +69,6 @@ export default function CoupleDetailScreen() {
   const reportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (reportTimer.current) clearTimeout(reportTimer.current); }, []);
 
-  const vibeTranslateY = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (vibeModalVisible) vibeTranslateY.setValue(0);
-  }, [vibeModalVisible, vibeTranslateY]);
-  const vibePan = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => g.dy > 8 && g.dy > Math.abs(g.dx),
-      onPanResponderMove: (_, g) => {
-        if (g.dy > 0) vibeTranslateY.setValue(g.dy);
-      },
-      onPanResponderRelease: (_, g) => {
-        if (g.dy > 110 || g.vy > 0.8) {
-          Animated.timing(vibeTranslateY, {
-            toValue: 700,
-            duration: 200,
-            useNativeDriver: true,
-          }).start(() => {
-            setVibeModalVisible(false);
-            vibeTranslateY.setValue(0);
-          });
-        } else {
-          Animated.spring(vibeTranslateY, {
-            toValue: 0,
-            useNativeDriver: true,
-            bounciness: 4,
-          }).start();
-        }
-      },
-    }),
-  ).current;
   const REPORT_REASONS = [
     "Inappropriate photos or content",
     "Harassment or bullying",
@@ -126,6 +96,21 @@ export default function CoupleDetailScreen() {
   }, [couple]);
   const resolveMedia = (k: string) =>
     k.startsWith("couple_") ? coupleImage(k) : mediaImage(k);
+
+  // Deterministic, per-couple status badges (other duos — never "earned" dates).
+  const coupleBadges = React.useMemo(() => {
+    if (!couple) return [] as string[];
+    const idx = MOCK_COUPLES.findIndex((c) => c.id === couple.id);
+    const i = idx >= 0 ? idx : 0;
+    const ids: string[] = [];
+    if (couple.verified) ids.push("trusted");
+    ids.push(CARD_STATUS_BADGES[i % CARD_STATUS_BADGES.length]);
+    if (i % 2 === 0) ids.push(CARD_STATUS_BADGES[(i + 1) % CARD_STATUS_BADGES.length]);
+    return Array.from(new Set(ids));
+  }, [couple]);
+
+  const social = couple ? coupleSocial(couple.id) : { followers: 0, following: 0 };
+  const followingThem = isFollowing(id ?? "");
 
   const topPad = Platform.OS === "web" ? 20 : insets.top;
 
@@ -204,6 +189,8 @@ export default function CoupleDetailScreen() {
   function submitReport() {
     if (!reportReason) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    // Reporting also blocks the duo so they no longer surface to the user.
+    reportCouple(id ?? "");
     setReportDone(true);
     reportTimer.current = setTimeout(() => {
       setReportVisible(false);
@@ -213,18 +200,25 @@ export default function CoupleDetailScreen() {
     }, 1600);
   }
 
-  function handleSendVibe() {
-    if (selectedVibe === null) return;
-    const vibe = VIBES[selectedVibe];
-    sendMessage(id ?? "", vibe.message);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setVibeSent(true);
-    setTimeout(() => {
-      setVibeModalVisible(false);
-      setVibeSent(false);
-      setSelectedVibe(null);
-      router.push(`/chat/${id}`);
-    }, 1000);
+  function handleBlock() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    confirmDialog({
+      title: "Block",
+      message: `Block ${couple!.names[0]} & ${couple!.names[1]}? They won't be able to reach you and you'll stop seeing them.`,
+      confirmText: "Block",
+      destructive: true,
+      onConfirm: () => { blockCouple(id ?? ""); router.back(); },
+    });
+  }
+
+  function handleToggleFollow() {
+    if (followingThem) unfollowCouple(id ?? "");
+    else followCouple(id ?? "");
+  }
+
+  function handleVibeSend(vibeId: string) {
+    sendVibe(id ?? "", vibeId);
+    setVibeSheetVisible(false);
   }
 
   return (
@@ -267,6 +261,9 @@ export default function CoupleDetailScreen() {
                 )}
                 <TouchableOpacity style={ss.navBtn} onPress={handleReport} activeOpacity={0.8}>
                   <Feather name="flag" size={18} color="rgba(255,255,255,0.7)" />
+                </TouchableOpacity>
+                <TouchableOpacity style={ss.navBtn} onPress={handleBlock} activeOpacity={0.8}>
+                  <Feather name="slash" size={18} color="rgba(255,255,255,0.7)" />
                 </TouchableOpacity>
               </View>
             </View>
@@ -348,6 +345,34 @@ export default function CoupleDetailScreen() {
               </View>
             )}
           </LinearGradient>
+        </View>
+
+        {/* ── SOCIAL: follow + counts + badges ── */}
+        <View style={ss.socialBlock}>
+          <View style={ss.followRow}>
+            <FollowCounts
+              followers={formatCount(social.followers)}
+              following={formatCount(social.following)}
+            />
+            <FollowButton
+              following={followingThem}
+              onToggle={handleToggleFollow}
+              size="sm"
+            />
+          </View>
+          {coupleBadges.length > 0 && (
+            <View style={ss.badgeRow}>
+              {coupleBadges.map((bid) => (
+                <Badge
+                  key={bid}
+                  id={bid}
+                  size="md"
+                  showLabel
+                  onPress={() => setBadgeModalId(bid)}
+                />
+              ))}
+            </View>
+          )}
         </View>
 
         {/* ── CONTENT ── */}
@@ -490,7 +515,7 @@ export default function CoupleDetailScreen() {
           <View style={ss.ctaRow}>
             <TouchableOpacity
               style={ss.vibeBtn}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setVibeModalVisible(true); }}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setVibeSheetVisible(true); }}
               activeOpacity={0.85}
             >
               <View style={ss.vibeBtnInner}>
@@ -515,116 +540,83 @@ export default function CoupleDetailScreen() {
               </LinearGradient>
             </TouchableOpacity>
           </View>
-        ) : isLiked ? (
-          /* Already liked, waiting */
-          <View style={ss.waitingCard}>
-            <Text style={ss.waitingEmoji}>💜</Text>
-            <View>
-              <Text style={ss.waitingTitle}>You already liked them!</Text>
-              <Text style={ss.waitingSub}>Waiting for {couple.names[0]} & {couple.names[1]} to match back.</Text>
-            </View>
-          </View>
         ) : (
-          /* Not yet swiped: Like + Pass */
-          <View style={ss.ctaRow}>
-            <TouchableOpacity
-              style={ss.passBtn}
-              onPress={handlePass}
-              activeOpacity={0.85}
-            >
-              <Feather name="x" size={22} color="#FF3B30" />
-              <Text style={ss.passBtnText}>Pass</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={ss.connectBtn}
-              onPress={handleLike}
-              activeOpacity={0.85}
-            >
-              <LinearGradient
-                colors={["#6C3BFF", "#4A90E2"]}
-                style={ss.connectBtnGrad}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
+          <>
+            {/* Send a Vibe + Follow — available for any duo */}
+            <View style={[ss.ctaRow, { marginBottom: 10 }]}>
+              <TouchableOpacity
+                style={ss.vibeBtn}
+                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setVibeSheetVisible(true); }}
+                activeOpacity={0.85}
               >
-                <Feather name="heart" size={18} color="#fff" />
-                <Text style={ss.connectBtnText}>💜 Connect</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-        )}
-      </View>
+                <View style={ss.vibeBtnInner}>
+                  <Text style={ss.vibeBtnEmoji}>✦</Text>
+                  <Text style={ss.vibeBtnText}>Send a Vibe</Text>
+                </View>
+              </TouchableOpacity>
+              <FollowButton
+                following={followingThem}
+                onToggle={handleToggleFollow}
+                size="md"
+              />
+            </View>
 
-      {/* ── SEND A VIBE MODAL ── */}
-      <Modal visible={vibeModalVisible} transparent animationType="slide">
-        <View style={ss.modalOverlay}>
-          <TouchableOpacity style={ss.modalBackdrop} onPress={() => setVibeModalVisible(false)} />
-          <Animated.View
-            style={[ss.vibeSheet, { paddingBottom: insets.bottom + 16, transform: [{ translateY: vibeTranslateY }] }]}
-            {...vibePan.panHandlers}
-          >
-            {/* Handle */}
-            <View style={ss.sheetHandle} />
-
-            <Text style={ss.sheetTitle}>Send a Vibe ✦</Text>
-            <Text style={ss.sheetSub}>
-              Send a friendly vibe to{" "}
-              <Text style={{ color: "#9B7BFF", fontFamily: "Inter_600SemiBold" }}>
-                {couple.names[0]} & {couple.names[1]}
-              </Text>
-            </Text>
-
-            {vibeSent ? (
-              <View style={ss.sentConfirmation}>
-                <Text style={ss.sentEmoji}>✦</Text>
-                <Text style={ss.sentTitle}>Vibe sent! Opening chat…</Text>
+            {isLiked ? (
+              /* Already liked, waiting */
+              <View style={ss.waitingCard}>
+                <Text style={ss.waitingEmoji}>💜</Text>
+                <View>
+                  <Text style={ss.waitingTitle}>You already liked them!</Text>
+                  <Text style={ss.waitingSub}>Waiting for {couple.names[0]} & {couple.names[1]} to match back.</Text>
+                </View>
               </View>
             ) : (
-              <>
-                <View style={ss.vibeList}>
-                  {VIBES.map((vibe, i) => (
-                    <TouchableOpacity
-                      key={i}
-                      style={[
-                        ss.vibeOption,
-                        selectedVibe === i && ss.vibeOptionSelected,
-                      ]}
-                      onPress={() => { Haptics.selectionAsync(); setSelectedVibe(i); }}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={ss.vibeOptionEmoji}>{vibe.emoji}</Text>
-                      <Text style={[ss.vibeOptionText, selectedVibe === i && ss.vibeOptionTextSelected]}>
-                        {vibe.label}
-                      </Text>
-                      {selectedVibe === i && (
-                        <View style={ss.vibeCheckmark}>
-                          <Feather name="check" size={13} color="#fff" />
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  ))}
-                </View>
+              /* Not yet swiped: Like + Pass */
+              <View style={ss.ctaRow}>
+                <TouchableOpacity
+                  style={ss.passBtn}
+                  onPress={handlePass}
+                  activeOpacity={0.85}
+                >
+                  <Feather name="x" size={22} color="#FF3B30" />
+                  <Text style={ss.passBtnText}>Pass</Text>
+                </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[ss.sendVibeBtn, selectedVibe === null && { opacity: 0.4 }]}
-                  onPress={handleSendVibe}
-                  disabled={selectedVibe === null}
+                  style={ss.connectBtn}
+                  onPress={handleLike}
                   activeOpacity={0.85}
                 >
                   <LinearGradient
                     colors={["#6C3BFF", "#4A90E2"]}
-                    style={ss.sendVibeBtnGrad}
+                    style={ss.connectBtnGrad}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
                   >
-                    <Text style={ss.sendVibeBtnText}>Send Vibe ✦</Text>
+                    <Feather name="heart" size={18} color="#fff" />
+                    <Text style={ss.connectBtnText}>💜 Connect</Text>
                   </LinearGradient>
                 </TouchableOpacity>
-              </>
+              </View>
             )}
-          </Animated.View>
-        </View>
-      </Modal>
+          </>
+        )}
+      </View>
+
+      {/* ── SEND A VIBE SHEET ── */}
+      <VibePickerSheet
+        visible={vibeSheetVisible}
+        coupleName={`${couple.names[0]} & ${couple.names[1]}`}
+        onClose={() => setVibeSheetVisible(false)}
+        onSend={handleVibeSend}
+      />
+
+      {/* ── BADGE DETAIL ── */}
+      <BadgeDetailModal
+        badgeId={badgeModalId}
+        earnedDate={null}
+        onClose={() => setBadgeModalId(null)}
+      />
 
       {/* ── Report modal ── */}
       <Modal visible={reportVisible} transparent animationType="slide">
@@ -820,6 +812,18 @@ const ss = StyleSheet.create({
     borderRadius: 2, overflow: "hidden",
   },
   compatFill: { height: "100%", borderRadius: 2 },
+
+  // Social block (follow + counts + badges)
+  socialBlock: {
+    paddingHorizontal: 16, paddingTop: 16, gap: 14,
+  },
+  followRow: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    flexWrap: "wrap", gap: 12,
+  },
+  badgeRow: {
+    flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 14,
+  },
 
   // Content cards
   content: { paddingHorizontal: 16, paddingTop: 16, gap: 12 },

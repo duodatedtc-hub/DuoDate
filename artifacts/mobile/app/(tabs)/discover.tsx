@@ -63,6 +63,10 @@ export default function DiscoverScreen() {
     revealedIds,
     revealLike,
     promptUpgrade,
+    isFollowing,
+    followCouple,
+    unfollowCouple,
+    blocked,
   } = useApp();
   const location = useLocation();
   const notif = useNotifications();
@@ -83,7 +87,7 @@ export default function DiscoverScreen() {
 
   const remainingCouples = useMemo(() => {
     let list = couplesWithDistance.filter(
-      (c) => !liked.includes(c.id) && !passed.includes(c.id)
+      (c) => !liked.includes(c.id) && !passed.includes(c.id) && !blocked.includes(c.id)
     );
     if (radiusFilter !== null && location.coords) {
       list = list.filter(
@@ -94,14 +98,20 @@ export default function DiscoverScreen() {
       list.sort((a, b) => (a.gpsDistance ?? 999) - (b.gpsDistance ?? 999));
     }
     return list;
-  }, [couplesWithDistance, liked, passed, radiusFilter, location.coords]);
+  }, [couplesWithDistance, liked, passed, blocked, radiusFilter, location.coords]);
 
   // Couples that have "liked you" (demo: not yet in your liked/passed list)
   const whoLikedYou = useMemo(() => {
     return MOCK_COUPLES.filter(
-      (c) => !liked.includes(c.id) && !passed.includes(c.id)
+      (c) => !liked.includes(c.id) && !passed.includes(c.id) && !blocked.includes(c.id)
     ).slice(0, 6);
-  }, [liked, passed]);
+  }, [liked, passed, blocked]);
+
+  function handleToggleFollow(coupleId: string) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (isFollowing(coupleId)) unfollowCouple(coupleId);
+    else followCouple(coupleId);
+  }
 
   function outOfSwipes(): boolean {
     if (isPremium || remaining.swipes > 0) return false;
@@ -468,6 +478,18 @@ export default function DiscoverScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
+            style={[ss.followBtn, isFollowing(remainingCouples[0].id) && ss.followBtnActive]}
+            onPress={() => handleToggleFollow(remainingCouples[0].id)}
+            activeOpacity={0.8}
+          >
+            <Feather
+              name={isFollowing(remainingCouples[0].id) ? "check" : "user-plus"}
+              size={20}
+              color="#6C3BFF"
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity
             style={ss.likeBtn}
             onPress={() => handleLike(remainingCouples[0].id)}
             activeOpacity={0.8}
@@ -774,6 +796,18 @@ const ss = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
     shadowColor: "#FF3B30", shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2, shadowRadius: 10, elevation: 4,
+  },
+  followBtn: {
+    width: 52, height: 52, borderRadius: 26,
+    backgroundColor: "rgba(108,59,255,0.10)",
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.35)",
+    alignItems: "center", justifyContent: "center",
+    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2, shadowRadius: 10, elevation: 4,
+  },
+  followBtnActive: {
+    backgroundColor: "rgba(108,59,255,0.20)",
+    borderColor: "#6C3BFF",
   },
   likeBtn: {
     width: 64, height: 64, borderRadius: 32, overflow: "hidden",

@@ -18,23 +18,29 @@ import {
   MOCK_NOTIFICATIONS,
   type NotificationType,
 } from "@/data/notificationData";
+import { getVibe } from "@/data/vibeData";
 import { useColors } from "@/hooks/useColors";
+
+type RowType = NotificationType | "follow";
 
 interface NotificationRow {
   id: string;
-  type: NotificationType;
+  type: RowType;
   couple?: Couple;
   title: string;
   body: string;
   ts: number;
+  /** Free users can't see who follows/vibes them — tapping prompts upgrade. */
+  locked?: boolean;
 }
 
 const TYPE_META: Record<
-  NotificationType,
+  RowType,
   { icon: keyof typeof Feather.glyphMap; color: string }
 > = {
   match: { icon: "heart", color: "#FF3B30" },
   vibe: { icon: "zap", color: "#FF8C42" },
+  follow: { icon: "user-plus", color: "#6C3BFF" },
   like: { icon: "thumbs-up", color: "#6C3BFF" },
   message: { icon: "message-circle", color: "#4A90E2" },
   system: { icon: "bell", color: "#6C3BFF" },
@@ -73,10 +79,64 @@ export default function NotificationsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, conversations } = useApp();
+  const {
+    matches,
+    conversations,
+    followerIds,
+    receivedVibes,
+    blocked,
+    isPremium,
+    promptUpgrade,
+  } = useApp();
 
   const notifications = useMemo<NotificationRow[]>(() => {
     const rows: NotificationRow[] = [];
+
+    // Inbound follows — identity hidden for free users.
+    followerIds
+      .filter((id) => !blocked.includes(id))
+      .forEach((id, i) => {
+        const couple = MOCK_COUPLES.find((c) => c.id === id);
+        rows.push({
+          id: `follow_${id}`,
+          type: "follow",
+          couple: isPremium ? couple : undefined,
+          locked: !isPremium,
+          title: isPremium
+            ? `${coupleName(couple)} started following you`
+            : "A duo started following you",
+          body: isPremium
+            ? "Tap to view their profile and follow back."
+            : "Upgrade to see who's interested in your duo.",
+          ts: Date.now() - (i + 1) * 3 * 3600_000,
+        });
+      });
+
+    // Inbound vibes — newest first, identity hidden for free users.
+    [...receivedVibes]
+      .filter((rv) => !blocked.includes(rv.fromCoupleId))
+      .sort(
+        (a, b) =>
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+      )
+      .forEach((rv) => {
+        const vibe = getVibe(rv.vibeId);
+        if (!vibe) return;
+        const couple = MOCK_COUPLES.find((c) => c.id === rv.fromCoupleId);
+        rows.push({
+          id: `rv_${rv.id}`,
+          type: "vibe",
+          couple: isPremium ? couple : undefined,
+          locked: !isPremium,
+          title: isPremium
+            ? `${coupleName(couple)} sent you a ${vibe.title} ${vibe.emoji}`
+            : `A duo sent you a ${vibe.title} ${vibe.emoji}`,
+          body: isPremium
+            ? `${vibe.meaning} — ${vibe.purpose}`
+            : `${vibe.meaning} · Upgrade to reveal who sent it.`,
+          ts: new Date(rv.timestamp).getTime() || Date.now(),
+        });
+      });
 
     // Matches you've made (most recent first by reverse index)
     matches.forEach((id, i) => {
@@ -119,18 +179,24 @@ export default function NotificationsScreen() {
         rows.push({
           id: n.id,
           type: "like",
-          couple,
-          title: `${coupleName(couple)} liked your profile`,
-          body: "Like them back to start a conversation.",
+          couple: isPremium ? couple : undefined,
+          locked: !isPremium,
+          title: isPremium ? `${coupleName(couple)} liked your profile` : "A duo liked your profile",
+          body: isPremium
+            ? "Like them back to start a conversation."
+            : "Upgrade to reveal who liked you.",
           ts,
         });
       } else if (n.type === "vibe") {
         rows.push({
           id: n.id,
           type: "vibe",
-          couple,
-          title: `${coupleName(couple)} sent you a vibe`,
-          body: "They think you'd get along — check them out.",
+          couple: isPremium ? couple : undefined,
+          locked: !isPremium,
+          title: isPremium ? `${coupleName(couple)} sent you a vibe` : "A duo sent you a vibe",
+          body: isPremium
+            ? "They think you'd get along — check them out."
+            : "Upgrade to reveal who sent it.",
           ts,
         });
       } else {
@@ -144,10 +210,20 @@ export default function NotificationsScreen() {
       }
     });
 
-    return rows.sort((a, b) => b.ts - a.ts);
-  }, [matches, conversations]);
+    return rows
+      .filter((r) => !(r.couple && blocked.includes(r.couple.id)))
+      .sort((a, b) => b.ts - a.ts);
+  }, [matches, conversations, followerIds, receivedVibes, blocked, isPremium]);
 
   const onPressRow = (row: NotificationRow) => {
+    if (row.locked) {
+      promptUpgrade({
+        title: "See who's interested ✦",
+        message:
+          "Upgrade to DuoDate Premium to reveal the duos following you and sending you vibes.",
+      });
+      return;
+    }
     if (!row.couple) return;
     if (row.type === "message") router.push(`/chat/${row.couple.id}` as never);
     else router.push(`/couple/${row.couple.id}` as never);
@@ -156,6 +232,7 @@ export default function NotificationsScreen() {
   const renderItem = ({ item, index }: { item: NotificationRow; index: number }) => {
     const meta = TYPE_META[item.type];
     const shine = SHINE_COLORS[index % SHINE_COLORS.length];
+    const tappable = !!item.couple || !!item.locked;
     return (
       <TouchableOpacity
         style={[
@@ -168,8 +245,8 @@ export default function NotificationsScreen() {
             shadowColor: shine,
           },
         ]}
-        activeOpacity={item.couple ? 0.7 : 1}
-        disabled={!item.couple}
+        activeOpacity={tappable ? 0.7 : 1}
+        disabled={!tappable}
         onPress={() => onPressRow(item)}
       >
         <View style={styles.avatarWrap}>
@@ -193,6 +270,10 @@ export default function NotificationsScreen() {
                 </Text>
               </LinearGradient>
             )
+          ) : item.locked ? (
+            <View style={[styles.avatar, { backgroundColor: colors.muted }]}>
+              <Feather name="user" size={22} color={colors.mutedForeground} />
+            </View>
           ) : (
             <View style={[styles.avatar, { backgroundColor: colors.muted }]}>
               <Feather name="bell" size={20} color={colors.primary} />
@@ -220,6 +301,8 @@ export default function NotificationsScreen() {
 
         {item.couple ? (
           <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
+        ) : item.locked ? (
+          <Feather name="lock" size={16} color={colors.mutedForeground} />
         ) : null}
       </TouchableOpacity>
     );

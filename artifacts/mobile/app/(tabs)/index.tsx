@@ -64,7 +64,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, userPosts, addUserPost, removeUserPost, addPhoto, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isPremium, remaining, promptUpgrade } = useApp();
+  const { matches, userPosts, addUserPost, removeUserPost, addPhoto, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
@@ -156,10 +156,28 @@ export default function FeedScreen() {
     );
   }
 
+  // Couples the user follows (resolved + filtered) for the "Following" rail.
+  const followedCouples = MOCK_COUPLES.filter(
+    (c) => following.includes(c.id) && !blocked.includes(c.id),
+  );
+
+  // Hide blocked duos' content, and surface followed duos' posts first.
+  const visibleFeedPosts = FEED_POSTS.filter((p) => !blocked.includes(p.coupleId));
   const feedItems: FeedItem[] = [
     ...userPosts.map((post) => ({ kind: "user" as const, post })),
-    ...FEED_POSTS.map((post) => ({ kind: "feed" as const, post })),
+    ...[...visibleFeedPosts]
+      .sort((a, b) => {
+        const af = following.includes(a.coupleId) ? 0 : 1;
+        const bf = following.includes(b.coupleId) ? 0 : 1;
+        return af - bf;
+      })
+      .map((post) => ({ kind: "feed" as const, post })),
   ];
+
+  function handleToggleFollow(coupleId: string) {
+    if (isFollowing(coupleId)) unfollowCouple(coupleId);
+    else followCouple(coupleId);
+  }
 
   const liveStory = myStory.filter(
     (s) => Date.now() - new Date(s.timestamp).getTime() < STORY_TTL_MS,
@@ -416,7 +434,7 @@ export default function FeedScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={ss.storiesContent}
           >
-            {MOCK_COUPLES.map((couple) => (
+            {MOCK_COUPLES.filter((c) => !blocked.includes(c.id)).map((couple) => (
               <StoryRing
                 key={couple.id}
                 couple={couple}
@@ -427,6 +445,49 @@ export default function FeedScreen() {
           </ScrollView>
         </View>
       </View>
+
+      {/* ── Following rail ── */}
+      {followedCouples.length > 0 && (
+        <View style={ss.followingSection}>
+          <View style={ss.followingHeader}>
+            <Text style={ss.followingTitle}>Following</Text>
+            <Text style={ss.followingCount}>{followedCouples.length}</Text>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={ss.followingContent}
+          >
+            {followedCouples.map((couple) => {
+              const initials = (couple.names[0][0] + couple.names[1][0]).toUpperCase();
+              return (
+                <TouchableOpacity
+                  key={couple.id}
+                  style={ss.followingItem}
+                  activeOpacity={0.8}
+                  onPress={() => router.push(`/couple/${couple.id}` as any)}
+                >
+                  {couple.photoUrl && coupleImage(couple.photoUrl) ? (
+                    <Image source={coupleImage(couple.photoUrl)!} style={ss.followingAvatar} />
+                  ) : (
+                    <LinearGradient
+                      colors={couple.gradientColors as [string, string]}
+                      style={ss.followingAvatar}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      <Text style={ss.followingInitials}>{initials}</Text>
+                    </LinearGradient>
+                  )}
+                  <Text style={ss.followingName} numberOfLines={1}>
+                    {couple.names[0]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      )}
 
       {/* ── Composer ── */}
       <View style={ss.composerRow}>
@@ -473,6 +534,8 @@ export default function FeedScreen() {
               isLiked={postLikes.has(item.post.id)}
               isSaved={postSaves.has(item.post.id)}
               isMatch={matches.includes(item.post.coupleId)}
+              isFollowing={isFollowing(item.post.coupleId)}
+              onToggleFollow={() => handleToggleFollow(item.post.coupleId)}
               commentCount={item.post.comments + (postComments[item.post.id]?.length ?? 0)}
               onLike={() => togglePostLike(item.post.id)}
               onSave={() => togglePostSave(item.post.id)}
@@ -854,6 +917,8 @@ function FeedPostCard({
   isLiked,
   isSaved,
   isMatch,
+  isFollowing,
+  onToggleFollow,
   commentCount,
   onLike,
   onSave,
@@ -867,6 +932,8 @@ function FeedPostCard({
   isLiked: boolean;
   isSaved: boolean;
   isMatch: boolean;
+  isFollowing: boolean;
+  onToggleFollow: () => void;
   commentCount: number;
   onLike: () => void;
   onSave: () => void;
@@ -905,6 +972,21 @@ function FeedPostCard({
             <Text style={ss.postTime}>{post.timeAgo}</Text>
           </View>
         </View>
+        <TouchableOpacity
+          onPress={onToggleFollow}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          activeOpacity={0.8}
+          style={[ss.followChip, isFollowing && ss.followChipActive]}
+        >
+          <Feather
+            name={isFollowing ? "check" : "user-plus"}
+            size={13}
+            color={isFollowing ? "#6C3BFF" : "#FFFFFF"}
+          />
+          <Text style={[ss.followChipText, isFollowing && ss.followChipTextActive]}>
+            {isFollowing ? "Following" : "Follow"}
+          </Text>
+        </TouchableOpacity>
         <Text style={ss.postEmoji}>{post.emoji}</Text>
       </TouchableOpacity>
 
@@ -1061,6 +1143,45 @@ const ss = StyleSheet.create({
     fontSize: 11, fontFamily: "Inter_500Medium",
     color: "#15101F", textAlign: "center", maxWidth: 76,
   },
+
+  // Following rail
+  followingSection: { paddingBottom: 6, paddingTop: 2 },
+  followingHeader: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 16, marginBottom: 8,
+  },
+  followingTitle: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#15101F" },
+  followingCount: {
+    fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#6C3BFF",
+    backgroundColor: "rgba(108,59,255,0.10)",
+    paddingHorizontal: 7, paddingVertical: 1, borderRadius: 8, overflow: "hidden",
+  },
+  followingContent: { paddingHorizontal: 14, gap: 14, flexDirection: "row" },
+  followingItem: { alignItems: "center", gap: 4, width: 62 },
+  followingAvatar: {
+    width: 54, height: 54, borderRadius: 27,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 2, borderColor: "rgba(108,59,255,0.30)",
+  },
+  followingInitials: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#fff" },
+  followingName: {
+    fontSize: 11, fontFamily: "Inter_500Medium", color: "#15101F",
+    textAlign: "center", maxWidth: 60,
+  },
+
+  // Follow chip (post header)
+  followChip: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    backgroundColor: "#6C3BFF", borderRadius: 12,
+    paddingHorizontal: 10, paddingVertical: 5,
+  },
+  followChipActive: {
+    backgroundColor: "rgba(108,59,255,0.08)",
+    borderWidth: 1.5, borderColor: "#6C3BFF",
+    paddingHorizontal: 8.5, paddingVertical: 3.5,
+  },
+  followChipText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
+  followChipTextActive: { color: "#6C3BFF" },
 
   // Composer strip
   composerRow: {

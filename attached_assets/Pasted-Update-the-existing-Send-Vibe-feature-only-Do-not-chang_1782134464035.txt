@@ -1,0 +1,69 @@
+Update the existing Send Vibe feature only.
+Do not change:
+Matching system
+Messaging
+Profiles
+Feed
+Discover
+Premium system
+Existing app design
+Replace the current vibe options with a new DuoDate branded vibe gesture system.
+New Vibe Options
+When a user selects Send Vibe on another duo profile, show these 7 vibe options:
+☕ Coffee
+Title: Coffee
+Meaning: “Let’s chat”
+Purpose: A casual, low-pressure way to show interest and start a conversation.
+🍷 Wine
+Title: Wine
+Meaning: “Let’s socialise”
+Purpose: For duos who feel they would get along and want to connect.
+🍿 Snack
+Title: Snack
+Meaning: “We like your vibe”
+Purpose: A friendly interaction showing appreciation for another duo’s profile.
+🧩 Puzzle Piece
+Title: Puzzle Piece
+Meaning: “Same energy”
+Purpose: For duos with shared interests, personalities, or lifestyles.
+✨ Spark
+Title: Spark
+Meaning: “You stood out”
+Purpose: A stronger signal that the duo caught their attention.
+🤝 Handshake
+Title: Handshake
+Meaning: “Let’s connect”
+Purpose: A direct social connection request.
+🌱 Plant
+Title: Plant
+Meaning: “Grow the connection”
+Purpose: For duos interested in building a longer-term friendship/community connection.
+Vibe Sending Flow
+When a user selects a vibe:
+Open Send Vibe menu
+Display the 7 vibe options
+User selects one
+Send notification to the receiving duo
+Example notification:
+“✨ The Smith Duo sent you a Spark”
+or
+“☕ The Jones Duo sent you Coffee”
+Vibe Display
+Show received vibes on:
+Notifications
+Profile activity
+Premium "Who interacted with you" section
+Free users:
+Can see they received a vibe
+Cannot see all sender details if restricted by premium rules
+Premium users:
+Can see full vibe history and sender details
+UI Requirements
+Use clean visual cards
+Use DuoDate branding
+Use modern social app animations
+Make each vibe feel like a digital gesture/gift
+Keep the experience friendly, social, and non-dating focused
+The vibe system should feel like: “Sending a small gesture to another duo.”
+Not a dating app reaction.
+Implement only this vibe option update. Keep all existing functionality unchanged.

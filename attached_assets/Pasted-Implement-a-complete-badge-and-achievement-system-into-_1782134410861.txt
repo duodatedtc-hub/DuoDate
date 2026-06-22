@@ -1,0 +1,209 @@
+Implement a complete badge and achievement system into the existing DuoDate app.
+IMPORTANT:
+Do not remove or change existing features.
+Keep current design, branding, colours, and navigation.
+This is an addition to the existing app.
+Badges should work automatically based on user activity.
+Do not use "levels". Badges are achievement/status rewards.
+Badge System Overview
+Create a badge framework that tracks user activity and automatically awards badges when requirements are achieved.
+Badges should appear on:
+Duo profiles
+Discover profiles
+Feed posts
+Comments
+Messaging profiles
+Match cards
+Allow users to tap badges to see:
+Badge name
+Description
+Requirements achieved
+Date earned
+Badge Categories
+Create two badge types:
+1. Achievement Badges
+Earned through activity.
+2. Special Status Badges
+Earned through trust, verification, or special participation.
+ACHIEVEMENT BADGES
+🌱 Starter Duo
+Automatically awarded when:
+Requirements:
+Profile completed 100%
+Profile image uploaded
+Duo/friend details completed
+Interests added
+First post created OR first story uploaded
+First vibe sent
+First connection created
+Badge meaning:
+"Active Duo ready to connect"
+🤝 Social Duo
+Award when:
+Requirements:
+Any combination:
+50 followers reached
+25 vibes received
+10 meaningful conversations started
+Active for 30+ days
+Minimum activity threshold reached
+Track:
+Followers
+Vibes
+Messages
+Active days
+⭐ Dynamic Duo
+Award when:
+Requirements:
+Any one of:
+500 followers OR
+250 vibes received OR
+25 successful connections OR
+High engagement activity
+Track:
+Followers
+Vibes
+Connections
+Community engagement
+Badge meaning:
+"Creating real connections"
+🏆 Connection Champion
+Award when:
+Requirements:
+All activity considered:
+1,000 followers
+500 vibes received
+High engagement score
+Positive community reputation
+Include:
+Trust score calculation.
+Factors:
+Positive interactions
+Reports
+Profile verification
+Community activity
+👑 DuoDate Legend
+Highest achievement badge.
+Award when:
+Requirements:
+5,000 followers
+250+ successful connections
+Long-term active account
+Excellent community standing
+Badge meaning:
+"Recognised community leader"
+SPECIAL STATUS BADGES
+🛡️ Trusted Duo
+Award when:
+Requirements:
+Age verification complete
+Identity verification complete
+No serious community violations
+Good standing
+Display as:
+Verified trust badge.
+💼 Business Duo
+Award when:
+Requirements:
+Entrepreneur profile enabled
+Business information completed
+Verified business details
+Active business posts
+Display on:
+Business profiles and posts.
+🌍 Explorer Duo
+Award when:
+Requirements:
+Multiple locations visited
+Travel/activity posts created
+Shared experiences uploaded
+Track:
+Location tags
+Lifestyle posts
+Community content
+🔥 Trending Duo
+Dynamic temporary badge.
+Award based on recent activity:
+Example:
+Last 7 days:
+High profile views
+High follower growth
+High engagement
+Increased vibes
+Badge should expire if activity drops.
+⭐ Founding Duo
+Award to:
+Early beta users
+First community members
+Approved launch users
+This badge should be permanently stored.
+Backend Requirements
+Create badge tracking system.
+Create database fields:
+Users/Duos:
+badgesEarned
+badgeProgress
+badgeDateEarned
+badgeStatus
+Activity tracking:
+followerCount
+followingCount
+vibeCount
+connectionCount
+messageCount
+postCount
+storyCount
+verificationStatus
+accountAge
+reportsReceived
+Automatic Badge Engine
+Create a background system that:
+Checks user activity
+Calculates progress
+Awards badges automatically
+Updates profile instantly
+Run checks:
+After profile updates
+After posts
+After follows
+After vibes
+After matches
+After messages
+Badge Notifications
+When a badge is earned:
+Send notification:
+Example:
+"🎉 Congratulations! Your duo earned the Dynamic Duo badge!"
+Include:
+Badge animation
+Share option
+View badge details
+Anti-Abuse Rules
+Prevent fake achievement farming.
+Requirements:
+Do not count blocked users
+Do not count spam accounts
+Do not count deleted accounts
+Prevent repeated fake interactions
+Monitor suspicious activity
+UI Design
+Badges should match DuoDate branding.
+Use:
+Premium badge icons
+Clean cards
+Modern social app style
+Badge display:
+Profile header:
+Show highest achievement badge
+Profile badge section:
+Show all earned badges
+Discover cards:
+Show trust/status badges only
+Future Ready
+Build the badge system so future badges can be added easily without changing the database structure.
+Example future badges:
+Top Creator
+Community Helper
+Verified Business Duo
+Content Duo
+Ambassador Duo
