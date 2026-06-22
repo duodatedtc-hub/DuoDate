@@ -62,42 +62,36 @@ export default function BookScreen() {
   const [processing, setProcessing] = useState(false);
   const [confirmed, setConfirmed] = useState<Booking | null>(null);
 
-  // Guest-count rules adapt to account type:
-  //  · Group accounts: 3–20 guests, in steps of 1 (any whole number).
-  //  · Couple / Duo (friends) accounts: 2–10 guests, in steps of 2 (even only).
-  // The account range is then intersected with the venue/package capacity, and
-  // we build the exact list of valid options so we never offer (or coerce to) a
-  // value outside the venue's capacity — even when capacity is narrow or odd.
-  const isGroup = profile?.accountType === "group";
-  const guestStep = isGroup ? 1 : 2;
-  const acctMin = isGroup ? 3 : 2;
-  const acctMax = isGroup ? 20 : 10;
+  // Guest selection is in pairs only — even increments of 2: 2, 4, 6, 8, 10.
+  // Applies to all account types (restaurants, activities, experiences, events).
+  // The 2–10 range is intersected with the venue/package capacity so we never
+  // offer a value outside the venue's capacity.
   const guestOptions = React.useMemo(() => {
-    const lo = Math.max(acctMin, pkg?.minCapacity ?? acctMin);
-    const hi = Math.min(acctMax, pkg?.maxCapacity ?? acctMax);
-    let start = lo;
-    if (!isGroup && start % 2 !== 0) start += 1; // standard accounts book in pairs
+    let lo = Math.max(2, pkg?.minCapacity ?? 2);
+    if (lo % 2 !== 0) lo += 1; // round up to an even number (book in pairs)
+    const hi = Math.min(10, pkg?.maxCapacity ?? 10);
     const opts: number[] = [];
-    for (let v = start; v <= hi; v += guestStep) opts.push(v);
+    for (let v = lo; v <= hi; v += 2) opts.push(v);
     return opts;
-  }, [isGroup, guestStep, acctMin, acctMax, pkg?.minCapacity, pkg?.maxCapacity]);
+  }, [pkg?.minCapacity, pkg?.maxCapacity]);
 
+  const guestStep = 2; // guests are always booked in pairs
   const hasValidGuests = guestOptions.length > 0;
   const guestMin = hasValidGuests ? guestOptions[0] : 0;
   const guestMax = hasValidGuests ? guestOptions[guestOptions.length - 1] : 0;
 
-  // Keep the selected count valid whenever the rules change (e.g. account type
-  // or package), snapping into range and onto an allowed increment.
+  // Keep the selected count valid whenever the package changes, snapping into
+  // range and onto an even increment.
   useEffect(() => {
     if (!hasValidGuests) return;
     setAttendees((a) => {
       let v = a;
-      if (!isGroup && v % 2 !== 0) v += 1;
+      if (v % 2 !== 0) v += 1;
       if (v < guestMin) v = guestMin;
       if (v > guestMax) v = guestMax;
       return v;
     });
-  }, [guestMin, guestMax, isGroup, hasValidGuests]);
+  }, [guestMin, guestMax, hasValidGuests]);
 
   if (!exp || !pkg) {
     return (
@@ -122,7 +116,7 @@ export default function BookScreen() {
 
   const canNext = [
     selDate !== "" && selTime !== "",
-    hasValidGuests && attendees >= guestMin && attendees <= guestMax && (isGroup || attendees % 2 === 0),
+    hasValidGuests && attendees >= guestMin && attendees <= guestMax && attendees % 2 === 0,
     payMethod !== "card" || (cardNum.replace(/\s/g, "").length >= 13 && cardExp.length >= 5 && cardCvc.length >= 3),
     allAgreed,
   ];
@@ -145,12 +139,10 @@ export default function BookScreen() {
       Alert.alert("Please agree to all terms", "Tick all checkboxes before proceeding.");
       return;
     }
-    if (attendees < guestMin || attendees > guestMax || (!isGroup && attendees % 2 !== 0)) {
+    if (attendees < guestMin || attendees > guestMax || attendees % 2 !== 0) {
       Alert.alert(
         "Invalid guest count",
-        isGroup
-          ? `Choose between ${guestMin} and ${guestMax} guests.`
-          : `Standard accounts book in pairs — choose an even number between ${guestMin} and ${guestMax}.`,
+        `Guests are booked in pairs — choose an even number between ${guestMin} and ${guestMax}.`,
       );
       return;
     }
@@ -362,9 +354,7 @@ export default function BookScreen() {
               <View style={[ss.infoBox, { backgroundColor: colors.muted, borderColor: colors.border }]}>
                 <Feather name="users" size={14} color={colors.mutedForeground} />
                 <Text style={[ss.infoText, { color: colors.mutedForeground }]}>
-                  {isGroup
-                    ? `Group bookings need ${acctMin}–${acctMax} guests, but this venue can't accommodate that range. Try another experience.`
-                    : `Couple & Duo bookings come in pairs of ${acctMin}–${acctMax}, which this venue can't accommodate. Try another experience.`}
+                  {`Bookings come in pairs of 2–10 guests, which this venue can't accommodate. Try another experience.`}
                 </Text>
               </View>
             ) : (

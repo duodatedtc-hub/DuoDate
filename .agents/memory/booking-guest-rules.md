@@ -5,12 +5,13 @@ description: Account-type-aware guest selection in the experience booking flow
 
 # Experience booking guest-count rules
 
-Guest count in the booking flow adapts to `profile.accountType`:
-- **Group** (`"group"`): 3–20 guests, step 1 (any whole number).
-- **Couple / Duo** (`"couple"` or `"friends"`): 2–10 guests, step 2 (even only).
+Guest count in the booking flow is even-only **2–10, step 2, for ALL account
+types** (couple / friends / group). There is no account-type branching for guest
+count anymore — the spec mandates pair-based booking everywhere.
 
-**Why:** DuoDate experiences are duo-based, so standard accounts book in pairs;
-group accounts need larger social bookings.
+**Why:** DuoDate experiences are duo-based, so every booking is in pairs. (An
+earlier version had group accounts at 3–20 step 1; the spec update removed that —
+do not reintroduce account-type-specific guest ranges.)
 
 **How to apply:** Always intersect the account range with the venue/package
 `minCapacity`/`maxCapacity` and build the *exact list of valid options*

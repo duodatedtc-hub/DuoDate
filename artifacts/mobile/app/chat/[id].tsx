@@ -50,7 +50,7 @@ export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { conversations, sendMessage } = useApp();
+  const { conversations, sendMessage, profile } = useApp();
   const [inputText, setInputText] = useState("");
   const flatListRef = useRef<FlatList>(null);
 
@@ -160,6 +160,11 @@ export default function ChatScreen() {
         }
         renderItem={({ item }) => {
           const isMe = item.senderId === "me";
+          const senderName = isMe
+            ? (profile?.accountName?.trim() ||
+               [profile?.name1, profile?.name2].filter(Boolean).join(" & ") ||
+               "You")
+            : `${couple.names[0]} & ${couple.names[1]}`;
           return (
             <View style={[styles.msgRow, isMe ? styles.msgRowMe : styles.msgRowThem]}>
               {!isMe && (
@@ -168,6 +173,15 @@ export default function ChatScreen() {
                 </View>
               )}
               <View style={{ maxWidth: "75%", gap: 3 }}>
+                <Text
+                  style={[
+                    styles.msgSender,
+                    { color: colors.mutedForeground, textAlign: isMe ? "right" : "left" },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {senderName}
+                </Text>
                 <View
                   style={[
                     styles.bubble,
@@ -312,6 +326,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: "Inter_700Bold",
     color: "#fff",
+  },
+  msgSender: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    paddingHorizontal: 4,
   },
   bubble: {
     paddingHorizontal: 14,

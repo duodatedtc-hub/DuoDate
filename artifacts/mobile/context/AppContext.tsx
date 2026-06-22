@@ -24,6 +24,7 @@ import {
   type ActivitySnapshot,
   type BadgeDef,
 } from "@/data/badgeData";
+import { MOCK_BUSINESS_POSTS, type BusinessPost, type BusinessPostType } from "@/data/businessData";
 
 export type AccountType = "couple" | "friends" | "group";
 export type CircleCategory = "social" | "business" | "activity";
@@ -178,7 +179,38 @@ const STORAGE_KEYS = {
   EARNED_BADGES: "@duodate:earnedBadges",
   BLOCKED:       "@duodate:blocked",
   REMOVED_FOLLOWERS: "@duodate:removedFollowers",
+  FLAGGED:       "@duodate:flaggedProfiles",
+  BUSINESS_POSTS:"@duodate:businessPosts",
+  BUSINESS_LIKES:"@duodate:businessLikes",
+  BUSINESS_SAVES:"@duodate:businessSaves",
+  BUSINESS_CONNECTIONS: "@duodate:businessConnections",
 };
+
+export interface TravelMode {
+  active: boolean;
+  country?: string;
+  city?: string;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface BusinessProfile {
+  name: string;
+  description: string;
+  industry: string;
+  location?: string;
+  website?: string;
+  logo?: string;
+  verified: boolean;
+}
+
+export interface FlagReport {
+  id: string;
+  coupleId: string;
+  reason: string;
+  description?: string;
+  timestamp: string;
+}
 
 export interface MyProfile {
   name1: string;
@@ -193,6 +225,10 @@ export interface MyProfile {
   interests: string[];
   vibe: string;
   matchTypes: string[];
+  matchingInterests?: string[];
+  location?: string;
+  travel?: TravelMode;
+  business?: BusinessProfile;
   coupleLevel: number;
   accountType: AccountType;
   availability: string[];
@@ -256,10 +292,26 @@ interface AppContextType {
   sentVibes: SentVibe[];
   receivedVibes: ReceivedVibe[];
   sendVibe: (coupleId: string, vibeId: string) => void;
+  hasVibed: (coupleId: string) => boolean;
+  removeVibe: (coupleId: string) => void;
+  // Travel + matching + business profile (live on MyProfile)
+  setTravelMode: (travel: TravelMode) => void;
+  setMatchingInterests: (interests: string[]) => void;
+  updateBusinessProfile: (business: BusinessProfile) => void;
+  // Business Hub
+  businessPosts: BusinessPost[];
+  addBusinessPost: (input: { type: BusinessPostType; title: string; body: string }) => void;
+  likedBusinessPosts: string[];
+  toggleBusinessLike: (postId: string) => void;
+  savedBusinessPosts: string[];
+  toggleBusinessSave: (postId: string) => void;
+  businessConnections: Record<string, "pending" | "connected">;
+  requestBusinessConnection: (businessId: string) => void;
   // Safety
   blocked: string[];
   blockCouple: (coupleId: string) => void;
-  reportCouple: (coupleId: string) => void;
+  reportCouple: (coupleId: string, reason?: string, description?: string) => void;
+  flaggedProfiles: FlagReport[];
   // Badges
   activity: ActivitySnapshot;
   earnedBadges: Record<string, string>;
@@ -304,6 +356,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [blocked, setBlocked] = useState<string[]>([]);
   const [removedFollowers, setRemovedFollowers] = useState<string[]>([]);
   const [pendingBadge, setPendingBadge] = useState<BadgeDef | null>(null);
+  const [flaggedProfiles, setFlaggedProfiles] = useState<FlagReport[]>([]);
+  const [businessPosts, setBusinessPosts] = useState<BusinessPost[]>(MOCK_BUSINESS_POSTS);
+  const [likedBusinessPosts, setLikedBusinessPosts] = useState<string[]>([]);
+  const [savedBusinessPosts, setSavedBusinessPosts] = useState<string[]>([]);
+  const [businessConnections, setBusinessConnections] = useState<Record<string, "pending" | "connected">>({});
 
   const isPremium = false;
 
@@ -396,6 +453,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (earnedBadgesStr) setEarnedBadges(JSON.parse(earnedBadgesStr));
       if (blockedStr) setBlocked(JSON.parse(blockedStr));
       if (removedFollowersStr) setRemovedFollowers(JSON.parse(removedFollowersStr));
+
+      const [flaggedStr, bizPostsStr, bizLikesStr, bizSavesStr, bizConnStr] = await Promise.all([
+        AsyncStorage.getItem(STORAGE_KEYS.FLAGGED),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_POSTS),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_LIKES),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_SAVES),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_CONNECTIONS),
+      ]);
+      if (flaggedStr) setFlaggedProfiles(JSON.parse(flaggedStr));
+      if (bizPostsStr) setBusinessPosts(JSON.parse(bizPostsStr));
+      if (bizLikesStr) setLikedBusinessPosts(JSON.parse(bizLikesStr));
+      if (bizSavesStr) setSavedBusinessPosts(JSON.parse(bizSavesStr));
+      if (bizConnStr) setBusinessConnections(JSON.parse(bizConnStr));
 
       const usageStr = await AsyncStorage.getItem(STORAGE_KEYS.USAGE);
       if (usageStr) {
@@ -811,8 +881,85 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       timestamp: new Date().toISOString(),
     };
     setSentVibes((prev) => {
-      const updated = [vibe, ...prev];
+      // One active vibe per duo — replace any existing one.
+      const updated = [vibe, ...prev.filter((v) => v.coupleId !== coupleId)];
       AsyncStorage.setItem(STORAGE_KEYS.SENT_VIBES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function hasVibed(coupleId: string) {
+    return sentVibes.some((v) => v.coupleId === coupleId);
+  }
+
+  function removeVibe(coupleId: string) {
+    setSentVibes((prev) => {
+      const updated = prev.filter((v) => v.coupleId !== coupleId);
+      AsyncStorage.setItem(STORAGE_KEYS.SENT_VIBES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  // ── Travel / matching / business profile (persisted via PROFILE) ────
+  function setTravelMode(travel: TravelMode) {
+    updateProfile({ travel });
+  }
+
+  function setMatchingInterests(interests: string[]) {
+    updateProfile({ matchingInterests: interests });
+  }
+
+  function updateBusinessProfile(business: BusinessProfile) {
+    updateProfile({ business });
+  }
+
+  // ── Business Hub ───────────────────────────────────────────────────
+  function addBusinessPost(input: { type: BusinessPostType; title: string; body: string }) {
+    if (!profile?.business?.verified) return;
+    const post: BusinessPost = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      businessId: "me",
+      type: input.type,
+      title: input.title,
+      body: input.body,
+      gradient: ["#6C3BFF", "#4A90E2"],
+      timestamp: new Date().toISOString(),
+      likes: 0,
+      comments: 0,
+    };
+    setBusinessPosts((prev) => {
+      const updated = [post, ...prev];
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_POSTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function toggleBusinessLike(postId: string) {
+    setLikedBusinessPosts((prev) => {
+      const updated = prev.includes(postId)
+        ? prev.filter((id) => id !== postId)
+        : [...prev, postId];
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_LIKES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function toggleBusinessSave(postId: string) {
+    setSavedBusinessPosts((prev) => {
+      const updated = prev.includes(postId)
+        ? prev.filter((id) => id !== postId)
+        : [...prev, postId];
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_SAVES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function requestBusinessConnection(businessId: string) {
+    if (!profile?.business?.verified) return;
+    setBusinessConnections((prev) => {
+      if (prev[businessId]) return prev;
+      const updated = { ...prev, [businessId]: "pending" as const };
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_CONNECTIONS, JSON.stringify(updated));
       return updated;
     });
   }
@@ -838,8 +985,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
-  function reportCouple(coupleId: string) {
-    // Reporting also blocks the duo so they no longer surface to the user.
+  function reportCouple(coupleId: string, reason?: string, description?: string) {
+    // Record a moderation log entry, then block so they no longer surface.
+    const report: FlagReport = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      coupleId,
+      reason: reason ?? "Other",
+      description: description?.trim() || undefined,
+      timestamp: new Date().toISOString(),
+    };
+    setFlaggedProfiles((prev) => {
+      const updated = [report, ...prev];
+      AsyncStorage.setItem(STORAGE_KEYS.FLAGGED, JSON.stringify(updated));
+      return updated;
+    });
     blockCouple(coupleId);
   }
 
@@ -994,9 +1153,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         sentVibes,
         receivedVibes,
         sendVibe,
+        hasVibed,
+        removeVibe,
+        setTravelMode,
+        setMatchingInterests,
+        updateBusinessProfile,
+        businessPosts,
+        addBusinessPost,
+        likedBusinessPosts,
+        toggleBusinessLike,
+        savedBusinessPosts,
+        toggleBusinessSave,
+        businessConnections,
+        requestBusinessConnection,
         blocked,
         blockCouple,
         reportCouple,
+        flaggedProfiles,
         activity,
         earnedBadges,
         earnedBadgeIds,

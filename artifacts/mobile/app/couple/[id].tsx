@@ -10,6 +10,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -59,23 +60,29 @@ export default function CoupleDetailScreen() {
     profile, matches, liked, likeCouple, passCouple, unmatch,
     isPremium, remaining, promptUpgrade,
     isFollowing, followCouple, unfollowCouple, sendVibe, blockCouple, reportCouple,
+    hasVibed, removeVibe,
   } = useApp();
   const [vibeSheetVisible, setVibeSheetVisible] = useState(false);
   const [badgeModalId, setBadgeModalId] = useState<string | null>(null);
   const [reportVisible, setReportVisible] = useState(false);
   const [reportReason, setReportReason] = useState<string | null>(null);
+  const [reportDescription, setReportDescription] = useState("");
   const [reportDone, setReportDone] = useState(false);
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const reportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (reportTimer.current) clearTimeout(reportTimer.current); }, []);
 
   const REPORT_REASONS = [
-    "Inappropriate photos or content",
-    "Harassment or bullying",
-    "Fake or scam profile",
-    "Spam or solicitation",
-    "Underage user",
-    "Something else",
+    "Inappropriate Content (Sexual)",
+    "Harassment or Bullying",
+    "Violent Behaviour",
+    "Fake Account",
+    "Spam",
+    "Scam or Fraud",
+    "Hate Speech",
+    "Underage Account",
+    "Dangerous Behaviour",
+    "Other",
   ];
 
   const couple = MOCK_COUPLES.find((c) => c.id === id);
@@ -189,13 +196,14 @@ export default function CoupleDetailScreen() {
   function submitReport() {
     if (!reportReason) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    // Reporting also blocks the duo so they no longer surface to the user.
-    reportCouple(id ?? "");
+    // Reporting logs a moderation report, then blocks the duo so they no longer surface.
+    reportCouple(id ?? "", reportReason, reportDescription);
     setReportDone(true);
     reportTimer.current = setTimeout(() => {
       setReportVisible(false);
       setReportDone(false);
       setReportReason(null);
+      setReportDescription("");
       router.back();
     }, 1600);
   }
@@ -219,6 +227,23 @@ export default function CoupleDetailScreen() {
   function handleVibeSend(vibeId: string) {
     sendVibe(id ?? "", vibeId);
     setVibeSheetVisible(false);
+  }
+
+  const vibed = hasVibed(id ?? "");
+
+  function handleVibePress() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (vibed) {
+      confirmDialog({
+        title: "Remove Vibe",
+        message: `Take back your vibe to ${couple!.names[0]} & ${couple!.names[1]}?`,
+        confirmText: "Remove",
+        destructive: true,
+        onConfirm: () => removeVibe(id ?? ""),
+      });
+    } else {
+      setVibeSheetVisible(true);
+    }
   }
 
   return (
@@ -515,12 +540,12 @@ export default function CoupleDetailScreen() {
           <View style={ss.ctaRow}>
             <TouchableOpacity
               style={ss.vibeBtn}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setVibeSheetVisible(true); }}
+              onPress={handleVibePress}
               activeOpacity={0.85}
             >
               <View style={ss.vibeBtnInner}>
-                <Text style={ss.vibeBtnEmoji}>✦</Text>
-                <Text style={ss.vibeBtnText}>Send a Vibe</Text>
+                <Text style={ss.vibeBtnEmoji}>{vibed ? "✓" : "✦"}</Text>
+                <Text style={ss.vibeBtnText}>{vibed ? "Vibed" : "Send a Vibe"}</Text>
               </View>
             </TouchableOpacity>
 
@@ -546,12 +571,12 @@ export default function CoupleDetailScreen() {
             <View style={[ss.ctaRow, { marginBottom: 10 }]}>
               <TouchableOpacity
                 style={ss.vibeBtn}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setVibeSheetVisible(true); }}
+                onPress={handleVibePress}
                 activeOpacity={0.85}
               >
                 <View style={ss.vibeBtnInner}>
-                  <Text style={ss.vibeBtnEmoji}>✦</Text>
-                  <Text style={ss.vibeBtnText}>Send a Vibe</Text>
+                  <Text style={ss.vibeBtnEmoji}>{vibed ? "✓" : "✦"}</Text>
+                  <Text style={ss.vibeBtnText}>{vibed ? "Vibed" : "Send a Vibe"}</Text>
                 </View>
               </TouchableOpacity>
               <FollowButton
@@ -657,6 +682,17 @@ export default function CoupleDetailScreen() {
                   ))}
                 </View>
 
+                <Text style={ss.reportInputLabel}>Add a description (optional)</Text>
+                <TextInput
+                  style={ss.reportInput}
+                  value={reportDescription}
+                  onChangeText={setReportDescription}
+                  placeholder="Tell us what happened so we can review it faster…"
+                  placeholderTextColor="rgba(0,0,0,0.35)"
+                  multiline
+                  maxLength={500}
+                />
+
                 <TouchableOpacity
                   style={[ss.reportSubmitBtn, !reportReason && { opacity: 0.4 }]}
                   onPress={submitReport}
@@ -687,6 +723,12 @@ const ss = StyleSheet.create({
     backgroundColor: "#FBFAFF", marginBottom: 8,
   },
   reasonOptionSelected: { borderColor: "#6C3BFF", backgroundColor: "#F1EAFF" },
+  reportInputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#2A2540", marginBottom: 8 },
+  reportInput: {
+    minHeight: 84, borderRadius: 14, borderWidth: 1.5, borderColor: "#ECE7F6",
+    backgroundColor: "#FBFAFF", padding: 14, fontSize: 14, fontFamily: "Inter_400Regular",
+    color: "#2A2540", textAlignVertical: "top", marginBottom: 14,
+  },
   reasonText: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium", color: "#2A2540" },
   reasonTextSelected: { color: "#6C3BFF", fontFamily: "Inter_600SemiBold" },
   reasonCheck: {

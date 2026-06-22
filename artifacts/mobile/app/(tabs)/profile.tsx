@@ -12,14 +12,16 @@ import {
   ScrollView,
   Share,
   StyleSheet,
+  Switch,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
-import { MOCK_COUPLES } from "@/data/mockData";
+import { MOCK_COUPLES, ALL_INTERESTS } from "@/data/mockData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { captureMedia, pickMedia } from "@/utils/media";
 import { confirmDialog } from "@/utils/dialog";
@@ -82,6 +84,7 @@ export default function ProfileScreen() {
     profile, matches, photos, photoCaptions, addPhoto, removePhoto, updateProfile,
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
+    bookings, setTravelMode, setMatchingInterests,
   } = useApp();
   const router = useRouter();
   const [mediaLoading, setMediaLoading] = useState(false);
@@ -91,6 +94,14 @@ export default function ProfileScreen() {
   const [circlesVisible, setCirclesVisible] = useState(false);
   const [badgeModal, setBadgeModal] = useState<string | null>(null);
   const [followersVisible, setFollowersVisible] = useState(false);
+  const [travelVisible, setTravelVisible] = useState(false);
+  const [travelCountry, setTravelCountry] = useState("");
+  const [travelCity, setTravelCity] = useState("");
+  const [travelStart, setTravelStart] = useState("");
+  const [travelEnd, setTravelEnd] = useState("");
+  const [prefsVisible, setPrefsVisible] = useState(false);
+  const [prefsLocation, setPrefsLocation] = useState("");
+  const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const coverImg = profile?.coverPhoto ? { uri: profile.coverPhoto } : mediaImage("venue_1")!;
   const placeholderAvatar = coupleImage("couple_1")!;
@@ -152,6 +163,57 @@ export default function ProfileScreen() {
       title: "See who's interested",
       message: `${n} ${n === 1 ? "duo is" : "duos are"} interested in your profile. Upgrade to DuoDate Premium to see who's following you.`,
     });
+  }
+
+  function openTravelModal() {
+    Haptics.selectionAsync();
+    setTravelCountry(profile?.travel?.country ?? "");
+    setTravelCity(profile?.travel?.city ?? "");
+    setTravelStart(profile?.travel?.startDate ?? "");
+    setTravelEnd(profile?.travel?.endDate ?? "");
+    setTravelVisible(true);
+  }
+
+  function handleSaveTravel() {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setTravelMode({
+      active: true,
+      country: travelCountry.trim() || undefined,
+      city: travelCity.trim() || undefined,
+      startDate: travelStart.trim() || undefined,
+      endDate: travelEnd.trim() || undefined,
+    });
+    setTravelVisible(false);
+  }
+
+  function handleToggleTravel(value: boolean) {
+    Haptics.selectionAsync();
+    if (value) {
+      openTravelModal();
+    } else {
+      setTravelMode({ active: false });
+    }
+  }
+
+  function openPrefsModal() {
+    Haptics.selectionAsync();
+    setPrefsLocation(profile?.location ?? "");
+    setPrefsInterests(profile?.matchingInterests ?? []);
+    setPrefsVisible(true);
+  }
+
+  function togglePrefInterest(interest: string) {
+    Haptics.selectionAsync();
+    setPrefsInterests((prev) =>
+      prev.includes(interest) ? prev.filter((i) => i !== interest) : [...prev, interest],
+    );
+  }
+
+  function handleSavePrefs() {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    updateProfile({ location: prefsLocation.trim() || undefined });
+    setMatchingInterests(prefsInterests);
+    setPrefsVisible(false);
   }
 
   const accountLabel = profile.accountType === "friends" ? "Friends" :
@@ -327,12 +389,14 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Stats: Posts · Vibes · Circles */}
+        {/* Stats: Posts · Followers · Vibes · Circles · DuoDates */}
         <View style={s.statsRow}>
           {[
-            { value: postCount,         label: "Posts",   onPress: undefined as undefined | (() => void) },
-            { value: vibeCount,         label: "Vibes",   onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
-            { value: circleRooms.length, label: "Circles", onPress: () => { Haptics.selectionAsync(); setCirclesVisible(true); } },
+            { value: postCount,          label: "Posts",     onPress: undefined as undefined | (() => void) },
+            { value: followerIds.length, label: "Followers", onPress: handleViewFollowers },
+            { value: vibeCount,          label: "Vibes",     onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
+            { value: circleRooms.length, label: "Circles",   onPress: () => { Haptics.selectionAsync(); setCirclesVisible(true); } },
+            { value: bookings.length,    label: "DuoDates",  onPress: () => { Haptics.selectionAsync(); router.push("/bookings"); } },
           ].map((stat) => (
             <TouchableOpacity
               key={stat.label}
@@ -368,6 +432,19 @@ export default function ProfileScreen() {
           <View style={s.vibeRow}>
             <Feather name="star" size={12} color="#6C3BFF" />
             <Text style={s.vibeText}>{profile.vibe}</Text>
+          </View>
+        ) : null}
+        {profile.travel?.active && (
+          <View style={s.travelBadge}>
+            <Text style={s.travelBadgeText}>
+              ✈️ Travelling in {profile.travel.city || profile.travel.country || "another city"}
+            </Text>
+          </View>
+        )}
+        {profile.location ? (
+          <View style={s.vibeRow}>
+            <Feather name="map-pin" size={12} color="#4A90E2" />
+            <Text style={[s.vibeText, { color: "#4A90E2" }]}>{profile.location}</Text>
           </View>
         ) : null}
       </View>
@@ -514,6 +591,118 @@ export default function ProfileScreen() {
             </View>
           </View>
         )}
+
+        {/* ─────────── TRAVEL MODE ─────────── */}
+        <View style={s.card}>
+          <View style={s.cardHeader}>
+            <View style={s.cardHeaderLeft}>
+              <LinearGradient colors={["#4A90E2", "#36D1A0"]} style={s.cardIconGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                <Feather name="navigation" size={13} color="#fff" />
+              </LinearGradient>
+              <Text style={s.cardTitle}>Travel Mode</Text>
+            </View>
+            <Switch
+              value={!!profile.travel?.active}
+              onValueChange={handleToggleTravel}
+              trackColor={{ false: "rgba(0,0,0,0.12)", true: "#4A90E2" }}
+              thumbColor="#fff"
+            />
+          </View>
+          {profile.travel?.active ? (
+            <>
+              <Text style={s.cardBody}>
+                You're visible to duos in{" "}
+                {profile.travel.city || profile.travel.country || "your destination"}
+                {profile.travel.startDate
+                  ? ` · ${profile.travel.startDate}${profile.travel.endDate ? ` – ${profile.travel.endDate}` : ""}`
+                  : ""}
+                .
+              </Text>
+              <TouchableOpacity style={s.outlineBtn} onPress={openTravelModal} activeOpacity={0.8}>
+                <Feather name="edit-2" size={13} color="#4A90E2" />
+                <Text style={[s.outlineBtnText, { color: "#4A90E2" }]}>Edit trip details</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <Text style={s.cardBody}>
+              Turn on travel mode to let duos know you're visiting another city.
+            </Text>
+          )}
+        </View>
+
+        {/* ─────────── CONNECTION PREFERENCES ─────────── */}
+        <View style={s.card}>
+          <View style={s.cardHeader}>
+            <View style={s.cardHeaderLeft}>
+              <LinearGradient colors={["#6C3BFF", "#8B5CF6"]} style={s.cardIconGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                <Feather name="sliders" size={13} color="#fff" />
+              </LinearGradient>
+              <Text style={s.cardTitle}>Connection Preferences</Text>
+            </View>
+            <TouchableOpacity onPress={openPrefsModal} activeOpacity={0.7}>
+              <Feather name="edit-2" size={16} color="#6C3BFF" />
+            </TouchableOpacity>
+          </View>
+          <View style={s.prefRow}>
+            <Feather name="map-pin" size={13} color={MUTED} />
+            <Text style={s.prefLabel}>Area:</Text>
+            <Text style={s.prefValue}>{profile.location || "Not set"}</Text>
+          </View>
+          <View>
+            <View style={s.prefRow}>
+              <Feather name="users" size={13} color={MUTED} />
+              <Text style={s.prefLabel}>Who you want to connect with</Text>
+            </View>
+            {profile.matchingInterests && profile.matchingInterests.length > 0 ? (
+              <View style={[s.chipsWrap, { marginTop: 8 }]}>
+                {profile.matchingInterests.map((interest, i) => {
+                  const [c1, c2] = INTEREST_PALETTE[i % INTEREST_PALETTE.length];
+                  return (
+                    <LinearGradient key={interest} colors={[c1, c2]} style={s.chip} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                      <Text style={s.chipText}>{interest}</Text>
+                    </LinearGradient>
+                  );
+                })}
+              </View>
+            ) : (
+              <Text style={[s.cardBody, { marginTop: 6 }]}>
+                Add interests to find duos who share your vibe.
+              </Text>
+            )}
+          </View>
+        </View>
+
+        {/* ─────────── BUSINESS HUB ENTRY ─────────── */}
+        <TouchableOpacity
+          style={s.bizHubBtn}
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
+          activeOpacity={0.9}
+        >
+          <LinearGradient
+            colors={["#4A90E2", "#6C3BFF"]}
+            style={s.bizHubGrad}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <View style={s.bizHubIcon}>
+              <Feather name="briefcase" size={20} color="#fff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.bizHubTitle}>DuoDate Business Hub</Text>
+              <Text style={s.bizHubSub}>
+                {profile.business?.verified
+                  ? "Post updates & connect with verified duos"
+                  : "Discover businesses run by duos"}
+              </Text>
+            </View>
+            {profile.business?.verified && (
+              <View style={s.bizHubVerified}>
+                <Feather name="check" size={11} color="#fff" />
+              </View>
+            )}
+            <Feather name="chevron-right" size={20} color="rgba(255,255,255,0.85)" />
+          </LinearGradient>
+        </TouchableOpacity>
 
         {/* ─────────── BADGES & ACHIEVEMENTS ─────────── */}
         <View style={s.card}>
@@ -826,6 +1015,110 @@ export default function ProfileScreen() {
         </View>
       </Modal>
 
+      {/* Travel Mode editor */}
+      <Modal
+        visible={travelVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setTravelVisible(false)}
+      >
+        <View style={s.vibesOverlay}>
+          <TouchableOpacity style={s.vibesBackdrop} onPress={() => setTravelVisible(false)} activeOpacity={1} />
+          <View style={s.vibesSheet}>
+            <View style={s.vibesHandle} />
+            <Text style={s.vibesTitle}>I'm travelling ✈️</Text>
+            <Text style={s.vibesSub}>Let duos in your destination know you're around.</Text>
+            <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
+              <Text style={s.inputLabel}>Country</Text>
+              <TextInput
+                style={s.input}
+                value={travelCountry}
+                onChangeText={setTravelCountry}
+                placeholder="e.g. Spain"
+                placeholderTextColor={FAINT}
+              />
+              <Text style={s.inputLabel}>City</Text>
+              <TextInput
+                style={s.input}
+                value={travelCity}
+                onChangeText={setTravelCity}
+                placeholder="e.g. Barcelona"
+                placeholderTextColor={FAINT}
+              />
+              <Text style={s.inputLabel}>From (optional)</Text>
+              <TextInput
+                style={s.input}
+                value={travelStart}
+                onChangeText={setTravelStart}
+                placeholder="e.g. 12 Jun"
+                placeholderTextColor={FAINT}
+              />
+              <Text style={s.inputLabel}>To (optional)</Text>
+              <TextInput
+                style={s.input}
+                value={travelEnd}
+                onChangeText={setTravelEnd}
+                placeholder="e.g. 18 Jun"
+                placeholderTextColor={FAINT}
+              />
+            </ScrollView>
+            <TouchableOpacity style={s.saveBtn} onPress={handleSaveTravel} activeOpacity={0.85}>
+              <LinearGradient colors={["#4A90E2", "#6C3BFF"]} style={s.saveBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+                <Text style={s.saveBtnText}>Save trip</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Connection Preferences editor */}
+      <Modal
+        visible={prefsVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setPrefsVisible(false)}
+      >
+        <View style={s.vibesOverlay}>
+          <TouchableOpacity style={s.vibesBackdrop} onPress={() => setPrefsVisible(false)} activeOpacity={1} />
+          <View style={s.vibesSheet}>
+            <View style={s.vibesHandle} />
+            <Text style={s.vibesTitle}>Connection Preferences</Text>
+            <Text style={s.vibesSub}>Set your area and who you'd like to connect with.</Text>
+            <ScrollView style={{ maxHeight: 440 }} showsVerticalScrollIndicator={false}>
+              <Text style={s.inputLabel}>Area</Text>
+              <TextInput
+                style={s.input}
+                value={prefsLocation}
+                onChangeText={setPrefsLocation}
+                placeholder="First part of postcode (e.g. SW19) or area"
+                placeholderTextColor={FAINT}
+              />
+              <Text style={[s.inputLabel, { marginBottom: 8 }]}>Who do you want to connect with?</Text>
+              <View style={s.chipsWrap}>
+                {ALL_INTERESTS.map((interest) => {
+                  const active = prefsInterests.includes(interest);
+                  return (
+                    <TouchableOpacity
+                      key={interest}
+                      onPress={() => togglePrefInterest(interest)}
+                      activeOpacity={0.8}
+                      style={[s.selectChip, active && s.selectChipActive]}
+                    >
+                      <Text style={[s.selectChipText, active && s.selectChipTextActive]}>{interest}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+            <TouchableOpacity style={s.saveBtn} onPress={handleSavePrefs} activeOpacity={0.85}>
+              <LinearGradient colors={["#6C3BFF", "#4A90E2"]} style={s.saveBtnGrad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+                <Text style={s.saveBtnText}>Save preferences</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       <BadgeDetailModal
         badgeId={badgeModal}
         earnedDate={badgeModal ? earnedBadges[badgeModal] ?? null : null}
@@ -865,7 +1158,7 @@ const s = StyleSheet.create({
   },
 
   // ── Identity row ──
-  identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 18, marginTop: -38 },
+  identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 12, marginTop: -38 },
   avatarWrap: { position: "relative" },
   avatarRing: { width: 88, height: 88, borderRadius: 44, padding: 2.5 },
   avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: "#fff" },
@@ -880,10 +1173,10 @@ const s = StyleSheet.create({
   },
 
   // Stats
-  statsRow: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-around" },
-  statCol: { alignItems: "center", gap: 2 },
-  statValue: { fontSize: 21, fontFamily: "Inter_700Bold", color: TEXT },
-  statLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: MUTED },
+  statsRow: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  statCol: { flex: 1, alignItems: "center", gap: 2 },
+  statValue: { fontSize: 18, fontFamily: "Inter_700Bold", color: TEXT },
+  statLabel: { fontSize: 10, fontFamily: "Inter_500Medium", color: MUTED, textAlign: "center" },
 
   // Follow counts
   followRow: { alignItems: "center", paddingTop: 14, gap: 6 },
@@ -922,6 +1215,11 @@ const s = StyleSheet.create({
   accountPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: MUTED },
   vibeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   vibeText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  travelBadge: {
+    alignSelf: "flex-start", paddingHorizontal: 11, paddingVertical: 5, borderRadius: 14,
+    backgroundColor: "rgba(74,144,226,0.12)", borderWidth: 1, borderColor: "rgba(74,144,226,0.3)",
+  },
+  travelBadgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4A90E2" },
 
   // ── Action buttons ──
   actionRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 16 },
@@ -973,6 +1271,43 @@ const s = StyleSheet.create({
   countPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: "rgba(108,59,255,0.12)" },
   countPillText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#6C3BFF" },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: BORDER, marginVertical: 2 },
+  cardBody: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, lineHeight: 19 },
+
+  // Travel + preferences
+  outlineBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
+    paddingVertical: 10, borderRadius: 12, backgroundColor: "rgba(74,144,226,0.10)",
+    borderWidth: 1.5, borderColor: "rgba(74,144,226,0.3)",
+  },
+  outlineBtnText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  prefRow: { flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" },
+  prefLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: MUTED },
+  prefValue: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: TEXT },
+
+  // Inputs (modals)
+  inputLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: MUTED, marginTop: 12, marginBottom: 5 },
+  input: {
+    borderWidth: 1.5, borderColor: BORDER, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11,
+    fontSize: 14, fontFamily: "Inter_500Medium", color: TEXT, backgroundColor: "#fff",
+  },
+  saveBtn: { borderRadius: 14, overflow: "hidden", marginTop: 16 },
+  saveBtnGrad: { paddingVertical: 14, alignItems: "center", justifyContent: "center" },
+  saveBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  selectChip: {
+    paddingHorizontal: 13, paddingVertical: 8, borderRadius: 20,
+    backgroundColor: SURFACE, borderWidth: 1.5, borderColor: BORDER,
+  },
+  selectChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
+  selectChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: MUTED },
+  selectChipTextActive: { color: "#fff" },
+
+  // Business Hub entry
+  bizHubBtn: { borderRadius: 18, overflow: "hidden", shadowColor: "#2A0E63", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 2 },
+  bizHubGrad: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
+  bizHubIcon: { width: 42, height: 42, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
+  bizHubTitle: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#fff" },
+  bizHubSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)", marginTop: 2 },
+  bizHubVerified: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#34C759", alignItems: "center", justifyContent: "center" },
 
   // Chips
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },

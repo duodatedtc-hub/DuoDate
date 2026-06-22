@@ -23,7 +23,7 @@ import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 import { isValidPassword, passwordIssue } from "@/utils/auth";
 
-const TOTAL_STEPS = 10;
+const TOTAL_STEPS = 12;
 
 const AVAILABILITY_OPTIONS = [
   "Monday Evening", "Tuesday Evening", "Wednesday Evening", "Thursday Evening",
@@ -35,12 +35,12 @@ function isValidEmail(e: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
 }
 
-// Auto-format DOB as the user types: insert a dash after the day (2nd digit)
-// and after the month (4th digit) → DD-MM-YYYY.
+// Auto-format DOB as the user types: insert a slash after the day (2nd digit)
+// and after the month (4th digit) → DD/MM/YYYY.
 function formatDob(input: string): string {
   const digits = input.replace(/\D/g, "").slice(0, 8);
   const parts = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter(Boolean);
-  return parts.join("-");
+  return parts.join("/");
 }
 
 function parseDate(dob: string): Date | null {
@@ -84,6 +84,8 @@ export default function OnboardingScreen() {
   const [selectedVibe, setSelectedVibe] = useState("");
   const [selectedMatchTypes, setSelectedMatchTypes] = useState<string[]>([]);
   const [selectedAvailability, setSelectedAvailability] = useState<string[]>([]);
+  const [location, setLocation] = useState("");
+  const [selectedMatchingInterests, setSelectedMatchingInterests] = useState<string[]>([]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -146,7 +148,7 @@ export default function OnboardingScreen() {
       }
     }
 
-    if (step === 6 && !profilePhoto) {
+    if (step === 7 && !profilePhoto) {
       Alert.alert(
         "Profile Photo Required",
         "Profiles with photos receive significantly more engagement and create a safer community. Please add a photo to continue.",
@@ -158,12 +160,12 @@ export default function OnboardingScreen() {
       return;
     }
 
-    if (step === 7 && selectedInterests.length < 3) {
+    if (step === 8 && selectedInterests.length < 3) {
       Alert.alert("Select Interests", "Please select at least 3 interests.");
       return;
     }
 
-    if (step === 8 && !selectedVibe) {
+    if (step === 10 && !selectedVibe) {
       Alert.alert("Choose Your Vibe", "Please select a vibe that describes you.");
       return;
     }
@@ -196,6 +198,8 @@ export default function OnboardingScreen() {
       interests: selectedInterests,
       vibe: selectedVibe,
       matchTypes: selectedMatchTypes,
+      matchingInterests: selectedMatchingInterests,
+      location: location.trim() || undefined,
       accountType,
       availability: selectedAvailability,
     });
@@ -221,6 +225,13 @@ export default function OnboardingScreen() {
     );
   }
 
+  function toggleMatchingInterest(interest: string) {
+    Haptics.selectionAsync();
+    setSelectedMatchingInterests((prev) =>
+      prev.includes(interest) ? prev.filter((i) => i !== interest) : [...prev, interest]
+    );
+  }
+
   function toggleAvailability(slot: string) {
     Haptics.selectionAsync();
     setSelectedAvailability((prev) =>
@@ -229,8 +240,8 @@ export default function OnboardingScreen() {
   }
 
   const stepLabels = [
-    "Account", "Names", "Emails", "Security", "Age", "Photo",
-    "Interests", "Vibe", "Goals", "Availability"
+    "Account", "Names", "Emails", "Security", "Age", "Location", "Photo",
+    "Interests", "Matching", "Vibe", "Goals", "Availability"
   ];
 
   return (
@@ -327,13 +338,19 @@ export default function OnboardingScreen() {
             />
           )}
           {step === 6 && (
+            <StepLocation
+              location={location}
+              onLocation={setLocation}
+            />
+          )}
+          {step === 7 && (
             <StepProfilePhoto
               accountType={accountType}
               photo={profilePhoto}
               onPhoto={setProfilePhoto}
             />
           )}
-          {step === 7 && (
+          {step === 8 && (
             <StepInterests
               colors={colors}
               accountType={accountType}
@@ -341,7 +358,14 @@ export default function OnboardingScreen() {
               onToggle={toggleInterest}
             />
           )}
-          {step === 8 && (
+          {step === 9 && (
+            <StepMatchingInterests
+              accountType={accountType}
+              selected={selectedMatchingInterests}
+              onToggle={toggleMatchingInterest}
+            />
+          )}
+          {step === 10 && (
             <StepVibe
               colors={colors}
               accountType={accountType}
@@ -349,7 +373,7 @@ export default function OnboardingScreen() {
               onSelect={(v) => { Haptics.selectionAsync(); setSelectedVibe(v); }}
             />
           )}
-          {step === 9 && (
+          {step === 11 && (
             <StepGoals
               colors={colors}
               accountType={accountType}
@@ -357,7 +381,7 @@ export default function OnboardingScreen() {
               onToggle={toggleMatchType}
             />
           )}
-          {step === 10 && (
+          {step === 12 && (
             <StepAvailability
               selected={selectedAvailability}
               onToggle={toggleAvailability}
@@ -745,7 +769,7 @@ function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, on
         <Text style={step.inputLabel}>{label1}'s Date of Birth</Text>
         <TextInput
           style={step.input}
-          placeholder="DD-MM-YYYY"
+          placeholder="DD/MM/YYYY"
           placeholderTextColor="rgba(255,255,255,0.5)"
           value={dob1}
           onChangeText={(t) => onDob1(formatDob(t))}
@@ -771,7 +795,7 @@ function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, on
         <Text style={step.inputLabel}>{label2}'s Date of Birth</Text>
         <TextInput
           style={step.input}
-          placeholder="DD-MM-YYYY"
+          placeholder="DD/MM/YYYY"
           placeholderTextColor="rgba(255,255,255,0.5)"
           value={dob2}
           onChangeText={(t) => onDob2(formatDob(t))}
@@ -799,6 +823,40 @@ function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, on
           <Text style={step.bothVerifiedText}>Both members are 18+ verified</Text>
         </View>
       )}
+    </View>
+  );
+}
+
+function StepLocation({ location, onLocation }: {
+  location: string;
+  onLocation: (v: string) => void;
+}) {
+  return (
+    <View style={step.container}>
+      <Text style={step.title}>Where Are You Based? 📍</Text>
+      <Text style={step.subtitle}>
+        This helps us suggest couples, experiences and circles near you. You can update or remove it anytime.
+      </Text>
+
+      <View style={step.emailInfoCard}>
+        <Feather name="map-pin" size={16} color="rgba(255,255,255,0.7)" />
+        <Text style={step.emailInfoText}>
+          We only use the first part of your postcode or area — never your full address. This is optional.
+        </Text>
+      </View>
+
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>Location (optional)</Text>
+        <TextInput
+          style={step.input}
+          placeholder="First part of postcode (e.g. SW19) or area (e.g. Wimbledon)"
+          placeholderTextColor="rgba(255,255,255,0.5)"
+          value={location}
+          onChangeText={onLocation}
+          autoCapitalize="words"
+          returnKeyType="done"
+        />
+      </View>
     </View>
   );
 }
@@ -933,6 +991,40 @@ function StepInterests({ colors, accountType, selected, onToggle }: {
       <Text style={step.subtitle}>
         Select at least 3 things you love{" "}
         {accountType === "group" ? "as a group" : accountType === "friends" ? "doing together" : "as a couple"}.
+      </Text>
+      <View style={step.grid}>
+        {ALL_INTERESTS.map((interest) => {
+          const active = selected.includes(interest);
+          return (
+            <TouchableOpacity
+              key={interest}
+              style={[step.chip, active && step.chipActive]}
+              onPress={() => onToggle(interest)}
+              activeOpacity={0.8}
+            >
+              <Text style={[step.chipText, active && step.chipTextActive]}>
+                {interest}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function StepMatchingInterests({ accountType, selected, onToggle }: {
+  accountType: AccountType;
+  selected: string[];
+  onToggle: (i: string) => void;
+}) {
+  return (
+    <View style={step.container}>
+      <Text style={step.title}>Who Do You Want to Connect With?</Text>
+      <Text style={step.subtitle}>
+        Pick the interests you'd love to share with other{" "}
+        {accountType === "group" ? "groups" : accountType === "friends" ? "duos" : "couples"}.
+        This is optional and helps us match you with the right people.
       </Text>
       <View style={step.grid}>
         {ALL_INTERESTS.map((interest) => {
