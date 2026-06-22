@@ -236,6 +236,36 @@ export default function ProfileScreen() {
     }
   }
 
+  async function changeProfilePhotoFrom(source: "camera" | "library") {
+    setMediaLoading(true);
+    try {
+      const media = source === "camera" ? await captureMedia() : await pickMedia();
+      if (media) {
+        updateProfile({ profilePhoto: media.uri });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } finally {
+      setMediaLoading(false);
+    }
+  }
+
+  function handleChangeProfilePhoto() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (Platform.OS === "web") {
+      changeProfilePhotoFrom("library");
+      return;
+    }
+    Alert.alert(
+      "Update profile picture",
+      "Take a new photo with your camera, or choose one from your library.",
+      [
+        { text: "Take Photo", onPress: () => changeProfilePhotoFrom("camera") },
+        { text: "Choose from Library", onPress: () => changeProfilePhotoFrom("library") },
+        { text: "Cancel", style: "cancel" },
+      ],
+    );
+  }
+
   function handleAddMedia() {
     if (!isPremium && remaining.photos <= 0) {
       promptUpgrade({
@@ -341,8 +371,8 @@ export default function ProfileScreen() {
                 )}
               </View>
             </View>
-            <TouchableOpacity style={s.avatarEditBtn} onPress={handleAddMedia} activeOpacity={0.8}>
-              <Feather name="camera" size={12} color="#fff" />
+            <TouchableOpacity style={s.avatarEditBtn} onPress={handleChangeProfilePhoto} activeOpacity={0.8}>
+              <Feather name="camera" size={18} color="#fff" />
             </TouchableOpacity>
           </View>
 
@@ -1079,10 +1109,10 @@ const s = StyleSheet.create({
   avatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
   avatarInitials: { fontSize: 30, fontFamily: "Inter_600SemiBold", color: "#fff" },
   avatarEditBtn: {
-    position: "absolute", bottom: -2, right: -2,
-    width: 28, height: 28, borderRadius: 14,
-    backgroundColor: "#6C3BFF", alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: BG,
+    position: "absolute", top: 23, left: 23,
+    width: 36, height: 36, borderRadius: 18,
+    backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center",
+    borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)",
   },
 
   // Stats
