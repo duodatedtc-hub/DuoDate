@@ -88,7 +88,6 @@ export default function ProfileScreen() {
   } = useApp();
   const router = useRouter();
   const [mediaLoading, setMediaLoading] = useState(false);
-  const [coverLoading, setCoverLoading] = useState(false);
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const [vibesVisible, setVibesVisible] = useState(false);
   const [circlesVisible, setCirclesVisible] = useState(false);
@@ -103,7 +102,6 @@ export default function ProfileScreen() {
   const [prefsLocation, setPrefsLocation] = useState("");
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const coverImg = profile?.coverPhoto ? { uri: profile.coverPhoto } : mediaImage("venue_1")!;
   const placeholderAvatar = coupleImage("couple_1")!;
   const placeholderUploads = ["venue_1", "venue_2", "venue_3", "couple_1", "venue_4", "venue_5"];
   const gridItems =
@@ -276,20 +274,6 @@ export default function ProfileScreen() {
     });
   }
 
-  async function handleChangeCover() {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setCoverLoading(true);
-    try {
-      const media = await pickMedia();
-      if (media) {
-        updateProfile({ coverPhoto: media.uri });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
-    } finally {
-      setCoverLoading(false);
-    }
-  }
-
   function handleSetting(label: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     switch (label) {
@@ -333,34 +317,15 @@ export default function ProfileScreen() {
       contentContainerStyle={{ paddingBottom: 130 }}
       showsVerticalScrollIndicator={false}
     >
-      {/* ─────────── COVER + TOP BAR ─────────── */}
-      <View style={[s.cover, { height: topPad + 150 }]}>
+      {/* ─────────── TOP BAR ─────────── */}
+      <View style={[s.topBar, { paddingTop: topPad + 6 }]}>
+        <Text style={s.topBrand}>Profile</Text>
         <TouchableOpacity
-          activeOpacity={0.95}
-          style={StyleSheet.absoluteFill}
-          onPress={() => setLightbox({ source: coverImg, kind: "image" })}
+          style={s.iconBtn}
+          onPress={() => handleSetting("Edit Profile")}
+          activeOpacity={0.7}
         >
-          <Image source={coverImg} style={s.coverImg} resizeMode="cover" />
-        </TouchableOpacity>
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.2)" }]} pointerEvents="none" />
-        <View style={[s.topBar, { paddingTop: topPad + 6 }]}>
-          <Text style={s.topBrand}>Profile</Text>
-          <TouchableOpacity
-            style={s.iconBtn}
-            onPress={() => handleSetting("Edit Profile")}
-            activeOpacity={0.7}
-          >
-            <Feather name="settings" size={20} color="#fff" />
-          </TouchableOpacity>
-        </View>
-        <TouchableOpacity
-          style={s.coverEditBtn}
-          onPress={handleChangeCover}
-          activeOpacity={0.85}
-          disabled={coverLoading}
-        >
-          <Feather name={coverLoading ? "loader" : "camera"} size={13} color="#fff" />
-          <Text style={s.coverEditText}>{coverLoading ? "Loading…" : "Edit cover"}</Text>
+          <Feather name="settings" size={20} color="#000" />
         </TouchableOpacity>
       </View>
 
@@ -1092,33 +1057,21 @@ export default function ProfileScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: BG },
 
-  // ── Cover ──
-  cover: { width: "100%", position: "relative", overflow: "hidden", backgroundColor: "#000" },
-  coverImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
-  coverEditBtn: {
-    position: "absolute", bottom: 46, right: 14,
-    flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14,
-    backgroundColor: "rgba(0,0,0,0.42)",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.25)",
-  },
-  coverEditText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
-
   // ── Top bar ──
   topBar: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 20, paddingBottom: 10,
   },
   topBrand: {
-    fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.4,
+    fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#000", letterSpacing: -0.4,
   },
   iconBtn: {
     width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.28)",
+    backgroundColor: "rgba(0,0,0,0.06)",
   },
 
   // ── Identity row ──
-  identityRow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: 16, gap: 14, marginTop: -38 },
+  identityRow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: 16, gap: 14, marginTop: 4 },
   avatarWrap: { position: "relative" },
   avatarRing: { width: 82, height: 82, borderRadius: 41, padding: 2, backgroundColor: "#fff", borderWidth: 2, borderColor: "#000" },
   avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: "#fff" },
