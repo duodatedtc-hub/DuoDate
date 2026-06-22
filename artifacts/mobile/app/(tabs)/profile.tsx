@@ -1114,7 +1114,7 @@ const s = StyleSheet.create({
   },
 
   // ── Identity row ──
-  identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 10, marginTop: -38 },
+  identityRow: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: 16, gap: 14, marginTop: -38 },
   avatarWrap: { position: "relative" },
   avatarRing: { width: 82, height: 82, borderRadius: 41, padding: 2, backgroundColor: "#fff" },
   avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: "#E2D7F6" },
@@ -1129,7 +1129,7 @@ const s = StyleSheet.create({
   },
 
   // Stats
-  statsRow: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  statsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   statCol: { flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 2 },
   statValue: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: TEXT },
   statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: MUTED, textAlign: "center", letterSpacing: -0.2, alignSelf: "stretch" },
