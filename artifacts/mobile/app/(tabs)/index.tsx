@@ -892,14 +892,14 @@ function FeedPostCard({
           </LinearGradient>
         )}
         <View style={{ flex: 1 }}>
-          <Text style={ss.postNames}>
+          <Text style={ss.postNames} numberOfLines={1}>
             {post.coupleNames[0]} & {post.coupleNames[1]}
           </Text>
           <View style={ss.postMetaRow}>
             <View style={[ss.postTag, { backgroundColor: tagColor + "22" }]}>
-              <Text style={[ss.postTagText, { color: tagColor }]}>{post.tag}</Text>
+              <Text style={[ss.postTagText, { color: tagColor }]} numberOfLines={1}>{post.tag}</Text>
             </View>
-            <Text style={ss.postTime}>{post.timeAgo}</Text>
+            <Text style={ss.postTime} numberOfLines={1}>{post.timeAgo}</Text>
           </View>
         </View>
         <TouchableOpacity
@@ -1111,16 +1111,16 @@ const ss = StyleSheet.create({
   // Follow chip (post header)
   followChip: {
     flexDirection: "row", alignItems: "center", gap: 4,
-    backgroundColor: "#FFFFFF", borderRadius: 10,
-    paddingHorizontal: 10, paddingVertical: 6,
-    borderWidth: 1, borderColor: "#000",
+    backgroundColor: "#6C3BFF", borderRadius: 10,
+    paddingHorizontal: 9, paddingVertical: 5,
+    borderWidth: 1, borderColor: "#6C3BFF",
   },
   followChipActive: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1, borderColor: "#000",
-    paddingHorizontal: 10, paddingVertical: 6,
+    paddingHorizontal: 9, paddingVertical: 5,
   },
-  followChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#000000" },
+  followChipText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
   followChipTextActive: { color: "#000000" },
 
   // Composer strip
@@ -1246,7 +1246,7 @@ const ss = StyleSheet.create({
     overflow: "hidden",
   },
   postHeader: {
-    flexDirection: "row", alignItems: "center", gap: 12,
+    flexDirection: "row", alignItems: "center", gap: 10,
     padding: 16, paddingBottom: 12,
   },
   postAvatarPhoto: {
@@ -1259,12 +1259,12 @@ const ss = StyleSheet.create({
     backgroundColor: "#fff",
   },
   postAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  postNames: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.2 },
-  postMetaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
-  postTag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: "#000" },
-  postTagText: { fontSize: 12, fontFamily: "Inter_500Medium" },
-  postTime: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#000000" },
-  postEmoji: { fontSize: 18, color: "#000000" }, // Swapped emoji uses in logic
+  postNames: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.2 },
+  postMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
+  postTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: "#000", flexShrink: 1 },
+  postTagText: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  postTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: "#000000", flexShrink: 0 },
+  postEmoji: { fontSize: 16, color: "#000000" }, // Swapped emoji uses in logic
   postDeleteBtn: {
     width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center",
