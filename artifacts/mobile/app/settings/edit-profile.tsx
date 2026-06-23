@@ -39,6 +39,7 @@ export default function EditProfileScreen() {
   const router = useRouter();
   const { profile, updateProfile } = useApp();
 
+  const [accountName, setAccountName] = useState(profile?.accountName ?? "");
   const [name1, setName1] = useState(profile?.name1 ?? "");
   const [name2, setName2] = useState(profile?.name2 ?? "");
   const [vibe, setVibe] = useState(profile?.vibe ?? "");
@@ -47,6 +48,16 @@ export default function EditProfileScreen() {
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
 
   if (!profile) return null;
+
+  const showAccountName = profile.accountType !== "business";
+  const accountNameLabel =
+    profile.accountType === "group" ? "Group Name (optional)" :
+    profile.accountType === "friends" ? "Duo Name (optional)" :
+    "Couple Name (optional)";
+  const accountNamePlaceholder =
+    profile.accountType === "group" ? "e.g. The Powerpuff Girls, The Avengers" :
+    profile.accountType === "friends" ? "e.g. OutKast, Gilmore Girls" :
+    "e.g. Mr & Mrs Smith, The Jetsons";
 
   function toggle(list: string[], setList: (v: string[]) => void, value: string) {
     Haptics.selectionAsync();
@@ -60,6 +71,7 @@ export default function EditProfileScreen() {
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     updateProfile({
+      accountName: accountName.trim() || undefined,
       name1: name1.trim(),
       name2: name2.trim(),
       vibe,
@@ -78,6 +90,21 @@ export default function EditProfileScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {/* Account name */}
+          {showAccountName && (
+            <>
+              <Text style={s.label}>{accountNameLabel}</Text>
+              <TextInput
+                style={s.input}
+                value={accountName}
+                onChangeText={setAccountName}
+                placeholder={accountNamePlaceholder}
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                autoCapitalize="words"
+              />
+            </>
+          )}
+
           {/* Names */}
           <Text style={s.label}>Your names</Text>
           <View style={s.nameStack}>
