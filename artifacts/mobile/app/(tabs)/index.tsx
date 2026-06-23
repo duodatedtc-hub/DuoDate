@@ -377,17 +377,25 @@ export default function FeedScreen() {
             {hasStory ? (
               <View style={[ss.myStoryRing, { borderWidth: 2, borderColor: "#000" }]}>
                 <View style={ss.myStoryInner}>
-                  <View style={ss.myStoryAvatar}>
-                    <Text style={ss.myStoryInitials}>{myInitials}</Text>
-                  </View>
+                  {profile?.profilePhoto ? (
+                    <Image source={{ uri: profile.profilePhoto }} style={ss.myStoryAvatarImg} />
+                  ) : (
+                    <View style={ss.myStoryAvatar}>
+                      <Text style={ss.myStoryInitials}>{myInitials}</Text>
+                    </View>
+                  )}
                 </View>
               </View>
             ) : (
               <View style={ss.myStoryRingEmpty}>
                 <View style={ss.myStoryInner}>
-                  <View style={ss.myStoryAvatar}>
-                    <Text style={ss.myStoryInitials}>{myInitials}</Text>
-                  </View>
+                  {profile?.profilePhoto ? (
+                    <Image source={{ uri: profile.profilePhoto }} style={ss.myStoryAvatarImg} />
+                  ) : (
+                    <View style={ss.myStoryAvatar}>
+                      <Text style={ss.myStoryInitials}>{myInitials}</Text>
+                    </View>
+                  )}
                 </View>
               </View>
             )}
@@ -444,6 +452,7 @@ export default function FeedScreen() {
             <UserPostCard
               post={item.post}
               authorName={myName}
+              authorPhoto={profile?.profilePhoto}
               isLiked={postLikes.has(item.post.id)}
               isSaved={postSaves.has(item.post.id)}
               onLike={() => togglePostLike(item.post.id)}
@@ -747,9 +756,11 @@ function UserPostCard({
   onMentionPress,
   commentCount,
   onOpenComments,
+  authorPhoto,
 }: {
   post: UserPost;
   authorName: string;
+  authorPhoto?: string;
   isLiked: boolean;
   isSaved: boolean;
   onLike: () => void;
@@ -766,14 +777,18 @@ function UserPostCard({
   return (
     <View style={ss.postCard}>
       <View style={ss.postHeader}>
-        <LinearGradient
-          colors={["#6C3BFF", "#4A90E2"]}
-          style={ss.postAvatarGrad}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          <Text style={ss.postAvatarText}>{initials}</Text>
-        </LinearGradient>
+        {authorPhoto ? (
+          <Image source={{ uri: authorPhoto }} style={ss.postAvatarImg} />
+        ) : (
+          <LinearGradient
+            colors={["#6C3BFF", "#4A90E2"]}
+            style={ss.postAvatarGrad}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Text style={ss.postAvatarText}>{initials}</Text>
+          </LinearGradient>
+        )}
         <View style={{ flex: 1 }}>
           <Text style={ss.postNames}>{authorName}</Text>
           <View style={ss.postMetaRow}>
@@ -1073,6 +1088,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#fff",
   },
   myStoryInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  myStoryAvatarImg: { width: 64, height: 64, borderRadius: 32 },
   myStoryAddBadge: {
     position: "absolute", bottom: 22, right: 6,
     width: 24, height: 24, borderRadius: 12,
@@ -1263,6 +1279,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#fff",
   },
   postAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  postAvatarImg: { width: 48, height: 48, borderRadius: 24, flexShrink: 0 },
   postNames: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.2 },
   postMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
   postTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: "#000", flexShrink: 1 },
