@@ -896,7 +896,7 @@ function StepNames({ colors, accountType, accountName, name1, name2, name3, name
     accountType === "business" ? "Business Name" :
     "Couple Name (optional)";
   const accountNamePlaceholder =
-    isGroup ? "e.g. The Powerpuff Girls, Wutang Clan, The Avengers, Friends" :
+    isGroup ? "e.g. The Powerpuff Girls, Wu Tang Clan, The Avengers, Friends" :
     accountType === "friends" ? "e.g. OutKast, Wham, Mary Mary, Gilmore Girls" :
     accountType === "business" ? "e.g. The Clapham Grand" :
     "e.g. Mr & Mrs Smith, The Jetsons, Kimye";
