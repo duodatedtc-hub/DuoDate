@@ -402,7 +402,7 @@ export default function ProfileScreen() {
       {/* ─────────── IDENTITY ROW (avatar + name/meta) ─────────── */}
         <View style={s.identityRow}>
           <View style={s.avatarWrap}>
-            <View style={s.avatarRing}>
+            <TouchableOpacity style={s.avatarRing} onPress={handleChangeProfilePhoto} activeOpacity={0.85}>
               <View style={s.avatarInner}>
                 {profile.profilePhoto ? (
                   <Image source={{ uri: profile.profilePhoto }} style={s.avatarPhoto} />
@@ -410,7 +410,7 @@ export default function ProfileScreen() {
                   <Image source={placeholderAvatar} style={s.avatarPhoto} />
                 )}
               </View>
-            </View>
+            </TouchableOpacity>
             <TouchableOpacity style={s.avatarEditBtn} onPress={handleChangeProfilePhoto} activeOpacity={0.8}>
               <Feather name="camera" size={18} color="#fff" />
             </TouchableOpacity>
