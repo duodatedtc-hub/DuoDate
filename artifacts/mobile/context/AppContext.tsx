@@ -923,7 +923,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ── Business Hub ───────────────────────────────────────────────────
   function addBusinessPost(input: { type: BusinessPostType; title: string; body: string; image?: string }) {
-    if (!profile?.business?.verified) return;
+    if (profile?.accountType !== "business") return;
     const post: BusinessPost = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       businessId: "me",
@@ -964,7 +964,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   function requestBusinessConnection(businessId: string) {
-    if (!profile?.business?.verified) return;
+    if (profile?.accountType !== "business") return;
     setBusinessConnections((prev) => {
       if (prev[businessId]) return prev;
       const updated = { ...prev, [businessId]: "pending" as const };

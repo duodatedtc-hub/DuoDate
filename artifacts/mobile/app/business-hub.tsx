@@ -97,7 +97,7 @@ export default function BusinessHubScreen() {
     addBusinessComment,
   } = useApp();
 
-  const isVerifiedBusiness = !!profile?.business?.verified;
+  const isBusiness = profile?.accountType === "business";
 
   const [composeOpen, setComposeOpen] = useState(false);
   const [postType, setPostType] = useState<BusinessPostType>("update");
@@ -220,7 +220,7 @@ export default function BusinessHubScreen() {
   }
 
   function handleConnect(id: string) {
-    if (!isVerifiedBusiness) return;
+    if (!isBusiness) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (businessConnections[id] !== "connected") requestBusinessConnection(id);
     router.push(`/chat/${id}`);
@@ -246,8 +246,8 @@ export default function BusinessHubScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Compose (verified businesses only) ───────────────────── */}
-        {isVerifiedBusiness ? (
+        {/* ── Compose (business accounts only) ─────────────────────── */}
+        {isBusiness ? (
           <View style={s.section}>
             {!composeOpen ? (
               <TouchableOpacity
@@ -347,7 +347,7 @@ export default function BusinessHubScreen() {
             <View style={[s.gateNote, { backgroundColor: colors.primary + "0A", borderColor: colors.border }]}>
               <Feather name="info" size={16} color={colors.primary} />
               <Text style={[s.gateNoteText, { color: colors.mutedForeground }]}>
-                Only verified business accounts can post & connect. Add a verified business to your profile to join in.
+                Only business accounts can post & connect. Switch to a business account to share updates and connect with other businesses.
               </Text>
             </View>
           </View>
@@ -410,11 +410,11 @@ export default function BusinessHubScreen() {
                       ? colors.success + "18"
                       : state === "pending"
                         ? colors.muted
-                        : isVerifiedBusiness ? colors.primary : colors.muted,
+                        : isBusiness ? colors.primary : colors.muted,
                     borderColor: state === "connected" ? colors.success + "40" : colors.border,
                   }]}
-                  activeOpacity={isVerifiedBusiness ? 0.85 : 1}
-                  disabled={!isVerifiedBusiness}
+                  activeOpacity={isBusiness ? 0.85 : 1}
+                  disabled={!isBusiness}
                   onPress={() => handleConnect(biz.id)}
                 >
                   <Feather
@@ -423,14 +423,14 @@ export default function BusinessHubScreen() {
                     color={
                       state === "connected" ? colors.success
                       : state === "pending" ? colors.mutedForeground
-                      : isVerifiedBusiness ? "#fff" : colors.mutedForeground
+                      : isBusiness ? "#fff" : colors.mutedForeground
                     }
                   />
                   <Text style={[s.connectBtnText, {
                     color:
                       state === "connected" ? colors.success
                       : state === "pending" ? colors.mutedForeground
-                      : isVerifiedBusiness ? "#fff" : colors.mutedForeground,
+                      : isBusiness ? "#fff" : colors.mutedForeground,
                   }]}>
                     {state === "connected" ? "Connected" : state === "pending" ? "Pending" : "Connect"}
                   </Text>
