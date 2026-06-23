@@ -601,7 +601,7 @@ export default function ProfileScreen() {
 
         {/* ─────────── LOOKING FOR ─────────── */}
         {profile.matchTypes.length > 0 && (
-          <View style={s.card}>
+          <View style={[s.card, s.cardCompact]}>
             <View style={[s.cardHeader, { marginBottom: 2 }]}>
               <View style={s.cardHeaderLeft}>
                 <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: ORANGE.border }]}>
@@ -755,7 +755,7 @@ export default function ProfileScreen() {
 
         {/* ─────────── AVAILABILITY ─────────── */}
         {profile.availability && profile.availability.length > 0 && (
-          <View style={s.card}>
+          <View style={[s.card, s.cardCompact]}>
             <View style={s.cardHeader}>
               <View style={s.cardHeaderLeft}>
                 <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: BLUE.border }]}>
@@ -1283,6 +1283,7 @@ const s = StyleSheet.create({
 
   // ── Section card ──
   card: { borderRadius: 16, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)", padding: 13, gap: 9 },
+  cardCompact: { padding: 10, gap: 6 },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 9, flex: 1 },
   cardIconGrad: { width: 26, height: 26, borderRadius: 9, alignItems: "center", justifyContent: "center" },
@@ -1337,14 +1338,14 @@ const s = StyleSheet.create({
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
-  availChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)", backgroundColor: "#fff" },
-  availChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  availChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)", backgroundColor: "#fff" },
+  availChipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
 
   // Match grid
-  matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  matchCard: { flex: 1, minWidth: "44%", borderRadius: 12, borderWidth: 1, padding: 10, alignItems: "center", gap: 6 },
-  matchIconWrap: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  matchLabel: { fontSize: 12.5, fontFamily: "Inter_500Medium", textAlign: "center" },
+  matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  matchCard: { flex: 1, minWidth: "44%", borderRadius: 12, borderWidth: 1, padding: 7, alignItems: "center", gap: 4 },
+  matchIconWrap: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  matchLabel: { fontSize: 11.5, fontFamily: "Inter_500Medium", textAlign: "center" },
 
   // Settings
   settingsRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
