@@ -645,16 +645,23 @@ function BusinessVerification({
               </View>
               <View style={step.inputGroup}>
                 <Text style={step.inputLabel}>Business Logo (optional)</Text>
-                <TouchableOpacity style={styles.bizLogoPicker} onPress={pickLogo} activeOpacity={0.85}>
-                  {logo ? (
-                    <Image source={{ uri: logo }} style={styles.bizLogoPreview} />
-                  ) : (
-                    <>
-                      <Feather name="image" size={20} color="rgba(0,0,0,0.4)" />
-                      <Text style={styles.bizLogoPickerText}>Add your logo</Text>
-                    </>
-                  )}
-                </TouchableOpacity>
+                <View style={styles.bizLogoArea}>
+                  <TouchableOpacity style={styles.bizLogoPicker} onPress={pickLogo} activeOpacity={0.85}>
+                    {logo ? (
+                      <>
+                        <Image source={{ uri: logo }} style={styles.bizLogoPreview} />
+                        <View style={styles.bizLogoEditBadge}>
+                          <Feather name="edit-2" size={14} color="#fff" />
+                        </View>
+                      </>
+                    ) : (
+                      <View style={styles.bizLogoPlaceholder}>
+                        <Feather name="image" size={32} color="rgba(0,0,0,0.4)" />
+                        <Text style={styles.bizLogoPickerText}>Add your logo</Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                </View>
               </View>
             </View>
           )}
@@ -1696,12 +1703,21 @@ const styles = StyleSheet.create({
   },
   bizVerifyNoteText: { flex: 1, fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.62)", lineHeight: 18 },
   bizNextButton: { backgroundColor: "#FF8C42" },
+  bizLogoArea: { alignItems: "center", marginTop: 4 },
   bizLogoPicker: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    height: 64, borderRadius: 14, backgroundColor: "#FFF3EA",
+    width: 140, height: 140, borderRadius: 70,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "#FFF3EA",
     borderWidth: 1, borderColor: "rgba(255,140,66,0.28)", borderStyle: "dashed",
-    overflow: "hidden",
+    overflow: "hidden", position: "relative",
   },
+  bizLogoPlaceholder: { alignItems: "center", justifyContent: "center", gap: 6 },
   bizLogoPickerText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
-  bizLogoPreview: { width: "100%", height: "100%" },
+  bizLogoPreview: { width: 140, height: 140, borderRadius: 70 },
+  bizLogoEditBadge: {
+    position: "absolute", bottom: 8, right: 8,
+    width: 30, height: 30, borderRadius: 15,
+    backgroundColor: "#FF8C42", alignItems: "center", justifyContent: "center",
+    borderWidth: 2, borderColor: "#fff",
+  },
 });
