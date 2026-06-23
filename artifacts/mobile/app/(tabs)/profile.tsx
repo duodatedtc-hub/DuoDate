@@ -417,9 +417,14 @@ export default function ProfileScreen() {
           </View>
 
           {/* NAME + META beside the avatar */}
-          <View style={s.identityMeta}>
-            <View style={s.nameRow}>
-              <Text style={s.names} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+          <View style={[s.identityMeta, profile.accountType === "business" && s.identityMetaCenter]}>
+            <View style={[s.nameRow, profile.accountType === "business" && s.rowCenter]}>
+              <Text
+                style={[s.names, profile.accountType === "business" && s.textCenter]}
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
                 {accountTitle}
               </Text>
               <View style={[s.accountPill, { backgroundColor: "#E8631E", borderColor: "#E8631E" }]}>
@@ -430,10 +435,15 @@ export default function ProfileScreen() {
               )}
             </View>
             {hasAccountName && (
-              <Text style={s.memberNames} numberOfLines={1}>{memberNames}</Text>
+              <Text
+                style={[s.memberNames, profile.accountType === "business" && s.textCenter]}
+                numberOfLines={1}
+              >
+                {memberNames}
+              </Text>
             )}
             {profile.vibe ? (
-              <View style={s.vibeRow}>
+              <View style={[s.vibeRow, profile.accountType === "business" && s.rowCenter]}>
                 <Feather name="star" size={12} color="#6C3BFF" />
                 <Text style={s.vibeText}>{profile.vibe}</Text>
               </View>
@@ -446,7 +456,7 @@ export default function ProfileScreen() {
               </View>
             )}
             {profile.location ? (
-              <View style={s.vibeRow}>
+              <View style={[s.vibeRow, profile.accountType === "business" && s.rowCenter]}>
                 <Feather name="map-pin" size={12} color="#4A90E2" />
                 <Text style={[s.vibeText, { color: "#000000" }]}>{profile.location}</Text>
               </View>
@@ -1211,6 +1221,9 @@ const s = StyleSheet.create({
 
   // ── Identity meta ──
   identityMeta: { flex: 1, gap: 6 },
+  identityMetaCenter: { alignItems: "center" },
+  rowCenter: { justifyContent: "center" },
+  textCenter: { textAlign: "center" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   names: { flexShrink: 1, fontSize: 19, fontFamily: "Inter_600SemiBold", color: TEXT, letterSpacing: -0.3 },
   memberNames: { fontSize: 13, fontFamily: "Inter_700Bold", color: TEXT, marginTop: -2 },
