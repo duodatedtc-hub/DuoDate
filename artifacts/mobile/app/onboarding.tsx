@@ -800,9 +800,9 @@ function StepNames({ colors, accountType, accountName, name1, name2, onAccountNa
     "Couple Name (optional)";
   const accountNamePlaceholder =
     accountType === "group" ? "e.g. The Powerpuff Girls" :
-    accountType === "friends" ? "e.g. Wham, Mary Mary, Gilmore Girls" :
+    accountType === "friends" ? "e.g. OutKast, Wham, Mary Mary, Gilmore Girls" :
     accountType === "business" ? "e.g. The Clapham Grand" :
-    "e.g. The Jetsons, Kimye";
+    "e.g. Mr & Mrs Smith, The Jetsons, Kimye";
 
   return (
     <View style={step.container}>
