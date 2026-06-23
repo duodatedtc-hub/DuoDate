@@ -1195,8 +1195,8 @@ const s = StyleSheet.create({
 
   // Follow counts
   followRow: { alignItems: "center", paddingTop: 14, gap: 6 },
-  followHint: { flexDirection: "row", alignItems: "center", gap: 5 },
-  followHintText: { fontSize: 11.5, fontFamily: "Inter_500Medium", color: "#000000" },
+  followHint: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#6C3BFF14", borderWidth: 1, borderColor: "#6C3BFF40", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, alignSelf: "center" },
+  followHintText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
 
   // Badges
   badgeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
