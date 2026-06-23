@@ -6,6 +6,7 @@ import {
   Alert,
   Dimensions,
   Image,
+  Linking,
   Modal,
   Platform,
   ScrollView,
@@ -31,8 +32,21 @@ import { FollowCounts } from "@/components/FollowButton";
 import { highestAchievement } from "@/data/badgeData";
 import { formatCount } from "@/data/followData";
 import { ACCENTS, PURPLE, BLUE, ORANGE, GREEN, PINK, accentAt } from "@/constants/accents";
+import { linkMeta } from "@/constants/businessLinks";
 
 const BADGE_PREVIEW_COUNT = 4;
+
+async function openLink(raw?: string) {
+  if (!raw) return;
+  const url = /^https?:\/\//.test(raw) ? raw : `https://${raw}`;
+  try {
+    const ok = await Linking.canOpenURL(url);
+    if (ok) await Linking.openURL(url);
+    else Alert.alert("Can't open link", url);
+  } catch {
+    Alert.alert("Can't open link", url);
+  }
+}
 
 function isImageUri(value?: string): boolean {
   return !!value && /^(file|https?|data|content|assets-library|ph):/.test(value);
@@ -498,6 +512,26 @@ export default function ProfileScreen() {
             )}
           </View>
         </TouchableOpacity>
+
+        {profile.accountType === "business" && profile.business?.links && profile.business.links.length > 0 && (
+          <View style={s.bizLinksWrap}>
+            {profile.business.links.map((l, i) => {
+              const meta = linkMeta(l.type);
+              return (
+                <TouchableOpacity
+                  key={`${l.type}-${i}`}
+                  style={s.bizLinkPill}
+                  onPress={() => { Haptics.selectionAsync(); openLink(l.url); }}
+                  activeOpacity={0.85}
+                >
+                  <Feather name={meta.icon as any} size={13} color="#6C3BFF" />
+                  <Text style={s.bizLinkPillText} numberOfLines={1}>{l.url.replace(/^https?:\/\//, "")}</Text>
+                  <Feather name="external-link" size={12} color="#6C3BFF" />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
 
       {/* ─────────── STATS: Posts · Vibes · Circles · DuoDates ─────────── */}
         <View style={s.statsRow}>
@@ -1333,6 +1367,13 @@ const s = StyleSheet.create({
   bizHubMini: { borderRadius: 12, overflow: "hidden", backgroundColor: "#1D4ED8", borderWidth: 1, borderColor: "#1A45BD", marginHorizontal: 16, marginTop: 14 },
   bizHubMiniGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 11 },
   bizHubMiniText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  bizLinksWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginHorizontal: 16, marginTop: 10 },
+  bizLinkPill: {
+    flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%",
+    paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999,
+    backgroundColor: "#F3EEFF", borderWidth: 1, borderColor: "rgba(108,59,255,0.22)",
+  },
+  bizLinkPillText: { flexShrink: 1, fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
 
   // Chips
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },

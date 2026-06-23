@@ -6,6 +6,7 @@ import {
   MessageItem,
 } from "@/data/mockData";
 import { hashPassword } from "@/utils/auth";
+import type { BusinessLink } from "@/constants/businessLinks";
 import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
 import {
   INITIAL_CIRCLE_ROOMS,
@@ -201,6 +202,7 @@ export interface BusinessProfile {
   industry: string;
   location?: string;
   website?: string;
+  links?: BusinessLink[];
   registrationNumber?: string;
   logo?: string;
   verified: boolean;

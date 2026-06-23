@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import type { AccountType } from "@/context/AppContext";
+import { LINK_PLATFORMS, linkMeta, type BusinessLink, type BusinessLinkType } from "@/constants/businessLinks";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 import { isValidPassword, passwordIssue } from "@/utils/auth";
@@ -80,7 +81,7 @@ export default function OnboardingScreen() {
   const [bizIndustry, setBizIndustry] = useState("");
   const [bizDescription, setBizDescription] = useState("");
   const [bizRegNumber, setBizRegNumber] = useState("");
-  const [bizWebsite, setBizWebsite] = useState("");
+  const [bizLinks, setBizLinks] = useState<BusinessLink[]>([]);
   const [bizLogo, setBizLogo] = useState<string | null>(null);
   const [accountType, setAccountType] = useState<AccountType>("couple");
   const [accountName, setAccountName] = useState("");
@@ -287,7 +288,8 @@ export default function OnboardingScreen() {
         description: bizDescription.trim(),
         industry: bizIndustry.trim(),
         location: location.trim() || undefined,
-        website: bizWebsite.trim() || undefined,
+        website: bizLinks.find((l) => l.type === "website")?.url || undefined,
+        links: bizLinks.length ? bizLinks : undefined,
         registrationNumber: bizRegNumber.trim() || undefined,
         logo: bizLogo ?? undefined,
         verified: false,
@@ -374,7 +376,7 @@ export default function OnboardingScreen() {
         industry={bizIndustry} setIndustry={setBizIndustry}
         description={bizDescription} setDescription={setBizDescription}
         regNumber={bizRegNumber} setRegNumber={setBizRegNumber}
-        website={bizWebsite} setWebsite={setBizWebsite}
+        links={bizLinks} setLinks={setBizLinks}
         logo={bizLogo} setLogo={setBizLogo}
         onVerified={() => {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -640,7 +642,7 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
 function BusinessVerification({
   topPad, onBack, onVerified,
   name, setName, industry, setIndustry, description, setDescription,
-  regNumber, setRegNumber, website, setWebsite, logo, setLogo,
+  regNumber, setRegNumber, links, setLinks, logo, setLogo,
 }: {
   topPad: number;
   onBack: () => void;
@@ -649,10 +651,24 @@ function BusinessVerification({
   industry: string; setIndustry: (v: string) => void;
   description: string; setDescription: (v: string) => void;
   regNumber: string; setRegNumber: (v: string) => void;
-  website: string; setWebsite: (v: string) => void;
+  links: BusinessLink[]; setLinks: (v: BusinessLink[]) => void;
   logo: string | null; setLogo: (v: string | null) => void;
 }) {
   const insets = useSafeAreaInsets();
+
+  const [linkType, setLinkType] = useState<BusinessLinkType>("website");
+  const [linkUrl, setLinkUrl] = useState("");
+  const addLink = () => {
+    const url = linkUrl.trim();
+    if (!url) return;
+    setLinks([...links, { type: linkType, url }]);
+    setLinkUrl("");
+    Haptics.selectionAsync();
+  };
+  const removeLink = (index: number) => {
+    setLinks(links.filter((_, i) => i !== index));
+    Haptics.selectionAsync();
+  };
 
   const BIZ_STEPS = ["Details", "Verification"];
   const BIZ_TOTAL = BIZ_STEPS.length;
@@ -775,8 +791,64 @@ function BusinessVerification({
                 <TextInput style={step.input} placeholder="e.g. 12345678" placeholderTextColor="rgba(0,0,0,0.4)" value={regNumber} onChangeText={setRegNumber} autoCapitalize="characters" />
               </View>
               <View style={step.inputGroup}>
-                <Text style={step.inputLabel}>Website (optional)</Text>
-                <TextInput style={step.input} placeholder="https://" placeholderTextColor="rgba(0,0,0,0.4)" value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" />
+                <Text style={step.inputLabel}>Website / business links (optional)</Text>
+                <Text style={styles.bizLinksHint}>Add your website, Instagram, LinkedIn, Amazon, Etsy and more so couples can find you.</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bizLinkChips}>
+                  {LINK_PLATFORMS.map((p) => {
+                    const active = linkType === p.type;
+                    return (
+                      <TouchableOpacity
+                        key={p.type}
+                        style={[styles.bizLinkChip, active && styles.bizLinkChipActive]}
+                        onPress={() => { setLinkType(p.type); Haptics.selectionAsync(); }}
+                        activeOpacity={0.85}
+                      >
+                        <Feather name={p.icon as any} size={13} color={active ? "#FFFFFF" : "#6C3BFF"} />
+                        <Text style={[styles.bizLinkChipText, active && styles.bizLinkChipTextActive]}>{p.label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+                <View style={styles.bizLinkInputRow}>
+                  <TextInput
+                    style={[step.input, styles.bizLinkInput]}
+                    placeholder={linkMeta(linkType).placeholder}
+                    placeholderTextColor="rgba(0,0,0,0.4)"
+                    value={linkUrl}
+                    onChangeText={setLinkUrl}
+                    autoCapitalize="none"
+                    keyboardType="url"
+                    onSubmitEditing={addLink}
+                    returnKeyType="done"
+                  />
+                  <TouchableOpacity
+                    style={[styles.bizLinkAddBtn, !linkUrl.trim() && styles.bizLinkAddBtnDisabled]}
+                    onPress={addLink}
+                    disabled={!linkUrl.trim()}
+                    activeOpacity={0.85}
+                  >
+                    <Feather name="plus" size={20} color="#FFFFFF" />
+                  </TouchableOpacity>
+                </View>
+                {links.length > 0 && (
+                  <View style={styles.bizLinkList}>
+                    {links.map((l, i) => {
+                      const meta = linkMeta(l.type);
+                      return (
+                        <View key={`${l.type}-${i}`} style={styles.bizLinkRow}>
+                          <Feather name={meta.icon as any} size={15} color="#6C3BFF" />
+                          <View style={styles.bizLinkRowText}>
+                            <Text style={styles.bizLinkRowLabel}>{meta.label}</Text>
+                            <Text style={styles.bizLinkRowUrl} numberOfLines={1}>{l.url.replace(/^https?:\/\//, "")}</Text>
+                          </View>
+                          <TouchableOpacity onPress={() => removeLink(i)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                            <Feather name="x" size={18} color="rgba(0,0,0,0.4)" />
+                          </TouchableOpacity>
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
               </View>
               <View style={styles.bizVerifyNote}>
                 <Feather name="shield" size={14} color="#FF8C42" />
@@ -1916,6 +1988,32 @@ const styles = StyleSheet.create({
   },
   bizLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#C25A12", textTransform: "uppercase", letterSpacing: 0.5 },
   bizTextArea: { minHeight: 88, paddingTop: 12, textAlignVertical: "top" },
+  bizLinksHint: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", lineHeight: 18, marginTop: -4, marginBottom: 10 },
+  bizLinkChips: { gap: 8, paddingVertical: 2, paddingRight: 8 },
+  bizLinkChip: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999,
+    backgroundColor: "#F3EEFF", borderWidth: 1, borderColor: "rgba(108,59,255,0.22)",
+  },
+  bizLinkChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
+  bizLinkChipText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  bizLinkChipTextActive: { color: "#FFFFFF" },
+  bizLinkInputRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 },
+  bizLinkInput: { flex: 1 },
+  bizLinkAddBtn: {
+    width: 48, height: 48, borderRadius: 14, backgroundColor: "#6C3BFF",
+    alignItems: "center", justifyContent: "center",
+  },
+  bizLinkAddBtnDisabled: { backgroundColor: "rgba(108,59,255,0.35)" },
+  bizLinkList: { gap: 8, marginTop: 12 },
+  bizLinkRow: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    backgroundColor: "#F7F4FF", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.16)",
+  },
+  bizLinkRowText: { flex: 1 },
+  bizLinkRowLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  bizLinkRowUrl: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.7)" },
   bizVerifyNote: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
     backgroundColor: "#FFF3EA", borderRadius: 14, padding: 14,

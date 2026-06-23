@@ -10,6 +10,7 @@
 - [Notifications activity screen](notifications-activity-screen.md) — feed bell → /notifications (activity list), distinct from /settings/notifications (prefs); list derived from AppContext + mock incoming likes/vibes
 - [Business hub gating](business-hub-gating.md) — upload/connect gate on accountType==="business" (NOT verified flag); enforce in BOTH business-hub.tsx UI and AppContext handlers
 - [Light-theme overhaul](visual-overhaul-light-theme.md) — app is now WHITE/light (white text only on gradients/photos); all gamification incl. streak removed (data kept); IG profile (Posts/Vibes); local images via require key-map, never {uri}
+- [Business links](business-links.md) — multi optional links (web/IG/LinkedIn/etc) via constants/businessLinks.ts; legacy business.website derived from website link; accents are typed Accent not string
 - [Profile layout order](profile-layout-order.md) — content cards (bodyTop) sit ABOVE Posts grid; the media grid must stay a direct ScrollView child (full-width), never inside a padded body wrapper or tile math breaks
 - [Profile design unity](profile-design-unity.md) — public couple/[id] profile must mirror own-profile (tabs)/profile design & style tokens, minus owner-only controls; keep both StyleSheets in sync
 - [Business Hub & business images](business-hub.md) — comments/likes/saves NOT verify-gated; comment count = mock num + user comments; website via Linking; business has TWO distinct images (duo profilePhoto vs business.logo), never copy one into other; isImageUri picks Image vs emoji
