@@ -239,7 +239,15 @@ export default function ProfileScreen() {
                        profile.accountType === "group"    ? "Group"    :
                        profile.accountType === "business" ? "Business" : "Couple";
 
-  const memberNames = `${profile.name1} & ${profile.name2}`;
+  const allMemberNames = [
+    profile.name1,
+    profile.name2,
+    ...(profile.groupMembers ?? []),
+  ].map((n) => n?.trim()).filter(Boolean) as string[];
+  const memberNames =
+    profile.accountType === "group" && allMemberNames.length > 2
+      ? allMemberNames.slice(0, -1).join(", ") + " & " + allMemberNames[allMemberNames.length - 1]
+      : `${profile.name1} & ${profile.name2}`;
   const hasAccountName = !!profile.accountName?.trim();
   const accountTitle = hasAccountName ? profile.accountName!.trim() : memberNames;
 
@@ -453,7 +461,7 @@ export default function ProfileScreen() {
             {hasAccountName && (
               <Text
                 style={[s.memberNames, profile.accountType === "business" && s.textCenter]}
-                numberOfLines={1}
+                numberOfLines={profile.accountType === "group" ? 2 : 1}
               >
                 {memberNames}
               </Text>

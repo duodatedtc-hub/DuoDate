@@ -102,6 +102,9 @@ export default function OnboardingScreen() {
   const [password5, setPassword5] = useState("");
   const [dob1, setDob1] = useState("");
   const [dob2, setDob2] = useState("");
+  const [dob3, setDob3] = useState("");
+  const [dob4, setDob4] = useState("");
+  const [dob5, setDob5] = useState("");
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [selectedVibes, setSelectedVibes] = useState<string[]>([]);
@@ -202,21 +205,23 @@ export default function OnboardingScreen() {
     }
 
     if (step === 5) {
-      if (!dob1.trim()) {
-        Alert.alert("Date of Birth Required", `Please enter ${name1 || "Person 1"}'s date of birth.`);
-        return;
-      }
-      if (!dob2.trim()) {
-        Alert.alert("Date of Birth Required", `Please enter ${name2 || "Person 2"}'s date of birth.`);
-        return;
-      }
-      if (!isAdult(dob1)) {
-        Alert.alert("Age Requirement", `DuoDate is strictly 18+. ${name1 || "Person 1"} must be 18 or older to join.`);
-        return;
-      }
-      if (!isAdult(dob2)) {
-        Alert.alert("Age Requirement", `DuoDate is strictly 18+. ${name2 || "Person 2"} must be 18 or older to join.`);
-        return;
+      const isGroup = accountType === "group";
+      const dobMembers = [
+        { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), dob: dob1, show: true },
+        { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), dob: dob2, show: true },
+        { name: name3.trim(), dob: dob3, show: isGroup && name3.trim() !== "" },
+        { name: name4.trim(), dob: dob4, show: isGroup && name4.trim() !== "" },
+        { name: name5.trim(), dob: dob5, show: isGroup && name5.trim() !== "" },
+      ].filter((m) => m.show);
+      for (const m of dobMembers) {
+        if (!m.dob.trim()) {
+          Alert.alert("Date of Birth Required", `Please enter ${m.name}'s date of birth.`);
+          return;
+        }
+        if (!isAdult(m.dob)) {
+          Alert.alert("Age Requirement", `DuoDate is strictly 18+. ${m.name} must be 18 or older to join.`);
+          return;
+        }
       }
     }
 
@@ -498,10 +503,19 @@ export default function OnboardingScreen() {
               accountType={accountType}
               name1={name1}
               name2={name2}
+              name3={name3}
+              name4={name4}
+              name5={name5}
               dob1={dob1}
               dob2={dob2}
+              dob3={dob3}
+              dob4={dob4}
+              dob5={dob5}
               onDob1={setDob1}
               onDob2={setDob2}
+              onDob3={setDob3}
+              onDob4={setDob4}
+              onDob5={setDob5}
             />
           )}
           {step === 6 && (
@@ -1276,20 +1290,33 @@ function StepPasswords({ accountType, name1, name2, name3, name4, name5, passwor
   );
 }
 
-function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, onDob2 }: {
+function StepAgeVerification({ accountType, name1, name2, name3, name4, name5, dob1, dob2, dob3, dob4, dob5, onDob1, onDob2, onDob3, onDob4, onDob5 }: {
   accountType: AccountType;
   name1: string;
   name2: string;
+  name3: string;
+  name4: string;
+  name5: string;
   dob1: string;
   dob2: string;
+  dob3: string;
+  dob4: string;
+  dob5: string;
   onDob1: (v: string) => void;
   onDob2: (v: string) => void;
+  onDob3: (v: string) => void;
+  onDob4: (v: string) => void;
+  onDob5: (v: string) => void;
 }) {
-  const label1 = name1.trim() || "Person 1";
-  const label2 = name2.trim() || "Person 2";
-  const adult1 = dob1.length >= 8 && isAdult(dob1);
-  const adult2 = dob2.length >= 8 && isAdult(dob2);
-  const bothVerified = adult1 && adult2;
+  const isGroup = accountType === "group";
+  const members = [
+    { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), dob: dob1, onDob: onDob1, show: true },
+    { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), dob: dob2, onDob: onDob2, show: true },
+    { name: name3.trim(), dob: dob3, onDob: onDob3, show: isGroup && name3.trim() !== "" },
+    { name: name4.trim(), dob: dob4, onDob: onDob4, show: isGroup && name4.trim() !== "" },
+    { name: name5.trim(), dob: dob5, onDob: onDob5, show: isGroup && name5.trim() !== "" },
+  ].filter((m) => m.show);
+  const allVerified = members.every((m) => m.dob.length >= 8 && isAdult(m.dob));
 
   return (
     <View style={step.container}>
@@ -1302,7 +1329,7 @@ function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, on
         </View>
       </View>
       <Text style={step.subtitle}>
-        DuoDate is strictly for adults 18 and over. Please enter both dates of birth to confirm eligibility.
+        DuoDate is strictly for adults 18 and over. Please enter {isGroup ? "every member's" : "both"} date{isGroup ? "" : "s"} of birth to confirm eligibility.
       </Text>
 
       <View style={step.ageNotice}>
@@ -1312,62 +1339,41 @@ function StepAgeVerification({ accountType, name1, name2, dob1, dob2, onDob1, on
         </Text>
       </View>
 
-      <View style={step.inputGroup}>
-        <Text style={step.inputLabel}>{label1}'s Date of Birth</Text>
-        <TextInput
-          style={step.input}
-          placeholder="DD/MM/YYYY"
-          placeholderTextColor="rgba(0,0,0,0.4)"
-          value={dob1}
-          onChangeText={(t) => onDob1(formatDob(t))}
-          keyboardType="number-pad"
-          returnKeyType="next"
-          maxLength={10}
-        />
-        {dob1.length >= 8 && (
-          <View style={step.emailValid}>
-            <Feather
-              name={adult1 ? "check-circle" : "alert-circle"}
-              size={13}
-              color={adult1 ? "#34C759" : "#FF3B30"}
+      {members.map((m, i) => {
+        const adult = m.dob.length >= 8 && isAdult(m.dob);
+        return (
+          <View key={i} style={step.inputGroup}>
+            <Text style={step.inputLabel}>{m.name}'s Date of Birth</Text>
+            <TextInput
+              style={step.input}
+              placeholder="DD/MM/YYYY"
+              placeholderTextColor="rgba(0,0,0,0.4)"
+              value={m.dob}
+              onChangeText={(t) => m.onDob(formatDob(t))}
+              keyboardType="number-pad"
+              returnKeyType={i === members.length - 1 ? "done" : "next"}
+              maxLength={10}
             />
-            <Text style={[step.emailValidText, { color: adult1 ? "#34C759" : "#FF3B30" }]}>
-              {adult1 ? "18+ Verified ✓" : "Must be 18 or older"}
-            </Text>
+            {m.dob.length >= 8 && (
+              <View style={step.emailValid}>
+                <Feather
+                  name={adult ? "check-circle" : "alert-circle"}
+                  size={13}
+                  color={adult ? "#34C759" : "#FF3B30"}
+                />
+                <Text style={[step.emailValidText, { color: adult ? "#34C759" : "#FF3B30" }]}>
+                  {adult ? "18+ Verified ✓" : "Must be 18 or older"}
+                </Text>
+              </View>
+            )}
           </View>
-        )}
-      </View>
+        );
+      })}
 
-      <View style={step.inputGroup}>
-        <Text style={step.inputLabel}>{label2}'s Date of Birth</Text>
-        <TextInput
-          style={step.input}
-          placeholder="DD/MM/YYYY"
-          placeholderTextColor="rgba(0,0,0,0.4)"
-          value={dob2}
-          onChangeText={(t) => onDob2(formatDob(t))}
-          keyboardType="number-pad"
-          returnKeyType="done"
-          maxLength={10}
-        />
-        {dob2.length >= 8 && (
-          <View style={step.emailValid}>
-            <Feather
-              name={adult2 ? "check-circle" : "alert-circle"}
-              size={13}
-              color={adult2 ? "#34C759" : "#FF3B30"}
-            />
-            <Text style={[step.emailValidText, { color: adult2 ? "#34C759" : "#FF3B30" }]}>
-              {adult2 ? "18+ Verified ✓" : "Must be 18 or older"}
-            </Text>
-          </View>
-        )}
-      </View>
-
-      {bothVerified && (
+      {allVerified && (
         <View style={step.bothVerifiedCard}>
           <Text style={step.bothVerifiedEmoji}>✓</Text>
-          <Text style={step.bothVerifiedText}>Both members are 18+ verified</Text>
+          <Text style={step.bothVerifiedText}>{isGroup ? "All members are 18+ verified" : "Both members are 18+ verified"}</Text>
         </View>
       )}
     </View>
