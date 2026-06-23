@@ -12,8 +12,14 @@ description: 10-step onboarding with Group account type, email, password, DOB/18
 - When adding new BusinessProfile fields collected in onboarding, add the field to the `BusinessProfile` interface AND persist it in `handleFinish`'s setupProfile payload — easy to collect-but-drop (regNumber was initially dropped).
 
 
+## Group members (up to 5, min 3)
+- Group accounts collect up to 5 members (name/email/password each) in onboarding; non-group types stay at exactly 2. Member slots 3-5 use state name3-5/email3-5/password3-5; a `memberInputs` array in the onboarding component aggregates all 5 slots for validation.
+- Validation is **name-driven**: `namedMembers = memberInputs.filter(name.trim())`; step 2 needs ≥3 named, steps 3/4 validate email/password for each NAMED member + uniqueness across named.
+- **Orphan-slot guard (required):** step 2 also rejects any slot with email/password filled but a blank name. **Why:** name-driven validation + `filter(name.trim())` at save silently drops email/password of an unnamed slot (e.g. user fills slot 4 then clears its name on a back-nav). Without the guard, entered credentials vanish with no error.
+- Persistence: extra member names (slots 3-5) saved to `MyProfile.groupMembers?: string[]`; `saveCredentials` saves one entry per named group member. DOB/age step still only collects 2 (members 1-2) — not extended to 5.
+
 ## Rule
-- `AccountType` in AppContext = `"couple" | "friends" | "group"` (not just couple/friends)
+- `AccountType` in AppContext = `"couple" | "friends" | "group" | "business"`
 - `MyProfile` has optional: email1, email2, dob1, dob2, accountName, profilePhoto. Passwords are NOT in MyProfile.
 - `accountName` is a single OPTIONAL field reused across all account types (was `groupName`, group-only & required). Onboarding StepNames labels it Couple/Duo/Group Name by type; no validation. Legacy persisted `groupName` is migrated → `accountName` on load in AppContext.loadData (then deleted). Profile header shows accountName as the prominent title (overrides default group label) with "{name1} & {name2}" as a member-names subtitle when set.
 - Onboarding DOB inputs use `formatDob()` to auto-insert SLASHES as the user types → DD/MM/YYYY (number-pad keyboard); parseDate normalizes "/" and "." to "-" so validation is unchanged.

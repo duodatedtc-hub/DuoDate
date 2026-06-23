@@ -86,10 +86,19 @@ export default function OnboardingScreen() {
   const [accountName, setAccountName] = useState("");
   const [name1, setName1] = useState("");
   const [name2, setName2] = useState("");
+  const [name3, setName3] = useState("");
+  const [name4, setName4] = useState("");
+  const [name5, setName5] = useState("");
   const [email1, setEmail1] = useState("");
   const [email2, setEmail2] = useState("");
+  const [email3, setEmail3] = useState("");
+  const [email4, setEmail4] = useState("");
+  const [email5, setEmail5] = useState("");
   const [password1, setPassword1] = useState("");
   const [password2, setPassword2] = useState("");
+  const [password3, setPassword3] = useState("");
+  const [password4, setPassword4] = useState("");
+  const [password5, setPassword5] = useState("");
   const [dob1, setDob1] = useState("");
   const [dob2, setDob2] = useState("");
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
@@ -102,43 +111,91 @@ export default function OnboardingScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
+  const memberInputs = [
+    { name: name1, email: email1, password: password1 },
+    { name: name2, email: email2, password: password2 },
+    { name: name3, email: email3, password: password3 },
+    { name: name4, email: email4, password: password4 },
+    { name: name5, email: email5, password: password5 },
+  ];
+
   function goNext() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
+    const namedMembers = memberInputs.filter((m) => m.name.trim());
+
     if (step === 2) {
-      if (!name1.trim() || !name2.trim()) {
+      if (accountType === "group") {
+        const orphan = memberInputs.find((m) => !m.name.trim() && (m.email.trim() !== "" || m.password !== ""));
+        if (orphan) {
+          Alert.alert("Incomplete Member", "Please add a name for every member you've entered details for, or clear that member's email and password.");
+          return;
+        }
+        if (namedMembers.length < 3) {
+          Alert.alert("Add Members", "Group accounts need at least 3 members. Please enter at least 3 names.");
+          return;
+        }
+      } else if (!name1.trim() || !name2.trim()) {
         Alert.alert("Missing Names", "Please enter both names to continue.");
         return;
       }
     }
 
     if (step === 3) {
-      if (!isValidEmail(email1)) {
-        Alert.alert("Invalid Email", `Please enter a valid email address for ${name1 || "Person 1"}.`);
-        return;
-      }
-      if (!isValidEmail(email2)) {
-        Alert.alert("Invalid Email", `Please enter a valid email address for ${name2 || "Person 2"}.`);
-        return;
-      }
-      if (email1.trim().toLowerCase() === email2.trim().toLowerCase()) {
-        Alert.alert("Duplicate Email", "Each member needs their own unique email address.");
-        return;
+      if (accountType === "group") {
+        for (const m of namedMembers) {
+          if (!isValidEmail(m.email)) {
+            Alert.alert("Invalid Email", `Please enter a valid email address for ${m.name.trim()}.`);
+            return;
+          }
+        }
+        const emails = namedMembers.map((m) => m.email.trim().toLowerCase());
+        if (new Set(emails).size !== emails.length) {
+          Alert.alert("Duplicate Email", "Each member needs their own unique email address.");
+          return;
+        }
+      } else {
+        if (!isValidEmail(email1)) {
+          Alert.alert("Invalid Email", `Please enter a valid email address for ${name1 || "Person 1"}.`);
+          return;
+        }
+        if (!isValidEmail(email2)) {
+          Alert.alert("Invalid Email", `Please enter a valid email address for ${name2 || "Person 2"}.`);
+          return;
+        }
+        if (email1.trim().toLowerCase() === email2.trim().toLowerCase()) {
+          Alert.alert("Duplicate Email", "Each member needs their own unique email address.");
+          return;
+        }
       }
     }
 
     if (step === 4) {
-      if (!isValidPassword(password1)) {
-        Alert.alert("Weak Password", `${name1 || "Person 1"}'s password must be at least 8 characters and include letters and numbers.`);
-        return;
-      }
-      if (!isValidPassword(password2)) {
-        Alert.alert("Weak Password", `${name2 || "Person 2"}'s password must be at least 8 characters and include letters and numbers.`);
-        return;
-      }
-      if (password1 === password2) {
-        Alert.alert("Use Separate Passwords", "Each member must have their own unique password for security.");
-        return;
+      if (accountType === "group") {
+        for (const m of namedMembers) {
+          if (!isValidPassword(m.password)) {
+            Alert.alert("Weak Password", `${m.name.trim()}'s password must be at least 8 characters and include letters and numbers.`);
+            return;
+          }
+        }
+        const pws = namedMembers.map((m) => m.password);
+        if (new Set(pws).size !== pws.length) {
+          Alert.alert("Use Separate Passwords", "Each member must have their own unique password for security.");
+          return;
+        }
+      } else {
+        if (!isValidPassword(password1)) {
+          Alert.alert("Weak Password", `${name1 || "Person 1"}'s password must be at least 8 characters and include letters and numbers.`);
+          return;
+        }
+        if (!isValidPassword(password2)) {
+          Alert.alert("Weak Password", `${name2 || "Person 2"}'s password must be at least 8 characters and include letters and numbers.`);
+          return;
+        }
+        if (password1 === password2) {
+          Alert.alert("Use Separate Passwords", "Each member must have their own unique password for security.");
+          return;
+        }
       }
     }
 
@@ -207,6 +264,9 @@ export default function OnboardingScreen() {
       dob1: dob1.trim() || undefined,
       dob2: dob2.trim() || undefined,
       accountName: accountName.trim() || undefined,
+      groupMembers: accountType === "group"
+        ? memberInputs.slice(2).map((m) => m.name.trim()).filter(Boolean)
+        : undefined,
       profilePhoto: profilePhoto ?? undefined,
       interests: selectedInterests,
       vibe: selectedVibes.join(" · "),
@@ -226,10 +286,16 @@ export default function OnboardingScreen() {
         verified: false,
       } : undefined,
     });
-    await saveCredentials([
-      { email: email1.trim(), password: password1 },
-      { email: email2.trim(), password: password2 },
-    ]);
+    await saveCredentials(
+      accountType === "group"
+        ? memberInputs
+            .filter((m) => m.name.trim())
+            .map((m) => ({ email: m.email.trim(), password: m.password }))
+        : [
+            { email: email1.trim(), password: password1 },
+            { email: email2.trim(), password: password2 },
+          ]
+    );
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.replace("/(tabs)");
   }
@@ -367,9 +433,15 @@ export default function OnboardingScreen() {
               accountName={accountName}
               name1={name1}
               name2={name2}
+              name3={name3}
+              name4={name4}
+              name5={name5}
               onAccountName={setAccountName}
               onName1={setName1}
               onName2={setName2}
+              onName3={setName3}
+              onName4={setName4}
+              onName5={setName5}
             />
           )}
           {step === 3 && (
@@ -377,10 +449,19 @@ export default function OnboardingScreen() {
               accountType={accountType}
               name1={name1}
               name2={name2}
+              name3={name3}
+              name4={name4}
+              name5={name5}
               email1={email1}
               email2={email2}
+              email3={email3}
+              email4={email4}
+              email5={email5}
               onEmail1={setEmail1}
               onEmail2={setEmail2}
+              onEmail3={setEmail3}
+              onEmail4={setEmail4}
+              onEmail5={setEmail5}
             />
           )}
           {step === 4 && (
@@ -388,10 +469,19 @@ export default function OnboardingScreen() {
               accountType={accountType}
               name1={name1}
               name2={name2}
+              name3={name3}
+              name4={name4}
+              name5={name5}
               password1={password1}
               password2={password2}
+              password3={password3}
+              password4={password4}
+              password5={password5}
               onPassword1={setPassword1}
               onPassword2={setPassword2}
+              onPassword3={setPassword3}
+              onPassword4={setPassword4}
+              onPassword5={setPassword5}
             />
           )}
           {step === 5 && (
@@ -772,21 +862,28 @@ function StepAccountType({ selected, onSelect }: {
   );
 }
 
-function StepNames({ colors, accountType, accountName, name1, name2, onAccountName, onName1, onName2 }: {
+function StepNames({ colors, accountType, accountName, name1, name2, name3, name4, name5, onAccountName, onName1, onName2, onName3, onName4, onName5 }: {
   colors: ReturnType<typeof useColors>;
   accountType: AccountType;
   accountName: string;
   name1: string;
   name2: string;
+  name3: string;
+  name4: string;
+  name5: string;
   onAccountName: (v: string) => void;
   onName1: (v: string) => void;
   onName2: (v: string) => void;
+  onName3: (v: string) => void;
+  onName4: (v: string) => void;
+  onName5: (v: string) => void;
 }) {
-  const label1 = accountType === "friends" ? "Friend 1" : accountType === "group" ? "Group Leader" : accountType === "business" ? "Representative 1" : "Partner 1";
-  const label2 = accountType === "friends" ? "Friend 2" : accountType === "group" ? "Member 2" : accountType === "business" ? "Representative 2" : "Partner 2";
-  const title = accountType === "group" ? "Your Group" : accountType === "business" ? "Your Representatives" : "Your Names";
-  const subtitle = accountType === "group"
-    ? "Give your group a name and add your first two members. You can invite more after setup."
+  const isGroup = accountType === "group";
+  const label1 = accountType === "friends" ? "Friend 1" : isGroup ? "Member 1" : accountType === "business" ? "Representative 1" : "Partner 1";
+  const label2 = accountType === "friends" ? "Friend 2" : isGroup ? "Member 2" : accountType === "business" ? "Representative 2" : "Partner 2";
+  const title = isGroup ? "Your Group" : accountType === "business" ? "Your Representatives" : "Your Names";
+  const subtitle = isGroup
+    ? "Give your group a name and add your members. At least 3 members are required (up to 5)."
     : accountType === "friends"
     ? "Enter both your names — this is how you'll appear to others."
     : accountType === "business"
@@ -794,12 +891,12 @@ function StepNames({ colors, accountType, accountName, name1, name2, onAccountNa
     : "Enter both partner names — this is how you'll appear to other couples.";
 
   const accountNameLabel =
-    accountType === "group" ? "Group Name (optional)" :
+    isGroup ? "Group Name (optional)" :
     accountType === "friends" ? "Duo Name (optional)" :
     accountType === "business" ? "Business Name" :
     "Couple Name (optional)";
   const accountNamePlaceholder =
-    accountType === "group" ? "e.g. The Powerpuff Girls" :
+    isGroup ? "e.g. The Powerpuff Girls, Wutang Clan, The Avengers, Friends" :
     accountType === "friends" ? "e.g. OutKast, Wham, Mary Mary, Gilmore Girls" :
     accountType === "business" ? "e.g. The Clapham Grand" :
     "e.g. Mr & Mrs Smith, The Jetsons, Kimye";
@@ -812,7 +909,7 @@ function StepNames({ colors, accountType, accountName, name1, name2, onAccountNa
       <View style={step.inputGroup}>
         <Text style={step.inputLabel}>{accountNameLabel}</Text>
         <TextInput
-          style={[step.input, { fontSize: 12.5 }]}
+          style={[step.input, { fontSize: 11.5 }]}
           placeholder={accountNamePlaceholder}
           placeholderTextColor="rgba(0,0,0,0.4)"
           value={accountName}
@@ -825,7 +922,7 @@ function StepNames({ colors, accountType, accountName, name1, name2, onAccountNa
       <View style={step.inputGroup}>
         <Text style={step.inputLabel}>{label1}</Text>
         <TextInput
-          style={step.input}
+          style={[step.input, { fontSize: 11.5 }]}
           placeholder="First name"
           placeholderTextColor="rgba(0,0,0,0.4)"
           value={name1}
@@ -838,37 +935,124 @@ function StepNames({ colors, accountType, accountName, name1, name2, onAccountNa
       <View style={step.inputGroup}>
         <Text style={step.inputLabel}>{label2}</Text>
         <TextInput
-          style={step.input}
+          style={[step.input, { fontSize: 11.5 }]}
           placeholder="First name"
           placeholderTextColor="rgba(0,0,0,0.4)"
           value={name2}
           onChangeText={onName2}
           autoCapitalize="words"
-          returnKeyType="done"
+          returnKeyType={isGroup ? "next" : "done"}
         />
       </View>
 
-      {accountType === "group" && (
-        <View style={step.groupMemberNote}>
-          <Feather name="users" size={13} color="rgba(0,0,0,0.56)" />
-          <Text style={step.groupMemberNoteText}>Members 3-5 can be added from your profile after setup.</Text>
+      {isGroup && (
+        <>
+          <View style={step.inputGroup}>
+            <Text style={step.inputLabel}>Member 3</Text>
+            <TextInput
+              style={[step.input, { fontSize: 11.5 }]}
+              placeholder="First name"
+              placeholderTextColor="rgba(0,0,0,0.4)"
+              value={name3}
+              onChangeText={onName3}
+              autoCapitalize="words"
+              returnKeyType="next"
+            />
+          </View>
+
+          <View style={step.inputGroup}>
+            <Text style={step.inputLabel}>Member 4 (optional)</Text>
+            <TextInput
+              style={[step.input, { fontSize: 11.5 }]}
+              placeholder="First name"
+              placeholderTextColor="rgba(0,0,0,0.4)"
+              value={name4}
+              onChangeText={onName4}
+              autoCapitalize="words"
+              returnKeyType="next"
+            />
+          </View>
+
+          <View style={step.inputGroup}>
+            <Text style={step.inputLabel}>Member 5 (optional)</Text>
+            <TextInput
+              style={[step.input, { fontSize: 11.5 }]}
+              placeholder="First name"
+              placeholderTextColor="rgba(0,0,0,0.4)"
+              value={name5}
+              onChangeText={onName5}
+              autoCapitalize="words"
+              returnKeyType="done"
+            />
+          </View>
+
+          <View style={step.groupMemberNote}>
+            <Feather name="users" size={13} color="rgba(0,0,0,0.56)" />
+            <Text style={step.groupMemberNoteText}>Add 3 to 5 members. Each member needs their own email and password.</Text>
+          </View>
+        </>
+      )}
+    </View>
+  );
+}
+
+function EmailField({ label, value, onChange, returnKeyType }: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  returnKeyType: "next" | "done";
+}) {
+  return (
+    <View style={step.inputGroup}>
+      <Text style={step.inputLabel}>{label}'s Email</Text>
+      <TextInput
+        style={step.input}
+        placeholder="email@example.com"
+        placeholderTextColor="rgba(0,0,0,0.4)"
+        value={value}
+        onChangeText={onChange}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType={returnKeyType}
+      />
+      {value.length > 0 && (
+        <View style={step.emailValid}>
+          <Feather
+            name={isValidEmail(value) ? "check-circle" : "alert-circle"}
+            size={13}
+            color={isValidEmail(value) ? "#34C759" : "#FF8C42"}
+          />
+          <Text style={[step.emailValidText, { color: isValidEmail(value) ? "#34C759" : "#FF8C42" }]}>
+            {isValidEmail(value) ? "Valid email" : "Enter a valid email"}
+          </Text>
         </View>
       )}
     </View>
   );
 }
 
-function StepEmails({ accountType, name1, name2, email1, email2, onEmail1, onEmail2 }: {
+function StepEmails({ accountType, name1, name2, name3, name4, name5, email1, email2, email3, email4, email5, onEmail1, onEmail2, onEmail3, onEmail4, onEmail5 }: {
   accountType: AccountType;
   name1: string;
   name2: string;
+  name3: string;
+  name4: string;
+  name5: string;
   email1: string;
   email2: string;
+  email3: string;
+  email4: string;
+  email5: string;
   onEmail1: (v: string) => void;
   onEmail2: (v: string) => void;
+  onEmail3: (v: string) => void;
+  onEmail4: (v: string) => void;
+  onEmail5: (v: string) => void;
 }) {
-  const label1 = name1.trim() || (accountType === "group" ? "Group Leader" : "Person 1");
-  const label2 = name2.trim() || (accountType === "group" ? "Member 2" : "Person 2");
+  const isGroup = accountType === "group";
+  const label1 = name1.trim() || (isGroup ? "Member 1" : "Person 1");
+  const label2 = name2.trim() || (isGroup ? "Member 2" : "Person 2");
 
   return (
     <View style={step.container}>
@@ -884,59 +1068,22 @@ function StepEmails({ accountType, name1, name2, email1, email2, onEmail1, onEma
         </Text>
       </View>
 
-      <View style={step.inputGroup}>
-        <Text style={step.inputLabel}>{label1}'s Email</Text>
-        <TextInput
-          style={step.input}
-          placeholder="email@example.com"
-          placeholderTextColor="rgba(0,0,0,0.4)"
-          value={email1}
-          onChangeText={onEmail1}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="next"
-        />
-        {email1.length > 0 && (
-          <View style={step.emailValid}>
-            <Feather
-              name={isValidEmail(email1) ? "check-circle" : "alert-circle"}
-              size={13}
-              color={isValidEmail(email1) ? "#34C759" : "#FF8C42"}
-            />
-            <Text style={[step.emailValidText, { color: isValidEmail(email1) ? "#34C759" : "#FF8C42" }]}>
-              {isValidEmail(email1) ? "Valid email" : "Enter a valid email"}
-            </Text>
-          </View>
-        )}
-      </View>
+      <EmailField label={label1} value={email1} onChange={onEmail1} returnKeyType="next" />
+      <EmailField label={label2} value={email2} onChange={onEmail2} returnKeyType={isGroup ? "next" : "done"} />
 
-      <View style={step.inputGroup}>
-        <Text style={step.inputLabel}>{label2}'s Email</Text>
-        <TextInput
-          style={step.input}
-          placeholder="email@example.com"
-          placeholderTextColor="rgba(0,0,0,0.4)"
-          value={email2}
-          onChangeText={onEmail2}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="done"
-        />
-        {email2.length > 0 && (
-          <View style={step.emailValid}>
-            <Feather
-              name={isValidEmail(email2) ? "check-circle" : "alert-circle"}
-              size={13}
-              color={isValidEmail(email2) ? "#34C759" : "#FF8C42"}
-            />
-            <Text style={[step.emailValidText, { color: isValidEmail(email2) ? "#34C759" : "#FF8C42" }]}>
-              {isValidEmail(email2) ? "Valid email" : "Enter a valid email"}
-            </Text>
-          </View>
-        )}
-      </View>
+      {isGroup && (
+        <>
+          {name3.trim() !== "" && (
+            <EmailField label={name3.trim()} value={email3} onChange={onEmail3} returnKeyType="next" />
+          )}
+          {name4.trim() !== "" && (
+            <EmailField label={name4.trim()} value={email4} onChange={onEmail4} returnKeyType="next" />
+          )}
+          {name5.trim() !== "" && (
+            <EmailField label={name5.trim()} value={email5} onChange={onEmail5} returnKeyType="done" />
+          )}
+        </>
+      )}
     </View>
   );
 }
@@ -991,17 +1138,27 @@ function PasswordField({ label, value, onChange, returnKeyType }: {
   );
 }
 
-function StepPasswords({ accountType, name1, name2, password1, password2, onPassword1, onPassword2 }: {
+function StepPasswords({ accountType, name1, name2, name3, name4, name5, password1, password2, password3, password4, password5, onPassword1, onPassword2, onPassword3, onPassword4, onPassword5 }: {
   accountType: AccountType;
   name1: string;
   name2: string;
+  name3: string;
+  name4: string;
+  name5: string;
   password1: string;
   password2: string;
+  password3: string;
+  password4: string;
+  password5: string;
   onPassword1: (v: string) => void;
   onPassword2: (v: string) => void;
+  onPassword3: (v: string) => void;
+  onPassword4: (v: string) => void;
+  onPassword5: (v: string) => void;
 }) {
-  const label1 = name1.trim() || (accountType === "group" ? "Group Leader" : "Person 1");
-  const label2 = name2.trim() || (accountType === "group" ? "Member 2" : "Person 2");
+  const isGroup = accountType === "group";
+  const label1 = name1.trim() || (isGroup ? "Member 1" : "Person 1");
+  const label2 = name2.trim() || (isGroup ? "Member 2" : "Person 2");
 
   return (
     <View style={step.container}>
@@ -1017,8 +1174,22 @@ function StepPasswords({ accountType, name1, name2, password1, password2, onPass
         </Text>
       </View>
 
-      <PasswordField label={label1} value={password1} onChange={onPassword1} returnKeyType="next" />
-      <PasswordField label={label2} value={password2} onChange={onPassword2} returnKeyType="done" />
+      <PasswordField label={label1} value={password1} onChange={onPassword1} returnKeyType={isGroup ? "next" : "done"} />
+      <PasswordField label={label2} value={password2} onChange={onPassword2} returnKeyType={isGroup ? "next" : "done"} />
+
+      {isGroup && (
+        <>
+          {name3.trim() !== "" && (
+            <PasswordField label={name3.trim()} value={password3} onChange={onPassword3} returnKeyType="next" />
+          )}
+          {name4.trim() !== "" && (
+            <PasswordField label={name4.trim()} value={password4} onChange={onPassword4} returnKeyType="next" />
+          )}
+          {name5.trim() !== "" && (
+            <PasswordField label={name5.trim()} value={password5} onChange={onPassword5} returnKeyType="done" />
+          )}
+        </>
+      )}
     </View>
   );
 }
