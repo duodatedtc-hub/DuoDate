@@ -24,7 +24,7 @@ import { isValidPassword, passwordIssue } from "@/utils/auth";
 import { persistMedia } from "@/utils/media";
 import BackgroundDecor from "@/components/BackgroundDecor";
 
-const TOTAL_STEPS = 12;
+const TOTAL_STEPS = 13;
 
 const AVAILABILITY_OPTIONS = [
   "Monday Morning", "Monday Afternoon", "Monday Evening",
@@ -104,6 +104,7 @@ export default function OnboardingScreen() {
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [selectedVibes, setSelectedVibes] = useState<string[]>([]);
+  const [aboutUs, setAboutUs] = useState("");
   const [selectedMatchTypes, setSelectedMatchTypes] = useState<string[]>([]);
   const [selectedAvailability, setSelectedAvailability] = useState<string[]>([]);
   const [location, setLocation] = useState("");
@@ -267,6 +268,7 @@ export default function OnboardingScreen() {
       groupMembers: accountType === "group"
         ? memberInputs.slice(2).map((m) => m.name.trim()).filter(Boolean)
         : undefined,
+      about: aboutUs.trim() || undefined,
       profilePhoto: profilePhoto ?? undefined,
       interests: selectedInterests,
       vibe: selectedVibes.join(" · "),
@@ -342,7 +344,7 @@ export default function OnboardingScreen() {
 
   const stepLabels = [
     "Account", "Names", "Emails", "Security", "Age", "Location", "Photo",
-    "Interests", "Matching", "Vibe", "Goals", "Availability"
+    "Interests", "Matching", "Vibe", "Goals", "Availability", "About"
   ];
 
   return (
@@ -543,6 +545,14 @@ export default function OnboardingScreen() {
             <StepAvailability
               selected={selectedAvailability}
               onToggle={toggleAvailability}
+            />
+          )}
+          {step === 13 && (
+            <StepAbout
+              colors={colors}
+              accountType={accountType}
+              value={aboutUs}
+              onChange={setAboutUs}
             />
           )}
         </ScrollView>
@@ -1556,6 +1566,43 @@ const GOAL_OPTIONS = [
   { id: "networking",   label: "Networking",          icon: "briefcase", desc: "Professional connections and business" },
 ];
 
+function StepAbout({ colors, accountType, value, onChange }: {
+  colors: ReturnType<typeof useColors>;
+  accountType: AccountType;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const noun =
+    accountType === "business" ? "your business"
+    : accountType === "group" ? "your group"
+    : accountType === "friends" ? "your duo"
+    : "the two of you";
+  return (
+    <View style={step.container}>
+      <Text style={step.title}>About Us</Text>
+      <Text style={step.subtitle}>
+        Share a little about {noun}. This appears on your profile so others get a feel for who you are. (Optional)
+      </Text>
+
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>About us</Text>
+        <TextInput
+          style={[step.input, step.aboutInput]}
+          placeholder="What should people know about you? Your story, what you love doing together, what you're looking for…"
+          placeholderTextColor="rgba(0,0,0,0.4)"
+          value={value}
+          onChangeText={onChange}
+          multiline
+          maxLength={200}
+          textAlignVertical="top"
+          returnKeyType="default"
+        />
+        <Text style={step.aboutCounter}>{value.length}/200</Text>
+      </View>
+    </View>
+  );
+}
+
 function StepGoals({ colors, accountType, selected, onToggle }: {
   colors: ReturnType<typeof useColors>;
   accountType: AccountType;
@@ -1679,6 +1726,8 @@ const step = StyleSheet.create({
     fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000",
     borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
   },
+  aboutInput: { minHeight: 130, paddingTop: 14, lineHeight: 21 },
+  aboutCounter: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.45)", alignSelf: "flex-end" },
   passwordRow: {
     flexDirection: "row", alignItems: "center",
     backgroundColor: "#DDD0F7", borderRadius: 14,

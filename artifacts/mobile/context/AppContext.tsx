@@ -223,6 +223,7 @@ export interface MyProfile {
   dob2?: string;
   accountName?: string;
   groupMembers?: string[];
+  about?: string;
   profilePhoto?: string;
   coverPhoto?: string;
   interests: string[];
