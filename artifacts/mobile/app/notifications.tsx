@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import { MOCK_COUPLES, type Couple } from "@/data/mockData";
-import { mediaImage } from "@/data/imageAssets";
+import { coupleImage } from "@/data/imageAssets";
 import {
   MOCK_NOTIFICATIONS,
   type NotificationType,
@@ -251,9 +251,9 @@ export default function NotificationsScreen() {
       >
         <View style={styles.avatarWrap}>
           {item.couple ? (
-            mediaImage(item.couple.photoUrl) ? (
+            coupleImage(item.couple.photoUrl) ? (
               <Image
-                source={mediaImage(item.couple.photoUrl)}
+                source={coupleImage(item.couple.photoUrl)}
                 style={styles.avatar}
                 contentFit="cover"
               />
