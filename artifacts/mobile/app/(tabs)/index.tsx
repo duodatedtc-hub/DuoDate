@@ -1164,7 +1164,7 @@ const ss = StyleSheet.create({
   modalTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.3 },
   modalCancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "#000000" },
   modalShare: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  previewMedia: { width: "100%", height: 220, borderRadius: 16, marginBottom: 16 },
+  previewMedia: { width: "100%", aspectRatio: 9 / 16, borderRadius: 16, marginBottom: 16 },
   captionInput: {
     backgroundColor: "#fff", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14, minHeight: 80,
@@ -1238,7 +1238,7 @@ const ss = StyleSheet.create({
   publishBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   // User post media
-  userPostMedia: { width: "100%", aspectRatio: 4 / 5, borderRadius: 0, marginBottom: 0 },
+  userPostMedia: { width: "100%", aspectRatio: 9 / 16, borderRadius: 0, marginBottom: 0 },
 
   // Post card
   postCard: {
@@ -1284,7 +1284,7 @@ const ss = StyleSheet.create({
   // Media
   postMedia: {
     width: "100%",
-    aspectRatio: 4 / 5,
+    aspectRatio: 9 / 16,
   },
   feedVideoWrap: { overflow: "hidden", backgroundColor: "#fff" },
   mediaVenueOverlay: {
