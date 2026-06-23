@@ -410,34 +410,6 @@ export default function CoupleDetailScreen() {
           </View>
         )}
 
-        {/* ─────────── MEDIA GRID (Instagram-style) ─────────── */}
-        <View style={s.gridHeader}>
-          <View style={s.gridTab}>
-            <Feather name="grid" size={16} color="#6C3BFF" />
-            <Text style={s.gridTabText}>Posts</Text>
-          </View>
-          <View style={s.countPill}>
-            <Text style={s.countPillText}>{galleryKeys.length}</Text>
-          </View>
-        </View>
-
-        <View style={s.mediaGrid}>
-          {galleryKeys.map((k, i) => {
-            const src = resolveMedia(k);
-            if (!src) return null;
-            return (
-              <TouchableOpacity
-                key={k + i}
-                style={s.mediaSlot}
-                onPress={() => setLightbox({ source: src, kind: "image" })}
-                activeOpacity={0.85}
-              >
-                <Image source={src} style={s.mediaImage} />
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
         <View style={s.body}>
 
           {/* ─────────── ABOUT ─────────── */}
@@ -560,13 +532,41 @@ export default function CoupleDetailScreen() {
               <View style={s.badgeGrid}>
                 {coupleBadges.map((bid, i) => (
                   <View key={bid} style={[s.badgeChip, { backgroundColor: "#fff", borderColor: accentAt(i).border }]}>
-                    <Badge id={bid} size="md" showLabel onPress={() => setBadgeModalId(bid)} />
+                    <Badge id={bid} size="sm" showLabel onPress={() => setBadgeModalId(bid)} />
                   </View>
                 ))}
               </View>
             </View>
           )}
 
+        </View>
+
+        {/* ─────────── MEDIA GRID (Instagram-style) ─────────── */}
+        <View style={s.gridHeader}>
+          <View style={s.gridTab}>
+            <Feather name="grid" size={16} color="#6C3BFF" />
+            <Text style={s.gridTabText}>Posts</Text>
+          </View>
+          <View style={s.countPill}>
+            <Text style={s.countPillText}>{galleryKeys.length}</Text>
+          </View>
+        </View>
+
+        <View style={s.mediaGrid}>
+          {galleryKeys.map((k, i) => {
+            const src = resolveMedia(k);
+            if (!src) return null;
+            return (
+              <TouchableOpacity
+                key={k + i}
+                style={s.mediaSlot}
+                onPress={() => setLightbox({ source: src, kind: "image" })}
+                activeOpacity={0.85}
+              >
+                <Image source={src} style={s.mediaImage} />
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </ScrollView>
 
@@ -725,14 +725,14 @@ const s = StyleSheet.create({
   mediaImage: { width: "100%", height: "100%", resizeMode: "cover" },
 
   // ── Body ──
-  body: { paddingHorizontal: 20, paddingTop: 20, gap: 16 },
+  body: { paddingHorizontal: 20, paddingTop: 16, gap: 10 },
 
   // ── Section card ──
-  card: { borderRadius: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)", padding: 16, gap: 12 },
+  card: { borderRadius: 16, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)", padding: 13, gap: 9 },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
-  cardIconGrad: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  cardTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: TEXT },
+  cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 9, flex: 1 },
+  cardIconGrad: { width: 26, height: 26, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  cardTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
   countPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.20)" },
   countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
   cardBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", lineHeight: 21 },
