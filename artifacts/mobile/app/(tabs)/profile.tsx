@@ -620,7 +620,7 @@ export default function ProfileScreen() {
                     style={[s.matchCard, { borderColor: acc.border, backgroundColor: "#fff" }]}
                   >
                     <View style={[s.matchIconWrap, { backgroundColor: "#fff", borderWidth: 1, borderColor: acc.border }]}>
-                      <Feather name={m.icon as any} size={20} color={acc.solid} />
+                      <Feather name={m.icon as any} size={17} color={acc.solid} />
                     </View>
                     <Text style={[s.matchLabel, { color: "#000000" }]}>{m.label}</Text>
                   </View>
@@ -1341,10 +1341,10 @@ const s = StyleSheet.create({
   availChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
 
   // Match grid
-  matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
-  matchCard: { flex: 1, minWidth: "44%", borderRadius: 14, borderWidth: 1, padding: 14, alignItems: "center", gap: 8 },
-  matchIconWrap: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  matchLabel: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "center" },
+  matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  matchCard: { flex: 1, minWidth: "44%", borderRadius: 12, borderWidth: 1, padding: 10, alignItems: "center", gap: 6 },
+  matchIconWrap: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  matchLabel: { fontSize: 12.5, fontFamily: "Inter_500Medium", textAlign: "center" },
 
   // Settings
   settingsRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },

@@ -505,7 +505,7 @@ export default function CoupleDetailScreen() {
                       style={[s.matchCard, { borderColor: acc.border, backgroundColor: "#fff" }]}
                     >
                       <View style={[s.matchIconWrap, { backgroundColor: "#fff", borderWidth: 1, borderColor: acc.border }]}>
-                        <Feather name={m.icon as any} size={20} color={acc.solid} />
+                        <Feather name={m.icon as any} size={17} color={acc.solid} />
                       </View>
                       <Text style={[s.matchLabel, { color: "#000000" }]}>{m.label}</Text>
                     </View>
@@ -738,13 +738,13 @@ const s = StyleSheet.create({
   cardBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", lineHeight: 21 },
 
   // ── Insights ──
-  insightsList: { gap: 10 },
-  insightRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  insightsList: { gap: 7 },
+  insightRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   insightIcon: {
-    width: 28, height: 28, borderRadius: 14,
+    width: 24, height: 24, borderRadius: 12,
     alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1,
   },
-  insightText: { fontSize: 14, lineHeight: 20, flex: 1 },
+  insightText: { fontSize: 13, lineHeight: 18, flex: 1 },
 
   // ── Chips ──
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
@@ -752,10 +752,10 @@ const s = StyleSheet.create({
   chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
 
   // ── Match grid ──
-  matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
-  matchCard: { flex: 1, minWidth: "44%", borderRadius: 14, borderWidth: 1, padding: 14, alignItems: "center", gap: 8 },
-  matchIconWrap: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  matchLabel: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "center" },
+  matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  matchCard: { flex: 1, minWidth: "44%", borderRadius: 12, borderWidth: 1, padding: 10, alignItems: "center", gap: 6 },
+  matchIconWrap: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  matchLabel: { fontSize: 12.5, fontFamily: "Inter_500Medium", textAlign: "center" },
 
   // ── Badges ──
   badgeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
