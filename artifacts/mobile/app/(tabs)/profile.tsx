@@ -28,9 +28,11 @@ import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
 import Badge from "@/components/Badge";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
 import { FollowCounts } from "@/components/FollowButton";
-import { BADGES, highestAchievement } from "@/data/badgeData";
+import { highestAchievement } from "@/data/badgeData";
 import { formatCount } from "@/data/followData";
 import { ACCENTS, PURPLE, BLUE, ORANGE, GREEN, PINK, accentAt } from "@/constants/accents";
+
+const BADGE_PREVIEW_COUNT = 4;
 
 function isImageUri(value?: string): boolean {
   return !!value && /^(file|https?|data|content|assets-library|ph):/.test(value);
@@ -96,6 +98,7 @@ export default function ProfileScreen() {
   const [vibesVisible, setVibesVisible] = useState(false);
   const [circlesVisible, setCirclesVisible] = useState(false);
   const [badgeModal, setBadgeModal] = useState<string | null>(null);
+  const [showAllBadges, setShowAllBadges] = useState(false);
   const [followersVisible, setFollowersVisible] = useState(false);
   const [travelVisible, setTravelVisible] = useState(false);
   const [travelCountry, setTravelCountry] = useState("");
@@ -135,9 +138,8 @@ export default function ProfileScreen() {
     .map((mid) => MOCK_COUPLES.find((c) => c.id === mid))
     .filter((c): c is (typeof MOCK_COUPLES)[number] => Boolean(c));
 
-  // Badges: highest achievement for the header + earned/locked sets for the grid.
+  // Badges: highest achievement for the header.
   const topBadge = highestAchievement(earnedBadgeIds);
-  const lockedBadgeIds = BADGES.map((b) => b.id).filter((id) => !earnedBadgeIds.includes(id));
 
   // Follower couples (only revealed to Premium; free users see a gated count).
   const followerCouples = followerIds
@@ -723,35 +725,31 @@ export default function ProfileScreen() {
           </View>
 
           {earnedBadgeIds.length > 0 ? (
-            <View style={s.badgeGrid}>
-              {earnedBadgeIds.map((id, i) => (
-                <View key={id} style={[s.badgeChip, { backgroundColor: "#fff", borderColor: accentAt(i).border }]}>
-                  <Badge id={id} size="md" showLabel onPress={() => setBadgeModal(id)} />
-                </View>
-              ))}
-            </View>
+            <>
+              <View style={s.badgeGrid}>
+                {(showAllBadges ? earnedBadgeIds : earnedBadgeIds.slice(0, BADGE_PREVIEW_COUNT)).map((id, i) => (
+                  <View key={id} style={[s.badgeChip, { backgroundColor: "#fff", borderColor: accentAt(i).border }]}>
+                    <Badge id={id} size="sm" showLabel onPress={() => setBadgeModal(id)} />
+                  </View>
+                ))}
+              </View>
+              {earnedBadgeIds.length > BADGE_PREVIEW_COUNT && (
+                <TouchableOpacity
+                  style={s.badgeToggle}
+                  onPress={() => { Haptics.selectionAsync(); setShowAllBadges((v) => !v); }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={s.badgeToggleText}>
+                    {showAllBadges ? "Show less" : `Show ${earnedBadgeIds.length - BADGE_PREVIEW_COUNT} more`}
+                  </Text>
+                  <Feather name={showAllBadges ? "chevron-up" : "chevron-down"} size={15} color="#6C3BFF" />
+                </TouchableOpacity>
+              )}
+            </>
           ) : (
             <Text style={s.badgeEmpty}>
               Complete your profile and start connecting to earn your first badges.
             </Text>
-          )}
-
-          {lockedBadgeIds.length > 0 && (
-            <>
-              <Text style={s.lockedHeader}>LOCKED</Text>
-              <View style={s.badgeGrid}>
-                {lockedBadgeIds.map((id) => (
-                  <TouchableOpacity
-                    key={id}
-                    style={[s.badgeChip, s.badgeChipLocked]}
-                    onPress={() => setBadgeModal(id)}
-                    activeOpacity={0.8}
-                  >
-                    <Badge id={id} size="md" showLabel />
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </>
           )}
         </View>
 
@@ -1201,15 +1199,15 @@ const s = StyleSheet.create({
   followHintText: { fontSize: 11.5, fontFamily: "Inter_500Medium", color: "#000000" },
 
   // Badges
-  badgeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  badgeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   badgeChip: {
     flexDirection: "row", alignItems: "center",
-    paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10,
+    paddingVertical: 5, paddingHorizontal: 8, borderRadius: 9,
     backgroundColor: "#fff", borderWidth: 1, borderColor: BORDER,
   },
-  badgeChipLocked: { opacity: 0.45, backgroundColor: "#fff", borderColor: "rgba(108,59,255,0.34)" },
   badgeEmpty: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, lineHeight: 19 },
-  lockedHeader: { fontSize: 11, letterSpacing: 1, fontFamily: "Inter_600SemiBold", color: FAINT, marginTop: 4 },
+  badgeToggle: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingTop: 4, paddingBottom: 1 },
+  badgeToggleText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
   // Vibes modal
   vibesOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   vibesBackdrop: { ...StyleSheet.absoluteFillObject },
