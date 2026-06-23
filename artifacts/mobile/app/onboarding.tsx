@@ -241,6 +241,11 @@ export default function OnboardingScreen() {
       return;
     }
 
+    if (step === 13 && !aboutUs.trim()) {
+      Alert.alert("About Us Required", "Please tell others a bit about you before continuing.");
+      return;
+    }
+
     advanceStep();
   }
 
@@ -564,11 +569,6 @@ export default function OnboardingScreen() {
             </Text>
             <Feather name={step === TOTAL_STEPS ? "check" : "arrow-right"} size={18} color="#FFFFFF" />
           </TouchableOpacity>
-          {step === TOTAL_STEPS && (
-            <TouchableOpacity onPress={handleFinish} style={styles.skipLink}>
-              <Text style={styles.skipText}>Skip for now</Text>
-            </TouchableOpacity>
-          )}
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -1581,7 +1581,7 @@ function StepAbout({ colors, accountType, value, onChange }: {
     <View style={step.container}>
       <Text style={step.title}>About Us</Text>
       <Text style={step.subtitle}>
-        Share a little about {noun}. This appears on your profile so others get a feel for who you are. (Optional)
+        Share a little about {noun}. This appears on your profile so others get a feel for who you are.
       </Text>
 
       <View style={step.inputGroup}>
