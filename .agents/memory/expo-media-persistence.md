@@ -12,3 +12,5 @@ When using `expo-image-picker` (`launchCameraAsync` / `launchImageLibraryAsync`)
 **Why:** this app is frontend-only with AsyncStorage; there is no backend/object storage to host uploads, so durability has to come from the local document dir.
 
 **How to apply:** any new feature that lets a user capture/pick media and persist a reference to it must go through `captureMedia`/`pickMedia` (which already persist), or call `persistMedia` itself. Guarded to no-op on web and to fall back to the original URI on any failure.
+
+**Gotcha:** some screens call `expo-image-picker` directly instead of via the shared helper (e.g. onboarding needs `allowsEditing`/`aspect:[1,1]` square crop the helper doesn't do). Those direct call sites must wrap the picked `asset.uri` with `persistMedia(...)` themselves — `persistMedia` is exported from `utils/media.ts` for exactly this. Audit every `launchCameraAsync`/`launchImageLibraryAsync` call site, not just helper usages.

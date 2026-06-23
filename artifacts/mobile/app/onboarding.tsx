@@ -21,6 +21,7 @@ import type { AccountType } from "@/context/AppContext";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 import { isValidPassword, passwordIssue } from "@/utils/auth";
+import { persistMedia } from "@/utils/media";
 import BackgroundDecor from "@/components/BackgroundDecor";
 
 const TOTAL_STEPS = 12;
@@ -573,7 +574,7 @@ function BusinessVerification({
       quality: 0.8,
     });
     if (!result.canceled && result.assets[0]?.uri) {
-      setLogo(result.assets[0].uri);
+      setLogo(persistMedia(result.assets[0].uri));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
   }
@@ -1168,7 +1169,7 @@ function StepProfilePhoto({ accountType, photo, onPhoto }: {
       quality: 0.8,
     });
     if (!result.canceled && result.assets[0]?.uri) {
-      onPhoto(result.assets[0].uri);
+      onPhoto(persistMedia(result.assets[0].uri));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
   }
@@ -1181,7 +1182,7 @@ function StepProfilePhoto({ accountType, photo, onPhoto }: {
       quality: 0.8,
     });
     if (!result.canceled && result.assets[0]?.uri) {
-      onPhoto(result.assets[0].uri);
+      onPhoto(persistMedia(result.assets[0].uri));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
   }

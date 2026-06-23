@@ -18,7 +18,7 @@ function toKind(asset: ImagePicker.ImagePickerAsset): MediaKind {
  * Copy the file into the persistent document directory so shared media survives
  * relaunches. On web (or on any failure) we keep the original URI.
  */
-function persistMedia(uri: string): string {
+export function persistMedia(uri: string): string {
   if (Platform.OS === "web") return uri;
   try {
     const dir = new Directory(Paths.document, "duodate-media");
