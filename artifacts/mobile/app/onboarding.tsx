@@ -909,7 +909,7 @@ function StepNames({ colors, accountType, accountName, name1, name2, name3, name
       <View style={step.inputGroup}>
         <Text style={step.inputLabel}>{accountNameLabel}</Text>
         <TextInput
-          style={[step.input, { fontSize: 11.5 }]}
+          style={[step.input, { fontSize: isGroup ? 9.5 : 11.5 }]}
           placeholder={accountNamePlaceholder}
           placeholderTextColor="rgba(0,0,0,0.4)"
           value={accountName}
