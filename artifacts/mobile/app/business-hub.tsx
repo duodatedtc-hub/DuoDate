@@ -173,7 +173,8 @@ export default function BusinessHubScreen() {
   function handleConnect(id: string) {
     if (!isVerifiedBusiness) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    requestBusinessConnection(id);
+    if (businessConnections[id] !== "connected") requestBusinessConnection(id);
+    router.push(`/chat/${id}`);
   }
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
@@ -342,8 +343,8 @@ export default function BusinessHubScreen() {
                         : isVerifiedBusiness ? colors.primary : colors.muted,
                     borderColor: state === "connected" ? colors.success + "40" : colors.border,
                   }]}
-                  activeOpacity={isVerifiedBusiness && !state ? 0.85 : 1}
-                  disabled={!isVerifiedBusiness || !!state}
+                  activeOpacity={isVerifiedBusiness ? 0.85 : 1}
+                  disabled={!isVerifiedBusiness}
                   onPress={() => handleConnect(biz.id)}
                 >
                   <Feather

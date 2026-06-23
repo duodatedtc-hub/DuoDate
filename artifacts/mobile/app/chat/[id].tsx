@@ -15,6 +15,7 @@ import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import { MOCK_COUPLES, type MessageItem } from "@/data/mockData";
+import { getBusiness } from "@/data/businessData";
 import { useColors } from "@/hooks/useColors";
 
 const ICEBREAKERS = [
@@ -55,6 +56,7 @@ export default function ChatScreen() {
   const flatListRef = useRef<FlatList>(null);
 
   const couple = MOCK_COUPLES.find((c) => c.id === id);
+  const business = couple ? undefined : getBusiness(id ?? "");
   const messages: MessageItem[] = conversations[id ?? ""] ?? [];
   const systemMessages = messages.filter((m) => m.senderId === "system");
   const realMessages = messages.filter((m) => m.senderId !== "system");
@@ -87,9 +89,30 @@ export default function ChatScreen() {
     return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
 
-  if (!couple) return null;
+  if (!couple && !business) return null;
 
-  const initials = couple.names[0][0].toUpperCase() + couple.names[1][0].toUpperCase();
+  const target = couple
+    ? {
+        isCouple: true,
+        title: `${couple.names[0]} & ${couple.names[1]}`,
+        sub: couple.vibe,
+        gradient0: couple.gradientColors[0],
+        initials:
+          couple.names[0][0].toUpperCase() + couple.names[1][0].toUpperCase(),
+      }
+    : {
+        isCouple: false,
+        title: business!.name,
+        sub: business!.owners
+          ? `${business!.industry} · ${business!.owners}`
+          : business!.industry,
+        gradient0: business!.gradient[0],
+        initials: business!.name.slice(0, 2).toUpperCase(),
+      };
+
+  const openProfile = () => {
+    if (target.isCouple) router.push(`/couple/${id}`);
+  };
 
   return (
     <KeyboardAvoidingView
@@ -104,30 +127,32 @@ export default function ChatScreen() {
 
         <TouchableOpacity
           style={styles.headerIdentity}
-          onPress={() => router.push(`/couple/${id}`)}
-          activeOpacity={0.7}
+          onPress={openProfile}
+          activeOpacity={target.isCouple ? 0.7 : 1}
         >
-          <View style={[styles.headerAvatar, { backgroundColor: couple.gradientColors[0] }]}>
-            <Text style={styles.headerAvatarText}>{initials}</Text>
+          <View style={[styles.headerAvatar, { backgroundColor: target.gradient0 }]}>
+            <Text style={styles.headerAvatarText}>{target.initials}</Text>
           </View>
 
           <View style={styles.headerInfo}>
             <Text style={[styles.headerNames, { color: colors.foreground }]} numberOfLines={1}>
-              {couple.names[0]} & {couple.names[1]}
+              {target.title}
             </Text>
-            <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
-              {couple.vibe}
+            <Text style={[styles.headerSub, { color: colors.mutedForeground }]} numberOfLines={1}>
+              {target.sub}
             </Text>
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.profileBtn}
-          onPress={() => router.push(`/couple/${id}`)}
-          activeOpacity={0.7}
-        >
-          <Feather name="user" size={20} color={colors.primary} />
-        </TouchableOpacity>
+        {target.isCouple && (
+          <TouchableOpacity
+            style={styles.profileBtn}
+            onPress={openProfile}
+            activeOpacity={0.7}
+          >
+            <Feather name="user" size={20} color={colors.primary} />
+          </TouchableOpacity>
+        )}
       </View>
 
       <FlatList
@@ -164,12 +189,12 @@ export default function ChatScreen() {
             ? (profile?.accountName?.trim() ||
                [profile?.name1, profile?.name2].filter(Boolean).join(" & ") ||
                "You")
-            : `${couple.names[0]} & ${couple.names[1]}`;
+            : target.title;
           return (
             <View style={[styles.msgRow, isMe ? styles.msgRowMe : styles.msgRowThem]}>
               {!isMe && (
-                <View style={[styles.msgAvatar, { backgroundColor: couple.gradientColors[0] }]}>
-                  <Text style={styles.msgAvatarText}>{initials[0]}</Text>
+                <View style={[styles.msgAvatar, { backgroundColor: target.gradient0 }]}>
+                  <Text style={styles.msgAvatarText}>{target.initials[0]}</Text>
                 </View>
               )}
               <View style={{ maxWidth: "75%", gap: 3 }}>
