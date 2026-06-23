@@ -480,7 +480,11 @@ export default function FeedScreen() {
         }
         ListFooterComponent={
           <View style={ss.feedFooter}>
-            <Text style={ss.feedFooterText}>✦ You're all caught up! Check back tomorrow.</Text>
+            <Image
+              source={require("../../assets/images/duodate-logo.jpg")}
+              style={ss.feedFooterLogo}
+              resizeMode="contain"
+            />
           </View>
         }
       />
@@ -1317,6 +1321,6 @@ const ss = StyleSheet.create({
   actionBtnRight: { marginRight: 0, marginLeft: "auto" },
   actionCount: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
 
-  feedFooter: { alignItems: "center", paddingVertical: 32 },
-  feedFooterText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000" },
+  feedFooter: { alignItems: "center", justifyContent: "center", paddingVertical: 8 },
+  feedFooterLogo: { width: 64, height: 64 },
 });
