@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
@@ -22,6 +23,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
+import { persistMedia } from "@/utils/media";
 import {
   MOCK_BUSINESSES,
   POST_TYPE_LABEL,
@@ -101,6 +103,7 @@ export default function BusinessHubScreen() {
   const [postType, setPostType] = useState<BusinessPostType>("update");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [image, setImage] = useState<string | null>(null);
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState("");
 
@@ -143,12 +146,58 @@ export default function BusinessHubScreen() {
 
   function handleSubmitPost() {
     if (!title.trim() || !body.trim()) return;
-    addBusinessPost({ type: postType, title: title.trim(), body: body.trim() });
+    addBusinessPost({
+      type: postType,
+      title: title.trim(),
+      body: body.trim(),
+      image: image ?? undefined,
+    });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setTitle("");
     setBody("");
+    setImage(null);
     setPostType("update");
     setComposeOpen(false);
+  }
+
+  function closeCompose() {
+    setComposeOpen(false);
+    setTitle("");
+    setBody("");
+    setImage(null);
+  }
+
+  async function pickPostImageFrom(source: "camera" | "library") {
+    try {
+      if (source === "camera") {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          Alert.alert("Camera access needed", "Enable camera access for DuoDate in your device settings to take a photo.");
+          return;
+        }
+      }
+      const result =
+        source === "camera"
+          ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 })
+          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
+      if (!result.canceled && result.assets[0]?.uri) {
+        setImage(persistMedia(result.assets[0].uri));
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } catch (_) {}
+  }
+
+  function handleAddPostImage() {
+    Haptics.selectionAsync();
+    if (Platform.OS === "web") {
+      pickPostImageFrom("library");
+      return;
+    }
+    Alert.alert("Add a photo", "Add a photo to your post.", [
+      { text: "Take Photo", onPress: () => pickPostImageFrom("camera") },
+      { text: "Choose from Library", onPress: () => pickPostImageFrom("library") },
+      { text: "Cancel", style: "cancel" },
+    ]);
   }
 
   async function handleShare(post: BusinessPost) {
@@ -252,10 +301,31 @@ export default function BusinessHubScreen() {
                   multiline
                   maxLength={400}
                 />
+                {image ? (
+                  <View style={s.postImagePreviewWrap}>
+                    <Image source={{ uri: image }} style={s.postImagePreview} />
+                    <TouchableOpacity
+                      style={s.postImageRemove}
+                      onPress={() => { Haptics.selectionAsync(); setImage(null); }}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name="x" size={16} color="#fff" />
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    style={[s.addPhotoBtn, { borderColor: colors.border, backgroundColor: colors.muted }]}
+                    onPress={handleAddPostImage}
+                    activeOpacity={0.85}
+                  >
+                    <Feather name="image" size={18} color={colors.primary} />
+                    <Text style={[s.addPhotoText, { color: colors.mutedForeground }]}>Add a photo</Text>
+                  </TouchableOpacity>
+                )}
                 <View style={s.composeActions}>
                   <TouchableOpacity
                     style={[s.cancelBtn, { borderColor: colors.border }]}
-                    onPress={() => { setComposeOpen(false); setTitle(""); setBody(""); }}
+                    onPress={closeCompose}
                   >
                     <Text style={[s.cancelBtnText, { color: colors.mutedForeground }]}>Cancel</Text>
                   </TouchableOpacity>
@@ -383,16 +453,25 @@ export default function BusinessHubScreen() {
             const commentCount = post.comments + (businessComments[post.id]?.length ?? 0);
             return (
               <View key={post.id} style={[s.postCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <LinearGradient
-                  colors={post.gradient}
-                  style={s.postBanner}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <View style={s.postTypeTag}>
-                    <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
+                {isImageUri(post.image) ? (
+                  <View style={s.postImageBanner}>
+                    <Image source={{ uri: post.image }} style={s.postImageBannerImg} />
+                    <View style={s.postTypeTagFloat}>
+                      <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
+                    </View>
                   </View>
-                </LinearGradient>
+                ) : (
+                  <LinearGradient
+                    colors={post.gradient}
+                    style={s.postBanner}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <View style={s.postTypeTag}>
+                      <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
+                    </View>
+                  </LinearGradient>
+                )}
 
                 <View style={s.postBody}>
                   <View style={s.postBizRow}>
@@ -582,6 +661,18 @@ const s = StyleSheet.create({
   typeChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: "Inter_400Regular" },
   inputMulti: { minHeight: 100, textAlignVertical: "top" },
+  addPhotoBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+    height: 48, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", marginBottom: 12,
+  },
+  addPhotoText: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  postImagePreviewWrap: { position: "relative", borderRadius: 12, overflow: "hidden", marginBottom: 12 },
+  postImagePreview: { width: "100%", height: 180 },
+  postImageRemove: {
+    position: "absolute", top: 8, right: 8,
+    width: 30, height: 30, borderRadius: 15,
+    backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center",
+  },
   composeActions: { flexDirection: "row", gap: 12, marginTop: 4 },
   cancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, borderWidth: 1, alignItems: "center" },
   cancelBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
@@ -627,6 +718,12 @@ const s = StyleSheet.create({
   feed: { paddingHorizontal: 20, gap: 16 },
   postCard: { borderRadius: 20, borderWidth: 1, overflow: "hidden" },
   postBanner: { height: 90, justifyContent: "flex-start", alignItems: "flex-start", padding: 16 },
+  postImageBanner: { width: "100%", height: 200, position: "relative" },
+  postImageBannerImg: { width: "100%", height: "100%" },
+  postTypeTagFloat: {
+    position: "absolute", top: 12, left: 12,
+    backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10,
+  },
   postTypeTag: { backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
   postTypeTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
   postBody: { padding: 18, gap: 10 },

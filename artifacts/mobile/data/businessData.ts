@@ -30,6 +30,7 @@ export interface BusinessPost {
   type: BusinessPostType;
   title: string;
   body: string;
+  image?: string;
   gradient: [string, string];
   timestamp: string;
   likes: number;

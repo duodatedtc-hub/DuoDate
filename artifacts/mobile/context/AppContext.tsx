@@ -302,7 +302,7 @@ interface AppContextType {
   updateBusinessProfile: (business: BusinessProfile) => void;
   // Business Hub
   businessPosts: BusinessPost[];
-  addBusinessPost: (input: { type: BusinessPostType; title: string; body: string }) => void;
+  addBusinessPost: (input: { type: BusinessPostType; title: string; body: string; image?: string }) => void;
   likedBusinessPosts: string[];
   toggleBusinessLike: (postId: string) => void;
   savedBusinessPosts: string[];
@@ -921,7 +921,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   // ── Business Hub ───────────────────────────────────────────────────
-  function addBusinessPost(input: { type: BusinessPostType; title: string; body: string }) {
+  function addBusinessPost(input: { type: BusinessPostType; title: string; body: string; image?: string }) {
     if (!profile?.business?.verified) return;
     const post: BusinessPost = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
@@ -929,6 +929,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       type: input.type,
       title: input.title,
       body: input.body,
+      image: input.image,
       gradient: ["#6C3BFF", "#4A90E2"],
       timestamp: new Date().toISOString(),
       likes: 0,
