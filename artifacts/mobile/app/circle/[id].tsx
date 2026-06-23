@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
+  Alert,
   FlatList,
   Platform,
   StyleSheet,
@@ -35,7 +36,28 @@ export default function CircleRoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { circleRooms, circleMessages, sendCircleMessage } = useApp();
+  const { circleRooms, circleMessages, sendCircleMessage, leaveCircle } = useApp();
+
+  function handleLeave() {
+    if (!id) return;
+    Haptics.selectionAsync();
+    Alert.alert(
+      "Leave circle?",
+      `You'll be removed from "${circle?.name ?? "this circle"}" and stop receiving its messages.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Leave",
+          style: "destructive",
+          onPress: () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            leaveCircle(id);
+            router.back();
+          },
+        },
+      ],
+    );
+  }
   const [inputText, setInputText] = useState("");
   const listRef = useRef<FlatList>(null);
 
@@ -108,11 +130,12 @@ export default function CircleRoomScreen() {
         </View>
 
         <TouchableOpacity
-          style={s.infoBtn}
-          activeOpacity={0.7}
-          onPress={() => Haptics.selectionAsync()}
+          style={s.leaveBtn}
+          activeOpacity={0.8}
+          onPress={handleLeave}
         >
-          <Feather name="users" size={18} color="rgba(0,0,0,0.5)" />
+          <Feather name="log-out" size={16} color="#FF3B30" />
+          <Text style={s.leaveBtnText}>Leave</Text>
         </TouchableOpacity>
       </View>
 
@@ -204,7 +227,8 @@ const s = StyleSheet.create({
   headerMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#34C759" },
   headerMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
-  infoBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(108,59,255,0.15)", alignItems: "center", justifyContent: "center" },
+  leaveBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "rgba(255,59,48,0.10)", borderWidth: 1, borderColor: "rgba(255,59,48,0.30)" },
+  leaveBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#FF3B30" },
 
   list: { paddingHorizontal: 14, paddingVertical: 16, gap: 12 },
   systemRow: { alignItems: "center", marginVertical: 6, paddingHorizontal: 30 },

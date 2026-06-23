@@ -279,6 +279,7 @@ interface AppContextType {
   createCircleRoom: (input: { name: string; type: CircleType; visibility: CircleVisibility }) => string;
   sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
   joinCircle: (circleId: string) => void;
+  leaveCircle: (circleId: string) => void;
   addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" }; mentions?: PostMention[] }) => void;
   removeUserPost: (id: string) => void;
   addStorySegment: (media: { uri: string; kind: "image" | "video" }) => void;
@@ -786,6 +787,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  function leaveCircle(circleId: string) {
+    if (!circleRooms.some((r) => r.id === circleId)) return;
+    const updatedRooms = circleRooms.filter((r) => r.id !== circleId);
+    setCircleRooms(updatedRooms);
+    AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_ROOMS, JSON.stringify(updatedRooms));
+  }
+
   function addUserPost(post: { caption: string; media: { uri: string; kind: "image" | "video" }; mentions?: PostMention[] }) {
     const newPost: UserPost = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
@@ -1163,6 +1171,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         createCircleRoom,
         sendCircleMessage,
         joinCircle,
+        leaveCircle,
         addUserPost,
         removeUserPost,
         addStorySegment,
