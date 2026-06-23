@@ -490,7 +490,7 @@ export default function DiscoverScreen() {
             onPress={() => handlePass(remainingCouples[0].id)}
             activeOpacity={0.8}
           >
-            <Feather name="x" size={24} color="#FF3B30" />
+            <Feather name="x" size={24} color="#FFFFFF" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -501,7 +501,7 @@ export default function DiscoverScreen() {
             <Feather
               name={isFollowing(remainingCouples[0].id) ? "check" : "user-plus"}
               size={20}
-              color="#6C3BFF"
+              color="#FFFFFF"
             />
           </TouchableOpacity>
 
@@ -511,12 +511,12 @@ export default function DiscoverScreen() {
             activeOpacity={0.8}
           >
             <LinearGradient
-              colors={["#6C3BFF", "#4A90E2"]}
+              colors={["#EFEAFF", "#E3DAFF"]}
               style={ss.likeBtnGrad}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
             >
-              <Feather name="heart" size={24} color="#fff" />
+              <Feather name="heart" size={24} color="#6C3BFF" />
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -824,23 +824,23 @@ const ss = StyleSheet.create({
   },
   passBtn: {
     width: 60, height: 60, borderRadius: 30,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
+    backgroundColor: "#FF3B30",
+    borderWidth: 1, borderColor: "#FF3B30",
     alignItems: "center", justifyContent: "center",
-    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08, shadowRadius: 10, elevation: 4,
+    shadowColor: "#FF3B30", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22, shadowRadius: 10, elevation: 4,
   },
   followBtn: {
     width: 56, height: 56, borderRadius: 28,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
+    backgroundColor: "#4A1FB8",
+    borderWidth: 1, borderColor: "#4A1FB8",
     alignItems: "center", justifyContent: "center",
-    shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08, shadowRadius: 10, elevation: 4,
+    shadowColor: "#4A1FB8", shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22, shadowRadius: 10, elevation: 4,
   },
   followBtnActive: {
-    backgroundColor: "rgba(108,59,255,0.08)",
-    borderColor: "rgba(108,59,255,0.45)",
+    backgroundColor: "#38128F",
+    borderColor: "#38128F",
   },
   likeBtn: {
     width: 68, height: 68, borderRadius: 34, overflow: "hidden",
