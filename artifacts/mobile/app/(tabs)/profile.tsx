@@ -568,43 +568,7 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* ─────────── MEDIA GRID (Instagram-style) ─────────── */}
-      <View style={s.gridHeader}>
-        <View style={s.gridTab}>
-          <Feather name="grid" size={16} color="#6C3BFF" />
-          <Text style={s.gridTabText}>Posts</Text>
-        </View>
-        <TouchableOpacity style={s.gridAddBtn} onPress={handleAddMedia} activeOpacity={0.8} disabled={mediaLoading}>
-          <Feather name={mediaLoading ? "loader" : "plus"} size={14} color="#6C3BFF" />
-          <Text style={s.gridAddText}>{mediaLoading ? "Loading…" : "Add"}</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={s.mediaGrid}>
-        {gridItems.map((item, i) => (
-          <TouchableOpacity
-            key={item.key + i}
-            style={s.mediaSlot}
-            onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption })}
-            onLongPress={item.real ? () => handleLongPressMedia(item.key) : undefined}
-            delayLongPress={400}
-            activeOpacity={0.85}
-          >
-            <Image source={item.source} style={s.mediaImage} />
-            {item.video && (
-              <View style={s.videoOverlay}>
-                <View style={s.playBtn}><Feather name="play" size={12} color="#fff" /></View>
-              </View>
-            )}
-          </TouchableOpacity>
-        ))}
-        <TouchableOpacity style={s.mediaSlotAdd} onPress={handleAddMedia} activeOpacity={0.7}>
-          <Feather name={mediaLoading ? "loader" : "plus"} size={22} color="#6C3BFF" />
-          <Text style={s.mediaAddText}>{mediaLoading ? "Loading…" : "Add"}</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={s.body}>
+      <View style={s.bodyTop}>
 
         {/* ─────────── INTERESTS ─────────── */}
         {profile.interests.length > 0 && (
@@ -815,6 +779,46 @@ export default function ProfileScreen() {
             </View>
           </View>
         )}
+
+      </View>
+
+      {/* ─────────── MEDIA GRID (Instagram-style) ─────────── */}
+      <View style={s.gridHeader}>
+        <View style={s.gridTab}>
+          <Feather name="grid" size={16} color="#6C3BFF" />
+          <Text style={s.gridTabText}>Posts</Text>
+        </View>
+        <TouchableOpacity style={s.gridAddBtn} onPress={handleAddMedia} activeOpacity={0.8} disabled={mediaLoading}>
+          <Feather name={mediaLoading ? "loader" : "plus"} size={14} color="#6C3BFF" />
+          <Text style={s.gridAddText}>{mediaLoading ? "Loading…" : "Add"}</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={s.mediaGrid}>
+        {gridItems.map((item, i) => (
+          <TouchableOpacity
+            key={item.key + i}
+            style={s.mediaSlot}
+            onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption })}
+            onLongPress={item.real ? () => handleLongPressMedia(item.key) : undefined}
+            delayLongPress={400}
+            activeOpacity={0.85}
+          >
+            <Image source={item.source} style={s.mediaImage} />
+            {item.video && (
+              <View style={s.videoOverlay}>
+                <View style={s.playBtn}><Feather name="play" size={12} color="#fff" /></View>
+              </View>
+            )}
+          </TouchableOpacity>
+        ))}
+        <TouchableOpacity style={s.mediaSlotAdd} onPress={handleAddMedia} activeOpacity={0.7}>
+          <Feather name={mediaLoading ? "loader" : "plus"} size={22} color="#6C3BFF" />
+          <Text style={s.mediaAddText}>{mediaLoading ? "Loading…" : "Add"}</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={s.body}>
 
         {/* ─────────── SETTINGS ─────────── */}
         <View style={s.card}>
@@ -1276,14 +1280,15 @@ const s = StyleSheet.create({
   mediaAddText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#000000" },
 
   // ── Body ──
-  body: { paddingHorizontal: 20, paddingTop: 20, gap: 16 },
+  bodyTop: { paddingHorizontal: 20, paddingTop: 16, gap: 10 },
+  body: { paddingHorizontal: 20, paddingTop: 16, gap: 12 },
 
   // ── Section card ──
-  card: { borderRadius: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)", padding: 16, gap: 12 },
+  card: { borderRadius: 16, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)", padding: 13, gap: 9 },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
-  cardIconGrad: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  cardTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: TEXT },
+  cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 9, flex: 1 },
+  cardIconGrad: { width: 26, height: 26, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  cardTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
   countPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.20)" },
   countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
   divider: { height: 1, backgroundColor: "rgba(108,59,255,0.34)", marginVertical: 2 },
