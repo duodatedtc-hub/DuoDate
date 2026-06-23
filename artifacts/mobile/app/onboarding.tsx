@@ -494,7 +494,7 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
       type: "business" as const,
       icon: "briefcase" as const,
       title: "Business Account",
-      desc: "Are you entrepreneurs? create a verified business account",
+      desc: "Are you entrepreneurs? Create a verified business account",
       accent: "#FF8C42",
     },
   ];
