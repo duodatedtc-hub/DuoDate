@@ -7,7 +7,7 @@ function normalize(name: string): string {
 const CURATED_TAKEN: string[] = [
   "The Avengers",
   "The Powerpuff Girls",
-  "Wu Tang Clan",
+  "So Solid Crew",
   "Mr & Mrs Smith",
   "The Jetsons",
   "Kimye",
