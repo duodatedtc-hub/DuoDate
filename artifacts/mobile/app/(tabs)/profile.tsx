@@ -35,7 +35,6 @@ import { ACCENTS, PURPLE, BLUE, ORANGE, GREEN, PINK, accentAt } from "@/constant
 import { accountColor } from "@/constants/accountColors";
 import { linkMeta } from "@/constants/businessLinks";
 
-const BADGE_PREVIEW_COUNT = 4;
 
 async function openLink(raw?: string) {
   if (!raw) return;
@@ -113,7 +112,6 @@ export default function ProfileScreen() {
   const [vibesVisible, setVibesVisible] = useState(false);
   const [circlesVisible, setCirclesVisible] = useState(false);
   const [badgeModal, setBadgeModal] = useState<string | null>(null);
-  const [showAllBadges, setShowAllBadges] = useState(false);
   const [followersVisible, setFollowersVisible] = useState(false);
   const [travelVisible, setTravelVisible] = useState(false);
   const [travelCountry, setTravelCountry] = useState("");
@@ -596,6 +594,20 @@ export default function ProfileScreen() {
         )}
       </TouchableOpacity>
 
+      {/* ─────────── BADGES LINE ─────────── */}
+      {earnedBadgeIds.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={s.badgeLine}
+          contentContainerStyle={s.badgeLineContent}
+        >
+          {earnedBadgeIds.map((id) => (
+            <Badge key={id} id={id} size="sm" showLabel onPress={() => setBadgeModal(id)} />
+          ))}
+        </ScrollView>
+      )}
+
       {/* ─────────── ACTION BUTTONS ─────────── */}
       <View style={s.actionRow}>
         <TouchableOpacity
@@ -793,49 +805,6 @@ export default function ProfileScreen() {
               </Text>
             )}
           </View>
-        </View>
-
-        {/* ─────────── BADGES & ACHIEVEMENTS ─────────── */}
-        <View style={s.card}>
-          <View style={s.cardHeader}>
-            <View style={s.cardHeaderLeft}>
-              <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: PURPLE.border }]}>
-                <Feather name="award" size={13} color={PURPLE.solid} />
-              </View>
-              <Text style={s.cardTitle}>Badges</Text>
-            </View>
-            <View style={s.countPill}>
-              <Text style={s.countPillText}>{earnedBadgeIds.length}</Text>
-            </View>
-          </View>
-
-          {earnedBadgeIds.length > 0 ? (
-            <>
-              <View style={s.badgeGrid}>
-                {(showAllBadges ? earnedBadgeIds : earnedBadgeIds.slice(0, BADGE_PREVIEW_COUNT)).map((id, i) => (
-                  <View key={id} style={[s.badgeChip, { backgroundColor: "#fff", borderColor: accentAt(i).border }]}>
-                    <Badge id={id} size="sm" showLabel onPress={() => setBadgeModal(id)} />
-                  </View>
-                ))}
-              </View>
-              {earnedBadgeIds.length > BADGE_PREVIEW_COUNT && (
-                <TouchableOpacity
-                  style={s.badgeToggle}
-                  onPress={() => { Haptics.selectionAsync(); setShowAllBadges((v) => !v); }}
-                  activeOpacity={0.7}
-                >
-                  <Text style={s.badgeToggleText}>
-                    {showAllBadges ? "Show less" : `Show ${earnedBadgeIds.length - BADGE_PREVIEW_COUNT} more`}
-                  </Text>
-                  <Feather name={showAllBadges ? "chevron-up" : "chevron-down"} size={15} color="#6C3BFF" />
-                </TouchableOpacity>
-              )}
-            </>
-          ) : (
-            <Text style={s.badgeEmpty}>
-              Complete your profile and start connecting to earn your first badges.
-            </Text>
-          )}
         </View>
 
         {/* ─────────── AVAILABILITY ─────────── */}
@@ -1284,15 +1253,8 @@ const s = StyleSheet.create({
   followHintText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
 
   // Badges
-  badgeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  badgeChip: {
-    flexDirection: "row", alignItems: "center",
-    paddingVertical: 5, paddingHorizontal: 8, borderRadius: 9,
-    backgroundColor: "#fff", borderWidth: 1, borderColor: BORDER,
-  },
-  badgeEmpty: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, lineHeight: 19 },
-  badgeToggle: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingTop: 4, paddingBottom: 1 },
-  badgeToggleText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  badgeLine: { marginTop: 12 },
+  badgeLineContent: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2 },
   // Vibes modal
   vibesOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   vibesBackdrop: { ...StyleSheet.absoluteFillObject },
