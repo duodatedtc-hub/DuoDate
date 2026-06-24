@@ -507,19 +507,21 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        <TouchableOpacity
-          style={s.bizHubMini}
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
-          activeOpacity={0.85}
-        >
-          <View style={s.bizHubMiniGrad}>
-            <Feather name="briefcase" size={14} color="#fff" />
-            <Text style={s.bizHubMiniText}>Business Hub</Text>
-            {profile.business?.verified && (
-              <Feather name="check-circle" size={13} color="#fff" />
-            )}
-          </View>
-        </TouchableOpacity>
+        {profile.accountType === "business" && (
+          <TouchableOpacity
+            style={s.bizHubMini}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/business-hub" as any); }}
+            activeOpacity={0.85}
+          >
+            <View style={s.bizHubMiniGrad}>
+              <Feather name="briefcase" size={14} color="#fff" />
+              <Text style={s.bizHubMiniText}>Business Hub</Text>
+              {profile.business?.verified && (
+                <Feather name="check-circle" size={13} color="#fff" />
+              )}
+            </View>
+          </TouchableOpacity>
+        )}
 
         {profile.accountType === "business" && profile.business?.links && profile.business.links.length > 0 && (
           <View style={s.bizLinksWrap}>
