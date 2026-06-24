@@ -18,6 +18,11 @@ The user later asked for "~35% more colour on every page." The app was tinted pu
 - **Why:** explicit user request for more color; brand is purple-led so the wash stays cohesive.
 - **Keep visible / no clash:** dark text `#15101F` on lavender = high contrast; white text/icons only over solid purple, gradients, or photos. Photo scrims keep a DEEP dark bottom stop (e.g. `rgba(10,0,32,0.92)`) so white text over images stays legible — do not tint that bottom stop.
 
+## Onboarding exception — neutral premium surfaces (supersedes the lavender wash on onboarding ONLY)
+The user asked for a "more premium look" on onboarding. The lavender wash read cheap there, so onboarding (`artifacts/mobile/app/onboarding.tsx`) was reverted to clean neutral Atelier surfaces: white cards (`#FFFFFF`) with soft BLACK shadows + subtle fills (`#F4F3F7`, `#F6F5F9`), hairline neutral borders `rgba(0,0,0,0.08)`, ink text `#15101F`. Active/selected states keep purple; the colorful `BackgroundDecor` blobs + gradient hero supply the brand identity instead of tinted surfaces.
+- **Why:** premium = restrained neutral surfaces + colour from decor/photography, not flooded lavender.
+- **How to apply:** do NOT re-add `#D3C4F2`/`#DDD0F7` fills or `rgba(108,59,255,0.34)` borders to onboarding. The lavender wash still applies elsewhere; onboarding is the carve-out.
+
 ## Durable rules (the non-obvious ones)
 - **Purple leads but text contrast is sacred.** Surfaces/borders/shadows are purple-tinted; never tint a value that white text or icons sit directly on (photo scrim bottom stops, modal backdrops `rgba(0,0,0,0.6)`).
 - **Selected states keep stronger purple**: border `rgba(108,59,255,0.45)`, bg `rgba(108,59,255,0.08)`.
