@@ -95,9 +95,24 @@ export default function BusinessHubScreen() {
     requestBusinessConnection,
     businessComments,
     addBusinessComment,
+    isPremium,
+    promptUpgrade,
   } = useApp();
 
   const isBusiness = profile?.accountType === "business";
+  const canPost = isBusiness && isPremium;
+
+  function handleStartPost() {
+    Haptics.selectionAsync();
+    if (!isPremium) {
+      promptUpgrade({
+        title: "Premium feature ✦",
+        message: "Posting ads & updates on the Business Hub is a Premium feature. Upgrade to share offers, collaborations and updates with the DuoDate community.",
+      });
+      return;
+    }
+    setComposeOpen(true);
+  }
 
   const [composeOpen, setComposeOpen] = useState(false);
   const [postType, setPostType] = useState<BusinessPostType>("update");
@@ -146,6 +161,13 @@ export default function BusinessHubScreen() {
 
   function handleSubmitPost() {
     if (!title.trim() || !body.trim()) return;
+    if (!canPost) {
+      promptUpgrade({
+        title: "Premium feature ✦",
+        message: "Posting ads & updates on the Business Hub is a Premium feature. Upgrade to share offers, collaborations and updates with the DuoDate community.",
+      });
+      return;
+    }
     addBusinessPost({
       type: postType,
       title: title.trim(),
@@ -253,14 +275,20 @@ export default function BusinessHubScreen() {
               <TouchableOpacity
                 style={[s.composeCta, { borderColor: colors.border }]}
                 activeOpacity={0.85}
-                onPress={() => { Haptics.selectionAsync(); setComposeOpen(true); }}
+                onPress={handleStartPost}
               >
                 <View style={[s.composeIcon, { backgroundColor: colors.primary }]}>
-                  <Feather name="plus" size={18} color="#fff" />
+                  <Feather name={isPremium ? "plus" : "lock"} size={18} color="#fff" />
                 </View>
                 <Text style={[s.composeCtaText, { color: colors.mutedForeground }]}>
                   Share an update, offer or collaboration…
                 </Text>
+                {!isPremium && (
+                  <View style={[s.premiumPill, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" }]}>
+                    <Feather name="star" size={11} color={colors.primary} />
+                    <Text style={[s.premiumPillText, { color: colors.primary }]}>Premium</Text>
+                  </View>
+                )}
               </TouchableOpacity>
             ) : (
               <View style={[s.composeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -653,6 +681,11 @@ const s = StyleSheet.create({
   },
   composeIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   composeCtaText: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
+  premiumPill: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999, borderWidth: 1,
+  },
+  premiumPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
 
   composeCard: { borderRadius: 20, borderWidth: 1, padding: 18, gap: 14 },
   composeTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
