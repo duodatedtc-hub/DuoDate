@@ -361,6 +361,20 @@ export default function CoupleDetailScreen() {
           />
         </View>
 
+        {/* ─────────── BADGES LINE ─────────── */}
+        {coupleBadges.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={s.badgeLine}
+            contentContainerStyle={s.badgeLineContent}
+          >
+            {coupleBadges.map((bid) => (
+              <Badge key={bid} id={bid} size="sm" showLabel onPress={() => setBadgeModalId(bid)} />
+            ))}
+          </ScrollView>
+        )}
+
         {/* ─────────── ACTION BUTTONS ─────────── */}
         {isMatch ? (
           <View style={s.actionRow}>
@@ -511,30 +525,6 @@ export default function CoupleDetailScreen() {
                     </View>
                   );
                 })}
-              </View>
-            </View>
-          )}
-
-          {/* ─────────── BADGES ─────────── */}
-          {coupleBadges.length > 0 && (
-            <View style={s.card}>
-              <View style={s.cardHeader}>
-                <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: PURPLE.border }]}>
-                    <Feather name="award" size={13} color={PURPLE.solid} />
-                  </View>
-                  <Text style={s.cardTitle}>Badges</Text>
-                </View>
-                <View style={s.countPill}>
-                  <Text style={s.countPillText}>{coupleBadges.length}</Text>
-                </View>
-              </View>
-              <View style={s.badgeGrid}>
-                {coupleBadges.map((bid, i) => (
-                  <View key={bid} style={[s.badgeChip, { backgroundColor: "#fff", borderColor: accentAt(i).border }]}>
-                    <Badge id={bid} size="sm" showLabel onPress={() => setBadgeModalId(bid)} />
-                  </View>
-                ))}
               </View>
             </View>
           )}
@@ -759,12 +749,8 @@ const s = StyleSheet.create({
   matchLabel: { fontSize: 11.5, fontFamily: "Inter_500Medium", textAlign: "center" },
 
   // ── Badges ──
-  badgeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  badgeChip: {
-    flexDirection: "row", alignItems: "center",
-    paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10,
-    backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.20)",
-  },
+  badgeLine: { marginTop: 12 },
+  badgeLineContent: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20 },
 
   // ── Report modal ──
   modalOverlay: { flex: 1, justifyContent: "flex-end" },
