@@ -1420,7 +1420,7 @@ const s = StyleSheet.create({
   bizHubMini: { borderRadius: 12, overflow: "hidden", backgroundColor: "#1D4ED8", borderWidth: 1, borderColor: "#1A45BD", marginHorizontal: 16, marginTop: 14 },
   bizHubMiniGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 11 },
   bizHubMiniText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  bizLinksWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginHorizontal: 16, marginTop: 10 },
+  bizLinksWrap: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginHorizontal: 16, marginTop: 10 },
   bizLinkPill: {
     flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%",
     paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999,
