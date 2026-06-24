@@ -23,6 +23,7 @@ import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 import { isValidPassword, passwordIssue } from "@/utils/auth";
 import { persistMedia } from "@/utils/media";
+import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import BackgroundDecor from "@/components/BackgroundDecor";
 
 const TOTAL_STEPS = 13;
@@ -142,6 +143,23 @@ export default function OnboardingScreen() {
         }
       } else if (!name1.trim() || !name2.trim()) {
         Alert.alert("Missing Names", "Please enter both names to continue.");
+        return;
+      }
+
+      if (accountType !== "business" && accountName.trim() && isAccountNameTaken(accountName)) {
+        const nameKind =
+          accountType === "group" ? "group name" :
+          accountType === "friends" ? "duo name" :
+          "couple name";
+        const suggestion = suggestAccountName(accountName);
+        Alert.alert(
+          "Name Already Taken",
+          `That ${nameKind} is already in use. How about "${suggestion}"?`,
+          [
+            { text: "Change it", style: "cancel" },
+            { text: `Use "${suggestion}"`, onPress: () => setAccountName(suggestion) },
+          ],
+        );
         return;
       }
     }

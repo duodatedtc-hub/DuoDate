@@ -1,5 +1,6 @@
 - [Feed-as-home restructure](feed-home-restructure.md) — Feed is now index.tsx (home tab); old Discover moved to discover.tsx; matches tab hidden via href:null
 - [Group account onboarding](group-account-onboarding.md) — onboarding account types (Group + Business-vs-Social gate); business sets name2:"" (guard name2[0] or initials crash); £25 fee display-only
+- [Account name uniqueness](account-name-uniqueness.md) — couple/duo/group accountName must be unique vs taken pool (utils/accountNames.ts); business EXEMPT; suggest+apply variation in onboarding step2 & edit-profile
 - [Expo media persistence](expo-media-persistence.md) — ImagePicker URIs are cache-backed & evictable; copy to document dir before storing in AsyncStorage (utils/media.ts persistMedia)
 - [Circles visibility invariant](circles-visibility-invariant.md) — private circles never shown in suggestions/discovery; enforce public-only on load + in joinCircle (AppContext)
 - [Story & media patterns](story-and-media-patterns.md) — header camera posts to own 24h story (not feed); ephemeral TTL filtering; MediaView loop/paused/onEnd props for video stories

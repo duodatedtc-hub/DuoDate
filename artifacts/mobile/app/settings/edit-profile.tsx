@@ -17,6 +17,7 @@ import {
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
+import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 
 const MATCH_OPTIONS = [
   { id: "double-date", label: "Double Dates", icon: "coffee", color: "#FF8C42" },
@@ -67,6 +68,22 @@ export default function EditProfileScreen() {
   function handleSave() {
     if (!name1.trim() || !name2.trim()) {
       Alert.alert("Names required", "Please enter both names before saving.");
+      return;
+    }
+    if (showAccountName && accountName.trim() && isAccountNameTaken(accountName, profile?.accountName)) {
+      const nameKind =
+        profile?.accountType === "group" ? "group name" :
+        profile?.accountType === "friends" ? "duo name" :
+        "couple name";
+      const suggestion = suggestAccountName(accountName, profile?.accountName);
+      Alert.alert(
+        "Name Already Taken",
+        `That ${nameKind} is already in use. How about "${suggestion}"?`,
+        [
+          { text: "Change it", style: "cancel" },
+          { text: `Use "${suggestion}"`, onPress: () => setAccountName(suggestion) },
+        ],
+      );
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
