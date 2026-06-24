@@ -11,6 +11,8 @@ export type BusinessPostType =
 
 export interface BusinessCard {
   id: string;
+  /** Links a business to the duo's main DuoDate (couple) profile. */
+  coupleId?: string;
   name: string;
   owners: string;
   industry: string;
@@ -68,8 +70,9 @@ const hoursAgo = (h: number) => new Date(Date.now() - h * 3600 * 1000).toISOStri
 export const MOCK_BUSINESSES: BusinessCard[] = [
   {
     id: "b1",
+    coupleId: "c1",
     name: "Clapham Coffee Co.",
-    owners: "Maya & Theo",
+    owners: "Marcus & Sofia",
     industry: "Food & Drink",
     location: "Clapham, SW4",
     description:
@@ -83,8 +86,9 @@ export const MOCK_BUSINESSES: BusinessCard[] = [
   },
   {
     id: "b2",
+    coupleId: "c2",
     name: "Bloom & Co Events",
-    owners: "Priya & Sam",
+    owners: "Priya & James",
     industry: "Events",
     location: "Brixton, SW9",
     description:
@@ -98,8 +102,9 @@ export const MOCK_BUSINESSES: BusinessCard[] = [
   },
   {
     id: "b3",
+    coupleId: "c3",
     name: "Northside Studio",
-    owners: "Jay & Aisha",
+    owners: "Aisha & Tom",
     industry: "Creative",
     location: "Peckham, SE15",
     description:
@@ -113,8 +118,9 @@ export const MOCK_BUSINESSES: BusinessCard[] = [
   },
   {
     id: "b4",
+    coupleId: "c4",
     name: "Wellness Duo",
-    owners: "Liam & Grace",
+    owners: "Oliver & Amara",
     industry: "Health & Wellness",
     location: "Wimbledon, SW19",
     description:

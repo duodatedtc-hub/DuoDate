@@ -182,7 +182,10 @@ export default function BusinessHubScreen() {
       router.push("/(tabs)/profile" as any);
       return;
     }
-    router.push(`/business/${businessId}` as any);
+    const coupleId = getBusiness(businessId)?.coupleId;
+    if (coupleId) {
+      router.push(`/couple/${coupleId}` as any);
+    }
   }
 
   function handleSubmitPost() {
