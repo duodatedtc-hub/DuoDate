@@ -8,3 +8,119 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export interface OkResult {
+  ok: boolean;
+}
+
+export interface TargetInput {
+  /** @minLength 1 */
+  toId: string;
+}
+
+export interface LikeResult {
+  matched: boolean;
+}
+
+export interface Interactions {
+  liked: string[];
+  passed: string[];
+  matchedIds: string[];
+  following: string[];
+}
+
+export interface BusinessInput {
+  name: string;
+  description: string;
+  industry: string;
+  website?: string;
+  logo?: string;
+}
+
+export type ProfileInputAccountType =
+  (typeof ProfileInputAccountType)[keyof typeof ProfileInputAccountType];
+
+export const ProfileInputAccountType = {
+  couple: "couple",
+  friends: "friends",
+  group: "group",
+  business: "business",
+} as const;
+
+export interface ProfileInput {
+  accountType: ProfileInputAccountType;
+  name1: string;
+  name2?: string;
+  accountName?: string;
+  groupMembers?: string[];
+  age1?: number | null;
+  age2?: number | null;
+  about?: string;
+  vibe?: string;
+  interests?: string[];
+  matchTypes?: string[];
+  matchingInterests?: string[];
+  availability?: string[];
+  location?: string;
+  lat?: number | null;
+  lng?: number | null;
+  profilePhoto?: string;
+  coverPhoto?: string;
+  gradientColors?: string[];
+  business?: BusinessInput;
+}
+
+export type ProfileBusiness = {
+  name: string;
+  description: string;
+  industry: string;
+  website?: string | null;
+  logo?: string | null;
+  verified: boolean;
+} | null;
+
+export interface Profile {
+  id: string;
+  accountType: string;
+  names: string[];
+  ages: number[];
+  accountName?: string | null;
+  groupMembers: string[];
+  bio: string;
+  about?: string | null;
+  interests: string[];
+  vibe: string;
+  matchTypes: string[];
+  matchingInterests: string[];
+  availability: string[];
+  location: string;
+  distance: string;
+  lat?: number | null;
+  lng?: number | null;
+  photoUrl?: string | null;
+  coverPhoto?: string | null;
+  gradientColors: string[];
+  verified: boolean;
+  coupleLevel: number;
+  streakDays: number;
+  business?: ProfileBusiness;
+}
+
+export interface CoupleList {
+  couples: Profile[];
+}
+
+export interface MeResponse {
+  accountId: string;
+  hasProfile: boolean;
+  profile?: Profile | null;
+}
+
+/**
+ * Not authenticated
+ */
+export type UnauthorizedResponse = ErrorResponse;

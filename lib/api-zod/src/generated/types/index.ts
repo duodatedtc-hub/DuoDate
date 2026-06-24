@@ -6,4 +6,17 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./businessInput";
+export * from "./coupleList";
+export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./interactions";
+export * from "./likeResult";
+export * from "./meResponse";
+export * from "./okResult";
+export * from "./profile";
+export * from "./profileBusiness";
+export * from "./profileInput";
+export * from "./profileInputAccountType";
+export * from "./targetInput";
+export * from "./unauthorizedResponse";

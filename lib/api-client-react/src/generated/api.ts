@@ -5,18 +5,32 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  CoupleList,
+  HealthStatus,
+  Interactions,
+  LikeResult,
+  MeResponse,
+  OkResult,
+  Profile,
+  ProfileInput,
+  TargetInput,
+  UnauthorizedResponse,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +113,709 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get the signed-in account and its profile
+ */
+export const getGetMeUrl = () => {
+  return `/api/me`;
+};
+
+export const getMe = async (options?: RequestInit): Promise<MeResponse> => {
+  return customFetch<MeResponse>(getGetMeUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMeQueryKey = () => {
+  return [`/api/me`] as const;
+};
+
+export const getGetMeQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMe>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMeQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMe>>> = ({
+    signal,
+  }) => getMe({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMe>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMeQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>;
+export type GetMeQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Get the signed-in account and its profile
+ */
+
+export function useGetMe<
+  TData = Awaited<ReturnType<typeof getMe>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMeQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create or update the signed-in account's profile
+ */
+export const getPutProfileUrl = () => {
+  return `/api/profile`;
+};
+
+export const putProfile = async (
+  profileInput: ProfileInput,
+  options?: RequestInit,
+): Promise<Profile> => {
+  return customFetch<Profile>(getPutProfileUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(profileInput),
+  });
+};
+
+export const getPutProfileMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putProfile>>,
+    TError,
+    { data: BodyType<ProfileInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putProfile>>,
+  TError,
+  { data: BodyType<ProfileInput> },
+  TContext
+> => {
+  const mutationKey = ["putProfile"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putProfile>>,
+    { data: BodyType<ProfileInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return putProfile(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PutProfileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putProfile>>
+>;
+export type PutProfileMutationBody = BodyType<ProfileInput>;
+export type PutProfileMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Create or update the signed-in account's profile
+ */
+export const usePutProfile = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putProfile>>,
+    TError,
+    { data: BodyType<ProfileInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof putProfile>>,
+  TError,
+  { data: BodyType<ProfileInput> },
+  TContext
+> => {
+  return useMutation(getPutProfileMutationOptions(options));
+};
+
+/**
+ * @summary Discovery directory of other accounts
+ */
+export const getGetFeedUrl = () => {
+  return `/api/feed`;
+};
+
+export const getFeed = async (options?: RequestInit): Promise<CoupleList> => {
+  return customFetch<CoupleList>(getGetFeedUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetFeedQueryKey = () => {
+  return [`/api/feed`] as const;
+};
+
+export const getGetFeedQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFeed>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getFeed>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetFeedQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getFeed>>> = ({
+    signal,
+  }) => getFeed({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFeed>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetFeedQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFeed>>
+>;
+export type GetFeedQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Discovery directory of other accounts
+ */
+
+export function useGetFeed<
+  TData = Awaited<ReturnType<typeof getFeed>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getFeed>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetFeedQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary The signed-in account's like/pass/match/follow ids
+ */
+export const getGetInteractionsUrl = () => {
+  return `/api/interactions`;
+};
+
+export const getInteractions = async (
+  options?: RequestInit,
+): Promise<Interactions> => {
+  return customFetch<Interactions>(getGetInteractionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetInteractionsQueryKey = () => {
+  return [`/api/interactions`] as const;
+};
+
+export const getGetInteractionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getInteractions>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getInteractions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetInteractionsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getInteractions>>> = ({
+    signal,
+  }) => getInteractions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getInteractions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetInteractionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getInteractions>>
+>;
+export type GetInteractionsQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary The signed-in account's like/pass/match/follow ids
+ */
+
+export function useGetInteractions<
+  TData = Awaited<ReturnType<typeof getInteractions>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getInteractions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetInteractionsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Matched accounts as full profiles
+ */
+export const getGetMatchesUrl = () => {
+  return `/api/matches`;
+};
+
+export const getMatches = async (
+  options?: RequestInit,
+): Promise<CoupleList> => {
+  return customFetch<CoupleList>(getGetMatchesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMatchesQueryKey = () => {
+  return [`/api/matches`] as const;
+};
+
+export const getGetMatchesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMatches>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMatches>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMatchesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMatches>>> = ({
+    signal,
+  }) => getMatches({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMatches>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMatchesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMatches>>
+>;
+export type GetMatchesQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Matched accounts as full profiles
+ */
+
+export function useGetMatches<
+  TData = Awaited<ReturnType<typeof getMatches>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMatches>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMatchesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Like another account; returns whether a match was created
+ */
+export const getCreateLikeUrl = () => {
+  return `/api/likes`;
+};
+
+export const createLike = async (
+  targetInput: TargetInput,
+  options?: RequestInit,
+): Promise<LikeResult> => {
+  return customFetch<LikeResult>(getCreateLikeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(targetInput),
+  });
+};
+
+export const getCreateLikeMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createLike>>,
+    TError,
+    { data: BodyType<TargetInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createLike>>,
+  TError,
+  { data: BodyType<TargetInput> },
+  TContext
+> => {
+  const mutationKey = ["createLike"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createLike>>,
+    { data: BodyType<TargetInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createLike(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateLikeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createLike>>
+>;
+export type CreateLikeMutationBody = BodyType<TargetInput>;
+export type CreateLikeMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Like another account; returns whether a match was created
+ */
+export const useCreateLike = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createLike>>,
+    TError,
+    { data: BodyType<TargetInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createLike>>,
+  TError,
+  { data: BodyType<TargetInput> },
+  TContext
+> => {
+  return useMutation(getCreateLikeMutationOptions(options));
+};
+
+/**
+ * @summary Pass on another account
+ */
+export const getCreatePassUrl = () => {
+  return `/api/passes`;
+};
+
+export const createPass = async (
+  targetInput: TargetInput,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getCreatePassUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(targetInput),
+  });
+};
+
+export const getCreatePassMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPass>>,
+    TError,
+    { data: BodyType<TargetInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPass>>,
+  TError,
+  { data: BodyType<TargetInput> },
+  TContext
+> => {
+  const mutationKey = ["createPass"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPass>>,
+    { data: BodyType<TargetInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createPass(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePassMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPass>>
+>;
+export type CreatePassMutationBody = BodyType<TargetInput>;
+export type CreatePassMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Pass on another account
+ */
+export const useCreatePass = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPass>>,
+    TError,
+    { data: BodyType<TargetInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createPass>>,
+  TError,
+  { data: BodyType<TargetInput> },
+  TContext
+> => {
+  return useMutation(getCreatePassMutationOptions(options));
+};
+
+/**
+ * @summary Follow another account
+ */
+export const getCreateFollowUrl = () => {
+  return `/api/follows`;
+};
+
+export const createFollow = async (
+  targetInput: TargetInput,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getCreateFollowUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(targetInput),
+  });
+};
+
+export const getCreateFollowMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createFollow>>,
+    TError,
+    { data: BodyType<TargetInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createFollow>>,
+  TError,
+  { data: BodyType<TargetInput> },
+  TContext
+> => {
+  const mutationKey = ["createFollow"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createFollow>>,
+    { data: BodyType<TargetInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createFollow(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateFollowMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createFollow>>
+>;
+export type CreateFollowMutationBody = BodyType<TargetInput>;
+export type CreateFollowMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Follow another account
+ */
+export const useCreateFollow = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createFollow>>,
+    TError,
+    { data: BodyType<TargetInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createFollow>>,
+  TError,
+  { data: BodyType<TargetInput> },
+  TContext
+> => {
+  return useMutation(getCreateFollowMutationOptions(options));
+};
+
+/**
+ * @summary Unfollow another account
+ */
+export const getDeleteFollowUrl = (toId: string) => {
+  return `/api/follows/${toId}`;
+};
+
+export const deleteFollow = async (
+  toId: string,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getDeleteFollowUrl(toId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteFollowMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteFollow>>,
+    TError,
+    { toId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteFollow>>,
+  TError,
+  { toId: string },
+  TContext
+> => {
+  const mutationKey = ["deleteFollow"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteFollow>>,
+    { toId: string }
+  > = (props) => {
+    const { toId } = props ?? {};
+
+    return deleteFollow(toId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteFollowMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteFollow>>
+>;
+
+export type DeleteFollowMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Unfollow another account
+ */
+export const useDeleteFollow = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteFollow>>,
+    TError,
+    { toId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteFollow>>,
+  TError,
+  { toId: string },
+  TContext
+> => {
+  return useMutation(getDeleteFollowMutationOptions(options));
+};

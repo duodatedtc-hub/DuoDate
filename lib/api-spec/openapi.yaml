@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: account
+    description: Account and profile operations
+  - name: discovery
+    description: Discovery, likes, passes, matches and follows
 paths:
   /healthz:
     get:
@@ -24,7 +28,180 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /me:
+    get:
+      operationId: getMe
+      tags: [account]
+      summary: Get the signed-in account and its profile
+      responses:
+        "200":
+          description: Current account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /profile:
+    put:
+      operationId: putProfile
+      tags: [account]
+      summary: Create or update the signed-in account's profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: Saved profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /feed:
+    get:
+      operationId: getFeed
+      tags: [discovery]
+      summary: Discovery directory of other accounts
+      responses:
+        "200":
+          description: Couples directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoupleList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /interactions:
+    get:
+      operationId: getInteractions
+      tags: [discovery]
+      summary: The signed-in account's like/pass/match/follow ids
+      responses:
+        "200":
+          description: Interaction id sets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Interactions"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /matches:
+    get:
+      operationId: getMatches
+      tags: [discovery]
+      summary: Matched accounts as full profiles
+      responses:
+        "200":
+          description: Matched couples
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoupleList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /likes:
+    post:
+      operationId: createLike
+      tags: [discovery]
+      summary: Like another account; returns whether a match was created
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TargetInput"
+      responses:
+        "200":
+          description: Like recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LikeResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /passes:
+    post:
+      operationId: createPass
+      tags: [discovery]
+      summary: Pass on another account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TargetInput"
+      responses:
+        "200":
+          description: Pass recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /follows:
+    post:
+      operationId: createFollow
+      tags: [discovery]
+      summary: Follow another account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TargetInput"
+      responses:
+        "200":
+          description: Follow recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /follows/{toId}:
+    delete:
+      operationId: deleteFollow
+      tags: [discovery]
+      summary: Unfollow another account
+      parameters:
+        - name: toId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Unfollow recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
 components:
+  responses:
+    Unauthorized:
+      description: Not authenticated
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +211,280 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    OkResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+      required:
+        - ok
+
+    TargetInput:
+      type: object
+      properties:
+        toId:
+          type: string
+          minLength: 1
+      required:
+        - toId
+
+    LikeResult:
+      type: object
+      properties:
+        matched:
+          type: boolean
+      required:
+        - matched
+
+    Interactions:
+      type: object
+      properties:
+        liked:
+          type: array
+          items:
+            type: string
+        passed:
+          type: array
+          items:
+            type: string
+        matchedIds:
+          type: array
+          items:
+            type: string
+        following:
+          type: array
+          items:
+            type: string
+      required:
+        - liked
+        - passed
+        - matchedIds
+        - following
+
+    BusinessInput:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        industry:
+          type: string
+        website:
+          type: string
+        logo:
+          type: string
+      required:
+        - name
+        - description
+        - industry
+
+    ProfileInput:
+      type: object
+      properties:
+        accountType:
+          type: string
+          enum: [couple, friends, group, business]
+        name1:
+          type: string
+        name2:
+          type: string
+        accountName:
+          type: string
+        groupMembers:
+          type: array
+          items:
+            type: string
+        age1:
+          type: integer
+          nullable: true
+        age2:
+          type: integer
+          nullable: true
+        about:
+          type: string
+        vibe:
+          type: string
+        interests:
+          type: array
+          items:
+            type: string
+        matchTypes:
+          type: array
+          items:
+            type: string
+        matchingInterests:
+          type: array
+          items:
+            type: string
+        availability:
+          type: array
+          items:
+            type: string
+        location:
+          type: string
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+        profilePhoto:
+          type: string
+        coverPhoto:
+          type: string
+        gradientColors:
+          type: array
+          items:
+            type: string
+        business:
+          $ref: "#/components/schemas/BusinessInput"
+      required:
+        - accountType
+        - name1
+
+    Profile:
+      type: object
+      properties:
+        id:
+          type: string
+        accountType:
+          type: string
+        names:
+          type: array
+          items:
+            type: string
+        ages:
+          type: array
+          items:
+            type: integer
+        accountName:
+          type: string
+          nullable: true
+        groupMembers:
+          type: array
+          items:
+            type: string
+        bio:
+          type: string
+        about:
+          type: string
+          nullable: true
+        interests:
+          type: array
+          items:
+            type: string
+        vibe:
+          type: string
+        matchTypes:
+          type: array
+          items:
+            type: string
+        matchingInterests:
+          type: array
+          items:
+            type: string
+        availability:
+          type: array
+          items:
+            type: string
+        location:
+          type: string
+        distance:
+          type: string
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+        photoUrl:
+          type: string
+          nullable: true
+        coverPhoto:
+          type: string
+          nullable: true
+        gradientColors:
+          type: array
+          items:
+            type: string
+        verified:
+          type: boolean
+        coupleLevel:
+          type: integer
+        streakDays:
+          type: integer
+        business:
+          type: object
+          nullable: true
+          properties:
+            name:
+              type: string
+            description:
+              type: string
+            industry:
+              type: string
+            website:
+              type: string
+              nullable: true
+            logo:
+              type: string
+              nullable: true
+            verified:
+              type: boolean
+          required:
+            - name
+            - description
+            - industry
+            - verified
+      required:
+        - id
+        - accountType
+        - names
+        - ages
+        - groupMembers
+        - bio
+        - interests
+        - vibe
+        - matchTypes
+        - matchingInterests
+        - availability
+        - location
+        - distance
+        - gradientColors
+        - verified
+        - coupleLevel
+        - streakDays
+
+    CoupleList:
+      type: object
+      properties:
+        couples:
+          type: array
+          items:
+            $ref: "#/components/schemas/Profile"
+      required:
+        - couples
+
+    MeResponse:
+      type: object
+      properties:
+        accountId:
+          type: string
+        hasProfile:
+          type: boolean
+        profile:
+          oneOf:
+            - $ref: "#/components/schemas/Profile"
+          nullable: true
+      required:
+        - accountId
+        - hasProfile

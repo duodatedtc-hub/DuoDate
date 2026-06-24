@@ -1,20 +1,180 @@
-// Export your models here. Add one export per file
-// export * from "./posts";
-//
-// Each model/table should ideally be split into different files.
-// Each model/table should define a Drizzle table, insert schema, and types:
-//
-//   import { pgTable, text, serial } from "drizzle-orm/pg-core";
-//   import { createInsertSchema } from "drizzle-zod";
-//   import { z } from "zod/v4";
-//
-//   export const postsTable = pgTable("posts", {
-//     id: serial("id").primaryKey(),
-//     title: text("title").notNull(),
-//   });
-//
-//   export const insertPostSchema = createInsertSchema(postsTable).omit({ id: true });
-//   export type InsertPost = z.infer<typeof insertPostSchema>;
-//   export type Post = typeof postsTable.$inferSelect;
+import { randomUUID } from "node:crypto";
+import { relations } from "drizzle-orm";
+import {
+  boolean,
+  doublePrecision,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
 
-export {}
+const id = () =>
+  text("id")
+    .primaryKey()
+    .$defaultFn(() => randomUUID());
+
+// ── Accounts ─────────────────────────────────────────────────────────
+// One row per signed-in user (couple/duo/group/business). Linked to the
+// Clerk user via clerkUserId. Seeded demo accounts have a null clerkUserId.
+export const accounts = pgTable("accounts", {
+  id: id(),
+  clerkUserId: text("clerk_user_id").unique(),
+  email: text("email"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ── Catalogs ─────────────────────────────────────────────────────────
+export const vibes = pgTable("vibes", {
+  id: id(),
+  label: text("label").notNull().unique(),
+});
+
+export const interests = pgTable("interests", {
+  id: id(),
+  label: text("label").notNull().unique(),
+});
+
+// ── Profiles ─────────────────────────────────────────────────────────
+// 1:1 with accounts. Holds the public-facing couple/group/business profile.
+export const profiles = pgTable("profiles", {
+  id: id(),
+  accountId: text("account_id")
+    .notNull()
+    .unique()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  accountType: text("account_type").notNull().default("couple"),
+  name1: text("name1").notNull().default(""),
+  name2: text("name2").notNull().default(""),
+  accountName: text("account_name"),
+  groupMembers: text("group_members").array().notNull().default([]),
+  age1: integer("age1"),
+  age2: integer("age2"),
+  about: text("about"),
+  vibe: text("vibe"),
+  interests: text("interests").array().notNull().default([]),
+  matchTypes: text("match_types").array().notNull().default([]),
+  matchingInterests: text("matching_interests").array().notNull().default([]),
+  availability: text("availability").array().notNull().default([]),
+  location: text("location"),
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
+  profilePhoto: text("profile_photo"),
+  coverPhoto: text("cover_photo"),
+  gradientColors: text("gradient_colors").array().notNull().default([]),
+  verified: boolean("verified").notNull().default(false),
+  coupleLevel: integer("couple_level").notNull().default(1),
+  // Business-specific fields (flattened; only used when accountType === "business")
+  businessName: text("business_name"),
+  businessDescription: text("business_description"),
+  businessIndustry: text("business_industry"),
+  businessWebsite: text("business_website"),
+  businessLogo: text("business_logo"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ── Likes / Passes ───────────────────────────────────────────────────
+export const likes = pgTable(
+  "likes",
+  {
+    id: id(),
+    fromAccountId: text("from_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    toAccountId: text("to_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("likes_from_to_unique").on(t.fromAccountId, t.toAccountId)],
+);
+
+export const passes = pgTable(
+  "passes",
+  {
+    id: id(),
+    fromAccountId: text("from_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    toAccountId: text("to_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("passes_from_to_unique").on(t.fromAccountId, t.toAccountId)],
+);
+
+// ── Matches ──────────────────────────────────────────────────────────
+// Stored once per pair with accountAId < accountBId to keep it canonical.
+export const matches = pgTable(
+  "matches",
+  {
+    id: id(),
+    accountAId: text("account_a_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    accountBId: text("account_b_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("matches_pair_unique").on(t.accountAId, t.accountBId)],
+);
+
+// ── Follows ──────────────────────────────────────────────────────────
+export const follows = pgTable(
+  "follows",
+  {
+    id: id(),
+    followerId: text("follower_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    followingId: text("following_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("follows_pair_unique").on(t.followerId, t.followingId)],
+);
+
+// ── Profile <-> interests join (catalog-backed, optional) ────────────
+export const profileInterests = pgTable(
+  "profile_interests",
+  {
+    profileId: text("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    interestLabel: text("interest_label").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.profileId, t.interestLabel] })],
+);
+
+// ── Relations ────────────────────────────────────────────────────────
+export const accountsRelations = relations(accounts, ({ one }) => ({
+  profile: one(profiles, {
+    fields: [accounts.id],
+    references: [profiles.accountId],
+  }),
+}));
+
+export const profilesRelations = relations(profiles, ({ one, many }) => ({
+  account: one(accounts, {
+    fields: [profiles.accountId],
+    references: [accounts.id],
+  }),
+  interestRows: many(profileInterests),
+}));
+
+export const profileInterestsRelations = relations(profileInterests, ({ one }) => ({
+  profile: one(profiles, {
+    fields: [profileInterests.profileId],
+    references: [profiles.id],
+  }),
+}));
+
+export type Account = typeof accounts.$inferSelect;
+export type Profile = typeof profiles.$inferSelect;
+export type NewProfile = typeof profiles.$inferInsert;

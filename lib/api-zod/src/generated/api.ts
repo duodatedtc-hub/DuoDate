@@ -14,3 +14,261 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Get the signed-in account and its profile
+ */
+export const GetMeResponse = zod.object({
+  accountId: zod.string(),
+  hasProfile: zod.boolean(),
+  profile: zod
+    .object({
+      id: zod.string(),
+      accountType: zod.string(),
+      names: zod.array(zod.string()),
+      ages: zod.array(zod.number()),
+      accountName: zod.string().nullish(),
+      groupMembers: zod.array(zod.string()),
+      bio: zod.string(),
+      about: zod.string().nullish(),
+      interests: zod.array(zod.string()),
+      vibe: zod.string(),
+      matchTypes: zod.array(zod.string()),
+      matchingInterests: zod.array(zod.string()),
+      availability: zod.array(zod.string()),
+      location: zod.string(),
+      distance: zod.string(),
+      lat: zod.number().nullish(),
+      lng: zod.number().nullish(),
+      photoUrl: zod.string().nullish(),
+      coverPhoto: zod.string().nullish(),
+      gradientColors: zod.array(zod.string()),
+      verified: zod.boolean(),
+      coupleLevel: zod.number(),
+      streakDays: zod.number(),
+      business: zod
+        .object({
+          name: zod.string(),
+          description: zod.string(),
+          industry: zod.string(),
+          website: zod.string().nullish(),
+          logo: zod.string().nullish(),
+          verified: zod.boolean(),
+        })
+        .nullish(),
+    })
+    .nullish(),
+});
+
+/**
+ * @summary Create or update the signed-in account's profile
+ */
+export const PutProfileBody = zod.object({
+  accountType: zod.enum(["couple", "friends", "group", "business"]),
+  name1: zod.string(),
+  name2: zod.string().optional(),
+  accountName: zod.string().optional(),
+  groupMembers: zod.array(zod.string()).optional(),
+  age1: zod.number().nullish(),
+  age2: zod.number().nullish(),
+  about: zod.string().optional(),
+  vibe: zod.string().optional(),
+  interests: zod.array(zod.string()).optional(),
+  matchTypes: zod.array(zod.string()).optional(),
+  matchingInterests: zod.array(zod.string()).optional(),
+  availability: zod.array(zod.string()).optional(),
+  location: zod.string().optional(),
+  lat: zod.number().nullish(),
+  lng: zod.number().nullish(),
+  profilePhoto: zod.string().optional(),
+  coverPhoto: zod.string().optional(),
+  gradientColors: zod.array(zod.string()).optional(),
+  business: zod
+    .object({
+      name: zod.string(),
+      description: zod.string(),
+      industry: zod.string(),
+      website: zod.string().optional(),
+      logo: zod.string().optional(),
+    })
+    .optional(),
+});
+
+export const PutProfileResponse = zod.object({
+  id: zod.string(),
+  accountType: zod.string(),
+  names: zod.array(zod.string()),
+  ages: zod.array(zod.number()),
+  accountName: zod.string().nullish(),
+  groupMembers: zod.array(zod.string()),
+  bio: zod.string(),
+  about: zod.string().nullish(),
+  interests: zod.array(zod.string()),
+  vibe: zod.string(),
+  matchTypes: zod.array(zod.string()),
+  matchingInterests: zod.array(zod.string()),
+  availability: zod.array(zod.string()),
+  location: zod.string(),
+  distance: zod.string(),
+  lat: zod.number().nullish(),
+  lng: zod.number().nullish(),
+  photoUrl: zod.string().nullish(),
+  coverPhoto: zod.string().nullish(),
+  gradientColors: zod.array(zod.string()),
+  verified: zod.boolean(),
+  coupleLevel: zod.number(),
+  streakDays: zod.number(),
+  business: zod
+    .object({
+      name: zod.string(),
+      description: zod.string(),
+      industry: zod.string(),
+      website: zod.string().nullish(),
+      logo: zod.string().nullish(),
+      verified: zod.boolean(),
+    })
+    .nullish(),
+});
+
+/**
+ * @summary Discovery directory of other accounts
+ */
+export const GetFeedResponse = zod.object({
+  couples: zod.array(
+    zod.object({
+      id: zod.string(),
+      accountType: zod.string(),
+      names: zod.array(zod.string()),
+      ages: zod.array(zod.number()),
+      accountName: zod.string().nullish(),
+      groupMembers: zod.array(zod.string()),
+      bio: zod.string(),
+      about: zod.string().nullish(),
+      interests: zod.array(zod.string()),
+      vibe: zod.string(),
+      matchTypes: zod.array(zod.string()),
+      matchingInterests: zod.array(zod.string()),
+      availability: zod.array(zod.string()),
+      location: zod.string(),
+      distance: zod.string(),
+      lat: zod.number().nullish(),
+      lng: zod.number().nullish(),
+      photoUrl: zod.string().nullish(),
+      coverPhoto: zod.string().nullish(),
+      gradientColors: zod.array(zod.string()),
+      verified: zod.boolean(),
+      coupleLevel: zod.number(),
+      streakDays: zod.number(),
+      business: zod
+        .object({
+          name: zod.string(),
+          description: zod.string(),
+          industry: zod.string(),
+          website: zod.string().nullish(),
+          logo: zod.string().nullish(),
+          verified: zod.boolean(),
+        })
+        .nullish(),
+    }),
+  ),
+});
+
+/**
+ * @summary The signed-in account's like/pass/match/follow ids
+ */
+export const GetInteractionsResponse = zod.object({
+  liked: zod.array(zod.string()),
+  passed: zod.array(zod.string()),
+  matchedIds: zod.array(zod.string()),
+  following: zod.array(zod.string()),
+});
+
+/**
+ * @summary Matched accounts as full profiles
+ */
+export const GetMatchesResponse = zod.object({
+  couples: zod.array(
+    zod.object({
+      id: zod.string(),
+      accountType: zod.string(),
+      names: zod.array(zod.string()),
+      ages: zod.array(zod.number()),
+      accountName: zod.string().nullish(),
+      groupMembers: zod.array(zod.string()),
+      bio: zod.string(),
+      about: zod.string().nullish(),
+      interests: zod.array(zod.string()),
+      vibe: zod.string(),
+      matchTypes: zod.array(zod.string()),
+      matchingInterests: zod.array(zod.string()),
+      availability: zod.array(zod.string()),
+      location: zod.string(),
+      distance: zod.string(),
+      lat: zod.number().nullish(),
+      lng: zod.number().nullish(),
+      photoUrl: zod.string().nullish(),
+      coverPhoto: zod.string().nullish(),
+      gradientColors: zod.array(zod.string()),
+      verified: zod.boolean(),
+      coupleLevel: zod.number(),
+      streakDays: zod.number(),
+      business: zod
+        .object({
+          name: zod.string(),
+          description: zod.string(),
+          industry: zod.string(),
+          website: zod.string().nullish(),
+          logo: zod.string().nullish(),
+          verified: zod.boolean(),
+        })
+        .nullish(),
+    }),
+  ),
+});
+
+/**
+ * @summary Like another account; returns whether a match was created
+ */
+
+export const CreateLikeBody = zod.object({
+  toId: zod.string().min(1),
+});
+
+export const CreateLikeResponse = zod.object({
+  matched: zod.boolean(),
+});
+
+/**
+ * @summary Pass on another account
+ */
+
+export const CreatePassBody = zod.object({
+  toId: zod.string().min(1),
+});
+
+export const CreatePassResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Follow another account
+ */
+
+export const CreateFollowBody = zod.object({
+  toId: zod.string().min(1),
+});
+
+export const CreateFollowResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Unfollow another account
+ */
+export const DeleteFollowParams = zod.object({
+  toId: zod.coerce.string(),
+});
+
+export const DeleteFollowResponse = zod.object({
+  ok: zod.boolean(),
+});

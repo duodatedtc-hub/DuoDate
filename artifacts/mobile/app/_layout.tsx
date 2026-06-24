@@ -5,8 +5,11 @@ import {
   Inter_700Bold,
   useFonts,
 } from "@expo-google-fonts/inter";
+import { ClerkLoaded, ClerkProvider, useAuth } from "@clerk/expo";
+import { tokenCache } from "@clerk/expo/token-cache";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack, usePathname, useRouter } from "expo-router";
+import { setBaseUrl } from "@workspace/api-client-react";
+import { Stack, usePathname, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -20,24 +23,48 @@ import { AppProvider, useApp } from "@/context/AppContext";
 
 SplashScreen.preventAutoHideAsync();
 
+// Point the generated API client at the remote API server.
+const apiDomain = process.env.EXPO_PUBLIC_DOMAIN;
+if (apiDomain) {
+  setBaseUrl(`https://${apiDomain}`);
+}
+
+const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
+const clerkProxyUrl = process.env.EXPO_PUBLIC_CLERK_PROXY_URL || undefined;
+
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
   const { profile, isLoading, upgradePrompt, dismissUpgrade, pendingBadge, dismissBadgePrompt, earnedBadges } = useApp();
+  const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const segments = useSegments();
   // Never surface a badge celebration mid-onboarding — only once inside the app.
   const showBadge = !!pendingBadge && !pathname.startsWith("/onboarding");
 
   useEffect(() => {
-    if (!isLoading && !profile) {
-      router.replace("/onboarding");
+    // Wait for both Clerk and the local/server hydration to settle.
+    if (!authLoaded || isLoading) return;
+    const inAuthGroup = segments[0] === "(auth)";
+
+    if (!isSignedIn) {
+      if (!inAuthGroup) router.replace("/(auth)/sign-in");
+      return;
     }
-  }, [isLoading, profile]);
+    // Signed in but no couple profile yet → onboarding.
+    if (!profile) {
+      if (pathname !== "/onboarding") router.replace("/onboarding");
+      return;
+    }
+    // Signed in with a profile but still on an auth screen → into the app.
+    if (inAuthGroup) router.replace("/");
+  }, [authLoaded, isLoading, isSignedIn, profile, segments, pathname]);
 
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen
@@ -98,15 +125,23 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        <QueryClientProvider client={queryClient}>
-          <AppProvider>
-            <GestureHandlerRootView style={{ flex: 1 }}>
-              <KeyboardProvider>
-                <RootLayoutNav />
-              </KeyboardProvider>
-            </GestureHandlerRootView>
-          </AppProvider>
-        </QueryClientProvider>
+        <ClerkProvider
+          publishableKey={clerkPublishableKey}
+          tokenCache={tokenCache}
+          {...(clerkProxyUrl ? { proxyUrl: clerkProxyUrl } : {})}
+        >
+          <ClerkLoaded>
+            <QueryClientProvider client={queryClient}>
+              <AppProvider>
+                <GestureHandlerRootView style={{ flex: 1 }}>
+                  <KeyboardProvider>
+                    <RootLayoutNav />
+                  </KeyboardProvider>
+                </GestureHandlerRootView>
+              </AppProvider>
+            </QueryClientProvider>
+          </ClerkLoaded>
+        </ClerkProvider>
       </ErrorBoundary>
     </SafeAreaProvider>
   );
