@@ -406,12 +406,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ]);
 
       if (profileStr) {
-        const parsed = JSON.parse(profileStr);
-        if (parsed && parsed.accountName == null && parsed.groupName != null) {
-          parsed.accountName = parsed.groupName;
+        try {
+          const parsed = JSON.parse(profileStr);
+          if (parsed && parsed.accountName == null && parsed.groupName != null) {
+            parsed.accountName = parsed.groupName;
+          }
+          delete parsed?.groupName;
+          setProfile({ accountType: "couple", availability: [], ...parsed });
+        } catch {
+          // A corrupted profile blob must not soft-brick the app or silently
+          // wipe the session — clear just this key and continue loading.
+          await AsyncStorage.removeItem(STORAGE_KEYS.PROFILE);
         }
-        delete parsed?.groupName;
-        setProfile({ accountType: "couple", availability: [], ...parsed });
       }
       if (likedStr) setLiked(JSON.parse(likedStr));
       if (passedStr) setPassed(JSON.parse(passedStr));
