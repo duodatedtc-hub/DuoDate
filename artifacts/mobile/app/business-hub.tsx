@@ -97,6 +97,8 @@ export default function BusinessHubScreen() {
     profile,
     businessPosts,
     addBusinessPost,
+    addUserPost,
+    addStorySegment,
     likedBusinessPosts,
     toggleBusinessLike,
     savedBusinessPosts,
@@ -129,6 +131,11 @@ export default function BusinessHubScreen() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [image, setImage] = useState<string | null>(null);
+  const [destinations, setDestinations] = useState<{ profile: boolean; feed: boolean; story: boolean }>({
+    profile: false,
+    feed: false,
+    story: false,
+  });
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState("");
 
@@ -178,17 +185,36 @@ export default function BusinessHubScreen() {
       });
       return;
     }
+    if ((destinations.feed || destinations.story) && !image) {
+      Alert.alert(
+        "Add a photo",
+        "Sharing this ad to your Community Feed or Live Story needs a photo. Add one, or turn those options off.",
+      );
+      return;
+    }
+    // The ad always lives in the Business Hub feed; profile/feed/story are extra surfaces.
     addBusinessPost({
       type: postType,
       title: title.trim(),
       body: body.trim(),
       image: image ?? undefined,
+      onProfile: destinations.profile,
     });
+    if (destinations.feed && image) {
+      addUserPost({
+        caption: [title.trim(), body.trim()].filter(Boolean).join("\n\n"),
+        media: { uri: image, kind: "image" },
+      });
+    }
+    if (destinations.story && image) {
+      addStorySegment({ uri: image, kind: "image" });
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setTitle("");
     setBody("");
     setImage(null);
     setPostType("update");
+    setDestinations({ profile: false, feed: false, story: false });
     setComposeOpen(false);
   }
 
@@ -197,6 +223,7 @@ export default function BusinessHubScreen() {
     setTitle("");
     setBody("");
     setImage(null);
+    setDestinations({ profile: false, feed: false, story: false });
   }
 
   async function pickPostImageFrom(source: "camera" | "library") {
@@ -396,6 +423,38 @@ export default function BusinessHubScreen() {
                     <Feather name="image" size={18} color={c.primary} />
                     <Text style={[s.addPhotoText, { color: c.mutedForeground }]}>Add a photo</Text>
                   </TouchableOpacity>
+                )}
+                <Text style={[s.shareLabel, { color: c.foreground }]}>Also share this ad to</Text>
+                <View style={s.destRow}>
+                  {([
+                    { key: "profile", icon: "user", label: "Profile" },
+                    { key: "feed", icon: "globe", label: "Community Feed" },
+                    { key: "story", icon: "radio", label: "Live Story" },
+                  ] as const).map((d) => {
+                    const sel = destinations[d.key];
+                    return (
+                      <TouchableOpacity
+                        key={d.key}
+                        style={[s.destPill, {
+                          backgroundColor: sel ? c.primary + "15" : c.muted,
+                          borderColor: sel ? c.primary : c.border,
+                        }]}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setDestinations((p) => ({ ...p, [d.key]: !p[d.key] }));
+                        }}
+                        activeOpacity={0.85}
+                      >
+                        <Feather name={sel ? "check" : d.icon} size={13} color={sel ? c.primary : c.mutedForeground} />
+                        <Text style={[s.destPillText, { color: sel ? c.primary : c.mutedForeground }]}>{d.label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                {(destinations.feed || destinations.story) && !image ? (
+                  <Text style={[s.destHint, { color: c.primary }]}>Add a photo to share to your feed or live story.</Text>
+                ) : (
+                  <Text style={[s.destHint, { color: c.mutedForeground }]}>This ad always appears in the Business Hub feed.</Text>
                 )}
                 <View style={s.composeActions}>
                   <TouchableOpacity
@@ -806,6 +865,11 @@ const s = StyleSheet.create({
     height: 48, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", marginBottom: 12,
   },
   addPhotoText: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  shareLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", marginTop: 4 },
+  destRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  destPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1 },
+  destPillText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  destHint: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
   postImagePreviewWrap: { position: "relative", borderRadius: 12, overflow: "hidden", marginBottom: 12 },
   postImagePreview: { width: "100%", height: 180 },
   postImageRemove: {

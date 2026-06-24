@@ -104,7 +104,7 @@ export default function ProfileScreen() {
     profile, matches, photos, photoCaptions, addPhoto, removePhoto, updateProfile,
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
-    bookings, setTravelMode, setMatchingInterests,
+    bookings, setTravelMode, setMatchingInterests, businessPosts,
   } = useApp();
   const router = useRouter();
   const [mediaLoading, setMediaLoading] = useState(false);
@@ -154,6 +154,9 @@ export default function ProfileScreen() {
 
   // Badges: highest achievement for the header.
   const topBadge = highestAchievement(earnedBadgeIds);
+
+  // Business ads the owner chose to feature in their own profile section.
+  const profileAds = businessPosts.filter((p) => p.businessId === "me" && p.onProfile);
 
   // Follower couples (only revealed to Premium; free users see a gated count).
   const followerCouples = followerIds
@@ -615,6 +618,40 @@ export default function ProfileScreen() {
       </View>
 
       <View style={s.bodyTop}>
+
+        {/* ─────────── FEATURED ADVERTISEMENTS ─────────── */}
+        {profileAds.length > 0 && (
+          <View style={s.card}>
+            <View style={s.cardHeader}>
+              <View style={s.cardHeaderLeft}>
+                <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.18)" }]}>
+                  <Feather name="zap" size={13} color="#6C3BFF" />
+                </View>
+                <Text style={s.cardTitle}>Featured</Text>
+              </View>
+              <View style={s.countPill}>
+                <Text style={s.countPillText}>{profileAds.length}</Text>
+              </View>
+            </View>
+            <View style={{ gap: 12 }}>
+              {profileAds.map((ad) => (
+                <TouchableOpacity
+                  key={ad.id}
+                  style={s.adItem}
+                  activeOpacity={0.85}
+                  onPress={() => { Haptics.selectionAsync(); router.push("/business-hub" as any); }}
+                >
+                  {ad.image ? <Image source={{ uri: ad.image }} style={s.adImage} /> : null}
+                  <View style={s.adBody}>
+                    <Text style={s.adType}>{ad.type.toUpperCase()}</Text>
+                    <Text style={s.adTitle} numberOfLines={1}>{ad.title}</Text>
+                    <Text style={s.adText} numberOfLines={2}>{ad.body}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
 
         {/* ─────────── INTERESTS ─────────── */}
         {profile.interests.length > 0 && (
@@ -1323,6 +1360,12 @@ const s = StyleSheet.create({
 
   // ── Body ──
   bodyTop: { paddingHorizontal: 20, paddingTop: 16, gap: 10 },
+  adItem: { borderWidth: 1, borderColor: "rgba(0,0,0,0.07)", borderRadius: 14, overflow: "hidden", backgroundColor: "#fff" },
+  adImage: { width: "100%", height: 150 },
+  adBody: { padding: 12, gap: 3 },
+  adType: { fontSize: 10, fontFamily: "Inter_600SemiBold", letterSpacing: 1, color: "#6C3BFF" },
+  adTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: TEXT },
+  adText: { fontSize: 13, fontFamily: "Inter_400Regular", color: MUTED, lineHeight: 19 },
   body: { paddingHorizontal: 20, paddingTop: 16, gap: 12 },
 
   // ── Section card ──

@@ -15,3 +15,10 @@ description: How Business Hub buttons/links work and the two-image model for bus
 - **Why:** onboarding used to copy the logo into `profilePhoto` on verification, collapsing them into one. Removed so each is uploaded/edited separately.
 - **How to apply:** onboarding step 7 collects `profilePhoto`; `handleFinish` stores `business.logo` separately. profile.tsx has a business-only logo upload card (`accountType === "business"`) that does `updateProfile({ business: { ...profile.business, logo: uri } })`. Never re-add a logo→profilePhoto copy.
 - `business.logo` may be an emoji (legacy/mock) OR an image URI. Use the `isImageUri` helper (`/^(file|https?|data|content|assets-library|ph):/`) to decide between `<Image>` and `<Text>` — present in both business-hub.tsx and profile.tsx.
+
+# Ad multi-destination fan-out (compose)
+
+**Rule:** an ad composed in the Business Hub ALWAYS lands in the Business Hub feed; the compose box additionally offers optional toggles to fan it out to Profile / Community Feed / Live Story (any combo = "all 3").
+- **Single source of truth for the profile ad:** there is NO separate store — `BusinessPost.onProfile` (boolean) drives the profile's "Featured" section (`businessPosts.filter(businessId==="me" && onProfile)`). Set it via `addBusinessPost({ onProfile })`. Don't add a parallel list.
+- **Feed/Story reuse existing actions:** feed → `addUserPost({caption, media})`, story → `addStorySegment({uri,kind})`. Both REQUIRE an image (caption-only/text-only is impossible — UserPost & StorySegment need media), so submit is blocked with an Alert when feed/story is toggled without an image.
+- **Why:** keeps usage-limit + feed/story logic in one place and avoids a duplicate ad store that could drift.

@@ -35,6 +35,8 @@ export interface BusinessPost {
   timestamp: string;
   likes: number;
   comments: number;
+  /** When true, this ad is also featured in its own section near the top of the owner's profile. */
+  onProfile?: boolean;
 }
 
 export interface BusinessComment {
