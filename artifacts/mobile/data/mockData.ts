@@ -15,6 +15,7 @@ export interface Couple {
   lat: number;
   lng: number;
   photoUrl?: string;
+  accountType?: "couple" | "friends" | "group" | "business";
 }
 
 export interface Experience {
@@ -54,6 +55,7 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#6C3BFF", "#4A90E2"],
     matchTypes: ["social", "double-date", "friendship"],
     streakDays: 14,
+    accountType: "couple",
     lat: 51.4613,
     lng: -0.1156,
     photoUrl: "couple_1",
@@ -72,6 +74,7 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#FF8C42", "#FFB347"],
     matchTypes: ["networking", "social"],
     streakDays: 42,
+    accountType: "business",
     lat: 51.4617,
     lng: -0.1381,
     photoUrl: "couple_2",
@@ -90,6 +93,7 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#FF6B6B", "#FFA07A"],
     matchTypes: ["social", "double-date"],
     streakDays: 7,
+    accountType: "friends",
     lat: 51.4736,
     lng: -0.0695,
     photoUrl: "couple_3",
@@ -108,6 +112,7 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#2ECC71", "#1ABC9C"],
     matchTypes: ["social", "double-date", "friendship"],
     streakDays: 28,
+    accountType: "group",
     lat: 51.4780,
     lng: -0.1612,
     photoUrl: "couple_4",
@@ -126,6 +131,7 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#9B59B6", "#8E44AD"],
     matchTypes: ["social", "friendship"],
     streakDays: 21,
+    accountType: "friends",
     lat: 51.4516,
     lng: -0.0994,
     photoUrl: "couple_5",
@@ -144,6 +150,7 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#F39C12", "#E67E22"],
     matchTypes: ["social", "double-date", "friendship"],
     streakDays: 9,
+    accountType: "group",
     lat: 51.4408,
     lng: -0.0886,
     photoUrl: "couple_1",
@@ -162,6 +169,7 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#3498DB", "#2980B9"],
     matchTypes: ["social", "friendship"],
     streakDays: 3,
+    accountType: "couple",
     lat: 51.4723,
     lng: -0.1245,
     photoUrl: "couple_2",
@@ -180,6 +188,7 @@ export const MOCK_COUPLES: Couple[] = [
     gradientColors: ["#1C2833", "#2C3E50"],
     matchTypes: ["networking", "double-date", "social"],
     streakDays: 56,
+    accountType: "business",
     lat: 51.4240,
     lng: -0.1271,
     photoUrl: "couple_3",

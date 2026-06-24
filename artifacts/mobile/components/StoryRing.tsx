@@ -5,6 +5,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
 import type { Couple } from "@/data/mockData";
 import { coupleImage } from "@/data/imageAssets";
+import { accountColor } from "@/constants/accountColors";
 
 interface StoryRingProps {
   couple: Couple;
@@ -63,6 +64,11 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
         </LinearGradient>
       )}
 
+      <View
+        pointerEvents="none"
+        style={[ss.midLine, { backgroundColor: accountColor(couple.accountType) }]}
+      />
+
       {couple.verified && !viewed && (
         <View style={[ss.verifiedBadge, { borderColor: colors.background }]}>
           <View style={ss.verifiedInner} />
@@ -93,6 +99,14 @@ const ss = StyleSheet.create({
   avatar: {
     width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2,
     alignItems: "center", justifyContent: "center",
+  },
+  midLine: {
+    position: "absolute",
+    top: RING_SIZE / 2 - 1.5,
+    left: (80 - RING_SIZE) / 2,
+    width: RING_SIZE,
+    height: 3,
+    borderRadius: 2,
   },
   initials: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#fff" },
   verifiedBadge: {

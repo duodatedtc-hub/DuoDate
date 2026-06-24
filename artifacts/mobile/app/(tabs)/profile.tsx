@@ -32,6 +32,7 @@ import { FollowCounts } from "@/components/FollowButton";
 import { highestAchievement } from "@/data/badgeData";
 import { formatCount } from "@/data/followData";
 import { ACCENTS, PURPLE, BLUE, ORANGE, GREEN, PINK, accentAt } from "@/constants/accents";
+import { accountColor } from "@/constants/accountColors";
 import { linkMeta } from "@/constants/businessLinks";
 
 const BADGE_PREVIEW_COUNT = 4;
@@ -242,9 +243,7 @@ export default function ProfileScreen() {
                        profile.accountType === "group"    ? "Group"    :
                        profile.accountType === "business" ? "Business" : "Couple";
 
-  const accountPillColor = profile.accountType === "business" ? "#4A90E2" :
-                           profile.accountType === "group"    ? "#6C3BFF" :
-                           profile.accountType === "friends"  ? "#A78BFA" : "#E8631E";
+  const accountPillColor = accountColor(profile.accountType);
 
   const allMemberNames = [
     profile.name1,
