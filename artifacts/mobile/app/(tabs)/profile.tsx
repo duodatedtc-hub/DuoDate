@@ -427,7 +427,8 @@ export default function ProfileScreen() {
       </View>
 
       {/* ─────────── IDENTITY ROW (avatar + name/meta) ─────────── */}
-        <View style={s.identityRow}>
+        <View style={[s.identityRow, profile.accountType === "business" && s.identityRowCenter]}>
+          <View style={profile.accountType === "business" ? s.avatarGroupCenter : undefined}>
           <View style={s.avatarWrap}>
             <TouchableOpacity style={s.avatarRing} onPress={handleChangeProfilePhoto} activeOpacity={0.85}>
               <View style={s.avatarInner}>
@@ -442,8 +443,27 @@ export default function ProfileScreen() {
               <Feather name="camera" size={18} color="#fff" />
             </TouchableOpacity>
           </View>
+            {profile.accountType === "business" && (
+              <View style={s.avatarWrap}>
+                <TouchableOpacity style={s.avatarRing} onPress={handleChangeBusinessLogo} activeOpacity={0.85}>
+                  <View style={s.avatarInner}>
+                    {profile.business?.logo && isImageUri(profile.business.logo) ? (
+                      <Image source={{ uri: profile.business.logo }} style={s.avatarPhoto} />
+                    ) : (
+                      <View style={s.bizLogoEmojiWrap}>
+                        <Text style={s.bizLogoThumbEmoji}>{profile.business?.logo ?? "💼"}</Text>
+                      </View>
+                    )}
+                  </View>
+                </TouchableOpacity>
+                <TouchableOpacity style={s.avatarEditBtnRight} onPress={handleChangeBusinessLogo} activeOpacity={0.8}>
+                  <Feather name="camera" size={18} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
 
-          {/* NAME + META beside the avatar */}
+          {/* NAME + META */}
           <View style={[s.identityMeta, profile.accountType === "business" && s.identityMetaCenter]}>
             <View style={[s.nameRow, profile.accountType === "business" && s.rowCenter]}>
               <Text
@@ -489,25 +509,6 @@ export default function ProfileScreen() {
               </View>
             ) : null}
           </View>
-
-          {profile.accountType === "business" && (
-            <View style={s.avatarWrap}>
-              <TouchableOpacity style={s.avatarRing} onPress={handleChangeBusinessLogo} activeOpacity={0.85}>
-                <View style={s.avatarInner}>
-                  {profile.business?.logo && isImageUri(profile.business.logo) ? (
-                    <Image source={{ uri: profile.business.logo }} style={s.avatarPhoto} />
-                  ) : (
-                    <View style={s.bizLogoEmojiWrap}>
-                      <Text style={s.bizLogoThumbEmoji}>{profile.business?.logo ?? "💼"}</Text>
-                    </View>
-                  )}
-                </View>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.avatarEditBtnRight} onPress={handleChangeBusinessLogo} activeOpacity={0.8}>
-                <Feather name="camera" size={18} color="#fff" />
-              </TouchableOpacity>
-            </View>
-          )}
         </View>
 
         {profile.accountType === "business" && (
@@ -1304,7 +1305,9 @@ const s = StyleSheet.create({
 
   // ── Identity meta ──
   identityMeta: { flex: 1, gap: 6 },
-  identityMetaCenter: { alignItems: "center" },
+  identityMetaCenter: { alignItems: "center", flexGrow: 0, alignSelf: "stretch", marginTop: 4 },
+  identityRowCenter: { flexDirection: "column" },
+  avatarGroupCenter: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14 },
   rowCenter: { justifyContent: "center" },
   textCenter: { textAlign: "center" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
