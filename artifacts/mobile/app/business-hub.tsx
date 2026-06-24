@@ -176,6 +176,15 @@ export default function BusinessHubScreen() {
     };
   }
 
+  function openBusiness(businessId: string) {
+    Haptics.selectionAsync();
+    if (businessId === "me") {
+      router.push("/(tabs)/profile" as any);
+      return;
+    }
+    router.push(`/business/${businessId}` as any);
+  }
+
   function handleSubmitPost() {
     if (!title.trim() || !body.trim()) return;
     if (!canPost) {
@@ -500,18 +509,24 @@ export default function BusinessHubScreen() {
             const state = businessConnections[biz.id];
             return (
               <View key={biz.id} style={[s.bizCard, { backgroundColor: c.card, borderColor: c.border }]}>
-                <LinearGradient
-                  colors={biz.gradient}
-                  style={s.bizLogo}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
+                <TouchableOpacity
+                  style={s.bizTap}
+                  activeOpacity={0.8}
+                  onPress={() => openBusiness(biz.id)}
                 >
-                  <Text style={s.bizLogoEmoji}>{biz.logoEmoji}</Text>
-                </LinearGradient>
-                <View style={s.bizNameRow}>
-                  <Text style={[s.bizName, { color: c.foreground }]} numberOfLines={1}>{biz.name}</Text>
-                  {biz.verified && <Feather name="check-circle" size={14} color={c.verified} />}
-                </View>
+                  <LinearGradient
+                    colors={biz.gradient}
+                    style={s.bizLogo}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={s.bizLogoEmoji}>{biz.logoEmoji}</Text>
+                  </LinearGradient>
+                  <View style={s.bizNameRow}>
+                    <Text style={[s.bizName, { color: c.foreground }]} numberOfLines={1}>{biz.name}</Text>
+                    {biz.verified && <Feather name="check-circle" size={14} color={c.verified} />}
+                  </View>
+                </TouchableOpacity>
                 <Text style={[s.bizOwners, { color: c.mutedForeground }]} numberOfLines={1}>{biz.owners}</Text>
                 <View style={s.bizMetaRow}>
                   <Feather name="briefcase" size={11} color={c.mutedForeground} />
@@ -609,22 +624,28 @@ export default function BusinessHubScreen() {
 
                 <View style={s.postBody}>
                   <View style={s.postBizRow}>
-                    <View style={[s.postBizLogo, { backgroundColor: c.muted }]}>
-                      {biz.logoImage ? (
-                        <Image source={{ uri: biz.logoImage }} style={s.postBizLogoImg} />
-                      ) : (
-                        <Text style={s.postBizLogoEmoji}>{biz.logoEmoji}</Text>
-                      )}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <View style={s.postBizNameRow}>
-                        <Text style={[s.postBizName, { color: c.foreground }]} numberOfLines={1}>{biz.name}</Text>
-                        {biz.verified && <Feather name="check-circle" size={13} color={c.verified} />}
+                    <TouchableOpacity
+                      style={s.postBizTap}
+                      activeOpacity={0.7}
+                      onPress={() => openBusiness(post.businessId)}
+                    >
+                      <View style={[s.postBizLogo, { backgroundColor: c.muted }]}>
+                        {biz.logoImage ? (
+                          <Image source={{ uri: biz.logoImage }} style={s.postBizLogoImg} />
+                        ) : (
+                          <Text style={s.postBizLogoEmoji}>{biz.logoEmoji}</Text>
+                        )}
                       </View>
-                      <Text style={[s.postBizMeta, { color: c.mutedForeground }]} numberOfLines={1}>
-                        {[biz.industry, biz.location].filter(Boolean).join(" · ")}
-                      </Text>
-                    </View>
+                      <View style={{ flex: 1 }}>
+                        <View style={s.postBizNameRow}>
+                          <Text style={[s.postBizName, { color: c.foreground }]} numberOfLines={1}>{biz.name}</Text>
+                          {biz.verified && <Feather name="check-circle" size={13} color={c.verified} />}
+                        </View>
+                        <Text style={[s.postBizMeta, { color: c.mutedForeground }]} numberOfLines={1}>
+                          {[biz.industry, biz.location].filter(Boolean).join(" · ")}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
                     <Text style={[s.postTime, { color: c.mutedForeground }]}>{timeAgo(post.timestamp)}</Text>
                   </View>
 
@@ -898,6 +919,7 @@ const s = StyleSheet.create({
     width: 220, borderRadius: 20, borderWidth: 1, padding: 16, gap: 5,
     shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 3,
   },
+  bizTap: { alignItems: "center" },
   bizLogo: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   bizLogoEmoji: { fontSize: 26 },
   bizNameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -938,6 +960,7 @@ const s = StyleSheet.create({
   postTypeTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
   postBody: { padding: 18, gap: 10 },
   postBizRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  postBizTap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   postBizLogo: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   postBizLogoEmoji: { fontSize: 20 },
   postBizLogoImg: { width: 40, height: 40, borderRadius: 12 },

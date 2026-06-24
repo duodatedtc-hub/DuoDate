@@ -15,4 +15,5 @@
 - [Profile layout order](profile-layout-order.md) — content cards (bodyTop) sit ABOVE Posts grid; the media grid must stay a direct ScrollView child (full-width), never inside a padded body wrapper or tile math breaks
 - [Profile design unity](profile-design-unity.md) — public couple/[id] profile must mirror own-profile (tabs)/profile design & style tokens, minus owner-only controls; keep both StyleSheets in sync
 - [Business Hub & business images](business-hub.md) — comments/likes/saves NOT verify-gated; comment count = mock num + user comments; website via Linking; business has TWO distinct images (duo profilePhoto vs business.logo), never copy one into other; isImageUri picks Image vs emoji
+- [Business profile route](business-profile-route.md) — tapping a hub business logo/name opens it; openBusiness("me")→profile tab, else /business/[id] (mock b1–b4 via getBusiness)
 - [Premium design system](premium-design-system.md) — Hinge-level editorial refinement; purple=accent-only, hairline borders, soft black shadows, radii 20/14/10, SemiBold, Feather icons over emoji; spec at .local/duodate-design-system.md
