@@ -9,6 +9,13 @@ description: How Business Hub buttons/links work and the two-image model for bus
 - Displayed comment count = `post.comments` (seeded mock number on MOCK posts) + user-added `businessComments[id].length`. Because the seed is just a number with no objects, the comment modal can show a count while listing zero items — the empty state copy switches to "Join the conversation…" when `post.comments > 0` to avoid the "No comments yet" contradiction. If you ever want real seeded threads, add `BusinessComment[]` seed data instead of a bare number.
 - Website links: both the rail business cards and feed posts open `biz.website` via `openWebsite` (normalizes to https:// then `Linking.openURL`). MOCK_BUSINESSES carry `website`; "me" posts read it from `profile.business.website`.
 
+# Dashboard layout
+
+**Rule:** Business Hub presents as a premium "work dashboard". Order: dark gradient hero banner (badge + "Live" pill + business-only "Welcome back, {name}" greeting + faint grid decor) → KPI metrics module (2-col tile grid) → compose/gate → businesses rail → community feed. Section headers are a row: icon chip + title (left) + count (right).
+- **KPI tiles are display-only summaries DERIVED from existing AppContext state** — never a new store. Business variant: Engagement (sum of likes+comments on own posts incl. user-added), Connections, Active ads, Saved; visitor variant: Businesses, Updates, Verified, Saved. Title "Your dashboard" (business) / "Community at a glance" (visitor); business shows an "N pending" badge from `businessConnections` pending count.
+- **Why:** user asked the hub to feel like a dashboard for advertising/connecting; metrics must reflect real state so they stay honest, and keeping them derived avoids drift.
+- All metric reads must stay null-safe (`businessComments[id]?.length ?? 0`) — hub renders for empty/new accounts.
+
 # Two images for business accounts
 
 **Rule:** a business account has TWO independent images — the duo `profilePhoto` (people) and `business.logo` (brand). They must never be the same value.

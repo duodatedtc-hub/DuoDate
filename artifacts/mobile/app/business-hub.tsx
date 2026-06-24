@@ -147,6 +147,49 @@ export default function BusinessHubScreen() {
     [businessPosts],
   );
 
+  const businessName = profile?.business?.name || profile?.accountName || "";
+
+  const dashboard = useMemo(() => {
+    const myPosts = businessPosts.filter((p) => p.businessId === "me");
+    const connections = Object.values(businessConnections).filter((v) => v === "connected").length;
+    const pending = Object.values(businessConnections).filter((v) => v === "pending").length;
+    const engagement = myPosts.reduce(
+      (sum, p) =>
+        sum +
+        p.likes +
+        (likedBusinessPosts.includes(p.id) ? 1 : 0) +
+        p.comments +
+        (businessComments[p.id]?.length ?? 0),
+      0,
+    );
+    return {
+      activeAds: myPosts.length,
+      connections,
+      pending,
+      engagement,
+      saved: savedBusinessPosts.length,
+      businesses: MOCK_BUSINESSES.length,
+      updates: businessPosts.length,
+      verified: MOCK_BUSINESSES.filter((b) => b.verified).length,
+    };
+  }, [businessPosts, businessConnections, likedBusinessPosts, businessComments, savedBusinessPosts]);
+
+  const ACCENT = { purple: "#6C3BFF", blue: "#4A90E2", orange: "#FF8C42", green: "#2BB673" };
+  const metricTiles: { icon: keyof typeof Feather.glyphMap; label: string; value: number; color: string }[] =
+    isBusiness
+      ? [
+          { icon: "trending-up", label: "Engagement", value: dashboard.engagement, color: ACCENT.purple },
+          { icon: "users", label: "Connections", value: dashboard.connections, color: ACCENT.blue },
+          { icon: "send", label: "Active ads", value: dashboard.activeAds, color: ACCENT.orange },
+          { icon: "bookmark", label: "Saved", value: dashboard.saved, color: ACCENT.green },
+        ]
+      : [
+          { icon: "briefcase", label: "Businesses", value: dashboard.businesses, color: ACCENT.purple },
+          { icon: "activity", label: "Updates", value: dashboard.updates, color: ACCENT.blue },
+          { icon: "shield", label: "Verified", value: dashboard.verified, color: ACCENT.green },
+          { icon: "bookmark", label: "Saved", value: dashboard.saved, color: ACCENT.orange },
+        ];
+
   function resolvePostBusiness(post: BusinessPost): PostBusinessInfo {
     if (post.businessId === "me") {
       const biz = profile?.business;
@@ -320,38 +363,65 @@ export default function BusinessHubScreen() {
         {/* ── Premium hero ─────────────────────────────────────────── */}
         <View style={s.heroWrap}>
           <LinearGradient
-            colors={["#1E1830", "#14101D"]}
+            colors={["#211A36", "#14101D"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={s.hero}
           >
             <View style={s.heroGlow} pointerEvents="none" />
             <View style={s.heroGlow2} pointerEvents="none" />
-            <View style={s.heroBadge}>
-              <Feather name="award" size={12} color="#C9B6FF" />
-              <Text style={s.heroBadgeText}>DUODATE · BUSINESS</Text>
+            <View style={s.heroGridV} pointerEvents="none" />
+            <View style={s.heroGridV2} pointerEvents="none" />
+            <View style={s.heroGridH} pointerEvents="none" />
+
+            <View style={s.heroTopRow}>
+              <View style={s.heroBadge}>
+                <Feather name="award" size={12} color="#C9B6FF" />
+                <Text style={s.heroBadgeText}>DUODATE · BUSINESS</Text>
+              </View>
+              <View style={s.heroLive}>
+                <View style={s.heroLiveDot} />
+                <Text style={s.heroLiveText}>Live</Text>
+              </View>
             </View>
+
+            {isBusiness && businessName ? (
+              <Text style={s.heroGreeting} numberOfLines={1}>Welcome back, {businessName}</Text>
+            ) : null}
             <Text style={s.heroTitle}>Where couple-run brands and business partners grow together.</Text>
             <Text style={s.heroSub}>
               Connect, collaborate and share offers with a curated community of businesses across South London.
             </Text>
-            <View style={s.heroStatsRow}>
-              <View style={s.heroStat}>
-                <Text style={s.heroStatNum}>{MOCK_BUSINESSES.length}+</Text>
-                <Text style={s.heroStatLabel}>Businesses</Text>
-              </View>
-              <View style={s.heroDivider} />
-              <View style={s.heroStat}>
-                <Text style={s.heroStatNum}>{sortedPosts.length}</Text>
-                <Text style={s.heroStatLabel}>Updates</Text>
-              </View>
-              <View style={s.heroDivider} />
-              <View style={s.heroStat}>
-                <Feather name="shield" size={17} color="#C9B6FF" />
-                <Text style={s.heroStatLabel}>Verified</Text>
-              </View>
-            </View>
           </LinearGradient>
+        </View>
+
+        {/* ── Dashboard metrics ────────────────────────────────────── */}
+        <View style={s.metricsWrap}>
+          <View style={s.metricsHeadRow}>
+            <Text style={[s.metricsTitle, { color: c.foreground }]}>
+              {isBusiness ? "Your dashboard" : "Community at a glance"}
+            </Text>
+            {isBusiness && dashboard.pending > 0 ? (
+              <View style={[s.metricsBadge, { backgroundColor: c.primary + "12", borderColor: c.primary + "33" }]}>
+                <Feather name="clock" size={11} color={c.primary} />
+                <Text style={[s.metricsBadgeText, { color: c.primary }]}>{dashboard.pending} pending</Text>
+              </View>
+            ) : null}
+          </View>
+          <View style={s.metricsGrid}>
+            {metricTiles.map((m) => (
+              <View key={m.label} style={[s.metricTile, { backgroundColor: c.card, borderColor: c.border }]}>
+                <View style={[s.metricTopRow]}>
+                  <View style={[s.metricIcon, { backgroundColor: m.color + "14" }]}>
+                    <Feather name={m.icon} size={16} color={m.color} />
+                  </View>
+                  <View style={[s.metricAccentBar, { backgroundColor: m.color + "22" }]} />
+                </View>
+                <Text style={[s.metricValue, { color: c.foreground }]}>{m.value}</Text>
+                <Text style={[s.metricLabel, { color: c.mutedForeground }]}>{m.label}</Text>
+              </View>
+            ))}
+          </View>
         </View>
 
         {/* ── Compose (business accounts only) ─────────────────────── */}
@@ -501,7 +571,13 @@ export default function BusinessHubScreen() {
 
         {/* ── Businesses rail ──────────────────────────────────────── */}
         <View style={s.sectionHeaderRow}>
-          <Text style={[s.sectionHeader, { color: c.foreground }]}>Businesses on DuoDate</Text>
+          <View style={s.sectionHeadLeft}>
+            <View style={[s.sectionIcon, { backgroundColor: c.primary + "12" }]}>
+              <Feather name="briefcase" size={14} color={c.primary} />
+            </View>
+            <Text style={[s.sectionHeader, { color: c.foreground }]}>Businesses on DuoDate</Text>
+          </View>
+          <Text style={[s.sectionCount, { color: c.mutedForeground }]}>{MOCK_BUSINESSES.length}</Text>
         </View>
         <ScrollView
           horizontal
@@ -594,7 +670,13 @@ export default function BusinessHubScreen() {
 
         {/* ── Feed ─────────────────────────────────────────────────── */}
         <View style={s.sectionHeaderRow}>
-          <Text style={[s.sectionHeader, { color: c.foreground }]}>Latest from the community</Text>
+          <View style={s.sectionHeadLeft}>
+            <View style={[s.sectionIcon, { backgroundColor: "#4A90E214" }]}>
+              <Feather name="activity" size={14} color="#4A90E2" />
+            </View>
+            <Text style={[s.sectionHeader, { color: c.foreground }]}>Latest from the community</Text>
+          </View>
+          <Text style={[s.sectionCount, { color: c.mutedForeground }]}>{sortedPosts.length}</Text>
         </View>
         <View style={s.feed}>
           {sortedPosts.map((post) => {
@@ -837,20 +919,52 @@ const s = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.08)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.16)",
-    marginBottom: 16,
   },
   heroBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.88)", letterSpacing: 1.2 },
+  heroTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
+  heroLive: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
+  },
+  heroLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#34C759" },
+  heroLiveText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.8)", letterSpacing: 0.3 },
+  heroGreeting: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(201,182,255,0.92)", marginBottom: 8, letterSpacing: 0.2 },
+  heroGridV: { position: "absolute", top: 0, bottom: 0, left: "33%", width: 1, backgroundColor: "rgba(255,255,255,0.045)" },
+  heroGridV2: { position: "absolute", top: 0, bottom: 0, left: "66%", width: 1, backgroundColor: "rgba(255,255,255,0.045)" },
+  heroGridH: { position: "absolute", left: 0, right: 0, top: "52%", height: 1, backgroundColor: "rgba(255,255,255,0.045)" },
   heroTitle: { fontSize: 23, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.4, lineHeight: 30 },
   heroSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.66)", lineHeight: 20, marginTop: 9 },
-  heroStatsRow: { flexDirection: "row", alignItems: "center", gap: 18, marginTop: 20 },
-  heroStat: { alignItems: "flex-start", gap: 3 },
-  heroStatNum: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.3 },
-  heroStatLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.55)", letterSpacing: 0.3 },
-  heroDivider: { width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.14)" },
 
   section: { paddingHorizontal: 20, paddingTop: 20 },
-  sectionHeaderRow: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 12 },
+  sectionHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 12,
+  },
+  sectionHeadLeft: { flexDirection: "row", alignItems: "center", gap: 9 },
+  sectionIcon: { width: 28, height: 28, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   sectionHeader: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
+  sectionCount: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+
+  metricsWrap: { paddingHorizontal: 20, paddingTop: 18 },
+  metricsHeadRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  metricsTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
+  metricsBadge: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
+  metricsBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  metricsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  metricTile: {
+    flexBasis: "47%", flexGrow: 1, borderRadius: 16, borderWidth: 1, padding: 14, gap: 8,
+    shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2,
+  },
+  metricTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  metricIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  metricAccentBar: { width: 26, height: 4, borderRadius: 2 },
+  metricValue: { fontSize: 22, fontFamily: "Inter_600SemiBold", letterSpacing: -0.5 },
+  metricLabel: { fontSize: 12, fontFamily: "Inter_500Medium" },
 
   composeCta: {
     flexDirection: "row",
