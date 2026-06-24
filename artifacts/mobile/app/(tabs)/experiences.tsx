@@ -97,7 +97,7 @@ export default function ExperiencesScreen() {
                 styles.categoryChip,
                 {
                   backgroundColor: active ? accent.solid : accent.soft,
-                  borderColor: active ? accent.solid : accent.border,
+                  borderColor: accent.solid,
                 },
               ]}
               onPress={() => {
@@ -114,7 +114,7 @@ export default function ExperiencesScreen() {
               <Text
                 style={[
                   styles.categoryLabel,
-                  { color: active ? accent.on : colors.foreground },
+                  { color: active ? accent.on : accent.solid },
                 ]}
               >
                 {cat.label}
@@ -209,10 +209,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
     borderRadius: 10,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   categoryLabel: {
     fontSize: 13,
