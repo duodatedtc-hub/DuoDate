@@ -385,8 +385,22 @@ export default function BusinessHubScreen() {
               </View>
             </View>
 
-            {isBusiness && businessName ? (
-              <Text style={s.heroGreeting} numberOfLines={1}>Welcome back, {businessName}</Text>
+            {isBusiness ? (
+              <View style={s.heroBrandRow}>
+                <View style={s.heroLogo}>
+                  {isImageUri(profile?.business?.logo) ? (
+                    <Image source={{ uri: profile?.business?.logo }} style={s.heroLogoImg} />
+                  ) : (
+                    <Text style={s.heroLogoEmoji}>{profile?.business?.logo || "💼"}</Text>
+                  )}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.heroGreeting}>Welcome back</Text>
+                  {businessName ? (
+                    <Text style={s.heroBrandName} numberOfLines={1}>{businessName}</Text>
+                  ) : null}
+                </View>
+              </View>
             ) : null}
             <Text style={s.heroTitle}>Where couple-run brands and business partners grow together.</Text>
             <Text style={s.heroSub}>
@@ -929,7 +943,15 @@ const s = StyleSheet.create({
   },
   heroLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#34C759" },
   heroLiveText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.8)", letterSpacing: 0.3 },
-  heroGreeting: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(201,182,255,0.92)", marginBottom: 8, letterSpacing: 0.2 },
+  heroBrandRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 },
+  heroLogo: {
+    width: 46, height: 46, borderRadius: 13, alignItems: "center", justifyContent: "center", overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)",
+  },
+  heroLogoImg: { width: 46, height: 46, borderRadius: 13 },
+  heroLogoEmoji: { fontSize: 24 },
+  heroGreeting: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "rgba(201,182,255,0.92)", letterSpacing: 0.2 },
+  heroBrandName: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.2, marginTop: 1 },
   heroGridV: { position: "absolute", top: 0, bottom: 0, left: "33%", width: 1, backgroundColor: "rgba(255,255,255,0.045)" },
   heroGridV2: { position: "absolute", top: 0, bottom: 0, left: "66%", width: 1, backgroundColor: "rgba(255,255,255,0.045)" },
   heroGridH: { position: "absolute", left: 0, right: 0, top: "52%", height: 1, backgroundColor: "rgba(255,255,255,0.045)" },
