@@ -621,7 +621,7 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
       type: "social" as const,
       icon: "users" as const,
       title: "Social Account",
-      desc: "For couples, duos and groups looking to meet other people for double dates, social events and experiences.",
+      desc: "For couples, duos and groups looking to meet other people for double dates, social events, experiences and networking.",
       accent: "#6C3BFF",
     },
     {
