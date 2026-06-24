@@ -292,7 +292,7 @@ export default function BusinessHubScreen() {
               <Feather name="award" size={12} color="#C9B6FF" />
               <Text style={s.heroBadgeText}>DUODATE · BUSINESS</Text>
             </View>
-            <Text style={s.heroTitle}>Where couple-run brands grow together</Text>
+            <Text style={s.heroTitle}>Where couple-run brands and business partners grow together</Text>
             <Text style={s.heroSub}>
               Connect, collaborate and share offers with a curated community of businesses across South London.
             </Text>
