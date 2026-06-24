@@ -81,6 +81,16 @@ interface PostBusinessInfo {
 
 export default function BusinessHubScreen() {
   const colors = useColors();
+  const c = {
+    ...colors,
+    background: "#FFFFFF",
+    card: "#FFFFFF",
+    foreground: "#15101F",
+    mutedForeground: "rgba(21,16,31,0.55)",
+    muted: "#F4F4F7",
+    border: "rgba(0,0,0,0.07)",
+    primary: "#6C3BFF",
+  };
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
@@ -251,7 +261,7 @@ export default function BusinessHubScreen() {
   const topPad = Platform.OS === "web" ? 52 : insets.top;
 
   return (
-    <View style={[s.container, { backgroundColor: colors.background }]}>
+    <View style={[s.container, { backgroundColor: c.background }]}>
       <View
         style={[s.header, { paddingTop: topPad + 8 }]}
       >
@@ -268,31 +278,68 @@ export default function BusinessHubScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         showsVerticalScrollIndicator={false}
       >
+        {/* ── Premium hero ─────────────────────────────────────────── */}
+        <View style={s.heroWrap}>
+          <LinearGradient
+            colors={["#1E1830", "#14101D"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={s.hero}
+          >
+            <View style={s.heroGlow} pointerEvents="none" />
+            <View style={s.heroGlow2} pointerEvents="none" />
+            <View style={s.heroBadge}>
+              <Feather name="award" size={12} color="#C9B6FF" />
+              <Text style={s.heroBadgeText}>DUODATE · BUSINESS</Text>
+            </View>
+            <Text style={s.heroTitle}>Where couple-run brands grow together</Text>
+            <Text style={s.heroSub}>
+              Connect, collaborate and share offers with a curated community of businesses across South London.
+            </Text>
+            <View style={s.heroStatsRow}>
+              <View style={s.heroStat}>
+                <Text style={s.heroStatNum}>{MOCK_BUSINESSES.length}+</Text>
+                <Text style={s.heroStatLabel}>Businesses</Text>
+              </View>
+              <View style={s.heroDivider} />
+              <View style={s.heroStat}>
+                <Text style={s.heroStatNum}>{sortedPosts.length}</Text>
+                <Text style={s.heroStatLabel}>Updates</Text>
+              </View>
+              <View style={s.heroDivider} />
+              <View style={s.heroStat}>
+                <Feather name="shield" size={17} color="#C9B6FF" />
+                <Text style={s.heroStatLabel}>Verified</Text>
+              </View>
+            </View>
+          </LinearGradient>
+        </View>
+
         {/* ── Compose (business accounts only) ─────────────────────── */}
         {isBusiness ? (
           <View style={s.section}>
             {!composeOpen ? (
               <TouchableOpacity
-                style={[s.composeCta, { borderColor: colors.border }]}
+                style={[s.composeCta, { borderColor: c.border }]}
                 activeOpacity={0.85}
                 onPress={handleStartPost}
               >
-                <View style={[s.composeIcon, { backgroundColor: colors.primary }]}>
+                <View style={[s.composeIcon, { backgroundColor: c.primary }]}>
                   <Feather name={isPremium ? "plus" : "lock"} size={18} color="#fff" />
                 </View>
-                <Text style={[s.composeCtaText, { color: colors.mutedForeground }]}>
+                <Text style={[s.composeCtaText, { color: c.mutedForeground }]}>
                   Share an update, offer or collaboration…
                 </Text>
                 {!isPremium && (
-                  <View style={[s.premiumPill, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" }]}>
-                    <Feather name="star" size={11} color={colors.primary} />
-                    <Text style={[s.premiumPillText, { color: colors.primary }]}>Premium</Text>
+                  <View style={[s.premiumPill, { backgroundColor: c.primary + "15", borderColor: c.primary + "40" }]}>
+                    <Feather name="star" size={11} color={c.primary} />
+                    <Text style={[s.premiumPillText, { color: c.primary }]}>Premium</Text>
                   </View>
                 )}
               </TouchableOpacity>
             ) : (
-              <View style={[s.composeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Text style={[s.composeTitle, { color: colors.foreground }]}>Create a post</Text>
+              <View style={[s.composeCard, { backgroundColor: c.card, borderColor: c.border }]}>
+                <Text style={[s.composeTitle, { color: c.foreground }]}>Create a post</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.typeRow}>
                   {POST_TYPES.map((t) => {
                     const sel = postType === t;
@@ -300,12 +347,12 @@ export default function BusinessHubScreen() {
                       <TouchableOpacity
                         key={t}
                         style={[s.typeChip, {
-                          backgroundColor: sel ? colors.primary + "15" : colors.muted,
-                          borderColor: sel ? colors.primary : colors.border,
+                          backgroundColor: sel ? c.primary + "15" : c.muted,
+                          borderColor: sel ? c.primary : c.border,
                         }]}
                         onPress={() => { Haptics.selectionAsync(); setPostType(t); }}
                       >
-                        <Text style={[s.typeChipText, { color: sel ? colors.primary : colors.mutedForeground }]}>
+                        <Text style={[s.typeChipText, { color: sel ? c.primary : c.mutedForeground }]}>
                           {POST_TYPE_LABEL[t]}
                         </Text>
                       </TouchableOpacity>
@@ -313,17 +360,17 @@ export default function BusinessHubScreen() {
                   })}
                 </ScrollView>
                 <TextInput
-                  style={[s.input, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
                   placeholder="Title"
-                  placeholderTextColor={colors.mutedForeground}
+                  placeholderTextColor={c.mutedForeground}
                   value={title}
                   onChangeText={setTitle}
                   maxLength={80}
                 />
                 <TextInput
-                  style={[s.input, s.inputMulti, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
                   placeholder="What would you like to share?"
-                  placeholderTextColor={colors.mutedForeground}
+                  placeholderTextColor={c.mutedForeground}
                   value={body}
                   onChangeText={setBody}
                   multiline
@@ -342,27 +389,27 @@ export default function BusinessHubScreen() {
                   </View>
                 ) : (
                   <TouchableOpacity
-                    style={[s.addPhotoBtn, { borderColor: colors.border, backgroundColor: colors.muted }]}
+                    style={[s.addPhotoBtn, { borderColor: c.border, backgroundColor: c.muted }]}
                     onPress={handleAddPostImage}
                     activeOpacity={0.85}
                   >
-                    <Feather name="image" size={18} color={colors.primary} />
-                    <Text style={[s.addPhotoText, { color: colors.mutedForeground }]}>Add a photo</Text>
+                    <Feather name="image" size={18} color={c.primary} />
+                    <Text style={[s.addPhotoText, { color: c.mutedForeground }]}>Add a photo</Text>
                   </TouchableOpacity>
                 )}
                 <View style={s.composeActions}>
                   <TouchableOpacity
-                    style={[s.cancelBtn, { borderColor: colors.border }]}
+                    style={[s.cancelBtn, { borderColor: c.border }]}
                     onPress={closeCompose}
                   >
-                    <Text style={[s.cancelBtnText, { color: colors.mutedForeground }]}>Cancel</Text>
+                    <Text style={[s.cancelBtnText, { color: c.mutedForeground }]}>Cancel</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[s.postBtn, { backgroundColor: title.trim() && body.trim() ? colors.primary : colors.muted }]}
+                    style={[s.postBtn, { backgroundColor: title.trim() && body.trim() ? c.primary : c.muted }]}
                     onPress={handleSubmitPost}
                     disabled={!title.trim() || !body.trim()}
                   >
-                    <Text style={[s.postBtnText, { color: title.trim() && body.trim() ? "#fff" : colors.mutedForeground }]}>
+                    <Text style={[s.postBtnText, { color: title.trim() && body.trim() ? "#fff" : c.mutedForeground }]}>
                       Post
                     </Text>
                   </TouchableOpacity>
@@ -372,9 +419,9 @@ export default function BusinessHubScreen() {
           </View>
         ) : (
           <View style={s.section}>
-            <View style={[s.gateNote, { backgroundColor: colors.primary + "0A", borderColor: colors.border }]}>
-              <Feather name="info" size={16} color={colors.primary} />
-              <Text style={[s.gateNoteText, { color: colors.mutedForeground }]}>
+            <View style={[s.gateNote, { backgroundColor: c.primary + "0A", borderColor: c.border }]}>
+              <Feather name="info" size={16} color={c.primary} />
+              <Text style={[s.gateNoteText, { color: c.mutedForeground }]}>
                 Only business accounts can post & connect. Switch to a business account to share updates and connect with other businesses.
               </Text>
             </View>
@@ -383,7 +430,7 @@ export default function BusinessHubScreen() {
 
         {/* ── Businesses rail ──────────────────────────────────────── */}
         <View style={s.sectionHeaderRow}>
-          <Text style={[s.sectionHeader, { color: colors.foreground }]}>Businesses on DuoDate</Text>
+          <Text style={[s.sectionHeader, { color: c.foreground }]}>Businesses on DuoDate</Text>
         </View>
         <ScrollView
           horizontal
@@ -393,7 +440,7 @@ export default function BusinessHubScreen() {
           {MOCK_BUSINESSES.map((biz) => {
             const state = businessConnections[biz.id];
             return (
-              <View key={biz.id} style={[s.bizCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View key={biz.id} style={[s.bizCard, { backgroundColor: c.card, borderColor: c.border }]}>
                 <LinearGradient
                   colors={biz.gradient}
                   style={s.bizLogo}
@@ -403,22 +450,22 @@ export default function BusinessHubScreen() {
                   <Text style={s.bizLogoEmoji}>{biz.logoEmoji}</Text>
                 </LinearGradient>
                 <View style={s.bizNameRow}>
-                  <Text style={[s.bizName, { color: colors.foreground }]} numberOfLines={1}>{biz.name}</Text>
-                  {biz.verified && <Feather name="check-circle" size={14} color={colors.verified} />}
+                  <Text style={[s.bizName, { color: c.foreground }]} numberOfLines={1}>{biz.name}</Text>
+                  {biz.verified && <Feather name="check-circle" size={14} color={c.verified} />}
                 </View>
-                <Text style={[s.bizOwners, { color: colors.mutedForeground }]} numberOfLines={1}>{biz.owners}</Text>
+                <Text style={[s.bizOwners, { color: c.mutedForeground }]} numberOfLines={1}>{biz.owners}</Text>
                 <View style={s.bizMetaRow}>
-                  <Feather name="briefcase" size={11} color={colors.mutedForeground} />
-                  <Text style={[s.bizMeta, { color: colors.mutedForeground }]} numberOfLines={1}>{biz.industry}</Text>
+                  <Feather name="briefcase" size={11} color={c.mutedForeground} />
+                  <Text style={[s.bizMeta, { color: c.mutedForeground }]} numberOfLines={1}>{biz.industry}</Text>
                 </View>
                 <View style={s.bizMetaRow}>
-                  <Feather name="map-pin" size={11} color={colors.mutedForeground} />
-                  <Text style={[s.bizMeta, { color: colors.mutedForeground }]} numberOfLines={1}>{biz.location}</Text>
+                  <Feather name="map-pin" size={11} color={c.mutedForeground} />
+                  <Text style={[s.bizMeta, { color: c.mutedForeground }]} numberOfLines={1}>{biz.location}</Text>
                 </View>
                 <View style={s.bizRatingRow}>
                   <Feather name="star" size={12} color="#FF9500" />
-                  <Text style={[s.bizRating, { color: colors.foreground }]}>{biz.rating.toFixed(1)}</Text>
-                  <Text style={[s.bizReviews, { color: colors.mutedForeground }]}>({biz.reviews})</Text>
+                  <Text style={[s.bizRating, { color: c.foreground }]}>{biz.rating.toFixed(1)}</Text>
+                  <Text style={[s.bizReviews, { color: c.mutedForeground }]}>({biz.reviews})</Text>
                 </View>
                 {biz.website ? (
                   <TouchableOpacity
@@ -426,8 +473,8 @@ export default function BusinessHubScreen() {
                     activeOpacity={0.8}
                     onPress={() => { Haptics.selectionAsync(); openWebsite(biz.website); }}
                   >
-                    <Feather name="globe" size={11} color={colors.primary} />
-                    <Text style={[s.bizWebsiteText, { color: colors.primary }]} numberOfLines={1}>
+                    <Feather name="globe" size={11} color={c.primary} />
+                    <Text style={[s.bizWebsiteText, { color: c.primary }]} numberOfLines={1}>
                       {biz.website.replace(/^https?:\/\//, "")}
                     </Text>
                   </TouchableOpacity>
@@ -435,11 +482,11 @@ export default function BusinessHubScreen() {
                 <TouchableOpacity
                   style={[s.connectBtn, {
                     backgroundColor: state === "connected"
-                      ? colors.success + "18"
+                      ? c.success + "18"
                       : state === "pending"
-                        ? colors.muted
-                        : isBusiness ? colors.primary : colors.muted,
-                    borderColor: state === "connected" ? colors.success + "40" : colors.border,
+                        ? c.muted
+                        : isBusiness ? c.primary : c.muted,
+                    borderColor: state === "connected" ? c.success + "40" : c.border,
                   }]}
                   activeOpacity={isBusiness ? 0.85 : 1}
                   disabled={!isBusiness}
@@ -449,16 +496,16 @@ export default function BusinessHubScreen() {
                     name={state === "connected" ? "check" : state === "pending" ? "clock" : "user-plus"}
                     size={13}
                     color={
-                      state === "connected" ? colors.success
-                      : state === "pending" ? colors.mutedForeground
-                      : isBusiness ? "#fff" : colors.mutedForeground
+                      state === "connected" ? c.success
+                      : state === "pending" ? c.mutedForeground
+                      : isBusiness ? "#fff" : c.mutedForeground
                     }
                   />
                   <Text style={[s.connectBtnText, {
                     color:
-                      state === "connected" ? colors.success
-                      : state === "pending" ? colors.mutedForeground
-                      : isBusiness ? "#fff" : colors.mutedForeground,
+                      state === "connected" ? c.success
+                      : state === "pending" ? c.mutedForeground
+                      : isBusiness ? "#fff" : c.mutedForeground,
                   }]}>
                     {state === "connected" ? "Connected" : state === "pending" ? "Pending" : "Connect"}
                   </Text>
@@ -470,7 +517,7 @@ export default function BusinessHubScreen() {
 
         {/* ── Feed ─────────────────────────────────────────────────── */}
         <View style={s.sectionHeaderRow}>
-          <Text style={[s.sectionHeader, { color: colors.foreground }]}>Latest from the community</Text>
+          <Text style={[s.sectionHeader, { color: c.foreground }]}>Latest from the community</Text>
         </View>
         <View style={s.feed}>
           {sortedPosts.map((post) => {
@@ -480,7 +527,7 @@ export default function BusinessHubScreen() {
             const likeCount = post.likes + (liked ? 1 : 0);
             const commentCount = post.comments + (businessComments[post.id]?.length ?? 0);
             return (
-              <View key={post.id} style={[s.postCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View key={post.id} style={[s.postCard, { backgroundColor: c.card, borderColor: c.border }]}>
                 {isImageUri(post.image) ? (
                   <View style={s.postImageBanner}>
                     <Image source={{ uri: post.image }} style={s.postImageBannerImg} />
@@ -503,7 +550,7 @@ export default function BusinessHubScreen() {
 
                 <View style={s.postBody}>
                   <View style={s.postBizRow}>
-                    <View style={[s.postBizLogo, { backgroundColor: colors.muted }]}>
+                    <View style={[s.postBizLogo, { backgroundColor: c.muted }]}>
                       {biz.logoImage ? (
                         <Image source={{ uri: biz.logoImage }} style={s.postBizLogoImg} />
                       ) : (
@@ -512,55 +559,55 @@ export default function BusinessHubScreen() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <View style={s.postBizNameRow}>
-                        <Text style={[s.postBizName, { color: colors.foreground }]} numberOfLines={1}>{biz.name}</Text>
-                        {biz.verified && <Feather name="check-circle" size={13} color={colors.verified} />}
+                        <Text style={[s.postBizName, { color: c.foreground }]} numberOfLines={1}>{biz.name}</Text>
+                        {biz.verified && <Feather name="check-circle" size={13} color={c.verified} />}
                       </View>
-                      <Text style={[s.postBizMeta, { color: colors.mutedForeground }]} numberOfLines={1}>
+                      <Text style={[s.postBizMeta, { color: c.mutedForeground }]} numberOfLines={1}>
                         {[biz.industry, biz.location].filter(Boolean).join(" · ")}
                       </Text>
                     </View>
-                    <Text style={[s.postTime, { color: colors.mutedForeground }]}>{timeAgo(post.timestamp)}</Text>
+                    <Text style={[s.postTime, { color: c.mutedForeground }]}>{timeAgo(post.timestamp)}</Text>
                   </View>
 
-                  <Text style={[s.postTitle, { color: colors.foreground }]}>{post.title}</Text>
-                  <Text style={[s.postText, { color: colors.mutedForeground }]}>{post.body}</Text>
+                  <Text style={[s.postTitle, { color: c.foreground }]}>{post.title}</Text>
+                  <Text style={[s.postText, { color: c.mutedForeground }]}>{post.body}</Text>
 
                   {biz.website ? (
                     <TouchableOpacity
-                      style={[s.websiteRow, { borderColor: colors.border }]}
+                      style={[s.websiteRow, { borderColor: c.border }]}
                       onPress={() => { Haptics.selectionAsync(); openWebsite(biz.website); }}
                       activeOpacity={0.8}
                     >
-                      <Feather name="globe" size={14} color={colors.primary} />
-                      <Text style={[s.websiteText, { color: colors.primary }]} numberOfLines={1}>
+                      <Feather name="globe" size={14} color={c.primary} />
+                      <Text style={[s.websiteText, { color: c.primary }]} numberOfLines={1}>
                         {biz.website.replace(/^https?:\/\//, "")}
                       </Text>
-                      <Feather name="external-link" size={13} color={colors.primary} />
+                      <Feather name="external-link" size={13} color={c.primary} />
                     </TouchableOpacity>
                   ) : null}
 
-                  <View style={[s.actionRow, { borderTopColor: colors.border }]}>
+                  <View style={[s.actionRow, { borderTopColor: c.border }]}>
                     <TouchableOpacity
                       style={s.actionBtn}
                       onPress={() => { Haptics.selectionAsync(); toggleBusinessLike(post.id); }}
                     >
-                      <Feather name="heart" size={17} color={liked ? colors.primary : colors.mutedForeground} />
-                      <Text style={[s.actionText, { color: liked ? colors.primary : colors.mutedForeground }]}>{likeCount}</Text>
+                      <Feather name="heart" size={17} color={liked ? c.primary : c.mutedForeground} />
+                      <Text style={[s.actionText, { color: liked ? c.primary : c.mutedForeground }]}>{likeCount}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={s.actionBtn} onPress={() => openComments(post.id)}>
-                      <Feather name="message-circle" size={17} color={colors.mutedForeground} />
-                      <Text style={[s.actionText, { color: colors.mutedForeground }]}>{commentCount}</Text>
+                      <Feather name="message-circle" size={17} color={c.mutedForeground} />
+                      <Text style={[s.actionText, { color: c.mutedForeground }]}>{commentCount}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={s.actionBtn} onPress={() => handleShare(post)}>
-                      <Feather name="share-2" size={17} color={colors.mutedForeground} />
-                      <Text style={[s.actionText, { color: colors.mutedForeground }]}>Share</Text>
+                      <Feather name="share-2" size={17} color={c.mutedForeground} />
+                      <Text style={[s.actionText, { color: c.mutedForeground }]}>Share</Text>
                     </TouchableOpacity>
                     <View style={{ flex: 1 }} />
                     <TouchableOpacity
                       style={s.actionBtn}
                       onPress={() => { Haptics.selectionAsync(); toggleBusinessSave(post.id); }}
                     >
-                      <Feather name="bookmark" size={17} color={saved ? colors.accent : colors.mutedForeground} />
+                      <Feather name="bookmark" size={17} color={saved ? c.accent : c.mutedForeground} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -585,54 +632,54 @@ export default function BusinessHubScreen() {
             activeOpacity={1}
             onPress={() => setCommentPostId(null)}
           />
-          <View style={[s.commentSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[s.commentSheet, { backgroundColor: c.card, borderColor: c.border }]}>
             <View style={s.commentHandle} />
             <View style={s.commentHeaderRow}>
-              <Text style={[s.commentTitle, { color: colors.foreground }]}>Comments</Text>
+              <Text style={[s.commentTitle, { color: c.foreground }]}>Comments</Text>
               <TouchableOpacity onPress={() => setCommentPostId(null)}>
-                <Feather name="x" size={22} color={colors.mutedForeground} />
+                <Feather name="x" size={22} color={c.mutedForeground} />
               </TouchableOpacity>
             </View>
             <ScrollView style={s.commentList} keyboardShouldPersistTaps="handled">
               {(commentPostId ? businessComments[commentPostId] ?? [] : []).length === 0 ? (
                 <View style={s.commentEmpty}>
-                  <Feather name="message-circle" size={32} color={colors.mutedForeground} />
-                  <Text style={[s.commentEmptyText, { color: colors.mutedForeground }]}>
+                  <Feather name="message-circle" size={32} color={c.mutedForeground} />
+                  <Text style={[s.commentEmptyText, { color: c.mutedForeground }]}>
                     {(commentPostId ? sortedPosts.find((p) => p.id === commentPostId)?.comments ?? 0 : 0) > 0
                       ? "Join the conversation — add your comment below."
                       : "No comments yet. Be the first to reply."}
                   </Text>
                 </View>
               ) : (
-                (commentPostId ? businessComments[commentPostId] ?? [] : []).map((c) => (
-                  <View key={c.id} style={[s.commentItem, { borderBottomColor: colors.border }]}>
-                    <View style={[s.commentAvatar, { backgroundColor: colors.primary + "1A" }]}>
-                      <Feather name="user" size={15} color={colors.primary} />
+                (commentPostId ? businessComments[commentPostId] ?? [] : []).map((cm) => (
+                  <View key={cm.id} style={[s.commentItem, { borderBottomColor: c.border }]}>
+                    <View style={[s.commentAvatar, { backgroundColor: c.primary + "1A" }]}>
+                      <Feather name="user" size={15} color={c.primary} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={[s.commentAuthor, { color: colors.foreground }]}>You</Text>
-                      <Text style={[s.commentText, { color: colors.foreground }]}>{c.text}</Text>
-                      <Text style={[s.commentTime, { color: colors.mutedForeground }]}>{timeAgo(c.timestamp)}</Text>
+                      <Text style={[s.commentAuthor, { color: c.foreground }]}>You</Text>
+                      <Text style={[s.commentText, { color: c.foreground }]}>{cm.text}</Text>
+                      <Text style={[s.commentTime, { color: c.mutedForeground }]}>{timeAgo(cm.timestamp)}</Text>
                     </View>
                   </View>
                 ))
               )}
             </ScrollView>
-            <View style={[s.commentInputRow, { borderTopColor: colors.border }]}>
+            <View style={[s.commentInputRow, { borderTopColor: c.border }]}>
               <TextInput
-                style={[s.commentInput, { backgroundColor: colors.muted, color: colors.foreground }]}
+                style={[s.commentInput, { backgroundColor: c.muted, color: c.foreground }]}
                 placeholder="Add a comment…"
-                placeholderTextColor={colors.mutedForeground}
+                placeholderTextColor={c.mutedForeground}
                 value={commentDraft}
                 onChangeText={setCommentDraft}
                 multiline
               />
               <TouchableOpacity
-                style={[s.commentSend, { backgroundColor: commentDraft.trim() ? colors.primary : colors.muted }]}
+                style={[s.commentSend, { backgroundColor: commentDraft.trim() ? c.primary : c.muted }]}
                 disabled={!commentDraft.trim()}
                 onPress={handleSendComment}
               >
-                <Feather name="send" size={18} color={commentDraft.trim() ? "#fff" : colors.mutedForeground} />
+                <Feather name="send" size={18} color={commentDraft.trim() ? "#fff" : c.mutedForeground} />
               </TouchableOpacity>
             </View>
           </View>
@@ -652,20 +699,71 @@ const s = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(108,59,255,0.34)",
+    borderBottomColor: "rgba(0,0,0,0.07)",
   },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#DDD0F7",
+    backgroundColor: "#F4F4F7",
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "rgba(0,0,0,0.07)",
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.3 },
-  headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", marginTop: 1 },
+  headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
+  headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },
+
+  heroWrap: { paddingHorizontal: 20, paddingTop: 16 },
+  hero: {
+    borderRadius: 24,
+    padding: 22,
+    overflow: "hidden",
+    shadowColor: "#15101F",
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  heroGlow: {
+    position: "absolute",
+    top: -60,
+    right: -50,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: "rgba(124,77,255,0.16)",
+  },
+  heroGlow2: {
+    position: "absolute",
+    bottom: -70,
+    left: -40,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: "rgba(74,144,226,0.10)",
+  },
+  heroBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.16)",
+    marginBottom: 16,
+  },
+  heroBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.88)", letterSpacing: 1.2 },
+  heroTitle: { fontSize: 23, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.4, lineHeight: 30 },
+  heroSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.66)", lineHeight: 20, marginTop: 9 },
+  heroStatsRow: { flexDirection: "row", alignItems: "center", gap: 18, marginTop: 20 },
+  heroStat: { alignItems: "flex-start", gap: 3 },
+  heroStatNum: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.3 },
+  heroStatLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.55)", letterSpacing: 0.3 },
+  heroDivider: { width: 1, height: 30, backgroundColor: "rgba(255,255,255,0.14)" },
 
   section: { paddingHorizontal: 20, paddingTop: 20 },
   sectionHeaderRow: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 12 },
@@ -675,9 +773,15 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 12,
+    padding: 14,
     borderRadius: 16,
     borderWidth: 1,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#15101F",
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 2,
   },
   composeIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   composeCtaText: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
@@ -687,7 +791,10 @@ const s = StyleSheet.create({
   },
   premiumPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
 
-  composeCard: { borderRadius: 20, borderWidth: 1, padding: 18, gap: 14 },
+  composeCard: {
+    borderRadius: 20, borderWidth: 1, padding: 18, gap: 14,
+    shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 3,
+  },
   composeTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
   typeRow: { gap: 8, paddingVertical: 2 },
   typeChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, borderWidth: 1 },
@@ -723,7 +830,10 @@ const s = StyleSheet.create({
   gateNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 19 },
 
   rail: { paddingHorizontal: 20, gap: 14, paddingBottom: 4 },
-  bizCard: { width: 220, borderRadius: 20, borderWidth: 1, padding: 16, gap: 5 },
+  bizCard: {
+    width: 220, borderRadius: 20, borderWidth: 1, padding: 16, gap: 5,
+    shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 3,
+  },
   bizLogo: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", marginBottom: 6 },
   bizLogoEmoji: { fontSize: 26 },
   bizNameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -749,7 +859,10 @@ const s = StyleSheet.create({
   connectBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 
   feed: { paddingHorizontal: 20, gap: 16 },
-  postCard: { borderRadius: 20, borderWidth: 1, overflow: "hidden" },
+  postCard: {
+    borderRadius: 20, borderWidth: 1, overflow: "hidden",
+    shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 3,
+  },
   postBanner: { height: 90, justifyContent: "flex-start", alignItems: "flex-start", padding: 16 },
   postImageBanner: { width: "100%", height: 200, position: "relative" },
   postImageBannerImg: { width: "100%", height: "100%" },

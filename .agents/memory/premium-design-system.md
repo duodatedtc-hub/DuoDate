@@ -23,6 +23,12 @@ The user asked for a "more premium look" on onboarding, then "a little bit of co
 - **Why:** premium = restrained neutral-ish surfaces + a whisper of brand + colour from decor; NOT flooded lavender, NOT pure cold grey.
 - **How to apply:** do NOT re-add the heavy `#D3C4F2`/`#DDD0F7` fills or `rgba(108,59,255,0.34)` borders. Keep fills at the faint `#F4F1FC` and borders at the `0.10–0.12` purple alpha. The heavier lavender wash still applies elsewhere; onboarding is the lighter carve-out.
 
+## Business Hub exception — neutral premium carve-out + dark editorial hero (like onboarding)
+The user asked to give the Business Hub a "highly premium look." `business-hub.tsx` now uses a LOCAL premium palette object `c` (spreads `useColors()` but overrides `card`/`background`→`#FFFFFF`, `foreground`→`#15101F`, `muted`→`#F4F4F7`, `border`→`rgba(0,0,0,0.07)`) instead of the global lavender tokens, plus a dark editorial gradient hero (ink `#1E1830→#14101D`, faint purple/blue glow circles, badge + stats). White card surfaces + soft black shadows; purple stays accent-only.
+- **Why:** "premium/professional/trustworthy" reads as restrained neutral + a sophisticated dark hero, NOT the lavender flood used elsewhere. Mirrors the onboarding carve-out.
+- **GOTCHA — global tokens are still HEAVY lavender:** `useColors()` returns `colors.light` raw, where `card #DDD0F7`, `muted #D3C4F2`, `border rgba(108,59,255,0.34)`. So a screen that wants the premium light look MUST override locally (or hardcode), never rely on `colors.card`/`colors.muted`/`colors.border`. Do not "fix" the Business Hub back to lavender.
+- **sed pitfall:** bulk-replacing `colors.` → `c.` collides with single-letter loop vars (the comment `.map((c) => …)`); that loop var was renamed to `cm`. Watch for loop-var collisions when doing this swap.
+
 ## Durable rules (the non-obvious ones)
 - **Purple leads but text contrast is sacred.** Surfaces/borders/shadows are purple-tinted; never tint a value that white text or icons sit directly on (photo scrim bottom stops, modal backdrops `rgba(0,0,0,0.6)`).
 - **Selected states keep stronger purple**: border `rgba(108,59,255,0.45)`, bg `rgba(108,59,255,0.08)`.
