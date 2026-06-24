@@ -102,11 +102,12 @@ const ss = StyleSheet.create({
   },
   midLine: {
     position: "absolute",
-    top: RING_SIZE / 2 - 1.5,
-    left: (80 - RING_SIZE) / 2,
-    width: RING_SIZE,
-    height: 3,
+    top: 0,
+    left: 80 / 2 - 1.25,
+    width: 2.5,
+    height: RING_SIZE,
     borderRadius: 2,
+    opacity: 0.45,
   },
   initials: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#fff" },
   verifiedBadge: {
