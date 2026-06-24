@@ -242,6 +242,10 @@ export default function ProfileScreen() {
                        profile.accountType === "group"    ? "Group"    :
                        profile.accountType === "business" ? "Business" : "Couple";
 
+  const accountPillColor = profile.accountType === "business" ? "#4A90E2" :
+                           profile.accountType === "group"    ? "#6C3BFF" :
+                           profile.accountType === "friends"  ? "#A78BFA" : "#E8631E";
+
   const allMemberNames = [
     profile.name1,
     profile.name2,
@@ -474,7 +478,7 @@ export default function ProfileScreen() {
               >
                 {accountTitle}
               </Text>
-              <View style={[s.accountPill, { backgroundColor: "#E8631E", borderColor: "#E8631E" }]}>
+              <View style={[s.accountPill, { backgroundColor: accountPillColor, borderColor: accountPillColor }]}>
                 <Text style={[s.accountPillText, { color: "#FFFFFF" }]}>{accountLabel}</Text>
               </View>
               {topBadge && (
