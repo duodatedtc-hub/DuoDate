@@ -52,16 +52,11 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
           </View>
         </View>
       ) : (
-        <LinearGradient
-          colors={["#6C3BFF", "#4A90E2"]}
-          style={ss.ring}
-          start={{ x: 0, y: 1 }}
-          end={{ x: 1, y: 0 }}
-        >
+        <View style={[ss.ring, { backgroundColor: accountColor(couple.accountType) }]}>
           <View style={[ss.inner, { backgroundColor: colors.background }]}>
             {avatarContent}
           </View>
-        </LinearGradient>
+        </View>
       )}
 
       <View
