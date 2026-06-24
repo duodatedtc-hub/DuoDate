@@ -2010,8 +2010,8 @@ const styles = StyleSheet.create({
 
   // Business onboarding
   bizLabelWrap: {
-    backgroundColor: "#FFE7D6", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4,
-    borderWidth: 1, borderColor: "rgba(255,140,66,0.3)",
+    backgroundColor: "#FFF1E8", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4,
+    borderWidth: 1, borderColor: "rgba(255,140,66,0.22)",
   },
   bizLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#C25A12", textTransform: "uppercase", letterSpacing: 0.5 },
   bizTextArea: { minHeight: 88, paddingTop: 12, textAlignVertical: "top" },
@@ -2020,7 +2020,7 @@ const styles = StyleSheet.create({
   bizLinkChip: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999,
-    backgroundColor: "#F3EEFF", borderWidth: 1, borderColor: "rgba(108,59,255,0.22)",
+    backgroundColor: "#F4F1FC", borderWidth: 1, borderColor: "rgba(108,59,255,0.12)",
   },
   bizLinkChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
   bizLinkChipText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
@@ -2035,16 +2035,16 @@ const styles = StyleSheet.create({
   bizLinkList: { gap: 8, marginTop: 12 },
   bizLinkRow: {
     flexDirection: "row", alignItems: "center", gap: 10,
-    backgroundColor: "#F7F4FF", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.16)",
+    backgroundColor: "#F4F1FC", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.12)",
   },
   bizLinkRowText: { flex: 1 },
   bizLinkRowLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
   bizLinkRowUrl: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.7)" },
   bizVerifyNote: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
-    backgroundColor: "#FFF3EA", borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: "rgba(255,140,66,0.28)",
+    backgroundColor: "#FFF4EC", borderRadius: 14, padding: 14,
+    borderWidth: 1, borderColor: "rgba(255,140,66,0.2)",
   },
   bizVerifyNoteText: { flex: 1, fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.62)", lineHeight: 18 },
   bizNextButton: { backgroundColor: "#FF8C42" },
@@ -2052,8 +2052,8 @@ const styles = StyleSheet.create({
   bizLogoPicker: {
     width: 140, height: 140, borderRadius: 70,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#FFF3EA",
-    borderWidth: 1, borderColor: "rgba(255,140,66,0.28)", borderStyle: "dashed",
+    backgroundColor: "#FFF4EC",
+    borderWidth: 1, borderColor: "rgba(255,140,66,0.22)", borderStyle: "dashed",
     overflow: "hidden", position: "relative",
   },
   bizLogoPlaceholder: { alignItems: "center", justifyContent: "center", gap: 6 },
