@@ -65,6 +65,36 @@ const AVAILABILITY_OPTIONS = [
   "Sunday Morning", "Sunday Brunch", "Sunday Afternoon", "Sunday Evening",
 ];
 
+function CollapsibleSection({
+  title,
+  subtitle,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <View style={s.section}>
+      <TouchableOpacity
+        style={s.sectionHeader}
+        onPress={() => { Haptics.selectionAsync(); setOpen((o) => !o); }}
+        activeOpacity={0.7}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={s.sectionTitle}>{title}</Text>
+          {subtitle ? <Text style={s.sectionSubtitle}>{subtitle}</Text> : null}
+        </View>
+        <Feather name={open ? "chevron-up" : "chevron-down"} size={20} color="rgba(0,0,0,0.4)" />
+      </TouchableOpacity>
+      {open && <View style={s.sectionBody}>{children}</View>}
+    </View>
+  );
+}
+
 export default function EditProfileScreen() {
   const router = useRouter();
   const { profile, updateProfile } = useApp();
@@ -304,9 +334,23 @@ export default function EditProfileScreen() {
             )}
           </View>
 
+          {/* About us — highlighted */}
+          <Text style={s.label}>About us</Text>
+          <TextInput
+            style={[s.input, s.aboutInput]}
+            value={aboutUs}
+            onChangeText={setAboutUs}
+            placeholder="What should people know about you? Your story, what you love doing together, what you're looking for…"
+            placeholderTextColor="rgba(0,0,0,0.35)"
+            multiline
+            maxLength={200}
+            textAlignVertical="top"
+          />
+          <Text style={s.aboutCounter}>{aboutUs.length}/200</Text>
+
           {/* Business details */}
           {isBusiness && (
-            <>
+            <CollapsibleSection title="Business details" subtitle="Industry, description, links and more">
               <Text style={s.label}>Business logo</Text>
               <View style={s.logoRow}>
                 <TouchableOpacity style={s.logoPicker} onPress={pickLogo} activeOpacity={0.85}>
@@ -429,24 +473,11 @@ export default function EditProfileScreen() {
                   })}
                 </View>
               )}
-            </>
+            </CollapsibleSection>
           )}
 
-          {/* About us */}
-          <Text style={s.label}>About us</Text>
-          <TextInput
-            style={[s.input, s.aboutInput]}
-            value={aboutUs}
-            onChangeText={setAboutUs}
-            placeholder="What should people know about you? Your story, what you love doing together, what you're looking for…"
-            placeholderTextColor="rgba(0,0,0,0.35)"
-            multiline
-            maxLength={200}
-            textAlignVertical="top"
-          />
-          <Text style={s.aboutCounter}>{aboutUs.length}/200</Text>
-
           {/* Date budget */}
+          <CollapsibleSection title="Date budget" subtitle="The spend you're comfortable with">
           <Text style={s.label}>Date budget</Text>
           <Text style={s.vibeHint}>Give people a sense of the spend you're comfortable with.</Text>
           <View style={s.wrap}>
@@ -484,10 +515,11 @@ export default function EditProfileScreen() {
               thumbColor="#FFFFFF"
             />
           </View>
+          </CollapsibleSection>
 
           {/* Relationship, family & faith — duo accounts */}
           {isDuoType && (
-            <>
+            <CollapsibleSection title="Relationship & family" subtitle="Status, children and faith">
               {isCouple && (
                 <>
                   <Text style={s.label}>Relationship status</Text>
@@ -564,12 +596,12 @@ export default function EditProfileScreen() {
                   );
                 })}
               </View>
-            </>
+            </CollapsibleSection>
           )}
 
           {/* Our Story Q&A — couple / duo / group accounts */}
           {!isBusiness && (
-            <>
+            <CollapsibleSection title="Our Story" subtitle="A few prompts about your story">
               <Text style={[s.label, { marginTop: 18 }]}>Our Story</Text>
               <Text style={s.qaHint}>
                 Share a little about your story. Up to {DUO_MAX_ANSWER} characters each — all optional.
@@ -596,9 +628,11 @@ export default function EditProfileScreen() {
                   </Text>
                 </View>
               ))}
-            </>
+            </CollapsibleSection>
           )}
 
+          {/* Vibe & looking for */}
+          <CollapsibleSection title="Vibe & what you're looking for" subtitle="Your vibe and the connections you want">
           {/* Vibe */}
           <Text style={s.label}>Your vibe</Text>
           <Text style={s.vibeHint}>Pick up to 3 that fit you.</Text>
@@ -652,7 +686,10 @@ export default function EditProfileScreen() {
             })}
           </View>
 
+          </CollapsibleSection>
+
           {/* Interests */}
+          <CollapsibleSection title="Interests" subtitle="What you love and what you want to share">
           <Text style={s.label}>Interests <Text style={s.labelCount}>({interests.length})</Text></Text>
           <View style={s.wrap}>
             {ALL_INTERESTS.map((interest) => {
@@ -691,6 +728,10 @@ export default function EditProfileScreen() {
             })}
           </View>
 
+          </CollapsibleSection>
+
+          {/* Location, careers & availability */}
+          <CollapsibleSection title="Location, work & availability" subtitle="Where you are, what you do and when you're free">
           {/* Location */}
           <Text style={s.label}>Location</Text>
           <Text style={s.qaHint}>Your neighbourhood or area, shown on your profile.</Text>
@@ -739,6 +780,7 @@ export default function EditProfileScreen() {
               );
             })}
           </View>
+          </CollapsibleSection>
 
           <TouchableOpacity style={s.saveBtn} onPress={handleSave} activeOpacity={0.9}>
             <View style={s.saveBtnSolid}>
@@ -759,6 +801,30 @@ const s = StyleSheet.create({
   labelCount: { color: "rgba(0,0,0,0.5)", fontFamily: "Inter_500Medium" },
   row: { flexDirection: "row", gap: 10 },
   nameStack: { gap: 10 },
+  section: {
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
+    borderRadius: 14,
+    marginTop: 14,
+    overflow: "hidden",
+    backgroundColor: "#FFFFFF",
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+  },
+  sectionTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  sectionSubtitle: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: 2 },
+  sectionBody: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    paddingTop: 2,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(0,0,0,0.06)",
+  },
   input: {
     flex: 1,
     backgroundColor: "#D3C4F2",
