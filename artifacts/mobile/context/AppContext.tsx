@@ -245,6 +245,7 @@ export interface MyProfile {
   accountName?: string;
   groupMembers?: string[];
   about?: string;
+  careers?: string[];
   profilePhoto?: string;
   coverPhoto?: string;
   interests: string[];
@@ -384,6 +385,7 @@ function apiToCouple(p: ApiProfile): Couple {
     lng: p.lng ?? 0,
     photoUrl: p.photoUrl ?? undefined,
     accountType: (p.accountType as AccountType) ?? "couple",
+    careers: p.careers ?? [],
   };
 }
 
@@ -394,6 +396,7 @@ function apiToMyProfile(p: ApiProfile): MyProfile {
     accountName: p.accountName ?? undefined,
     groupMembers: p.groupMembers ?? [],
     about: p.about ?? undefined,
+    careers: p.careers ?? [],
     profilePhoto: p.photoUrl ?? undefined,
     coverPhoto: p.coverPhoto ?? undefined,
     interests: p.interests ?? [],
@@ -425,6 +428,7 @@ function myProfileToInput(data: Omit<MyProfile, "coupleLevel"> | MyProfile): Pro
     accountName: data.accountName,
     groupMembers: data.groupMembers,
     about: data.about,
+    careers: data.careers,
     vibe: data.vibe,
     interests: data.interests,
     matchTypes: data.matchTypes,
@@ -951,7 +955,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   function createCircleRoom(input: { name: string; type: CircleType; visibility: CircleVisibility }): string {
     const id = Date.now().toString() + Math.random().toString(36).substr(2, 5);
-    const room: CircleRoom = { id, name: input.name, type: input.type, visibility: input.visibility, memberCount: 1 };
+    const selfName = profile ? `${profile.name1} & ${profile.name2}` : "You";
+    const room: CircleRoom = {
+      id,
+      name: input.name,
+      type: input.type,
+      visibility: input.visibility,
+      memberCount: 1,
+      members: [{ id: "me", name: selfName }],
+    };
     const updated = [room, ...circleRooms];
     setCircleRooms(updated);
     AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_ROOMS, JSON.stringify(updated));
@@ -1004,7 +1016,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const joined: CircleRoom = { ...target, memberCount: target.memberCount + 1 };
+    const selfName = profile ? `${profile.name1} & ${profile.name2}` : "You";
+    const joined: CircleRoom = {
+      ...target,
+      memberCount: target.memberCount + 1,
+      members: [{ id: "me", name: selfName }, ...(target.members ?? [])],
+    };
     const updatedRooms = [joined, ...circleRooms];
     setCircleRooms(updatedRooms);
     AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_ROOMS, JSON.stringify(updatedRooms));

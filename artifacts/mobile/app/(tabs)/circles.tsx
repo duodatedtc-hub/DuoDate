@@ -91,7 +91,7 @@ export default function CirclesScreen() {
         <View style={ss.headerInner}>
           <View>
             <Text style={ss.headerTitle}>Circles</Text>
-            <Text style={ss.headerSub}>Your social & business groups</Text>
+            <Text style={ss.headerSub}>Expand your circle</Text>
           </View>
           <TouchableOpacity style={ss.createBtn} onPress={openCreate} activeOpacity={0.85}>
             <View style={ss.createBtnContent}>

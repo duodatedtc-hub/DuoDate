@@ -16,6 +16,7 @@ export interface Couple {
   lng: number;
   photoUrl?: string;
   accountType?: "couple" | "friends" | "group" | "business";
+  careers?: string[];
 }
 
 export interface Experience {

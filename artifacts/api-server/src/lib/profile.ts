@@ -38,6 +38,7 @@ export function toApiProfile(p: DbProfile) {
     matchTypes: p.matchTypes ?? [],
     matchingInterests: p.matchingInterests ?? [],
     availability: p.availability ?? [],
+    careers: p.careers ?? [],
     location: p.location ?? "",
     distance: "",
     lat: p.lat ?? null,

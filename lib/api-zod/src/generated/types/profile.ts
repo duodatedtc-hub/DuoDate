@@ -21,6 +21,7 @@ export interface Profile {
   matchTypes: string[];
   matchingInterests: string[];
   availability: string[];
+  careers: string[];
   location: string;
   distance: string;
   lat?: number | null;

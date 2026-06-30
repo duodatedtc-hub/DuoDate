@@ -58,6 +58,7 @@ export const profiles = pgTable("profiles", {
   matchTypes: text("match_types").array().notNull().default([]),
   matchingInterests: text("matching_interests").array().notNull().default([]),
   availability: text("availability").array().notNull().default([]),
+  careers: text("careers").array().notNull().default([]),
   location: text("location"),
   lat: doublePrecision("lat"),
   lng: doublePrecision("lng"),

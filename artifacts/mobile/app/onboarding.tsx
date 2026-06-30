@@ -26,7 +26,23 @@ import { persistMedia } from "@/utils/media";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import BackgroundDecor from "@/components/BackgroundDecor";
 
-const TOTAL_STEPS = 13;
+const TOTAL_STEPS = 14;
+
+const CAREERS = [
+  "Software Engineer", "Doctor", "Nurse", "Teacher", "Accountant",
+  "Lawyer", "Architect", "Designer", "Marketing Manager", "Sales Executive",
+  "Entrepreneur", "Consultant", "Financial Analyst", "Project Manager", "Product Manager",
+  "Data Scientist", "Civil Engineer", "Mechanical Engineer", "Electrician", "Plumber",
+  "Chef", "Photographer", "Artist", "Musician", "Writer",
+  "Journalist", "Pharmacist", "Dentist", "Veterinarian", "Psychologist",
+  "Social Worker", "Physiotherapist", "Personal Trainer", "Real Estate Agent", "Banker",
+  "Investor", "HR Manager", "Recruiter", "Operations Manager", "Business Analyst",
+  "UX Researcher", "Graphic Designer", "Interior Designer", "Fashion Designer", "Event Planner",
+  "Hairdresser", "Barista", "Police Officer", "Firefighter", "Student",
+];
+const CAREER_OTHER = "Other";
+const CAREER_PREFER_NOT = "Prefer not to say";
+const CAREER_OTHER_MAX = 30;
 
 const AVAILABILITY_OPTIONS = [
   "Monday Morning", "Monday Afternoon", "Monday Evening",
@@ -114,6 +130,8 @@ export default function OnboardingScreen() {
   const [selectedAvailability, setSelectedAvailability] = useState<string[]>([]);
   const [location, setLocation] = useState("");
   const [selectedMatchingInterests, setSelectedMatchingInterests] = useState<string[]>([]);
+  const [careerSel, setCareerSel] = useState<string[]>(["", "", "", "", ""]);
+  const [careerOther, setCareerOther] = useState<string[]>(["", "", "", "", ""]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -316,6 +334,27 @@ export default function OnboardingScreen() {
       return;
     }
 
+    if (step === 14) {
+      const isGroup = accountType === "group";
+      const careerMembers = [
+        { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), show: true, i: 0 },
+        { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), show: accountType !== "business", i: 1 },
+        { name: name3.trim(), show: isGroup && name3.trim() !== "", i: 2 },
+        { name: name4.trim(), show: isGroup && name4.trim() !== "", i: 3 },
+        { name: name5.trim(), show: isGroup && name5.trim() !== "", i: 4 },
+      ].filter((m) => m.show);
+      for (const m of careerMembers) {
+        if (!careerSel[m.i]) {
+          Alert.alert("Career Required", `Please choose a career for ${m.name}, or select "Prefer not to say".`);
+          return;
+        }
+        if (careerSel[m.i] === CAREER_OTHER && !careerOther[m.i].trim()) {
+          Alert.alert("Add a Career", `Please type ${m.name}'s career, or choose "Prefer not to say".`);
+          return;
+        }
+      }
+    }
+
     advanceStep();
   }
 
@@ -332,6 +371,18 @@ export default function OnboardingScreen() {
   }
 
   async function handleFinish() {
+    const isGroupAcc = accountType === "group";
+    const careerNames = [
+      { name: name1.trim(), show: true, i: 0 },
+      { name: name2.trim(), show: accountType !== "business", i: 1 },
+      { name: name3.trim(), show: isGroupAcc && name3.trim() !== "", i: 2 },
+      { name: name4.trim(), show: isGroupAcc && name4.trim() !== "", i: 3 },
+      { name: name5.trim(), show: isGroupAcc && name5.trim() !== "", i: 4 },
+    ];
+    const resolvedCareers = careerNames
+      .filter((m) => m.show)
+      .map((m) => (careerSel[m.i] === CAREER_OTHER ? careerOther[m.i].trim() : careerSel[m.i]))
+      .filter(Boolean);
     await setupProfile({
       name1: name1.trim(),
       name2: name2.trim(),
@@ -344,6 +395,7 @@ export default function OnboardingScreen() {
         ? memberInputs.slice(2).map((m) => m.name.trim()).filter(Boolean)
         : undefined,
       about: aboutUs.trim() || undefined,
+      careers: resolvedCareers.length ? resolvedCareers : undefined,
       profilePhoto: profilePhoto ?? undefined,
       interests: selectedInterests,
       vibe: selectedVibes.join(" · "),
@@ -420,7 +472,7 @@ export default function OnboardingScreen() {
 
   const stepLabels = [
     "Account", "Names", "Emails", "Security", "Age", "Location", "Photo",
-    "Interests", "Matching", "Vibe", "Goals", "Availability", "About"
+    "Interests", "Matching", "Vibe", "Goals", "Availability", "About", "Career"
   ];
 
   return (
@@ -638,6 +690,25 @@ export default function OnboardingScreen() {
               accountType={accountType}
               value={aboutUs}
               onChange={setAboutUs}
+            />
+          )}
+          {step === 14 && (
+            <StepCareer
+              accountType={accountType}
+              name1={name1}
+              name2={name2}
+              name3={name3}
+              name4={name4}
+              name5={name5}
+              careerSel={careerSel}
+              careerOther={careerOther}
+              onSelect={(i, v) => {
+                Haptics.selectionAsync();
+                setCareerSel((cur) => cur.map((c, idx) => (idx === i ? v : c)));
+              }}
+              onOther={(i, v) =>
+                setCareerOther((cur) => cur.map((c, idx) => (idx === i ? v : c)))
+              }
             />
           )}
         </ScrollView>
@@ -1744,6 +1815,81 @@ function StepAbout({ colors, accountType, value, onChange }: {
     </View>
   );
 }
+
+function StepCareer({ accountType, name1, name2, name3, name4, name5, careerSel, careerOther, onSelect, onOther }: {
+  accountType: AccountType;
+  name1: string;
+  name2: string;
+  name3: string;
+  name4: string;
+  name5: string;
+  careerSel: string[];
+  careerOther: string[];
+  onSelect: (i: number, v: string) => void;
+  onOther: (i: number, v: string) => void;
+}) {
+  const isGroup = accountType === "group";
+  const members = [
+    { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), i: 0, show: true },
+    { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), i: 1, show: accountType !== "business" },
+    { name: name3.trim(), i: 2, show: isGroup && name3.trim() !== "" },
+    { name: name4.trim(), i: 3, show: isGroup && name4.trim() !== "" },
+    { name: name5.trim(), i: 4, show: isGroup && name5.trim() !== "" },
+  ].filter((m) => m.show);
+
+  return (
+    <View style={step.container}>
+      <Text style={step.title}>Career</Text>
+      <Text style={step.subtitle}>
+        Let others know what {members.length > 1 ? "each of you does" : "you do"}. Pick the closest match, add your own, or keep it private.
+      </Text>
+
+      {members.map((m) => {
+        const sel = careerSel[m.i];
+        return (
+          <View key={m.i} style={step.inputGroup}>
+            <Text style={step.inputLabel}>{m.name}'s career</Text>
+            <View style={careerStyles.grid}>
+              {[...CAREERS, CAREER_OTHER, CAREER_PREFER_NOT].map((c) => {
+                const active = sel === c;
+                return (
+                  <TouchableOpacity
+                    key={c}
+                    style={[step.chip, active && step.chipActive]}
+                    onPress={() => onSelect(m.i, c)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[step.chipText, active && step.chipTextActive]}>{c}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {sel === CAREER_OTHER && (
+              <View style={careerStyles.otherWrap}>
+                <TextInput
+                  style={step.input}
+                  placeholder="Type a career"
+                  placeholderTextColor="rgba(0,0,0,0.4)"
+                  value={careerOther[m.i]}
+                  onChangeText={(t) => onOther(m.i, t.slice(0, CAREER_OTHER_MAX))}
+                  maxLength={CAREER_OTHER_MAX}
+                  autoCapitalize="words"
+                  returnKeyType="done"
+                />
+                <Text style={step.aboutCounter}>{careerOther[m.i].length}/{CAREER_OTHER_MAX}</Text>
+              </View>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const careerStyles = StyleSheet.create({
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  otherWrap: { gap: 6, marginTop: 4 },
+});
 
 function StepGoals({ colors, accountType, selected, onToggle }: {
   colors: ReturnType<typeof useColors>;

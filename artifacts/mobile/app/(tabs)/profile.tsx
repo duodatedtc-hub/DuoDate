@@ -705,6 +705,33 @@ export default function ProfileScreen() {
           </View>
         )}
 
+        {/* ─────────── CAREERS ─────────── */}
+        {profile.careers && profile.careers.length > 0 && (
+          <View style={s.card}>
+            <View style={s.cardHeader}>
+              <View style={s.cardHeaderLeft}>
+                <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: BLUE.border }]}>
+                  <Feather name="briefcase" size={13} color={BLUE.solid} />
+                </View>
+                <Text style={s.cardTitle}>Careers</Text>
+              </View>
+              <View style={s.countPill}>
+                <Text style={s.countPillText}>{profile.careers.length}</Text>
+              </View>
+            </View>
+            <View style={s.chipsWrap}>
+              {profile.careers.map((career, i) => {
+                const acc = accentAt(i);
+                return (
+                  <View key={`${career}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: acc.border }]}>
+                    <Text style={[s.chipText, { color: "#000000" }]}>{career}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         {/* ─────────── LOOKING FOR ─────────── */}
         {profile.matchTypes.length > 0 && (
           <View style={[s.card, s.cardCompact]}>

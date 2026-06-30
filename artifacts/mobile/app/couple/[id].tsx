@@ -440,6 +440,30 @@ export default function CoupleDetailScreen() {
             </View>
           ) : null}
 
+          {/* ─────────── CAREERS ─────────── */}
+          {couple.careers && couple.careers.length > 0 && (
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <View style={s.cardHeaderLeft}>
+                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: BLUE.border }]}>
+                    <Feather name="briefcase" size={13} color={BLUE.solid} />
+                  </View>
+                  <Text style={s.cardTitle}>Careers</Text>
+                </View>
+              </View>
+              <View style={s.chipsWrap}>
+                {couple.careers.map((career, i) => {
+                  const acc = accentAt(i);
+                  return (
+                    <View key={`${career}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: acc.border }]}>
+                      <Text style={[s.chipText, { color: "#000000" }]}>{career}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
           {/* ─────────── WHY YOU'D GET ALONG ─────────── */}
           {insights.length > 0 && (
             <View style={s.card}>

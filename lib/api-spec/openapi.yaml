@@ -329,6 +329,10 @@ components:
           type: array
           items:
             type: string
+        careers:
+          type: array
+          items:
+            type: string
         location:
           type: string
         lat:
@@ -396,6 +400,10 @@ components:
           type: array
           items:
             type: string
+        careers:
+          type: array
+          items:
+            type: string
         location:
           type: string
         distance:
@@ -457,6 +465,7 @@ components:
         - matchTypes
         - matchingInterests
         - availability
+        - careers
         - location
         - distance
         - gradientColors

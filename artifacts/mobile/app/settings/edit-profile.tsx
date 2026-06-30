@@ -53,6 +53,7 @@ export default function EditProfileScreen() {
   const [vibes, setVibes] = useState<string[]>(
     profile?.vibe ? profile.vibe.split(" · ").map((v) => v.trim()).filter(Boolean) : [],
   );
+  const [aboutUs, setAboutUs] = useState(profile?.about ?? "");
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
   const [matchTypes, setMatchTypes] = useState<string[]>(profile?.matchTypes ?? []);
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
@@ -122,6 +123,7 @@ export default function EditProfileScreen() {
       name1: name1.trim(),
       name2: name2.trim(),
       ...(isGroup ? { groupMembers: groupMembers.map((m) => m.trim()).filter(Boolean) } : {}),
+      about: aboutUs.trim() || undefined,
       vibe: vibes.join(" · "),
       interests,
       matchTypes,
@@ -284,6 +286,20 @@ export default function EditProfileScreen() {
             </>
           )}
 
+          {/* About us */}
+          <Text style={s.label}>About us</Text>
+          <TextInput
+            style={[s.input, s.aboutInput]}
+            value={aboutUs}
+            onChangeText={setAboutUs}
+            placeholder="What should people know about you? Your story, what you love doing together, what you're looking for…"
+            placeholderTextColor="rgba(0,0,0,0.35)"
+            multiline
+            maxLength={200}
+            textAlignVertical="top"
+          />
+          <Text style={s.aboutCounter}>{aboutUs.length}/200</Text>
+
           {/* Vibe */}
           <Text style={s.label}>Your vibe</Text>
           <Text style={s.vibeHint}>Pick up to 3 that fit you.</Text>
@@ -404,6 +420,8 @@ const s = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     color: "#000000",
   },
+  aboutInput: { minHeight: 110, paddingTop: 13, lineHeight: 21 },
+  aboutCounter: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.4)", alignSelf: "flex-end", marginTop: 6 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 14,

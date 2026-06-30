@@ -44,6 +44,7 @@ router.put("/profile", requireAuth, async (req, res) => {
     matchTypes: data.matchTypes ?? [],
     matchingInterests: data.matchingInterests ?? [],
     availability: data.availability ?? [],
+    careers: data.careers ?? [],
     location: data.location ?? null,
     lat: data.lat ?? null,
     lng: data.lng ?? null,

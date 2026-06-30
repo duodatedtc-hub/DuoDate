@@ -6,7 +6,9 @@ import React, { useRef, useState } from "react";
 import {
   Alert,
   FlatList,
+  Modal,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -59,7 +61,16 @@ export default function CircleRoomScreen() {
     );
   }
   const [inputText, setInputText] = useState("");
+  const [membersOpen, setMembersOpen] = useState(false);
   const listRef = useRef<FlatList>(null);
+
+  function openProfile(personId: string) {
+    if (personId === "me") {
+      router.push("/(tabs)/profile");
+    } else {
+      router.push(`/couple/${personId}`);
+    }
+  }
 
   const circle = circleRooms.find((c) => c.id === id);
   const messages: CircleMessage[] = circleMessages[id ?? ""] ?? [];
@@ -119,15 +130,20 @@ export default function CircleRoomScreen() {
           <Feather name={meta.icon as any} size={18} color="#fff" />
         </LinearGradient>
 
-        <View style={s.headerInfo}>
+        <TouchableOpacity
+          style={s.headerInfo}
+          activeOpacity={0.7}
+          onPress={() => { Haptics.selectionAsync(); setMembersOpen(true); }}
+        >
           <Text style={s.headerName} numberOfLines={1}>{circle.name}</Text>
           <View style={s.headerMetaRow}>
             <View style={[s.liveDot]} />
             <Text style={s.headerMeta}>
               {circle.memberCount} member{circle.memberCount !== 1 ? "s" : ""} · {circle.visibility === "public" ? "Public" : "Private"}
             </Text>
+            <Feather name="chevron-right" size={13} color="rgba(0,0,0,0.4)" />
           </View>
-        </View>
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={s.leaveBtn}
@@ -162,12 +178,20 @@ export default function CircleRoomScreen() {
           return (
             <View style={[s.msgRow, isMe ? s.msgRowMe : s.msgRowThem]}>
               {!isMe && (
-                <View style={[s.avatar, { backgroundColor: avatarColor }]}>
+                <TouchableOpacity
+                  style={[s.avatar, { backgroundColor: avatarColor }]}
+                  onPress={() => openProfile(item.senderId)}
+                  activeOpacity={0.8}
+                >
                   <Text style={s.avatarText}>{item.senderName[0]?.toUpperCase()}</Text>
-                </View>
+                </TouchableOpacity>
               )}
               <View style={{ maxWidth: "76%", gap: 3, alignItems: isMe ? "flex-end" : "flex-start" }}>
-                {!isMe && <Text style={s.senderName}>{item.senderName}</Text>}
+                {!isMe && (
+                  <TouchableOpacity onPress={() => openProfile(item.senderId)} activeOpacity={0.7}>
+                    <Text style={s.senderName}>{item.senderName}</Text>
+                  </TouchableOpacity>
+                )}
                 <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem, item.media && s.bubbleMedia]}>
                   {item.media && (
                     <MediaView uri={item.media.uri} kind={item.media.kind} style={s.media} />
@@ -209,6 +233,46 @@ export default function CircleRoomScreen() {
           <Feather name="send" size={18} color={inputText.trim() ? "#fff" : "rgba(0,0,0,0.35)"} />
         </TouchableOpacity>
       </View>
+
+      {/* Members modal */}
+      <Modal
+        visible={membersOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setMembersOpen(false)}
+      >
+        <View style={s.modalOverlay}>
+          <TouchableOpacity style={s.modalBackdrop} activeOpacity={1} onPress={() => setMembersOpen(false)} />
+          <View style={[s.modalSheet, { paddingBottom: Platform.OS === "web" ? 24 : insets.bottom + 16 }]}>
+            <View style={s.modalHandle} />
+            <View style={s.modalHeader}>
+              <Text style={s.modalTitle}>Members</Text>
+              <TouchableOpacity onPress={() => setMembersOpen(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Feather name="x" size={22} color="rgba(0,0,0,0.5)" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} style={s.modalList}>
+              {(circle.members ?? []).map((m) => (
+                <TouchableOpacity
+                  key={m.id}
+                  style={s.memberRow}
+                  activeOpacity={0.75}
+                  onPress={() => { setMembersOpen(false); openProfile(m.id); }}
+                >
+                  <View style={[s.memberAvatar, { backgroundColor: m.id === "me" ? "#6C3BFF" : colorFor(m.name) }]}>
+                    <Text style={s.avatarText}>{m.name[0]?.toUpperCase()}</Text>
+                  </View>
+                  <Text style={s.memberName}>{m.id === "me" ? "You" : m.name}</Text>
+                  {m.id !== "me" && <Feather name="chevron-right" size={18} color="rgba(0,0,0,0.3)" />}
+                </TouchableOpacity>
+              ))}
+              {(circle.members ?? []).length === 0 && (
+                <Text style={s.modalEmpty}>No members to show yet.</Text>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -256,6 +320,18 @@ const s = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   mediaBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#D3C4F2" },
+
+  modalOverlay: { flex: 1, justifyContent: "flex-end" },
+  modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.4)" },
+  modalSheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10, maxHeight: "70%" },
+  modalHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.15)", marginBottom: 12 },
+  modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+  modalTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.4 },
+  modalList: { marginTop: 4 },
+  modalEmpty: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", paddingVertical: 24, textAlign: "center" },
+  memberRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(0,0,0,0.08)" },
+  memberAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  memberName: { flex: 1, fontSize: 15.5, fontFamily: "Inter_500Medium", color: "#15101F" },
   input: {
     flex: 1, backgroundColor: "#D3C4F2", borderRadius: 20,
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
