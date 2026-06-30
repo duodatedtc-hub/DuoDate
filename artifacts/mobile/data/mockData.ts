@@ -1,3 +1,5 @@
+import type { BusinessLink } from "@/constants/businessLinks";
+
 export interface FeedMedia {
   key: string;
   kind: "image" | "video";
@@ -32,6 +34,8 @@ export interface Couple {
   kids?: string;
   faith?: string;
   duoAnswers?: string[];
+  /** Business accounts: external links (website, socials, shops) shown to visitors. */
+  business?: { links?: BusinessLink[] };
 }
 
 export interface Experience {
@@ -114,6 +118,14 @@ export const MOCK_COUPLES: Couple[] = [
       { key: "venue_2", kind: "image" },
       { key: "clip_2", kind: "video" },
     ],
+    business: {
+      links: [
+        { type: "website", url: "claphamcollective.co.uk" },
+        { type: "instagram", url: "instagram.com/claphamcollective" },
+        { type: "linkedin", url: "linkedin.com/company/clapham-collective" },
+        { type: "etsy", url: "etsy.com/shop/claphamcollective" },
+      ],
+    },
   },
   {
     id: "c3",
@@ -256,6 +268,14 @@ export const MOCK_COUPLES: Couple[] = [
       { key: "venue_2", kind: "image" },
       { key: "clip_2", kind: "video" },
     ],
+    business: {
+      links: [
+        { type: "website", url: "streathamfine.com" },
+        { type: "instagram", url: "instagram.com/streathamfine" },
+        { type: "amazon", url: "amazon.co.uk/shops/streathamfine" },
+        { type: "facebook", url: "facebook.com/streathamfine" },
+      ],
+    },
   },
 ];
 

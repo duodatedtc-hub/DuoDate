@@ -4,8 +4,10 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Dimensions,
   Image,
+  Linking,
   Modal,
   Platform,
   ScrollView,
@@ -32,11 +34,24 @@ import {
   togetherMonthYearLabel,
 } from "@/constants/profileDetails";
 import DuoStoryCard from "@/components/DuoStoryCard";
+import { linkMeta } from "@/constants/businessLinks";
 import {
   buildInsights,
   calcCompatibility,
   compatTier,
 } from "@/hooks/useCompatibility";
+
+async function openLink(raw?: string) {
+  if (!raw) return;
+  const url = /^https?:\/\//.test(raw) ? raw : `https://${raw}`;
+  try {
+    const ok = await Linking.canOpenURL(url);
+    if (ok) await Linking.openURL(url);
+    else Alert.alert("Can't open link", url);
+  } catch {
+    Alert.alert("Can't open link", url);
+  }
+}
 
 const SW = Dimensions.get("window").width;
 const MEDIA_GAP = 2;
@@ -445,6 +460,41 @@ export default function CoupleDetailScreen() {
             </View>
           ) : null}
 
+          {/* ─────────── BUSINESS LINKS ─────────── */}
+          {couple.accountType === "business" &&
+            couple.business?.links &&
+            couple.business.links.length > 0 && (
+              <View style={s.card}>
+                <View style={s.cardHeader}>
+                  <View style={s.cardHeaderLeft}>
+                    <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: BLUE.border }]}>
+                      <Feather name="link" size={13} color={BLUE.solid} />
+                    </View>
+                    <Text style={s.cardTitle}>Links</Text>
+                  </View>
+                </View>
+                <View style={s.bizLinksWrap}>
+                  {couple.business.links.map((l, i) => {
+                    const meta = linkMeta(l.type);
+                    return (
+                      <TouchableOpacity
+                        key={`${l.type}-${i}`}
+                        style={s.bizLinkPill}
+                        onPress={() => { Haptics.selectionAsync(); openLink(l.url); }}
+                        activeOpacity={0.85}
+                      >
+                        <Feather name={meta.icon as any} size={13} color="#6C3BFF" />
+                        <Text style={s.bizLinkPillText} numberOfLines={1}>
+                          {l.url.replace(/^https?:\/\//, "")}
+                        </Text>
+                        <Feather name="external-link" size={12} color="#6C3BFF" />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
           {/* ─────────── OUR STORY ─────────── */}
           <DuoStoryCard answers={couple.duoAnswers} accountType={couple.accountType} />
 
@@ -828,6 +878,13 @@ const s = StyleSheet.create({
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
   chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  bizLinksWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  bizLinkPill: {
+    flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%",
+    paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999,
+    backgroundColor: "#F3EEFF", borderWidth: 1, borderColor: "rgba(108,59,255,0.22)",
+  },
+  bizLinkPillText: { flexShrink: 1, fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
 
   // ── Match grid ──
   matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
