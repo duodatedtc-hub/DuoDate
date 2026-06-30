@@ -181,7 +181,7 @@ export default function ChatScreen() {
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: WALLPAPER }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
       keyboardVerticalOffset={0}
     >
       <View style={[styles.header, { paddingTop: Platform.OS === "web" ? 28 : insets.top + 4, borderBottomColor: "#000000"}]}>
