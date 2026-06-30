@@ -7,8 +7,7 @@ export type BusinessPostType =
   | "service"
   | "offer"
   | "collab"
-  | "story"
-  | "poll";
+  | "story";
 
 export interface BusinessCard {
   id: string;
@@ -33,6 +32,12 @@ export interface BusinessPollOption {
   votes: number;
 }
 
+export interface BusinessProductShowcase {
+  name: string;
+  price?: string;
+  url?: string;
+}
+
 export interface BusinessPost {
   id: string;
   businessId: string;
@@ -40,20 +45,67 @@ export interface BusinessPost {
   title: string;
   body: string;
   image?: string;
-  /** Whether `image` is a still photo or a video clip. Defaults to image. */
-  mediaKind?: "image" | "video";
-  /** Product showcase price tag, e.g. "£24". */
-  price?: string;
-  /** Poll choices — present only on `poll` posts. */
-  poll?: BusinessPollOption[];
+  /** Optional video URI (mutually exclusive with a static image banner). */
+  video?: string;
   gradient: [string, string];
   timestamp: string;
   likes: number;
   comments: number;
-  /** Running share count (seeded for mock posts). */
   shares?: number;
+  /** Product showcase variant — a named product with optional price + link. */
+  product?: BusinessProductShowcase;
+  /** Poll variant — voters pick one option; counts are display + in-app votes. */
+  poll?: BusinessPollOption[];
   /** When true, this ad is also featured in its own section near the top of the owner's profile. */
   onProfile?: boolean;
+}
+
+// ── Collaboration Marketplace ──────────────────────────────────────────
+export type CollabType =
+  | "Photographer"
+  | "Venue partnership"
+  | "Cross-promotion"
+  | "Supplier"
+  | "Event collab"
+  | "Content creator"
+  | "Other";
+
+export const COLLAB_TYPES: CollabType[] = [
+  "Photographer",
+  "Venue partnership",
+  "Cross-promotion",
+  "Supplier",
+  "Event collab",
+  "Content creator",
+  "Other",
+];
+
+export interface CollabOpportunity {
+  id: string;
+  businessId: string;
+  title: string;
+  description: string;
+  collabType: CollabType;
+  industry: string;
+  location: string;
+  budget?: string;
+  timestamp: string;
+  /** Seeded display count of duos who already expressed interest. */
+  interested: number;
+}
+
+// ── DuoDate Deals ──────────────────────────────────────────────────────
+export interface BusinessDeal {
+  id: string;
+  businessId: string;
+  title: string;
+  description: string;
+  code?: string;
+  /** ISO timestamp; deals past this point drop off the active list. */
+  expiresAt: string;
+  timestamp: string;
+  /** Seeded display count of duos who already claimed the deal. */
+  claimed: number;
 }
 
 export interface BusinessComment {
@@ -196,9 +248,148 @@ export const MOCK_BUSINESS_POSTS: BusinessPost[] = [
   },
 ];
 
+// A product showcase + a poll seeded into the feed so every variant renders.
+MOCK_BUSINESS_POSTS.push(
+  {
+    id: "bp5",
+    businessId: "b3",
+    type: "product",
+    title: "New: the Founder Brand Kit",
+    body: "A done-for-you visual identity bundle for couple-run businesses — logo refresh, 20 social templates and a mini brand guide.",
+    gradient: ["#4A90E2", "#36D1A0"],
+    timestamp: hoursAgo(15),
+    likes: 37,
+    comments: 5,
+    shares: 4,
+    product: { name: "Founder Brand Kit", price: "£480", url: "northside.studio/brand-kit" },
+  },
+  {
+    id: "bp6",
+    businessId: "b2",
+    type: "update",
+    title: "Help us pick our winter pop-up theme 🌿",
+    body: "We're planning a seasonal styling pop-up for duos and want your vote on the direction.",
+    gradient: ["#FF8C42", "#FF5E8A"],
+    timestamp: hoursAgo(20),
+    likes: 52,
+    comments: 9,
+    shares: 6,
+    poll: [
+      { id: "o1", label: "Nordic minimal", votes: 48 },
+      { id: "o2", label: "Botanical glasshouse", votes: 71 },
+      { id: "o3", label: "Candlelit supper club", votes: 39 },
+    ],
+  },
+);
+
+export const MOCK_COLLABS: CollabOpportunity[] = [
+  {
+    id: "co1",
+    businessId: "b2",
+    title: "Looking for a photographer for a winter launch",
+    description:
+      "Styling a botanical winter launch event in January and need a duo photographer to capture the evening — stills + a few reels.",
+    collabType: "Photographer",
+    industry: "Events",
+    location: "Brixton, SW9",
+    budget: "£300–500",
+    timestamp: hoursAgo(5),
+    interested: 7,
+  },
+  {
+    id: "co2",
+    businessId: "b1",
+    title: "Coffee + dessert venue partnership",
+    description:
+      "Want to partner with a dessert or bakery duo to run a weekend 'sweet & flat white' pairing in our Clapham space.",
+    collabType: "Venue partnership",
+    industry: "Food & Drink",
+    location: "Clapham, SW4",
+    budget: "Revenue share",
+    timestamp: hoursAgo(28),
+    interested: 12,
+  },
+  {
+    id: "co3",
+    businessId: "b4",
+    title: "Cross-promo: wellness x events",
+    description:
+      "Seeking an events or hospitality duo to co-host a 'reset & celebrate' new year experience. We bring the breathwork, you bring the space.",
+    collabType: "Cross-promotion",
+    industry: "Health & Wellness",
+    location: "Wimbledon, SW19",
+    timestamp: hoursAgo(40),
+    interested: 4,
+  },
+  {
+    id: "co4",
+    businessId: "b3",
+    title: "Content creator for behind-the-scenes reels",
+    description:
+      "Building a series of founder-story reels for South London couple businesses. Looking for a creator duo to collaborate with monthly.",
+    collabType: "Content creator",
+    industry: "Creative",
+    location: "Peckham, SE15",
+    budget: "£150/reel",
+    timestamp: hoursAgo(60),
+    interested: 9,
+  },
+];
+
+const daysFromNow = (d: number) => new Date(Date.now() + d * 24 * 3600 * 1000).toISOString();
+
+export const MOCK_DEALS: BusinessDeal[] = [
+  {
+    id: "d1",
+    businessId: "b1",
+    title: "2-for-1 flat whites",
+    description: "Bring another duo any weekday before noon and the second round of flat whites is on us.",
+    code: "DUODATE241",
+    expiresAt: daysFromNow(12),
+    timestamp: hoursAgo(6),
+    claimed: 38,
+  },
+  {
+    id: "d2",
+    businessId: "b3",
+    title: "20% off your first brand shoot",
+    description: "New couple-founder clients get 20% off a 2-hour brand photography session booked this season.",
+    code: "FOUNDER20",
+    expiresAt: daysFromNow(25),
+    timestamp: hoursAgo(18),
+    claimed: 16,
+  },
+  {
+    id: "d3",
+    businessId: "b4",
+    title: "Free intro sound bath for two",
+    description: "First-time duos can join a 30-minute intro sound bath on the house — no strings, just a reset.",
+    expiresAt: daysFromNow(8),
+    timestamp: hoursAgo(30),
+    claimed: 24,
+  },
+  {
+    id: "d4",
+    businessId: "b2",
+    title: "£50 off event styling consults",
+    description: "Book a winter event styling consultation and take £50 off when you mention DuoDate.",
+    code: "BLOOM50",
+    expiresAt: daysFromNow(20),
+    timestamp: hoursAgo(44),
+    claimed: 11,
+  },
+];
+
 export function getBusiness(id: string): BusinessCard | undefined {
   return MOCK_BUSINESSES.find((b) => b.id === id);
 }
+
+/** Matching candidate pool — every mock business except the viewer's own. */
+export function matchingCandidates(): BusinessCard[] {
+  return MOCK_BUSINESSES.filter((b) => b.id !== "me");
+}
+
+export const COLLAB_TYPE_FILTERS = ["All", ...COLLAB_TYPES] as const;
 
 export const POST_TYPE_LABEL: Record<BusinessPostType, string> = {
   update: "Update",
@@ -207,145 +398,4 @@ export const POST_TYPE_LABEL: Record<BusinessPostType, string> = {
   offer: "Offer",
   collab: "Collaboration",
   story: "Success Story",
-  poll: "Poll",
 };
-
-// ── Collaboration Marketplace ──────────────────────────────────────────
-export const COLLAB_TYPES: string[] = [
-  "Brand collaboration",
-  "Joint event",
-  "Cross-promotion",
-  "Supplier / Wholesale",
-  "Photographer / Content",
-  "Marketing / PR",
-  "Venue partnership",
-  "Pop-up / Market stall",
-  "Other",
-];
-
-export interface Collab {
-  id: string;
-  /** "me" for the signed-in business, otherwise a MOCK_BUSINESSES id. */
-  businessId: string;
-  title: string;
-  description: string;
-  collabType: string;
-  industry: string;
-  location: string;
-  timestamp: string;
-  /** Seeded interest count (the user's own interest is tracked separately). */
-  interested: number;
-}
-
-export const MOCK_COLLABS: Collab[] = [
-  {
-    id: "co1",
-    businessId: "b2",
-    title: "Coffee or dessert duo for winter launch",
-    description:
-      "Styling an intimate winter launch event in January and looking to partner with a local coffee or dessert duo to cater 40 guests. Cross-promo to both audiences.",
-    collabType: "Joint event",
-    industry: "Events",
-    location: "Brixton, SW9",
-    timestamp: hoursAgo(5),
-    interested: 12,
-  },
-  {
-    id: "co2",
-    businessId: "b3",
-    title: "Brand shoot trade for wellness duo",
-    description:
-      "Offering a half-day brand photography session in exchange for a couples wellness package. Great for building both portfolios.",
-    collabType: "Cross-promotion",
-    industry: "Creative",
-    location: "Peckham, SE15",
-    timestamp: hoursAgo(20),
-    interested: 7,
-  },
-  {
-    id: "co3",
-    businessId: "b1",
-    title: "Wholesale beans for South London cafés",
-    description:
-      "We roast weekly and have capacity for two more wholesale partners. Ideal for cafés, restaurants or studios wanting speciality beans.",
-    collabType: "Supplier / Wholesale",
-    industry: "Food & Drink",
-    location: "Clapham, SW4",
-    timestamp: hoursAgo(34),
-    interested: 18,
-  },
-  {
-    id: "co4",
-    businessId: "b4",
-    title: "Sound bath + supper club pop-up",
-    description:
-      "Planning a monthly wellness supper club and seeking a chef duo and an intimate venue. Let's build something restorative together.",
-    collabType: "Pop-up / Market stall",
-    industry: "Health & Wellness",
-    location: "Wimbledon, SW19",
-    timestamp: hoursAgo(52),
-    interested: 9,
-  },
-];
-
-export function getCollab(id: string): Collab | undefined {
-  return MOCK_COLLABS.find((c) => c.id === id);
-}
-
-// ── DuoDate Deals ──────────────────────────────────────────────────────
-const daysFromNow = (d: number) =>
-  new Date(Date.now() + d * 24 * 3600 * 1000).toISOString();
-
-export interface Deal {
-  id: string;
-  /** "me" for the signed-in business, otherwise a MOCK_BUSINESSES id. */
-  businessId: string;
-  title: string;
-  description: string;
-  /** Headline saving, e.g. "2-for-1" or "20% off". */
-  discount: string;
-  /** Optional redemption code shown to members. */
-  code?: string;
-  /** ISO date the offer expires. */
-  expiresAt: string;
-  timestamp: string;
-}
-
-export const MOCK_DEALS: Deal[] = [
-  {
-    id: "d1",
-    businessId: "b1",
-    title: "2-for-1 flat whites for duos",
-    description:
-      "Bring another couple this weekend and enjoy two-for-one on all flat whites. Show your DuoDate profile at the till.",
-    discount: "2-for-1",
-    code: "DUODATE2",
-    expiresAt: daysFromNow(6),
-    timestamp: hoursAgo(4),
-  },
-  {
-    id: "d2",
-    businessId: "b4",
-    title: "20% off couples sound baths",
-    description:
-      "Reconnect midweek — 20% off any couples sound bath or breathwork session booked through DuoDate.",
-    discount: "20% off",
-    code: "RESET20",
-    expiresAt: daysFromNow(14),
-    timestamp: hoursAgo(28),
-  },
-  {
-    id: "d3",
-    businessId: "b3",
-    title: "Free extra edits on brand shoots",
-    description:
-      "Book a couple-founder brand shoot this month and receive 10 extra edited images, on the house.",
-    discount: "Bonus edits",
-    expiresAt: daysFromNow(21),
-    timestamp: hoursAgo(46),
-  },
-];
-
-export function getDeal(id: string): Deal | undefined {
-  return MOCK_DEALS.find((d) => d.id === id);
-}

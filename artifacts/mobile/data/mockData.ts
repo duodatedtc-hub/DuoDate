@@ -54,6 +54,14 @@ export interface MessageItem {
   text: string;
   senderId: "me" | string;
   timestamp: string;
+  /** Business messaging upgrade — structured business attachments. */
+  kind?: "collab-request" | "product-share";
+  meta?: {
+    collabType?: string;
+    productName?: string;
+    price?: string;
+    url?: string;
+  };
 }
 
 export const MOCK_COUPLES: Couple[] = [

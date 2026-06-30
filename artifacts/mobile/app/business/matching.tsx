@@ -7,7 +7,6 @@ import {
   Alert,
   Animated,
   Dimensions,
-  Modal,
   PanResponder,
   Platform,
   StyleSheet,
@@ -18,221 +17,123 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
-import { useColors } from "@/hooks/useColors";
-import { MOCK_BUSINESSES, type BusinessCard } from "@/data/businessData";
+import { BusinessLockedScreen } from "@/components/BusinessGate";
+import { BIZ } from "@/utils/businessUi";
+import { matchingCandidates, getBusiness, type BusinessCard } from "@/data/businessData";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.3;
+const { width: SCREEN_W } = Dimensions.get("window");
+const SWIPE_THRESHOLD = SCREEN_W * 0.28;
 
 export default function BusinessMatchingScreen() {
-  const colors = useColors();
-  const c = {
-    ...colors,
-    background: "#FFFFFF",
-    card: "#FFFFFF",
-    foreground: "#15101F",
-    mutedForeground: "rgba(21,16,31,0.55)",
-    muted: "#F4F4F7",
-    border: "rgba(0,0,0,0.07)",
-    primary: "#6C3BFF",
-  };
+  const c = BIZ;
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
-    profile,
-    businessMatchDecisions,
-    businessMatches,
+    businessSwipes,
     swipeBusiness,
+    businessMatches,
+    requestBusinessConnection,
+    businessConnections,
+    isPremium,
+    upgradeToPremium,
+    isVerifiedBusiness,
   } = useApp();
 
-  const isBusiness = profile?.accountType === "business";
-  const topPad = Platform.OS === "web" ? 52 : insets.top;
-
-  const [matchBusiness, setMatchBusiness] = useState<BusinessCard | null>(null);
-
-  const deck = useMemo(
-    () => MOCK_BUSINESSES.filter((b) => !businessMatchDecisions[b.id]),
-    [businessMatchDecisions],
+  // Candidates not yet swiped this session start from persisted swipes.
+  const initialDeck = useMemo(
+    () => matchingCandidates().filter((b) => !businessSwipes[b.id]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   );
+  const [deck, setDeck] = useState<BusinessCard[]>(initialDeck);
+  const [matchModal, setMatchModal] = useState<BusinessCard | null>(null);
 
-  const top = deck[0];
-  const next = deck[1];
+  const position = useRef(new Animated.ValueXY()).current;
 
-  // Keep latest top card available inside the (memoised) PanResponder closures.
-  const topRef = useRef<BusinessCard | undefined>(top);
-  topRef.current = top;
-
-  const pan = useRef(new Animated.ValueXY()).current;
-
-  const rotate = pan.x.interpolate({
-    inputRange: [-SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2],
+  const rotate = position.x.interpolate({
+    inputRange: [-SCREEN_W / 2, 0, SCREEN_W / 2],
     outputRange: ["-9deg", "0deg", "9deg"],
-    extrapolate: "clamp",
   });
-  const interestedOpacity = pan.x.interpolate({
-    inputRange: [0, SCREEN_WIDTH * 0.18],
-    outputRange: [0, 1],
-    extrapolate: "clamp",
-  });
-  const skipOpacity = pan.x.interpolate({
-    inputRange: [-SCREEN_WIDTH * 0.18, 0],
-    outputRange: [1, 0],
-    extrapolate: "clamp",
-  });
+  const likeOpacity = position.x.interpolate({ inputRange: [0, SWIPE_THRESHOLD], outputRange: [0, 1], extrapolate: "clamp" });
+  const skipOpacity = position.x.interpolate({ inputRange: [-SWIPE_THRESHOLD, 0], outputRange: [1, 0], extrapolate: "clamp" });
 
-  function applyDecision(business: BusinessCard, decision: "interested" | "skip") {
-    const matched = swipeBusiness(business.id, decision);
-    if (matched) {
+  function advance(direction: "interested" | "skip", card: BusinessCard) {
+    const matched = swipeBusiness(card.id, direction);
+    setDeck((prev) => prev.slice(1));
+    position.setValue({ x: 0, y: 0 });
+    if (direction === "interested" && matched) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setMatchBusiness(business);
+      setMatchModal(card);
     }
   }
 
-  function animateOff(direction: 1 | -1, decision: "interested" | "skip") {
-    const business = topRef.current;
-    if (!business) return;
-    Animated.timing(pan, {
-      toValue: { x: direction * (SCREEN_WIDTH + 120), y: 0 },
-      duration: 240,
-      useNativeDriver: true,
-    }).start(() => {
-      pan.setValue({ x: 0, y: 0 });
-      applyDecision(business, decision);
-    });
-  }
-
-  function handleSkip() {
-    if (!topRef.current) return;
-    Haptics.selectionAsync();
-    animateOff(-1, "skip");
-  }
-
-  function handleInterested() {
-    if (!topRef.current) return;
-    if (!isBusiness) {
-      Alert.alert(
-        "Business accounts only",
-        "Switch to a Business account in your profile to use this.",
-      );
+  function forceSwipe(direction: "interested" | "skip") {
+    const card = deck[0];
+    if (!card) return;
+    if (!isVerifiedBusiness) {
+      gateAlert();
       return;
     }
-    Haptics.selectionAsync();
-    animateOff(1, "interested");
+    Animated.timing(position, {
+      toValue: { x: direction === "interested" ? SCREEN_W * 1.3 : -SCREEN_W * 1.3, y: 0 },
+      duration: 220,
+      useNativeDriver: false,
+    }).start(() => advance(direction, card));
   }
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_e, g) =>
-        Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
-      onPanResponderMove: (_e, g) => {
-        pan.setValue({ x: g.dx, y: g.dy * 0.18 });
-      },
-      onPanResponderRelease: (_e, g) => {
-        const business = topRef.current;
-        if (g.dx > SWIPE_THRESHOLD) {
-          if (!isBusiness) {
-            Alert.alert(
-              "Business accounts only",
-              "Switch to a Business account in your profile to use this.",
+  function gateAlert() {
+    Haptics.selectionAsync();
+    Alert.alert(
+      "Verified businesses only",
+      "Swiping to match with other businesses requires a verified business account. Verify your business in the Business Hub.",
+    );
+  }
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => isVerifiedBusiness,
+        onMoveShouldSetPanResponder: (_, g) => isVerifiedBusiness && Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
+        onPanResponderMove: (_, g) => position.setValue({ x: g.dx, y: g.dy }),
+        onPanResponderRelease: (_, g) => {
+          const card = deck[0];
+          if (!card) return;
+          if (g.dx > SWIPE_THRESHOLD) {
+            Animated.timing(position, { toValue: { x: SCREEN_W * 1.3, y: g.dy }, duration: 220, useNativeDriver: false }).start(() =>
+              advance("interested", card),
             );
-            Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: true, friction: 6 }).start();
-            return;
+          } else if (g.dx < -SWIPE_THRESHOLD) {
+            Animated.timing(position, { toValue: { x: -SCREEN_W * 1.3, y: g.dy }, duration: 220, useNativeDriver: false }).start(() =>
+              advance("skip", card),
+            );
+          } else {
+            Animated.spring(position, { toValue: { x: 0, y: 0 }, useNativeDriver: false, friction: 6 }).start();
           }
-          if (!business) return;
-          Animated.timing(pan, {
-            toValue: { x: SCREEN_WIDTH + 120, y: 0 },
-            duration: 240,
-            useNativeDriver: true,
-          }).start(() => {
-            pan.setValue({ x: 0, y: 0 });
-            applyDecision(business, "interested");
-          });
-        } else if (g.dx < -SWIPE_THRESHOLD) {
-          if (!business) return;
-          Animated.timing(pan, {
-            toValue: { x: -SCREEN_WIDTH - 120, y: 0 },
-            duration: 240,
-            useNativeDriver: true,
-          }).start(() => {
-            pan.setValue({ x: 0, y: 0 });
-            applyDecision(business, "skip");
-          });
-        } else {
-          Animated.spring(pan, {
-            toValue: { x: 0, y: 0 },
-            useNativeDriver: true,
-            friction: 6,
-          }).start();
-        }
-      },
-    }),
-  ).current;
+        },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deck, isVerifiedBusiness],
+  );
 
-  function openMatchChat() {
-    if (!matchBusiness) return;
-    const id = matchBusiness.coupleId ?? matchBusiness.id;
-    setMatchBusiness(null);
-    Haptics.selectionAsync();
-    router.push(`/chat/${id}`);
+  function openMatchChat(card: BusinessCard) {
+    setMatchModal(null);
+    if (businessConnections[card.id] !== "connected") requestBusinessConnection(card.id);
+    router.push(`/chat/${card.id}` as any);
   }
 
-  function renderCard(business: BusinessCard) {
+  const topPad = Platform.OS === "web" ? 52 : insets.top;
+
+  if (!isPremium) {
     return (
-      <>
-        <LinearGradient
-          colors={[business.gradient[0], business.gradient[1]]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={s.cardBanner}
-        >
-          <View style={s.cardLogo}>
-            <Text style={s.cardLogoEmoji}>{business.logoEmoji}</Text>
-          </View>
-          {business.verified ? (
-            <View style={s.verifiedPill}>
-              <Feather name="check-circle" size={12} color="#FFFFFF" />
-              <Text style={s.verifiedText}>Verified</Text>
-            </View>
-          ) : null}
-        </LinearGradient>
-
-        <View style={s.cardBody}>
-          <Text style={[s.cardName, { color: c.foreground }]} numberOfLines={1}>
-            {business.name}
-          </Text>
-          <Text style={[s.cardOwners, { color: c.mutedForeground }]} numberOfLines={1}>
-            {business.owners}
-          </Text>
-
-          <View style={s.chipRow}>
-            <View style={[s.chip, { backgroundColor: c.muted, borderColor: c.border }]}>
-              <Feather name="briefcase" size={12} color={c.primary} />
-              <Text style={[s.chipText, { color: c.foreground }]} numberOfLines={1}>
-                {business.industry}
-              </Text>
-            </View>
-            <View style={[s.chip, { backgroundColor: c.muted, borderColor: c.border }]}>
-              <Feather name="map-pin" size={12} color={c.mutedForeground} />
-              <Text style={[s.chipText, { color: c.foreground }]} numberOfLines={1}>
-                {business.location}
-              </Text>
-            </View>
-          </View>
-
-          <View style={s.ratingRow}>
-            <Feather name="star" size={14} color="#FF8C42" />
-            <Text style={[s.ratingText, { color: c.foreground }]}>{business.rating.toFixed(1)}</Text>
-            <Text style={[s.reviewsText, { color: c.mutedForeground }]}>
-              {business.reviews} reviews
-            </Text>
-          </View>
-
-          <Text style={[s.cardDescription, { color: c.mutedForeground }]}>
-            {business.description}
-          </Text>
-        </View>
-      </>
+      <BusinessLockedScreen
+        icon="zap"
+        title="Business Matching"
+        subtitle="Swipe to connect with partners"
+        message="Business Matching is a Premium feature. Upgrade to swipe and match with other couple-run businesses for partnerships."
+        ctaLabel="Upgrade to Premium"
+        onCta={upgradeToPremium}
+        onBack={() => router.back()}
+      />
     );
   }
 
@@ -244,312 +145,231 @@ export default function BusinessMatchingScreen() {
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle} numberOfLines={1}>Business Matching</Text>
-          <Text style={s.headerSub} numberOfLines={1}>Find duos to partner with</Text>
+          <Text style={s.headerSub} numberOfLines={1}>Swipe to connect with partners</Text>
         </View>
         {businessMatches.length > 0 ? (
-          <View style={[s.matchesChip, { backgroundColor: c.primary + "12", borderColor: c.primary + "33" }]}>
-            <Feather name="heart" size={12} color={c.primary} />
-            <Text style={[s.matchesChipText, { color: c.primary }]}>{businessMatches.length}</Text>
+          <View style={[s.matchPill, { backgroundColor: c.primary + "14" }]}>
+            <Feather name="zap" size={13} color={c.primary} />
+            <Text style={[s.matchPillText, { color: c.primary }]}>{businessMatches.length}</Text>
           </View>
         ) : null}
       </View>
 
-      <View style={[s.deckArea, { paddingBottom: insets.bottom + 24 }]}>
-        {top ? (
-          <View style={s.cardStack}>
-            {next ? (
-              <View style={[s.cardBase, s.cardBehind, { backgroundColor: c.card, borderColor: c.border }]}>
-                {renderCard(next)}
-              </View>
-            ) : null}
-
-            <Animated.View
-              style={[
-                s.cardBase,
-                {
-                  backgroundColor: c.card,
-                  borderColor: c.border,
-                  transform: [
-                    { translateX: pan.x },
-                    { translateY: pan.y },
-                    { rotate },
-                  ],
-                },
-              ]}
-              {...panResponder.panHandlers}
-            >
-              <Animated.View style={[s.stamp, s.stampInterested, { opacity: interestedOpacity }]}>
-                <Text style={s.stampInterestedText}>INTERESTED</Text>
-              </Animated.View>
-              <Animated.View style={[s.stamp, s.stampSkip, { opacity: skipOpacity }]}>
-                <Text style={s.stampSkipText}>SKIP</Text>
-              </Animated.View>
-              {renderCard(top)}
-            </Animated.View>
-          </View>
-        ) : (
-          <View style={s.emptyState}>
-            <View style={[s.emptyIcon, { backgroundColor: c.primary + "12" }]}>
-              <Feather name="check-circle" size={28} color={c.primary} />
+      {!isVerifiedBusiness ? (
+        <View style={s.gateWrap}>
+          <View style={[s.gateCard, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View style={[s.gateIcon, { backgroundColor: c.primary + "14" }]}>
+              <Feather name="shield" size={26} color={c.primary} />
             </View>
-            <Text style={[s.emptyTitle, { color: c.foreground }]}>You're all caught up</Text>
-            <Text style={[s.emptyText, { color: c.mutedForeground }]}>
-              You've reviewed every business for now. Check back soon for new duos to partner with.
+            <Text style={[s.gateTitle, { color: c.foreground }]}>Verify to start matching</Text>
+            <Text style={[s.gateText, { color: c.mutedForeground }]}>
+              Swiping to match with other couple-run businesses requires a verified business account. Verify your business in the Business Hub.
             </Text>
-          </View>
-        )}
-
-        {top ? (
-          <View style={s.actionRow}>
-            <TouchableOpacity
-              style={[s.actionBtn, { backgroundColor: c.card, borderColor: c.border }]}
-              onPress={handleSkip}
-              activeOpacity={0.85}
-            >
-              <Feather name="x" size={26} color="#FF3B30" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[s.actionBtn, s.actionBtnBig, { backgroundColor: c.primary }]}
-              onPress={handleInterested}
-              activeOpacity={0.85}
-            >
-              <Feather name="heart" size={28} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-        ) : null}
-      </View>
-
-      {/* ── It's a match! modal ─────────────────────────────────────── */}
-      <Modal
-        visible={!!matchBusiness}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setMatchBusiness(null)}
-      >
-        <View style={s.matchOverlay}>
-          <View style={s.matchBackdrop} />
-          <View style={[s.matchCard, { backgroundColor: c.card, borderColor: c.border }]}>
-            <LinearGradient
-              colors={matchBusiness ? [matchBusiness.gradient[0], matchBusiness.gradient[1]] : ["#6C3BFF", "#4A90E2"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={s.matchLogo}
-            >
-              <Text style={s.matchLogoEmoji}>{matchBusiness?.logoEmoji ?? "🤝"}</Text>
-            </LinearGradient>
-            <Text style={[s.matchTitle, { color: c.foreground }]}>It's a match!</Text>
-            <Text style={[s.matchText, { color: c.mutedForeground }]}>
-              You and {matchBusiness?.name} are both interested in connecting. Start a conversation.
-            </Text>
-            <TouchableOpacity
-              style={[s.matchMessageBtn, { backgroundColor: c.primary }]}
-              onPress={openMatchChat}
-              activeOpacity={0.9}
-            >
-              <Feather name="message-circle" size={18} color="#FFFFFF" />
-              <Text style={s.matchMessageText}>Message</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={s.matchKeepBtn}
-              onPress={() => setMatchBusiness(null)}
-              activeOpacity={0.8}
-            >
-              <Text style={[s.matchKeepText, { color: c.mutedForeground }]}>Keep swiping</Text>
+            <TouchableOpacity style={[s.gateBtn, { backgroundColor: c.primary }]} onPress={() => router.push("/business-hub" as any)} activeOpacity={0.85}>
+              <Feather name="shield" size={16} color="#fff" />
+              <Text style={s.gateBtnText}>Go to Business Hub</Text>
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      ) : deck.length === 0 ? (
+        <View style={s.gateWrap}>
+          <View style={[s.gateCard, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View style={[s.gateIcon, { backgroundColor: c.green + "14" }]}>
+              <Feather name="check-circle" size={26} color={c.green} />
+            </View>
+            <Text style={[s.gateTitle, { color: c.foreground }]}>You're all caught up</Text>
+            <Text style={[s.gateText, { color: c.mutedForeground }]}>
+              You've reviewed every business for now. Check back soon for new partners.
+            </Text>
+            {businessMatches.length > 0 ? (
+              <TouchableOpacity style={[s.gateBtn, { backgroundColor: c.primary }]} onPress={() => router.push("/(tabs)/messages" as any)} activeOpacity={0.85}>
+                <Feather name="message-circle" size={16} color="#fff" />
+                <Text style={s.gateBtnText}>View your matches</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </View>
+      ) : (
+        <View style={s.deckWrap}>
+          <View style={s.cardStack}>
+            {deck.slice(0, 3).map((card, idx) => {
+              const isTop = idx === 0;
+              if (isTop) {
+                return (
+                  <Animated.View
+                    key={card.id}
+                    {...panResponder.panHandlers}
+                    style={[
+                      s.card,
+                      { backgroundColor: c.card, borderColor: c.border },
+                      { transform: [{ translateX: position.x }, { translateY: position.y }, { rotate }] },
+                    ]}
+                  >
+                    <Animated.View style={[s.stamp, s.stampLike, { opacity: likeOpacity }]}>
+                      <Text style={[s.stampText, { color: c.green }]}>INTERESTED</Text>
+                    </Animated.View>
+                    <Animated.View style={[s.stamp, s.stampSkip, { opacity: skipOpacity }]}>
+                      <Text style={[s.stampText, { color: c.destructive }]}>SKIP</Text>
+                    </Animated.View>
+                    <MatchCardContent card={card} c={c} />
+                  </Animated.View>
+                );
+              }
+              return (
+                <View
+                  key={card.id}
+                  style={[
+                    s.card,
+                    s.cardBehind,
+                    { backgroundColor: c.card, borderColor: c.border, top: idx * 8, transform: [{ scale: 1 - idx * 0.04 }] },
+                  ]}
+                >
+                  <MatchCardContent card={card} c={c} />
+                </View>
+              );
+            })}
+          </View>
+
+          <View style={s.controls}>
+            <TouchableOpacity style={[s.ctrlBtn, { borderColor: c.border, backgroundColor: c.card }]} onPress={() => forceSwipe("skip")} activeOpacity={0.85}>
+              <Feather name="x" size={26} color={c.destructive} />
+            </TouchableOpacity>
+            <TouchableOpacity style={[s.ctrlBtnLg, { backgroundColor: c.primary }]} onPress={() => forceSwipe("interested")} activeOpacity={0.85}>
+              <Feather name="zap" size={26} color="#fff" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      {matchModal ? (
+        <View style={s.matchOverlay}>
+          <View style={[s.matchModal, { backgroundColor: c.card }]}>
+            <LinearGradient colors={matchModal.gradient} style={s.matchLogo} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+              <Text style={s.matchLogoEmoji}>{matchModal.logoEmoji}</Text>
+            </LinearGradient>
+            <Text style={[s.matchTitle, { color: c.foreground }]}>It's a Business Match!</Text>
+            <Text style={[s.matchSub, { color: c.mutedForeground }]}>
+              You and {matchModal.name} are both interested in connecting.
+            </Text>
+            <TouchableOpacity style={[s.matchPrimary, { backgroundColor: c.primary }]} onPress={() => openMatchChat(matchModal)} activeOpacity={0.9}>
+              <Feather name="message-circle" size={17} color="#fff" />
+              <Text style={s.matchPrimaryText}>Send a message</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={s.matchSecondary} onPress={() => setMatchModal(null)} activeOpacity={0.8}>
+              <Text style={[s.matchSecondaryText, { color: c.mutedForeground }]}>Keep swiping</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : null}
     </View>
+  );
+}
+
+function MatchCardContent({ card, c }: { card: BusinessCard; c: typeof BIZ }) {
+  return (
+    <>
+      <LinearGradient colors={card.gradient} style={s.cardBanner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+        <View style={s.cardLogo}>
+          <Text style={s.cardLogoEmoji}>{card.logoEmoji}</Text>
+        </View>
+        {card.verified ? (
+          <View style={s.cardVerified}>
+            <Feather name="check-circle" size={13} color="#fff" />
+            <Text style={s.cardVerifiedText}>Verified</Text>
+          </View>
+        ) : null}
+      </LinearGradient>
+      <View style={s.cardBody}>
+        <View style={s.cardNameRow}>
+          <Text style={[s.cardName, { color: c.foreground }]} numberOfLines={1}>{card.name}</Text>
+          <View style={s.cardRating}>
+            <Feather name="star" size={13} color="#FF9500" />
+            <Text style={[s.cardRatingText, { color: c.foreground }]}>{card.rating.toFixed(1)}</Text>
+          </View>
+        </View>
+        <Text style={[s.cardOwners, { color: c.mutedForeground }]} numberOfLines={1}>{card.owners}</Text>
+        <View style={s.cardTags}>
+          <View style={[s.cardTag, { backgroundColor: c.primary + "12" }]}>
+            <Feather name="briefcase" size={12} color={c.primary} />
+            <Text style={[s.cardTagText, { color: c.primary }]}>{card.industry}</Text>
+          </View>
+          <View style={[s.cardTag, { backgroundColor: c.blue + "12" }]}>
+            <Feather name="map-pin" size={12} color={c.blue} />
+            <Text style={[s.cardTagText, { color: c.blue }]}>{card.location}</Text>
+          </View>
+        </View>
+        <Text style={[s.cardDesc, { color: c.mutedForeground }]} numberOfLines={4}>{card.description}</Text>
+      </View>
+    </>
   );
 }
 
 const s = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.07)",
+    flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
+    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.07)",
   },
   backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#F4F4F7",
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.07)",
-    alignItems: "center",
-    justifyContent: "center",
+    width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.07)", alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },
-  matchesChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  matchesChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  matchPill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999 },
+  matchPillText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
 
-  deckArea: { flex: 1, paddingHorizontal: 20, paddingTop: 20, justifyContent: "space-between" },
-  cardStack: { flex: 1, alignItems: "center", justifyContent: "center" },
-  cardBase: {
-    width: "100%",
-    borderRadius: 20,
-    borderWidth: 1,
-    overflow: "hidden",
-    shadowColor: "#15101F",
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 4,
+  gateWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  gateCard: {
+    width: "100%", borderRadius: 22, borderWidth: 1, padding: 26, alignItems: "center", gap: 12,
+    shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3,
   },
-  cardBehind: {
-    position: "absolute",
-    top: 14,
-    left: 0,
-    right: 0,
-    transform: [{ scale: 0.96 }],
-    opacity: 0.6,
-  },
-  cardBanner: {
-    height: 150,
-    padding: 18,
-    justifyContent: "space-between",
-  },
-  cardLogo: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.18)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.28)",
-  },
-  cardLogoEmoji: { fontSize: 30 },
-  verifiedPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    backgroundColor: "rgba(74,144,226,0.9)",
-  },
-  verifiedText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
+  gateIcon: { width: 58, height: 58, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  gateTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
+  gateText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 21 },
+  gateBtn: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 14, marginTop: 6 },
+  gateBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
-  cardBody: { padding: 18, gap: 8 },
-  cardName: { fontSize: 20, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
+  deckWrap: { flex: 1, paddingHorizontal: 20, paddingTop: 16 },
+  cardStack: { flex: 1, alignItems: "center" },
+  card: {
+    position: "absolute", width: "100%", height: "94%", borderRadius: 24, borderWidth: 1, overflow: "hidden",
+    shadowColor: "#15101F", shadowOpacity: 0.1, shadowRadius: 20, shadowOffset: { width: 0, height: 12 }, elevation: 5,
+  },
+  cardBehind: { },
+  cardBanner: { height: "44%", alignItems: "center", justifyContent: "center" },
+  cardLogo: { width: 84, height: 84, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
+  cardLogoEmoji: { fontSize: 44 },
+  cardVerified: { position: "absolute", top: 16, right: 16, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(0,0,0,0.28)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  cardVerifiedText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  cardBody: { flex: 1, padding: 20, gap: 10 },
+  cardNameRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  cardName: { flex: 1, fontSize: 22, fontFamily: "Inter_600SemiBold", letterSpacing: -0.4 },
+  cardRating: { flexDirection: "row", alignItems: "center", gap: 4 },
+  cardRatingText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   cardOwners: { fontSize: 14, fontFamily: "Inter_400Regular" },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  chipText: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  ratingRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
-  ratingText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  reviewsText: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  cardDescription: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21, marginTop: 4 },
+  cardTags: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
+  cardTag: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999 },
+  cardTagText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold" },
+  cardDesc: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21, marginTop: 2 },
 
-  stamp: {
-    position: "absolute",
-    zIndex: 20,
-    top: 22,
-    borderWidth: 3,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-  },
-  stampInterested: {
-    left: 22,
-    borderColor: "#6C3BFF",
-    backgroundColor: "rgba(108,59,255,0.12)",
-    transform: [{ rotate: "-12deg" }],
-  },
-  stampInterestedText: { color: "#6C3BFF", fontFamily: "Inter_700Bold", fontSize: 18, letterSpacing: 2 },
-  stampSkip: {
-    right: 22,
-    borderColor: "#FF3B30",
-    backgroundColor: "rgba(255,59,48,0.12)",
-    transform: [{ rotate: "12deg" }],
-  },
-  stampSkipText: { color: "#FF3B30", fontFamily: "Inter_700Bold", fontSize: 18, letterSpacing: 2 },
+  stamp: { position: "absolute", top: 28, zIndex: 10, borderWidth: 3, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 5 },
+  stampLike: { left: 22, borderColor: "#2BB673", transform: [{ rotate: "-14deg" }] },
+  stampSkip: { right: 22, borderColor: "#FF3B30", transform: [{ rotate: "14deg" }] },
+  stampText: { fontSize: 22, fontFamily: "Inter_700Bold", letterSpacing: 1 },
 
-  actionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 28,
-    paddingTop: 20,
-  },
-  actionBtn: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    shadowColor: "#15101F",
-    shadowOpacity: 0.06,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
-  },
-  actionBtnBig: { width: 68, height: 68, borderRadius: 34, borderWidth: 0 },
+  controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 28, paddingVertical: 18 },
+  ctrlBtn: { width: 60, height: 60, borderRadius: 30, borderWidth: 1, alignItems: "center", justifyContent: "center", shadowColor: "#15101F", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  ctrlBtnLg: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", shadowColor: "#6C3BFF", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
 
-  emptyState: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14, paddingHorizontal: 16 },
-  emptyIcon: { width: 64, height: 64, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  emptyTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
-  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21, textAlign: "center" },
-
-  matchOverlay: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28 },
-  matchBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.5)" },
-  matchCard: {
-    width: "100%",
-    maxWidth: 360,
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 26,
-    alignItems: "center",
-    gap: 12,
-  },
-  matchLogo: {
-    width: 72,
-    height: 72,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 4,
-  },
-  matchLogoEmoji: { fontSize: 38 },
-  matchTitle: { fontSize: 24, fontFamily: "Inter_700Bold", letterSpacing: -0.4 },
-  matchText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21, textAlign: "center" },
-  matchMessageBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    alignSelf: "stretch",
-    paddingVertical: 14,
-    borderRadius: 14,
-    marginTop: 8,
-  },
-  matchMessageText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
-  matchKeepBtn: { paddingVertical: 8 },
-  matchKeepText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  matchOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(20,16,29,0.55)", alignItems: "center", justifyContent: "center", padding: 30 },
+  matchModal: { width: "100%", borderRadius: 26, padding: 28, alignItems: "center", gap: 12 },
+  matchLogo: { width: 88, height: 88, borderRadius: 26, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  matchLogoEmoji: { fontSize: 46 },
+  matchTitle: { fontSize: 23, fontFamily: "Inter_700Bold", letterSpacing: -0.4 },
+  matchSub: { fontSize: 14.5, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 21 },
+  matchPrimary: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", paddingVertical: 15, borderRadius: 16, marginTop: 8 },
+  matchPrimaryText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  matchSecondary: { paddingVertical: 8 },
+  matchSecondaryText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 });

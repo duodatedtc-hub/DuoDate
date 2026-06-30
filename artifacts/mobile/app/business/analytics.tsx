@@ -1,66 +1,72 @@
 import { Feather } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
-import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import React, { useMemo } from "react";
-import {
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import React from "react";
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
-import { useColors } from "@/hooks/useColors";
+import { BusinessLockedScreen } from "@/components/BusinessGate";
+import { BIZ } from "@/utils/businessUi";
 
-export default function BusinessAnalyticsScreen() {
-  const colors = useColors();
-  const c = {
-    ...colors,
-    background: "#FFFFFF",
-    card: "#FFFFFF",
-    foreground: "#15101F",
-    mutedForeground: "rgba(21,16,31,0.55)",
-    muted: "#F4F4F7",
-    border: "rgba(0,0,0,0.07)",
-    primary: "#6C3BFF",
-  };
+export default function AnalyticsScreen() {
+  const c = BIZ;
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, businessPosts, likedBusinessPosts, businessComments, getBusinessAnalytics } = useApp();
+  const { businessAnalytics: a, isPremium, upgradeToPremium, isVerifiedBusiness } = useApp();
 
-  const analytics = useMemo(() => getBusinessAnalytics(), [getBusinessAnalytics]);
-
-  const myPosts = useMemo(
-    () =>
-      businessPosts
-        .filter((p) => p.businessId === "me")
-        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
-    [businessPosts],
-  );
-
-  const ACCENT = { purple: "#6C3BFF", blue: "#4A90E2", orange: "#FF8C42", green: "#2BB673" };
-
-  const metricTiles: { icon: keyof typeof Feather.glyphMap; label: string; value: number; color: string }[] = [
-    { icon: "users", label: "Connection requests", value: analytics.connectionRequests, color: ACCENT.blue },
-    { icon: "user-check", label: "Connected", value: analytics.connected, color: ACCENT.green },
-    { icon: "target", label: "Leads", value: analytics.leads, color: ACCENT.orange },
-    { icon: "edit-3", label: "Posts", value: analytics.posts, color: ACCENT.purple },
-    { icon: "tag", label: "Active deals", value: analytics.deals, color: ACCENT.orange },
-    { icon: "heart", label: "Post engagement", value: analytics.postEngagement, color: ACCENT.purple },
+  const headline: { key: string; label: string; value: number; icon: any; tint: string }[] = [
+    { key: "views", label: "Profile views", value: a.profileViews, icon: "eye", tint: c.primary },
+    { key: "engagement", label: "Post engagement", value: a.postEngagement, icon: "heart", tint: c.accent },
+    { key: "matches", label: "Business matches", value: a.matches, icon: "zap", tint: c.blue },
+    { key: "connections", label: "Connections", value: a.connections, icon: "users", tint: c.green },
   ];
 
-  const businessName = profile?.business?.name || profile?.accountName || "Your Business";
+  const breakdown: { key: string; label: string; value: number; icon: any }[] = [
+    { key: "posts", label: "Posts published", value: a.posts, icon: "edit-3" },
+    { key: "requests", label: "Connection requests", value: a.connectionRequests, icon: "user-plus" },
+    { key: "leads", label: "Leads generated", value: a.leads, icon: "trending-up" },
+    { key: "dealClaims", label: "Deal claims", value: a.dealClaims, icon: "tag" },
+    { key: "collabInterest", label: "Collab interest", value: a.collabInterest, icon: "git-merge" },
+  ];
 
-  function openMessage(coupleId: string) {
-    Haptics.selectionAsync();
-    router.push(`/chat/${coupleId}` as any);
-  }
+  const maxEngagement = Math.max(a.postEngagement, 1);
+  const funnel: { label: string; value: number }[] = [
+    { label: "Profile views", value: a.profileViews },
+    { label: "Engagement", value: a.postEngagement },
+    { label: "Leads", value: a.leads },
+    { label: "Connections", value: a.connections },
+  ];
+  const maxFunnel = Math.max(...funnel.map((f) => f.value), 1);
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
+
+  if (!isPremium) {
+    return (
+      <BusinessLockedScreen
+        icon="bar-chart-2"
+        title="Business Analytics"
+        subtitle="Your performance at a glance"
+        message="Business Analytics is a Premium feature. Upgrade to unlock performance insights for your business."
+        ctaLabel="Upgrade to Premium"
+        onCta={upgradeToPremium}
+        onBack={() => router.back()}
+      />
+    );
+  }
+
+  if (!isVerifiedBusiness) {
+    return (
+      <BusinessLockedScreen
+        icon="shield"
+        title="Business Analytics"
+        subtitle="Your performance at a glance"
+        message="Analytics are available for verified business accounts. Verify your business in the Business Hub to track profile views, engagement and leads."
+        ctaLabel="Go to Business Hub"
+        onCta={() => router.push("/business-hub" as any)}
+        onBack={() => router.back()}
+      />
+    );
+  }
 
   return (
     <View style={[s.container, { backgroundColor: c.background }]}>
@@ -69,115 +75,66 @@ export default function BusinessAnalyticsScreen() {
           <Feather name="arrow-left" size={20} color="#000000" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={s.headerTitle} numberOfLines={1}>Analytics</Text>
-          <Text style={s.headerSub} numberOfLines={1}>How {businessName} is performing</Text>
+          <Text style={s.headerTitle} numberOfLines={1}>Business Analytics</Text>
+          <Text style={s.headerSub} numberOfLines={1}>Your performance at a glance</Text>
         </View>
       </View>
 
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* ── Headline card ────────────────────────────────────────── */}
-        <View style={s.heroWrap}>
-          <LinearGradient
-            colors={["#211A36", "#14101D"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={s.hero}
-          >
-            <View style={s.heroGlow} pointerEvents="none" />
-            <View style={s.heroGlow2} pointerEvents="none" />
-            <View style={s.heroTopRow}>
-              <View style={s.heroBadge}>
-                <Feather name="bar-chart-2" size={12} color="#C9B6FF" />
-                <Text style={s.heroBadgeText}>PROFILE VIEWS</Text>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: insets.bottom + 40, gap: 18 }} showsVerticalScrollIndicator={false}>
+        {/* Headline metrics */}
+        <View style={s.metricGrid}>
+          {headline.map((m) => (
+            <View key={m.key} style={[s.metricCard, { backgroundColor: c.card, borderColor: c.border }]}>
+              <View style={[s.metricIcon, { backgroundColor: m.tint + "16" }]}>
+                <Feather name={m.icon} size={18} color={m.tint} />
               </View>
+              <Text style={[s.metricValue, { color: c.foreground }]}>{m.value.toLocaleString()}</Text>
+              <Text style={[s.metricLabel, { color: c.mutedForeground }]}>{m.label}</Text>
             </View>
-            <Text style={s.heroValue}>{analytics.profileViews.toLocaleString()}</Text>
-            <Text style={s.heroSub}>People who viewed your business profile across DuoDate.</Text>
-          </LinearGradient>
+          ))}
         </View>
 
-        {/* ── Metric grid ──────────────────────────────────────────── */}
-        <View style={s.metricsWrap}>
-          <Text style={[s.metricsTitle, { color: c.foreground }]}>Overview</Text>
-          <View style={s.metricsGrid}>
-            {metricTiles.map((m) => (
-              <View key={m.label} style={[s.metricTile, { backgroundColor: c.card, borderColor: c.border }]}>
-                <View style={s.metricTopRow}>
-                  <View style={[s.metricIcon, { backgroundColor: m.color + "14" }]}>
-                    <Feather name={m.icon} size={16} color={m.color} />
-                  </View>
-                  <View style={[s.metricAccentBar, { backgroundColor: m.color + "22" }]} />
-                </View>
-                <Text style={[s.metricValue, { color: c.foreground }]}>{m.value.toLocaleString()}</Text>
-                <Text style={[s.metricLabel, { color: c.mutedForeground }]}>{m.label}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* ── Per-post performance ─────────────────────────────────── */}
-        <View style={s.sectionHeaderRow}>
-          <View style={s.sectionHeadLeft}>
-            <View style={[s.sectionIcon, { backgroundColor: c.primary + "12" }]}>
-              <Feather name="trending-up" size={15} color={c.primary} />
-            </View>
-            <Text style={[s.sectionHeader, { color: c.foreground }]}>Your posts performance</Text>
-          </View>
-          {myPosts.length > 0 ? (
-            <Text style={[s.sectionCount, { color: c.mutedForeground }]}>{myPosts.length}</Text>
-          ) : null}
-        </View>
-
-        {myPosts.length > 0 ? (
-          <View style={s.postsList}>
-            {myPosts.map((p) => {
-              const likes = p.likes + (likedBusinessPosts.includes(p.id) ? 1 : 0);
-              const comments = p.comments + (businessComments[p.id]?.length ?? 0);
-              const shares = p.shares ?? 0;
+        {/* Funnel */}
+        <View style={[s.panel, { backgroundColor: c.card, borderColor: c.border }]}>
+          <Text style={[s.panelTitle, { color: c.foreground }]}>Engagement funnel</Text>
+          <View style={{ gap: 14, marginTop: 4 }}>
+            {funnel.map((f, i) => {
+              const pct = Math.round((f.value / maxFunnel) * 100);
+              const tint = [c.primary, c.accent, c.blue, c.green][i % 4];
               return (
-                <View key={p.id} style={[s.postCard, { backgroundColor: c.card, borderColor: c.border }]}>
-                  <Text style={[s.postTitle, { color: c.foreground }]} numberOfLines={1}>{p.title}</Text>
-                  <Text style={[s.postBody, { color: c.mutedForeground }]} numberOfLines={2}>{p.body}</Text>
-                  <View style={[s.statRow, { borderTopColor: c.border }]}>
-                    <View style={s.statItem}>
-                      <Feather name="heart" size={14} color={c.mutedForeground} />
-                      <Text style={[s.statText, { color: c.foreground }]}>{likes}</Text>
-                    </View>
-                    <View style={s.statItem}>
-                      <Feather name="message-circle" size={14} color={c.mutedForeground} />
-                      <Text style={[s.statText, { color: c.foreground }]}>{comments}</Text>
-                    </View>
-                    <View style={s.statItem}>
-                      <Feather name="share-2" size={14} color={c.mutedForeground} />
-                      <Text style={[s.statText, { color: c.foreground }]}>{shares}</Text>
-                    </View>
+                <View key={f.label} style={{ gap: 6 }}>
+                  <View style={s.barLabelRow}>
+                    <Text style={[s.barLabel, { color: c.foreground }]}>{f.label}</Text>
+                    <Text style={[s.barValue, { color: c.mutedForeground }]}>{f.value.toLocaleString()}</Text>
+                  </View>
+                  <View style={[s.barTrack, { backgroundColor: c.muted }]}>
+                    <View style={[s.barFill, { width: `${Math.max(pct, 4)}%`, backgroundColor: tint }]} />
                   </View>
                 </View>
               );
             })}
           </View>
-        ) : (
-          <View style={s.emptyWrap}>
-            <View style={[s.emptyIcon, { backgroundColor: c.primary + "12" }]}>
-              <Feather name="edit-3" size={22} color={c.primary} />
-            </View>
-            <Text style={[s.emptyTitle, { color: c.foreground }]}>No posts yet</Text>
-            <Text style={[s.emptyText, { color: c.mutedForeground }]}>
-              Share an update, offer or collaboration in the Business Feed to start tracking how your posts perform.
-            </Text>
-            <TouchableOpacity
-              style={[s.emptyBtn, { backgroundColor: c.primary }]}
-              activeOpacity={0.9}
-              onPress={() => { Haptics.selectionAsync(); router.push("/business/feed" as any); }}
-            >
-              <Feather name="arrow-right" size={16} color="#fff" />
-              <Text style={s.emptyBtnText}>Go to Business Feed</Text>
-            </TouchableOpacity>
+        </View>
+
+        {/* Breakdown */}
+        <View style={[s.panel, { backgroundColor: c.card, borderColor: c.border }]}>
+          <Text style={[s.panelTitle, { color: c.foreground }]}>Activity breakdown</Text>
+          <View style={{ marginTop: 4 }}>
+            {breakdown.map((b, i) => (
+              <View key={b.key} style={[s.rowItem, i < breakdown.length - 1 && { borderBottomColor: c.border, borderBottomWidth: 1 }]}>
+                <View style={[s.rowIcon, { backgroundColor: c.muted }]}>
+                  <Feather name={b.icon} size={15} color={c.primary} />
+                </View>
+                <Text style={[s.rowLabel, { color: c.foreground }]}>{b.label}</Text>
+                <Text style={[s.rowValue, { color: c.foreground }]}>{b.value.toLocaleString()}</Text>
+              </View>
+            ))}
           </View>
-        )}
+        </View>
+
+        <Text style={[s.footNote, { color: c.mutedForeground }]}>
+          Figures update as you post, match and run deals across the Business Hub.
+        </Text>
       </ScrollView>
     </View>
   );
@@ -186,118 +143,40 @@ export default function BusinessAnalyticsScreen() {
 const s = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.07)",
+    flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
+    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.07)",
   },
   backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#F4F4F7",
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.07)",
-    alignItems: "center",
-    justifyContent: "center",
+    width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.07)", alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },
 
-  heroWrap: { paddingHorizontal: 20, paddingTop: 16 },
-  hero: {
-    borderRadius: 24,
-    padding: 22,
-    overflow: "hidden",
-    shadowColor: "#15101F",
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
-  },
-  heroGlow: {
-    position: "absolute",
-    top: -60,
-    right: -50,
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: "rgba(124,77,255,0.16)",
-  },
-  heroGlow2: {
-    position: "absolute",
-    bottom: -70,
-    left: -40,
-    width: 170,
-    height: 170,
-    borderRadius: 85,
-    backgroundColor: "rgba(74,144,226,0.10)",
-  },
-  heroTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
-  heroBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    alignSelf: "flex-start",
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.16)",
-  },
-  heroBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.88)", letterSpacing: 1.2 },
-  heroValue: { fontSize: 44, fontFamily: "Inter_700Bold", color: "#FFFFFF", letterSpacing: -1 },
-  heroSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.66)", lineHeight: 20, marginTop: 9 },
-
-  metricsWrap: { paddingHorizontal: 20, paddingTop: 22 },
-  metricsTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2, marginBottom: 12 },
-  metricsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  metricTile: {
-    flexBasis: "47%", flexGrow: 1, borderRadius: 16, borderWidth: 1, padding: 14, gap: 8,
-    shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2,
-  },
-  metricTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  metricIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  metricAccentBar: { width: 26, height: 4, borderRadius: 2 },
-  metricValue: { fontSize: 22, fontFamily: "Inter_600SemiBold", letterSpacing: -0.5 },
-  metricLabel: { fontSize: 12, fontFamily: "Inter_500Medium" },
-
-  sectionHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 12,
-  },
-  sectionHeadLeft: { flexDirection: "row", alignItems: "center", gap: 9 },
-  sectionIcon: { width: 28, height: 28, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  sectionHeader: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
-  sectionCount: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-
-  postsList: { paddingHorizontal: 20, gap: 12 },
-  postCard: {
-    borderRadius: 20, borderWidth: 1, padding: 18, gap: 8,
+  metricGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  metricCard: {
+    width: "47.5%", flexGrow: 1, borderRadius: 18, borderWidth: 1, padding: 16, gap: 8,
     shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2,
   },
-  postTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  postBody: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21 },
-  statRow: { flexDirection: "row", alignItems: "center", gap: 24, borderTopWidth: 1, paddingTop: 14, marginTop: 4 },
-  statItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  statText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  metricIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  metricValue: { fontSize: 26, fontFamily: "Inter_700Bold", letterSpacing: -0.6, marginTop: 2 },
+  metricLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
 
-  emptyWrap: { alignItems: "center", paddingHorizontal: 40, paddingTop: 24, gap: 10 },
-  emptyIcon: { width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  emptyTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
-  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21, textAlign: "center" },
-  emptyBtn: {
-    flexDirection: "row", alignItems: "center", gap: 8,
-    paddingHorizontal: 18, paddingVertical: 13, borderRadius: 14, marginTop: 8,
+  panel: {
+    borderRadius: 20, borderWidth: 1, padding: 18,
+    shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2,
   },
-  emptyBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  panelTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
+  barLabelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  barLabel: { fontSize: 13.5, fontFamily: "Inter_500Medium" },
+  barValue: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  barTrack: { height: 10, borderRadius: 6, overflow: "hidden" },
+  barFill: { height: "100%", borderRadius: 6 },
+
+  rowItem: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13 },
+  rowIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  rowLabel: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium" },
+  rowValue: { fontSize: 15, fontFamily: "Inter_700Bold" },
+
+  footNote: { fontSize: 12.5, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 18, paddingHorizontal: 16 },
 });

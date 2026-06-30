@@ -1,9 +1,11 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
+  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -19,26 +21,20 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
-import { useColors } from "@/hooks/useColors";
+import MediaView from "@/components/MediaView";
+import { BusinessLockedScreen } from "@/components/BusinessGate";
+import { BIZ, isImageUri, openWebsite, timeAgo } from "@/utils/businessUi";
+import { persistMedia } from "@/utils/media";
 import {
   POST_TYPE_LABEL,
   getBusiness,
+  type BusinessPollOption,
   type BusinessPost,
+  type BusinessPostType,
 } from "@/data/businessData";
 
-function isImageUri(value?: string): boolean {
-  return !!value && /^(file|https?|data|content|assets-library|ph):/.test(value);
-}
-
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
-  return `${Math.floor(hrs / 24)}d`;
-}
+const POST_TYPES: BusinessPostType[] = ["update", "product", "service", "offer", "collab", "story"];
+type ComposeKind = "standard" | "product" | "poll";
 
 interface PostBusinessInfo {
   name: string;
@@ -46,47 +42,55 @@ interface PostBusinessInfo {
   location?: string;
   logoEmoji: string;
   logoImage?: string;
-  gradient: [string, string];
+  website?: string;
   verified: boolean;
 }
 
 export default function BusinessFeedScreen() {
-  const colors = useColors();
-  const c = {
-    ...colors,
-    background: "#FFFFFF",
-    card: "#FFFFFF",
-    foreground: "#15101F",
-    mutedForeground: "rgba(21,16,31,0.55)",
-    muted: "#F4F4F7",
-    border: "rgba(0,0,0,0.07)",
-    primary: "#6C3BFF",
-  };
+  const c = BIZ;
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
     profile,
     businessPosts,
+    addBusinessPost,
+    addUserPost,
+    addStorySegment,
     likedBusinessPosts,
     toggleBusinessLike,
     savedBusinessPosts,
     toggleBusinessSave,
     businessComments,
     addBusinessComment,
-    sharedBusinessPosts,
-    shareBusinessPost,
-    businessPollVotes,
     voteBusinessPoll,
+    businessPollVotes,
+    isPremium,
+    upgradeToPremium,
+    isVerifiedBusiness,
+    requestBusinessConnection,
+    businessConnections,
   } = useApp();
 
+  const isBusiness = profile?.accountType === "business";
+  const canPost = isVerifiedBusiness;
+
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [composeKind, setComposeKind] = useState<ComposeKind>("standard");
+  const [postType, setPostType] = useState<BusinessPostType>("update");
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [image, setImage] = useState<string | null>(null);
+  const [video, setVideo] = useState<string | null>(null);
+  const [productName, setProductName] = useState("");
+  const [productPrice, setProductPrice] = useState("");
+  const [productUrl, setProductUrl] = useState("");
+  const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
+  const [destinations, setDestinations] = useState({ profile: false, feed: false, story: false });
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState("");
 
   const sortedPosts = useMemo(
-    () =>
-      [...businessPosts].sort(
-        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-      ),
+    () => [...businessPosts].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
     [businessPosts],
   );
 
@@ -100,7 +104,7 @@ export default function BusinessFeedScreen() {
         location: biz?.location,
         logoEmoji: logoIsImage ? "💼" : (biz?.logo ?? "💼"),
         logoImage: logoIsImage ? biz?.logo : undefined,
-        gradient: post.gradient,
+        website: biz?.website,
         verified: !!biz?.verified,
       };
     }
@@ -110,19 +114,177 @@ export default function BusinessFeedScreen() {
       industry: biz?.industry,
       location: biz?.location,
       logoEmoji: biz?.logoEmoji ?? "💼",
-      gradient: biz?.gradient ?? post.gradient,
+      website: biz?.website,
       verified: !!biz?.verified,
     };
   }
 
-  function goToChat(businessId: string) {
+  function openBusiness(businessId: string) {
     Haptics.selectionAsync();
-    router.push(`/chat/${getBusiness(businessId)?.coupleId ?? businessId}` as any);
+    if (businessId === "me") {
+      router.push("/(tabs)/profile" as any);
+      return;
+    }
+    const coupleId = getBusiness(businessId)?.coupleId;
+    if (coupleId) router.push(`/couple/${coupleId}` as any);
+  }
+
+  function handleStartPost() {
+    Haptics.selectionAsync();
+    if (!isVerifiedBusiness) {
+      Alert.alert(
+        "Verified businesses only",
+        "Posting on the Business Hub requires a verified business account. Verify your business in the Business Hub.",
+      );
+      return;
+    }
+    setComposeOpen(true);
+  }
+
+  function resetCompose() {
+    setComposeKind("standard");
+    setPostType("update");
+    setTitle("");
+    setBody("");
+    setImage(null);
+    setVideo(null);
+    setProductName("");
+    setProductPrice("");
+    setProductUrl("");
+    setPollOptions(["", ""]);
+    setDestinations({ profile: false, feed: false, story: false });
+  }
+
+  function closeCompose() {
+    setComposeOpen(false);
+    resetCompose();
+  }
+
+  async function pickPostImageFrom(source: "camera" | "library") {
+    try {
+      if (source === "camera") {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          Alert.alert("Camera access needed", "Enable camera access for DuoDate in your device settings to take a photo.");
+          return;
+        }
+      }
+      const result =
+        source === "camera"
+          ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 })
+          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
+      if (!result.canceled && result.assets[0]?.uri) {
+        setImage(persistMedia(result.assets[0].uri));
+        setVideo(null);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } catch (_) {}
+  }
+
+  function handleAddPostImage() {
+    Haptics.selectionAsync();
+    if (Platform.OS === "web") {
+      pickPostImageFrom("library");
+      return;
+    }
+    Alert.alert("Add a photo", "Add a photo to your post.", [
+      { text: "Take Photo", onPress: () => pickPostImageFrom("camera") },
+      { text: "Choose from Library", onPress: () => pickPostImageFrom("library") },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  }
+
+  async function handleAddPostVideo() {
+    Haptics.selectionAsync();
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], quality: 0.8 });
+      if (!result.canceled && result.assets[0]?.uri) {
+        setVideo(persistMedia(result.assets[0].uri));
+        setImage(null);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } catch (_) {}
+  }
+
+  function handleMessageBusiness(post: BusinessPost) {
+    Haptics.selectionAsync();
+    if (!isVerifiedBusiness) {
+      Alert.alert(
+        "Verified businesses only",
+        "Messaging other businesses requires a verified business account. Verify your business in the Business Hub.",
+      );
+      return;
+    }
+    if (post.businessId === "me") return;
+    if (businessConnections[post.businessId] !== "connected") requestBusinessConnection(post.businessId);
+    router.push(`/chat/${post.businessId}` as any);
+  }
+
+  const canSubmit = (() => {
+    if (!title.trim() || !body.trim()) return false;
+    if (composeKind === "product") return !!productName.trim();
+    if (composeKind === "poll") return pollOptions.filter((o) => o.trim()).length >= 2;
+    return true;
+  })();
+
+  function handleSubmitPost() {
+    if (!canSubmit) return;
+    if (!canPost) {
+      Alert.alert(
+        "Verified businesses only",
+        "Posting on the Business Hub requires a verified business account. Verify your business in the Business Hub.",
+      );
+      return;
+    }
+    if ((destinations.feed || destinations.story) && !image && !video) {
+      Alert.alert("Add media", "Sharing to your Community Feed or Live Story needs a photo or video. Add one, or turn those options off.");
+      return;
+    }
+
+    let product;
+    let poll: BusinessPollOption[] | undefined;
+    let resolvedType: BusinessPostType = postType;
+    if (composeKind === "product") {
+      resolvedType = "product";
+      product = {
+        name: productName.trim(),
+        price: productPrice.trim() || undefined,
+        url: productUrl.trim() || undefined,
+      };
+    } else if (composeKind === "poll") {
+      resolvedType = "update";
+      poll = pollOptions
+        .map((o) => o.trim())
+        .filter(Boolean)
+        .map((label, i) => ({ id: `o${i + 1}`, label, votes: 0 }));
+    }
+
+    addBusinessPost({
+      type: resolvedType,
+      title: title.trim(),
+      body: body.trim(),
+      image: image ?? undefined,
+      video: video ?? undefined,
+      onProfile: destinations.profile,
+      product,
+      poll,
+    });
+    const sharedMedia: { uri: string; kind: "image" | "video" } | null = video
+      ? { uri: video, kind: "video" }
+      : image
+        ? { uri: image, kind: "image" }
+        : null;
+    if (destinations.feed && sharedMedia) {
+      addUserPost({ caption: [title.trim(), body.trim()].filter(Boolean).join("\n\n"), media: sharedMedia });
+    }
+    if (destinations.story && sharedMedia) {
+      addStorySegment(sharedMedia);
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    closeCompose();
   }
 
   async function handleShare(post: BusinessPost) {
-    Haptics.selectionAsync();
-    shareBusinessPost(post.id);
     try {
       await Share.share({ message: `${post.title}\n\n${post.body}\n\nvia DuoDate Business Hub` });
     } catch (_) {}
@@ -143,6 +305,20 @@ export default function BusinessFeedScreen() {
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
 
+  if (!isPremium) {
+    return (
+      <BusinessLockedScreen
+        icon="grid"
+        title="Business Feed"
+        subtitle="Updates, products & polls"
+        message="The Business Feed is a Premium feature. Upgrade to follow business updates, products, polls and offers across DuoDate."
+        ctaLabel="Upgrade to Premium"
+        onCta={upgradeToPremium}
+        onBack={() => router.back()}
+      />
+    );
+  }
+
   return (
     <View style={[s.container, { backgroundColor: c.background }]}>
       <View style={[s.header, { paddingTop: topPad + 8 }]}>
@@ -151,81 +327,268 @@ export default function BusinessFeedScreen() {
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle} numberOfLines={1}>Business Feed</Text>
-          <Text style={s.headerSub} numberOfLines={1}>Updates from couple-run businesses</Text>
+          <Text style={s.headerSub} numberOfLines={1}>Updates, products & polls</Text>
         </View>
       </View>
 
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40, paddingTop: 16 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {sortedPosts.length === 0 ? (
-          <View style={s.emptyState}>
-            <View style={[s.emptyIcon, { backgroundColor: c.primary + "12" }]}>
-              <Feather name="activity" size={26} color={c.primary} />
-            </View>
-            <Text style={[s.emptyTitle, { color: c.foreground }]}>No posts yet</Text>
-            <Text style={[s.emptyText, { color: c.mutedForeground }]}>
-              When businesses share updates, offers and stories, they'll show up here.
-            </Text>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
+        {/* ── Compose ──────────────────────────────────────────────── */}
+        {isBusiness ? (
+          <View style={s.section}>
+            {!composeOpen ? (
+              <TouchableOpacity style={[s.composeCta, { borderColor: c.border }]} activeOpacity={0.85} onPress={handleStartPost}>
+                <View style={[s.composeIcon, { backgroundColor: c.primary }]}>
+                  <Feather name={isVerifiedBusiness ? "plus" : "lock"} size={18} color="#fff" />
+                </View>
+                <Text style={[s.composeCtaText, { color: c.mutedForeground }]}>Share an update, product or poll…</Text>
+                {!isVerifiedBusiness && (
+                  <View style={[s.premiumPill, { backgroundColor: c.primary + "15", borderColor: c.primary + "40" }]}>
+                    <Feather name="shield" size={11} color={c.primary} />
+                    <Text style={[s.premiumPillText, { color: c.primary }]}>Verify</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            ) : (
+              <View style={[s.composeCard, { backgroundColor: c.card, borderColor: c.border }]}>
+                <Text style={[s.composeTitle, { color: c.foreground }]}>Create a post</Text>
+                {/* Kind selector */}
+                <View style={s.kindRow}>
+                  {([
+                    { k: "standard", icon: "edit-3", label: "Update" },
+                    { k: "product", icon: "shopping-bag", label: "Product" },
+                    { k: "poll", icon: "bar-chart-2", label: "Poll" },
+                  ] as const).map((opt) => {
+                    const sel = composeKind === opt.k;
+                    return (
+                      <TouchableOpacity
+                        key={opt.k}
+                        style={[s.kindChip, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: sel ? c.primary : c.border }]}
+                        onPress={() => { Haptics.selectionAsync(); setComposeKind(opt.k); }}
+                        activeOpacity={0.85}
+                      >
+                        <Feather name={opt.icon} size={14} color={sel ? c.primary : c.mutedForeground} />
+                        <Text style={[s.kindChipText, { color: sel ? c.primary : c.mutedForeground }]}>{opt.label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                {composeKind === "standard" ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.typeRow}>
+                    {POST_TYPES.map((t) => {
+                      const sel = postType === t;
+                      return (
+                        <TouchableOpacity
+                          key={t}
+                          style={[s.typeChip, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: sel ? c.primary : c.border }]}
+                          onPress={() => { Haptics.selectionAsync(); setPostType(t); }}
+                        >
+                          <Text style={[s.typeChipText, { color: sel ? c.primary : c.mutedForeground }]}>{POST_TYPE_LABEL[t]}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                ) : null}
+
+                <TextInput
+                  style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                  placeholder="Title"
+                  placeholderTextColor={c.mutedForeground}
+                  value={title}
+                  onChangeText={setTitle}
+                  maxLength={80}
+                />
+                <TextInput
+                  style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                  placeholder="What would you like to share?"
+                  placeholderTextColor={c.mutedForeground}
+                  value={body}
+                  onChangeText={setBody}
+                  multiline
+                  maxLength={400}
+                />
+
+                {composeKind === "product" ? (
+                  <>
+                    <TextInput
+                      style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                      placeholder="Product name"
+                      placeholderTextColor={c.mutedForeground}
+                      value={productName}
+                      onChangeText={setProductName}
+                      maxLength={60}
+                    />
+                    <View style={s.rowGap}>
+                      <TextInput
+                        style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                        placeholder="Price (e.g. £45)"
+                        placeholderTextColor={c.mutedForeground}
+                        value={productPrice}
+                        onChangeText={setProductPrice}
+                        maxLength={20}
+                      />
+                      <TextInput
+                        style={[s.input, { flex: 1.4, backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                        placeholder="Link (optional)"
+                        placeholderTextColor={c.mutedForeground}
+                        value={productUrl}
+                        onChangeText={setProductUrl}
+                        autoCapitalize="none"
+                      />
+                    </View>
+                  </>
+                ) : null}
+
+                {composeKind === "poll" ? (
+                  <View style={{ gap: 10 }}>
+                    {pollOptions.map((opt, i) => (
+                      <View key={i} style={s.rowGap}>
+                        <TextInput
+                          style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                          placeholder={`Option ${i + 1}`}
+                          placeholderTextColor={c.mutedForeground}
+                          value={opt}
+                          onChangeText={(t) => setPollOptions((prev) => prev.map((o, idx) => (idx === i ? t : o)))}
+                          maxLength={40}
+                        />
+                        {pollOptions.length > 2 ? (
+                          <TouchableOpacity
+                            style={[s.pollRemove, { borderColor: c.border }]}
+                            onPress={() => { Haptics.selectionAsync(); setPollOptions((prev) => prev.filter((_, idx) => idx !== i)); }}
+                          >
+                            <Feather name="x" size={16} color={c.mutedForeground} />
+                          </TouchableOpacity>
+                        ) : null}
+                      </View>
+                    ))}
+                    {pollOptions.length < 4 ? (
+                      <TouchableOpacity
+                        style={[s.addOptBtn, { borderColor: c.border }]}
+                        onPress={() => { Haptics.selectionAsync(); setPollOptions((prev) => [...prev, ""]); }}
+                      >
+                        <Feather name="plus" size={15} color={c.primary} />
+                        <Text style={[s.addOptText, { color: c.primary }]}>Add option</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {image ? (
+                  <View style={s.postImagePreviewWrap}>
+                    <Image source={{ uri: image }} style={s.postImagePreview} />
+                    <TouchableOpacity style={s.postImageRemove} onPress={() => { Haptics.selectionAsync(); setImage(null); }} activeOpacity={0.85}>
+                      <Feather name="x" size={16} color="#fff" />
+                    </TouchableOpacity>
+                  </View>
+                ) : video ? (
+                  <View style={s.postImagePreviewWrap}>
+                    <MediaView uri={video} kind="video" style={s.postImagePreview} paused />
+                    <View style={s.videoBadge}>
+                      <Feather name="video" size={12} color="#fff" />
+                      <Text style={s.videoBadgeText}>Video</Text>
+                    </View>
+                    <TouchableOpacity style={s.postImageRemove} onPress={() => { Haptics.selectionAsync(); setVideo(null); }} activeOpacity={0.85}>
+                      <Feather name="x" size={16} color="#fff" />
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <View style={s.rowGap}>
+                    <TouchableOpacity style={[s.addPhotoBtn, { flex: 1, borderColor: c.border, backgroundColor: c.muted }]} onPress={handleAddPostImage} activeOpacity={0.85}>
+                      <Feather name="image" size={18} color={c.primary} />
+                      <Text style={[s.addPhotoText, { color: c.mutedForeground }]}>Photo</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={[s.addPhotoBtn, { flex: 1, borderColor: c.border, backgroundColor: c.muted }]} onPress={handleAddPostVideo} activeOpacity={0.85}>
+                      <Feather name="video" size={18} color={c.primary} />
+                      <Text style={[s.addPhotoText, { color: c.mutedForeground }]}>Video</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                <Text style={[s.shareLabel, { color: c.foreground }]}>Also share to</Text>
+                <View style={s.destRow}>
+                  {([
+                    { key: "profile", icon: "user", label: "Profile" },
+                    { key: "feed", icon: "globe", label: "Community Feed" },
+                    { key: "story", icon: "radio", label: "Live Story" },
+                  ] as const).map((d) => {
+                    const sel = destinations[d.key];
+                    return (
+                      <TouchableOpacity
+                        key={d.key}
+                        style={[s.destPill, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: sel ? c.primary : c.border }]}
+                        onPress={() => { Haptics.selectionAsync(); setDestinations((p) => ({ ...p, [d.key]: !p[d.key] })); }}
+                        activeOpacity={0.85}
+                      >
+                        <Feather name={sel ? "check" : d.icon} size={13} color={sel ? c.primary : c.mutedForeground} />
+                        <Text style={[s.destPillText, { color: sel ? c.primary : c.mutedForeground }]}>{d.label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={s.composeActions}>
+                  <TouchableOpacity style={[s.cancelBtn, { borderColor: c.border }]} onPress={closeCompose}>
+                    <Text style={[s.cancelBtnText, { color: c.mutedForeground }]}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[s.postBtn, { backgroundColor: canSubmit ? c.primary : c.muted }]}
+                    onPress={handleSubmitPost}
+                    disabled={!canSubmit}
+                  >
+                    <Text style={[s.postBtnText, { color: canSubmit ? "#fff" : c.mutedForeground }]}>Post</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
           </View>
         ) : (
-          <View style={s.feed}>
-            {sortedPosts.map((post) => {
-              const biz = resolvePostBusiness(post);
-              const liked = likedBusinessPosts.includes(post.id);
-              const saved = savedBusinessPosts.includes(post.id);
-              const likeCount = post.likes + (liked ? 1 : 0);
-              const commentCount = post.comments + (businessComments[post.id]?.length ?? 0);
-              const shared = sharedBusinessPosts.includes(post.id);
-              const shareCount = post.shares ?? 0;
-              const isVideo = post.mediaKind === "video";
-              const votedOption = businessPollVotes[post.id];
-              const totalVotes = post.poll?.reduce((sum, o) => sum + o.votes, 0) ?? 0;
+          <View style={s.section}>
+            <View style={[s.gateNote, { backgroundColor: c.primary + "0A", borderColor: c.border }]}>
+              <Feather name="info" size={16} color={c.primary} />
+              <Text style={[s.gateNoteText, { color: c.mutedForeground }]}>
+                Browse the feed freely. Switch to a business account to post updates, products and polls.
+              </Text>
+            </View>
+          </View>
+        )}
 
-              return (
-                <View key={post.id} style={[s.postCard, { backgroundColor: c.card, borderColor: c.border }]}>
-                  {/* ── Media / banner ── */}
-                  {isVideo ? (
-                    <LinearGradient
-                      colors={post.gradient}
-                      style={s.postBanner}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                    >
-                      {isImageUri(post.image) ? (
-                        <Image source={{ uri: post.image }} style={s.postBannerImg} />
-                      ) : null}
-                      <View style={s.videoOverlay}>
-                        <Feather name="play-circle" size={44} color="#FFFFFF" />
-                      </View>
-                      <View style={[s.postTypeTagFloat, s.videoTag]}>
-                        <Feather name="video" size={11} color="#FFFFFF" />
-                        <Text style={s.postTypeTagText}>Video</Text>
-                      </View>
-                    </LinearGradient>
-                  ) : isImageUri(post.image) ? (
-                    <View style={s.postImageBanner}>
-                      <Image source={{ uri: post.image }} style={s.postImageBannerImg} />
-                      <View style={s.postTypeTagFloat}>
-                        <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
-                      </View>
+        {/* ── Feed ─────────────────────────────────────────────────── */}
+        <View style={s.feed}>
+          {sortedPosts.map((post) => {
+            const biz = resolvePostBusiness(post);
+            const liked = likedBusinessPosts.includes(post.id);
+            const saved = savedBusinessPosts.includes(post.id);
+            const likeCount = post.likes + (liked ? 1 : 0);
+            const commentCount = post.comments + (businessComments[post.id]?.length ?? 0);
+            const myVote = businessPollVotes[post.id];
+            const pollTotal = post.poll?.reduce((sum, o) => sum + o.votes, 0) ?? 0;
+            return (
+              <View key={post.id} style={[s.postCard, { backgroundColor: c.card, borderColor: c.border }]}>
+                {isImageUri(post.video) ? (
+                  <View style={s.postImageBanner}>
+                    <MediaView uri={post.video!} kind="video" style={s.postImageBannerImg} />
+                    <View style={s.postTypeTagFloat}>
+                      <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
                     </View>
-                  ) : (
-                    <LinearGradient
-                      colors={post.gradient}
-                      style={s.postBanner}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                    >
-                      <View style={s.postTypeTag}>
-                        <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
-                      </View>
-                    </LinearGradient>
-                  )}
+                  </View>
+                ) : isImageUri(post.image) ? (
+                  <View style={s.postImageBanner}>
+                    <Image source={{ uri: post.image }} style={s.postImageBannerImg} />
+                    <View style={s.postTypeTagFloat}>
+                      <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
+                    </View>
+                  </View>
+                ) : (
+                  <LinearGradient colors={post.gradient} style={s.postBanner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
+                    <View style={s.postTypeTag}>
+                      <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
+                    </View>
+                  </LinearGradient>
+                )}
 
-                  <View style={s.postBody}>
-                    <View style={s.postBizRow}>
+                <View style={s.postBody}>
+                  <View style={s.postBizRow}>
+                    <TouchableOpacity style={s.postBizTap} activeOpacity={0.7} onPress={() => openBusiness(post.businessId)}>
                       <View style={[s.postBizLogo, { backgroundColor: c.muted }]}>
                         {biz.logoImage ? (
                           <Image source={{ uri: biz.logoImage }} style={s.postBizLogoImg} />
@@ -236,138 +599,121 @@ export default function BusinessFeedScreen() {
                       <View style={{ flex: 1 }}>
                         <View style={s.postBizNameRow}>
                           <Text style={[s.postBizName, { color: c.foreground }]} numberOfLines={1}>{biz.name}</Text>
-                          {biz.verified && <Feather name="check-circle" size={13} color="#4A90E2" />}
+                          {biz.verified && <Feather name="check-circle" size={13} color={c.verified} />}
                         </View>
                         <Text style={[s.postBizMeta, { color: c.mutedForeground }]} numberOfLines={1}>
                           {[biz.industry, biz.location].filter(Boolean).join(" · ")}
                         </Text>
                       </View>
-                      <Text style={[s.postTime, { color: c.mutedForeground }]}>{timeAgo(post.timestamp)}</Text>
-                    </View>
+                    </TouchableOpacity>
+                    <Text style={[s.postTime, { color: c.mutedForeground }]}>{timeAgo(post.timestamp)}</Text>
+                  </View>
 
-                    <View style={s.postTitleRow}>
-                      <Text style={[s.postTitle, { color: c.foreground }]}>{post.title}</Text>
-                      <View style={[s.typeChipInline, { backgroundColor: c.primary + "12", borderColor: c.primary + "26" }]}>
-                        <Text style={[s.typeChipInlineText, { color: c.primary }]}>{POST_TYPE_LABEL[post.type]}</Text>
-                      </View>
-                    </View>
-                    <Text style={[s.postText, { color: c.mutedForeground }]}>{post.body}</Text>
+                  <Text style={[s.postTitle, { color: c.foreground }]}>{post.title}</Text>
+                  <Text style={[s.postText, { color: c.mutedForeground }]}>{post.body}</Text>
 
-                    {/* ── Product price tag ── */}
-                    {post.type === "product" && post.price ? (
-                      <View style={[s.priceTag, { backgroundColor: c.primary + "12", borderColor: c.primary + "26" }]}>
-                        <Feather name="tag" size={14} color={c.primary} />
-                        <Text style={[s.priceTagText, { color: c.primary }]}>{post.price}</Text>
+                  {/* Product showcase */}
+                  {post.product ? (
+                    <View style={[s.productCard, { backgroundColor: c.muted, borderColor: c.border }]}>
+                      <View style={[s.productIcon, { backgroundColor: c.blue + "16" }]}>
+                        <Feather name="shopping-bag" size={16} color={c.blue} />
                       </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[s.productName, { color: c.foreground }]} numberOfLines={1}>{post.product.name}</Text>
+                        {post.product.url ? (
+                          <TouchableOpacity onPress={() => { Haptics.selectionAsync(); openWebsite(post.product?.url); }}>
+                            <Text style={[s.productLink, { color: c.primary }]} numberOfLines={1}>
+                              {post.product.url.replace(/^https?:\/\//, "")}
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null}
+                      </View>
+                      {post.product.price ? (
+                        <View style={[s.pricePill, { backgroundColor: c.primary + "14" }]}>
+                          <Text style={[s.priceText, { color: c.primary }]}>{post.product.price}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : null}
+
+                  {/* Poll */}
+                  {post.poll ? (
+                    <View style={{ gap: 8, marginTop: 2 }}>
+                      {post.poll.map((opt) => {
+                        const pct = pollTotal > 0 ? Math.round((opt.votes / pollTotal) * 100) : 0;
+                        const voted = myVote === opt.id;
+                        return (
+                          <TouchableOpacity
+                            key={opt.id}
+                            activeOpacity={myVote ? 1 : 0.85}
+                            disabled={!!myVote}
+                            onPress={() => { Haptics.selectionAsync(); voteBusinessPoll(post.id, opt.id); }}
+                            style={[s.pollRow, { borderColor: voted ? c.primary : c.border, backgroundColor: c.card }]}
+                          >
+                            {myVote ? (
+                              <View style={[s.pollFill, { width: `${pct}%`, backgroundColor: voted ? c.primary + "22" : c.muted }]} />
+                            ) : null}
+                            <View style={s.pollRowInner}>
+                              <Text style={[s.pollLabel, { color: c.foreground }]} numberOfLines={1}>{opt.label}</Text>
+                              {myVote ? <Text style={[s.pollPct, { color: voted ? c.primary : c.mutedForeground }]}>{pct}%</Text> : null}
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      })}
+                      <Text style={[s.pollMeta, { color: c.mutedForeground }]}>
+                        {pollTotal} {pollTotal === 1 ? "vote" : "votes"}{myVote ? " · You voted" : " · Tap to vote"}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {biz.website ? (
+                    <TouchableOpacity
+                      style={[s.websiteRow, { borderColor: c.border }]}
+                      onPress={() => { Haptics.selectionAsync(); openWebsite(biz.website); }}
+                      activeOpacity={0.8}
+                    >
+                      <Feather name="globe" size={14} color={c.primary} />
+                      <Text style={[s.websiteText, { color: c.primary }]} numberOfLines={1}>
+                        {biz.website.replace(/^https?:\/\//, "")}
+                      </Text>
+                      <Feather name="external-link" size={13} color={c.primary} />
+                    </TouchableOpacity>
+                  ) : null}
+
+                  <View style={[s.actionRow, { borderTopColor: c.border }]}>
+                    <TouchableOpacity style={s.actionBtn} onPress={() => { Haptics.selectionAsync(); toggleBusinessLike(post.id); }}>
+                      <Feather name="heart" size={17} color={liked ? c.primary : c.mutedForeground} />
+                      <Text style={[s.actionText, { color: liked ? c.primary : c.mutedForeground }]}>{likeCount}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={s.actionBtn} onPress={() => openComments(post.id)}>
+                      <Feather name="message-circle" size={17} color={c.mutedForeground} />
+                      <Text style={[s.actionText, { color: c.mutedForeground }]}>{commentCount}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={s.actionBtn} onPress={() => handleShare(post)}>
+                      <Feather name="share-2" size={17} color={c.mutedForeground} />
+                      <Text style={[s.actionText, { color: c.mutedForeground }]}>{post.shares ?? 0}</Text>
+                    </TouchableOpacity>
+                    {post.businessId !== "me" ? (
+                      <TouchableOpacity style={s.actionBtn} onPress={() => handleMessageBusiness(post)}>
+                        <Feather name="send" size={16} color={c.mutedForeground} />
+                        <Text style={[s.actionText, { color: c.mutedForeground }]}>Message</Text>
+                      </TouchableOpacity>
                     ) : null}
-
-                    {/* ── Poll ── */}
-                    {post.type === "poll" && post.poll ? (
-                      <View style={s.pollWrap}>
-                        {post.poll.map((option) => {
-                          const voted = !!votedOption;
-                          const isChosen = votedOption === option.id;
-                          const pct = totalVotes > 0 ? Math.round((option.votes / totalVotes) * 100) : 0;
-                          return (
-                            <TouchableOpacity
-                              key={option.id}
-                              activeOpacity={voted ? 1 : 0.85}
-                              disabled={voted}
-                              onPress={() => { Haptics.selectionAsync(); voteBusinessPoll(post.id, option.id); }}
-                              style={[s.pollOption, {
-                                borderColor: isChosen ? c.primary : c.border,
-                                backgroundColor: c.muted,
-                              }]}
-                            >
-                              {voted ? (
-                                <View
-                                  style={[s.pollFill, {
-                                    width: `${pct}%`,
-                                    backgroundColor: isChosen ? c.primary + "22" : "rgba(21,16,31,0.06)",
-                                  }]}
-                                  pointerEvents="none"
-                                />
-                              ) : null}
-                              <View style={s.pollOptionRow}>
-                                <Text style={[s.pollLabel, { color: isChosen ? c.primary : c.foreground }]} numberOfLines={1}>
-                                  {option.label}
-                                </Text>
-                                {voted ? (
-                                  <View style={s.pollResultRight}>
-                                    {isChosen ? <Feather name="check" size={13} color={c.primary} /> : null}
-                                    <Text style={[s.pollPct, { color: isChosen ? c.primary : c.mutedForeground }]}>{pct}%</Text>
-                                  </View>
-                                ) : null}
-                              </View>
-                            </TouchableOpacity>
-                          );
-                        })}
-                        <Text style={[s.pollMeta, { color: c.mutedForeground }]}>
-                          {votedOption
-                            ? `${totalVotes} ${totalVotes === 1 ? "vote" : "votes"}`
-                            : "Tap an option to vote"}
-                        </Text>
-                      </View>
-                    ) : null}
-
-                    <View style={[s.actionRow, { borderTopColor: c.border }]}>
-                      <TouchableOpacity
-                        style={s.actionBtn}
-                        onPress={() => { Haptics.selectionAsync(); toggleBusinessLike(post.id); }}
-                      >
-                        <Feather name="heart" size={17} color={liked ? c.primary : c.mutedForeground} />
-                        <Text style={[s.actionText, { color: liked ? c.primary : c.mutedForeground }]}>{likeCount}</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity style={s.actionBtn} onPress={() => openComments(post.id)}>
-                        <Feather name="message-circle" size={17} color={c.mutedForeground} />
-                        <Text style={[s.actionText, { color: c.mutedForeground }]}>{commentCount}</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity style={s.actionBtn} onPress={() => handleShare(post)}>
-                        <Feather name="share-2" size={17} color={shared ? c.primary : c.mutedForeground} />
-                        <Text style={[s.actionText, { color: shared ? c.primary : c.mutedForeground }]}>{shareCount}</Text>
-                      </TouchableOpacity>
-                      <View style={{ flex: 1 }} />
-                      <TouchableOpacity
-                        style={s.actionBtn}
-                        onPress={() => { Haptics.selectionAsync(); toggleBusinessSave(post.id); }}
-                      >
-                        <Feather name="bookmark" size={17} color={saved ? c.primary : c.mutedForeground} />
-                      </TouchableOpacity>
-                    </View>
-
-                    {post.businessId !== "me" && (
-                      <TouchableOpacity
-                        style={[s.messageBtn, { borderColor: c.border }]}
-                        activeOpacity={0.85}
-                        onPress={() => goToChat(post.businessId)}
-                      >
-                        <Feather name="message-square" size={15} color={c.primary} />
-                        <Text style={[s.messageBtnText, { color: c.primary }]}>Message</Text>
-                      </TouchableOpacity>
-                    )}
+                    <View style={{ flex: 1 }} />
+                    <TouchableOpacity style={s.actionBtn} onPress={() => { Haptics.selectionAsync(); toggleBusinessSave(post.id); }}>
+                      <Feather name="bookmark" size={17} color={saved ? c.accent : c.mutedForeground} />
+                    </TouchableOpacity>
                   </View>
                 </View>
-              );
-            })}
-          </View>
-        )}
+              </View>
+            );
+          })}
+        </View>
       </ScrollView>
 
-      <Modal
-        visible={commentPostId !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCommentPostId(null)}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={s.commentOverlay}
-        >
-          <TouchableOpacity
-            style={s.commentBackdrop}
-            activeOpacity={1}
-            onPress={() => setCommentPostId(null)}
-          />
+      <Modal visible={commentPostId !== null} transparent animationType="slide" onRequestClose={() => setCommentPostId(null)}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.commentOverlay}>
+          <TouchableOpacity style={s.commentBackdrop} activeOpacity={1} onPress={() => setCommentPostId(null)} />
           <View style={[s.commentSheet, { backgroundColor: c.card, borderColor: c.border }]}>
             <View style={s.commentHandle} />
             <View style={s.commentHeaderRow}>
@@ -380,9 +726,7 @@ export default function BusinessFeedScreen() {
               {(commentPostId ? businessComments[commentPostId] ?? [] : []).length === 0 ? (
                 <View style={s.commentEmpty}>
                   <Feather name="message-circle" size={32} color={c.mutedForeground} />
-                  <Text style={[s.commentEmptyText, { color: c.mutedForeground }]}>
-                    No comments yet. Be the first to reply.
-                  </Text>
+                  <Text style={[s.commentEmptyText, { color: c.mutedForeground }]}>No comments yet. Be the first to reply.</Text>
                 </View>
               ) : (
                 (commentPostId ? businessComments[commentPostId] ?? [] : []).map((cm) => (
@@ -426,115 +770,122 @@ export default function BusinessFeedScreen() {
 const s = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.07)",
+    flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
+    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.07)",
   },
   backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#F4F4F7",
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.07)",
-    alignItems: "center",
-    justifyContent: "center",
+    width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.07)", alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },
 
-  feed: { paddingHorizontal: 20, gap: 16 },
-  postCard: {
-    borderRadius: 20, borderWidth: 1, overflow: "hidden",
+  section: { paddingHorizontal: 20, paddingTop: 18 },
+  composeCta: {
+    flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, backgroundColor: "#FFFFFF",
+    shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+  },
+  composeIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  composeCtaText: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
+  premiumPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
+  premiumPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+
+  composeCard: {
+    borderRadius: 20, borderWidth: 1, padding: 18, gap: 14,
     shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 3,
   },
-  postBanner: { height: 120, padding: 12, justifyContent: "flex-start" },
-  postBannerImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
-  videoOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.18)" },
-  videoTag: { flexDirection: "row", alignItems: "center", gap: 4 },
-  postImageBanner: { height: 180, position: "relative" },
-  postImageBannerImg: { width: "100%", height: "100%" },
-  postTypeTag: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.22)",
-  },
-  postTypeTagFloat: {
-    position: "absolute", top: 12, left: 12,
-    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10,
-    backgroundColor: "rgba(0,0,0,0.45)",
-  },
-  postTypeTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: 0.2 },
+  composeTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  kindRow: { flexDirection: "row", gap: 8 },
+  kindChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
+  kindChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  typeRow: { gap: 8, paddingVertical: 2 },
+  typeChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, borderWidth: 1 },
+  typeChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: "Inter_400Regular" },
+  inputMulti: { minHeight: 90, textAlignVertical: "top" },
+  rowGap: { flexDirection: "row", gap: 10, alignItems: "center" },
+  pollRemove: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  addOptBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 11, borderRadius: 12, borderWidth: 1, borderStyle: "dashed" },
+  addOptText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  addPhotoBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 48, borderRadius: 12, borderWidth: 1, borderStyle: "dashed" },
+  addPhotoText: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  shareLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", marginTop: 2 },
+  destRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  destPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1 },
+  destPillText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  postImagePreviewWrap: { position: "relative", borderRadius: 12, overflow: "hidden" },
+  postImagePreview: { width: "100%", height: 180 },
+  postImageRemove: { position: "absolute", top: 8, right: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  videoBadge: { position: "absolute", top: 8, left: 8, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.55)" },
+  videoBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  composeActions: { flexDirection: "row", gap: 12, marginTop: 4 },
+  cancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, borderWidth: 1, alignItems: "center" },
+  cancelBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  postBtn: { flex: 2, paddingVertical: 14, borderRadius: 14, alignItems: "center" },
+  postBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
 
-  postBody: { padding: 16, gap: 10 },
-  postBizRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  gateNote: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: 16, borderWidth: 1 },
+  gateNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 19 },
+
+  feed: { paddingHorizontal: 20, paddingTop: 20, gap: 16 },
+  postCard: {
+    borderRadius: 20, borderWidth: 1, overflow: "hidden",
+    shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 3,
+  },
+  postBanner: { height: 90, justifyContent: "flex-start", alignItems: "flex-start", padding: 16 },
+  postImageBanner: { width: "100%", height: 200, position: "relative" },
+  postImageBannerImg: { width: "100%", height: "100%" },
+  postTypeTagFloat: { position: "absolute", top: 12, left: 12, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
+  postTypeTag: { backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
+  postTypeTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  postBody: { padding: 18, gap: 10 },
+  postBizRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  postBizTap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   postBizLogo: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  postBizLogoEmoji: { fontSize: 20 },
   postBizLogoImg: { width: 40, height: 40, borderRadius: 12 },
-  postBizLogoEmoji: { fontSize: 22 },
   postBizNameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   postBizName: { flexShrink: 1, fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  postBizMeta: { fontSize: 12.5, fontFamily: "Inter_400Regular", marginTop: 1 },
+  postBizMeta: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 1 },
   postTime: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  postTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", marginTop: 4 },
+  postText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21 },
 
-  postTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  postTitle: { flex: 1, fontSize: 16, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
-  typeChipInline: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10, borderWidth: 1 },
-  typeChipInlineText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  postText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  productCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1 },
+  productIcon: { width: 36, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  productName: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  productLink: { fontSize: 12.5, fontFamily: "Inter_500Medium", marginTop: 2 },
+  pricePill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
+  priceText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 
-  priceTag: {
-    alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1,
-  },
-  priceTagText: { fontSize: 16, fontFamily: "Inter_700Bold", letterSpacing: -0.3 },
-
-  pollWrap: { gap: 8 },
-  pollOption: { borderRadius: 12, borderWidth: 1, overflow: "hidden" },
-  pollFill: { ...StyleSheet.absoluteFillObject, right: undefined },
-  pollOptionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
+  pollRow: { borderRadius: 12, borderWidth: 1, overflow: "hidden" },
+  pollFill: { position: "absolute", top: 0, bottom: 0, left: 0 },
+  pollRowInner: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12 },
   pollLabel: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium" },
-  pollResultRight: { flexDirection: "row", alignItems: "center", gap: 4 },
-  pollPct: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  pollPct: { fontSize: 13, fontFamily: "Inter_600SemiBold", marginLeft: 8 },
   pollMeta: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
 
-  actionRow: { flexDirection: "row", alignItems: "center", gap: 18, paddingTop: 12, borderTopWidth: 1 },
+  websiteRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1 },
+  websiteText: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  actionRow: { flexDirection: "row", alignItems: "center", gap: 18, borderTopWidth: 1, paddingTop: 14, marginTop: 6 },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
   actionText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
 
-  messageBtn: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    paddingVertical: 12, borderRadius: 14, borderWidth: 1,
-  },
-  messageBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-
-  emptyState: { alignItems: "center", paddingHorizontal: 40, paddingTop: 80, gap: 12 },
-  emptyIcon: { width: 60, height: 60, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  emptyTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
-  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20 },
-
   commentOverlay: { flex: 1, justifyContent: "flex-end" },
   commentBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.4)" },
-  commentSheet: {
-    maxHeight: "78%", borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    borderWidth: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16,
-  },
-  commentHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.12)", marginBottom: 10 },
-  commentHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+  commentSheet: { maxHeight: "80%", borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, paddingHorizontal: 20, paddingBottom: 20 },
+  commentHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.18)", marginTop: 10, marginBottom: 8 },
+  commentHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
   commentTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
-  commentList: { maxHeight: 360 },
-  commentEmpty: { alignItems: "center", gap: 10, paddingVertical: 36 },
-  commentEmptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", paddingHorizontal: 20 },
-  commentItem: { flexDirection: "row", gap: 12, paddingVertical: 12, borderBottomWidth: 1 },
+  commentList: { flexGrow: 0 },
+  commentEmpty: { alignItems: "center", gap: 10, paddingVertical: 40 },
+  commentEmptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+  commentItem: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingVertical: 12, borderBottomWidth: 1 },
   commentAvatar: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  commentText: { fontSize: 14, fontFamily: "Inter_400Regular", marginTop: 2, lineHeight: 20 },
+  commentText: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20, marginTop: 2 },
   commentTime: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 3 },
-  commentInputRow: { flexDirection: "row", alignItems: "flex-end", gap: 10, paddingTop: 12, borderTopWidth: 1 },
-  commentInput: { flex: 1, maxHeight: 100, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, fontFamily: "Inter_400Regular" },
+  commentInputRow: { flexDirection: "row", alignItems: "flex-end", gap: 10, borderTopWidth: 1, paddingTop: 12, marginTop: 4 },
+  commentInput: { flex: 1, minHeight: 44, maxHeight: 110, borderRadius: 22, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontSize: 14, fontFamily: "Inter_400Regular" },
   commentSend: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
 });

@@ -4,7 +4,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
+  Modal,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -15,7 +17,8 @@ import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import { MOCK_COUPLES, type MessageItem } from "@/data/mockData";
-import { getBusiness } from "@/data/businessData";
+import { getBusiness, COLLAB_TYPES, type CollabType } from "@/data/businessData";
+import { openWebsite } from "@/utils/businessUi";
 import { useColors } from "@/hooks/useColors";
 
 const ICEBREAKERS = [
@@ -58,9 +61,17 @@ export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { conversations, sendMessage, profile } = useApp();
+  const { conversations, sendMessage, profile, isVerifiedBusiness } = useApp();
   const [inputText, setInputText] = useState("");
   const flatListRef = useRef<FlatList>(null);
+
+  // Business messaging: structured collab-request / product-share composers.
+  const [composer, setComposer] = useState<null | "collab" | "product">(null);
+  const [collabType, setCollabType] = useState<CollabType>("Cross-promotion");
+  const [collabNote, setCollabNote] = useState("");
+  const [prodName, setProdName] = useState("");
+  const [prodPrice, setProdPrice] = useState("");
+  const [prodUrl, setProdUrl] = useState("");
 
   const couple = MOCK_COUPLES.find((c) => c.id === id);
   const business = couple ? undefined : getBusiness(id ?? "");
@@ -89,6 +100,39 @@ export default function ChatScreen() {
     if (!id) return;
     Haptics.selectionAsync();
     sendMessage(id, text);
+  }
+
+  function openComposer(kind: "collab" | "product") {
+    Haptics.selectionAsync();
+    setCollabType("Cross-promotion");
+    setCollabNote("");
+    setProdName("");
+    setProdPrice("");
+    setProdUrl("");
+    setComposer(kind);
+  }
+
+  function handleSendCollab() {
+    if (!id) return;
+    const note = collabNote.trim();
+    const text = note || `I'd love to explore a ${collabType.toLowerCase()} collaboration with you.`;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    sendMessage(id, text, { kind: "collab-request", meta: { collabType } });
+    setComposer(null);
+  }
+
+  function handleSendProduct() {
+    if (!id || !prodName.trim()) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    sendMessage(id, `Check out ${prodName.trim()}`, {
+      kind: "product-share",
+      meta: {
+        productName: prodName.trim(),
+        price: prodPrice.trim() || undefined,
+        url: prodUrl.trim() || undefined,
+      },
+    });
+    setComposer(null);
   }
 
   function formatTime(timestamp: string) {
@@ -227,6 +271,23 @@ export default function ChatScreen() {
                       : { backgroundColor: colors.card },
                   ]}
                 >
+                  {item.kind === "collab-request" && (
+                    <View style={[styles.attachHead, { borderBottomColor: isMe ? "rgba(255,255,255,0.25)" : colors.border }]}>
+                      <Feather name="git-merge" size={13} color={isMe ? "#fff" : colors.primary} />
+                      <Text style={[styles.attachHeadText, { color: isMe ? "#fff" : colors.primary }]}>
+                        Collaboration · {item.meta?.collabType ?? "Partnership"}
+                      </Text>
+                    </View>
+                  )}
+                  {item.kind === "product-share" && (
+                    <View style={[styles.attachHead, { borderBottomColor: isMe ? "rgba(255,255,255,0.25)" : colors.border }]}>
+                      <Feather name="shopping-bag" size={13} color={isMe ? "#fff" : colors.primary} />
+                      <Text style={[styles.attachHeadText, { color: isMe ? "#fff" : colors.primary }]} numberOfLines={1}>
+                        {item.meta?.productName ?? "Product"}
+                        {item.meta?.price ? ` · ${item.meta.price}` : ""}
+                      </Text>
+                    </View>
+                  )}
                   <Text
                     style={[
                       styles.bubbleText,
@@ -235,6 +296,18 @@ export default function ChatScreen() {
                   >
                     {item.text}
                   </Text>
+                  {item.kind === "product-share" && item.meta?.url ? (
+                    <TouchableOpacity
+                      style={styles.attachLinkRow}
+                      onPress={() => openWebsite(item.meta?.url)}
+                      activeOpacity={0.8}
+                    >
+                      <Feather name="external-link" size={12} color={isMe ? "#fff" : colors.primary} />
+                      <Text style={[styles.attachLinkText, { color: isMe ? "#fff" : colors.primary }]} numberOfLines={1}>
+                        {item.meta.url.replace(/^https?:\/\//, "")}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
                 <Text style={[styles.timestamp, { color: colors.mutedForeground, textAlign: isMe ? "right" : "left" }]}>
                   {formatTime(item.timestamp)}
@@ -255,6 +328,27 @@ export default function ChatScreen() {
             activeOpacity={0.7}
           >
             <Feather name="x" size={16} color="#8A4B12" />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {isVerifiedBusiness && (
+        <View style={[styles.quickBar, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+          <TouchableOpacity
+            style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: colors.primary + "30" }]}
+            onPress={() => openComposer("collab")}
+            activeOpacity={0.85}
+          >
+            <Feather name="git-merge" size={14} color={colors.primary} />
+            <Text style={[styles.quickChipText, { color: colors.primary }]}>Collab request</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: colors.primary + "30" }]}
+            onPress={() => openComposer("product")}
+            activeOpacity={0.85}
+          >
+            <Feather name="shopping-bag" size={14} color={colors.primary} />
+            <Text style={[styles.quickChipText, { color: colors.primary }]}>Share product</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -291,6 +385,94 @@ export default function ChatScreen() {
           <Feather name="send" size={18} color={inputText.trim() ? "#fff" : colors.mutedForeground} />
         </TouchableOpacity>
       </View>
+
+      <Modal visible={composer !== null} transparent animationType="slide" onRequestClose={() => setComposer(null)}>
+        <View style={styles.composerOverlay}>
+          <TouchableOpacity style={styles.composerBackdrop} activeOpacity={1} onPress={() => setComposer(null)} />
+          <View style={[styles.composerSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.composerHandle} />
+            <View style={styles.composerHeadRow}>
+              <Text style={[styles.composerTitle, { color: colors.foreground }]}>
+                {composer === "collab" ? "Send collab request" : "Share a product"}
+              </Text>
+              <TouchableOpacity onPress={() => setComposer(null)}>
+                <Feather name="x" size={22} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
+
+            {composer === "collab" ? (
+              <View style={{ gap: 12 }}>
+                <Text style={[styles.composerLabel, { color: colors.foreground }]}>Type</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                  {COLLAB_TYPES.map((t) => {
+                    const sel = collabType === t;
+                    return (
+                      <TouchableOpacity
+                        key={t}
+                        style={[styles.composerChip, { backgroundColor: sel ? colors.primary + "15" : colors.muted, borderColor: sel ? colors.primary : colors.border }]}
+                        onPress={() => { Haptics.selectionAsync(); setCollabType(t); }}
+                      >
+                        <Text style={[styles.composerChipText, { color: sel ? colors.primary : colors.mutedForeground }]}>{t}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+                <TextInput
+                  style={[styles.composerInput, styles.composerInputMulti, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  placeholder="Add a note (optional)…"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={collabNote}
+                  onChangeText={setCollabNote}
+                  multiline
+                  maxLength={300}
+                />
+                <TouchableOpacity style={[styles.composerSend, { backgroundColor: colors.primary }]} onPress={handleSendCollab} activeOpacity={0.9}>
+                  <Feather name="send" size={16} color="#fff" />
+                  <Text style={styles.composerSendText}>Send request</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={{ gap: 12 }}>
+                <TextInput
+                  style={[styles.composerInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  placeholder="Product name"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={prodName}
+                  onChangeText={setProdName}
+                  maxLength={60}
+                />
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <TextInput
+                    style={[styles.composerInput, { flex: 1, backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                    placeholder="Price (e.g. £45)"
+                    placeholderTextColor={colors.mutedForeground}
+                    value={prodPrice}
+                    onChangeText={setProdPrice}
+                    maxLength={20}
+                  />
+                  <TextInput
+                    style={[styles.composerInput, { flex: 1.4, backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                    placeholder="Link (optional)"
+                    placeholderTextColor={colors.mutedForeground}
+                    value={prodUrl}
+                    onChangeText={setProdUrl}
+                    autoCapitalize="none"
+                  />
+                </View>
+                <TouchableOpacity
+                  style={[styles.composerSend, { backgroundColor: prodName.trim() ? colors.primary : colors.muted }]}
+                  onPress={handleSendProduct}
+                  disabled={!prodName.trim()}
+                  activeOpacity={0.9}
+                >
+                  <Feather name="send" size={16} color={prodName.trim() ? "#fff" : colors.mutedForeground} />
+                  <Text style={[styles.composerSendText, { color: prodName.trim() ? "#fff" : colors.mutedForeground }]}>Share product</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -456,4 +638,51 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  attachHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingBottom: 6,
+    marginBottom: 6,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  attachHeadText: { fontSize: 12, fontFamily: "Inter_600SemiBold", flexShrink: 1 },
+  attachLinkRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
+  attachLinkText: { fontSize: 12.5, fontFamily: "Inter_500Medium", flexShrink: 1 },
+  quickBar: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  quickChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  quickChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  composerOverlay: { flex: 1, justifyContent: "flex-end" },
+  composerBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.4)" },
+  composerSheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    paddingHorizontal: 20,
+    paddingBottom: 28,
+  },
+  composerHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.18)", marginTop: 10, marginBottom: 8 },
+  composerHeadRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  composerTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
+  composerLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  composerChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },
+  composerChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  composerInput: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: "Inter_400Regular" },
+  composerInputMulti: { minHeight: 80, textAlignVertical: "top" },
+  composerSend: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: 14, marginTop: 2 },
+  composerSendText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });
