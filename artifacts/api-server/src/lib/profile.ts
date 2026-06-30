@@ -50,6 +50,7 @@ export function toApiProfile(p: DbProfile, includePrivate = false) {
     togetherSince: p.togetherSince ?? null,
     kids: p.kids ?? null,
     faith: p.faith ?? null,
+    duoAnswers: p.duoAnswers ?? [],
     location: p.location ?? "",
     distance: "",
     lat: p.lat ?? null,

@@ -51,6 +51,7 @@ router.put("/profile", requireAuth, async (req, res) => {
     togetherSince: data.togetherSince ?? null,
     kids: data.kids ?? null,
     faith: data.faith ?? null,
+    duoAnswers: data.duoAnswers ?? [],
     location: data.location ?? null,
     lat: data.lat ?? null,
     lng: data.lng ?? null,

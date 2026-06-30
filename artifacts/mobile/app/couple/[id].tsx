@@ -31,6 +31,7 @@ import {
   togetherDurationLabel,
   togetherMonthYearLabel,
 } from "@/constants/profileDetails";
+import DuoStoryCard from "@/components/DuoStoryCard";
 import {
   buildInsights,
   calcCompatibility,
@@ -443,6 +444,9 @@ export default function CoupleDetailScreen() {
               <Text style={s.cardBody}>{couple.bio}</Text>
             </View>
           ) : null}
+
+          {/* ─────────── OUR STORY ─────────── */}
+          <DuoStoryCard answers={couple.duoAnswers} accountType={couple.accountType} />
 
           {/* ─────────── CAREERS ─────────── */}
           {couple.careers && couple.careers.length > 0 && (

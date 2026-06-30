@@ -102,3 +102,43 @@ export function togetherDurationLabel(value?: string | null): string | null {
   if (parts.length === 0) return "Just started";
   return parts.join(" ");
 }
+
+// "Our Story" Q&A — shown below the about section. Answers are stored as a
+// string[] aligned to this question order (index = question index); an empty
+// string means unanswered. The word "duo" is swapped to "group" for group
+// accounts via duoQuestions().
+export const DUO_QUESTION_COUNT = 5;
+export const DUO_MAX_ANSWER = 50;
+
+const DUO_QUESTIONS_BASE = [
+  "How long have you been a duo?",
+  "How did you two first meet?",
+  "What’s something you’ve learned from each other?",
+  "What’s your “we can’t believe we did that” story?",
+  "What’s one thing that has kept your duo strong?",
+];
+
+// Returns the question list for the given account type. For group accounts the
+// word "duo" is replaced with "group".
+export function duoQuestions(accountType?: string): string[] {
+  if (accountType === "group") {
+    return DUO_QUESTIONS_BASE.map((q) => q.replace(/duo/g, "group"));
+  }
+  return DUO_QUESTIONS_BASE;
+}
+
+// Pairs each question with its answer, filtering to answered entries only.
+export function answeredDuoQA(
+  answers: string[] | undefined,
+  accountType?: string,
+): { question: string; answer: string }[] {
+  const questions = duoQuestions(accountType);
+  return questions
+    .map((question, i) => ({ question, answer: (answers?.[i] ?? "").trim() }))
+    .filter((qa) => qa.answer.length > 0);
+}
+
+// True when none of the questions have been answered.
+export function hasNoDuoAnswers(answers: string[] | undefined): boolean {
+  return !answers || answers.every((a) => !a || !a.trim());
+}

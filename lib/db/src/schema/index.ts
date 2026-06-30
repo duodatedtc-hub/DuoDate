@@ -65,6 +65,7 @@ export const profiles = pgTable("profiles", {
   togetherSince: text("together_since"),
   kids: text("kids"),
   faith: text("faith"),
+  duoAnswers: text("duo_answers").array().notNull().default([]),
   location: text("location"),
   lat: doublePrecision("lat"),
   lng: doublePrecision("lng"),

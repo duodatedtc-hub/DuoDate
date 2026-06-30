@@ -345,6 +345,10 @@ components:
           type: string
         faith:
           type: string
+        duoAnswers:
+          type: array
+          items:
+            type: string
         location:
           type: string
         lat:
@@ -433,6 +437,10 @@ components:
         faith:
           type: string
           nullable: true
+        duoAnswers:
+          type: array
+          items:
+            type: string
         location:
           type: string
         distance:
@@ -495,6 +503,7 @@ components:
         - matchingInterests
         - availability
         - careers
+        - duoAnswers
         - showDateBudget
         - location
         - distance

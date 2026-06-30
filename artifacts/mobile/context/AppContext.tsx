@@ -252,6 +252,7 @@ export interface MyProfile {
   togetherSince?: string;
   kids?: string;
   faith?: string;
+  duoAnswers?: string[];
   profilePhoto?: string;
   coverPhoto?: string;
   interests: string[];
@@ -397,6 +398,7 @@ function apiToCouple(p: ApiProfile): Couple {
     togetherSince: p.togetherSince ?? undefined,
     kids: p.kids ?? undefined,
     faith: p.faith ?? undefined,
+    duoAnswers: p.duoAnswers ?? [],
   };
 }
 
@@ -414,6 +416,7 @@ function apiToMyProfile(p: ApiProfile): MyProfile {
     togetherSince: p.togetherSince ?? undefined,
     kids: p.kids ?? undefined,
     faith: p.faith ?? undefined,
+    duoAnswers: p.duoAnswers ?? [],
     profilePhoto: p.photoUrl ?? undefined,
     coverPhoto: p.coverPhoto ?? undefined,
     interests: p.interests ?? [],
@@ -452,6 +455,7 @@ function myProfileToInput(data: Omit<MyProfile, "coupleLevel"> | MyProfile): Pro
     togetherSince: data.togetherSince,
     kids: data.kids,
     faith: data.faith,
+    duoAnswers: data.duoAnswers,
     vibe: data.vibe,
     interests: data.interests,
     matchTypes: data.matchTypes,

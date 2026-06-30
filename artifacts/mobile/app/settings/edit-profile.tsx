@@ -26,7 +26,14 @@ import {
   type BusinessLinkType,
 } from "@/constants/businessLinks";
 import MonthYearPicker from "@/components/MonthYearPicker";
-import { FAITHS, KIDS_OPTIONS, RELATIONSHIP_STATUSES } from "@/constants/profileDetails";
+import {
+  DUO_MAX_ANSWER,
+  DUO_QUESTION_COUNT,
+  duoQuestions,
+  FAITHS,
+  KIDS_OPTIONS,
+  RELATIONSHIP_STATUSES,
+} from "@/constants/profileDetails";
 
 const MATCH_OPTIONS = [
   { id: "double-date", label: "Double Dates", icon: "coffee", color: "#FF8C42" },
@@ -71,6 +78,9 @@ export default function EditProfileScreen() {
   const [togetherSince, setTogetherSince] = useState(profile?.togetherSince ?? "");
   const [kids, setKids] = useState(profile?.kids ?? "");
   const [faith, setFaith] = useState(profile?.faith ?? "");
+  const [duoAnswers, setDuoAnswers] = useState<string[]>(() =>
+    Array.from({ length: DUO_QUESTION_COUNT }, (_, i) => profile?.duoAnswers?.[i] ?? ""),
+  );
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
   const [matchTypes, setMatchTypes] = useState<string[]>(profile?.matchTypes ?? []);
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
@@ -156,6 +166,9 @@ export default function EditProfileScreen() {
             faith: faith || undefined,
           }
         : {}),
+      ...(isBusiness
+        ? {}
+        : { duoAnswers: duoAnswers.map((a) => a.trim().slice(0, DUO_MAX_ANSWER)) }),
       vibe: vibes.join(" · "),
       interests,
       matchTypes,
@@ -453,6 +466,38 @@ export default function EditProfileScreen() {
             </>
           )}
 
+          {/* Our Story Q&A — couple / duo / group accounts */}
+          {!isBusiness && (
+            <>
+              <Text style={[s.label, { marginTop: 18 }]}>Our Story</Text>
+              <Text style={s.qaHint}>
+                Share a little about your story. Up to {DUO_MAX_ANSWER} characters each — all optional.
+              </Text>
+              {duoQuestions(profile.accountType).map((q, i) => (
+                <View key={i} style={s.qaItem}>
+                  <Text style={s.qaQuestion}>{q}</Text>
+                  <TextInput
+                    style={s.input}
+                    value={duoAnswers[i]}
+                    onChangeText={(t) =>
+                      setDuoAnswers((cur) => {
+                        const next = [...cur];
+                        next[i] = t;
+                        return next;
+                      })
+                    }
+                    placeholder="Your answer…"
+                    placeholderTextColor="rgba(0,0,0,0.4)"
+                    maxLength={DUO_MAX_ANSWER}
+                  />
+                  <Text style={s.aboutCounter}>
+                    {duoAnswers[i].length}/{DUO_MAX_ANSWER}
+                  </Text>
+                </View>
+              ))}
+            </>
+          )}
+
           {/* Vibe */}
           <Text style={s.label}>Your vibe</Text>
           <Text style={s.vibeHint}>Pick up to 3 that fit you.</Text>
@@ -575,6 +620,9 @@ const s = StyleSheet.create({
   },
   aboutInput: { minHeight: 110, paddingTop: 13, lineHeight: 21 },
   aboutCounter: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.4)", alignSelf: "flex-end", marginTop: 6 },
+  qaHint: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 4, marginBottom: 4 },
+  qaItem: { marginTop: 12 },
+  qaQuestion: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000", marginBottom: 7 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 14,

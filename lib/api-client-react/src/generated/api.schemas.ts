@@ -72,6 +72,7 @@ export interface ProfileInput {
   togetherSince?: string;
   kids?: string;
   faith?: string;
+  duoAnswers?: string[];
   location?: string;
   lat?: number | null;
   lng?: number | null;
@@ -111,6 +112,7 @@ export interface Profile {
   togetherSince?: string | null;
   kids?: string | null;
   faith?: string | null;
+  duoAnswers: string[];
   location: string;
   distance: string;
   lat?: number | null;

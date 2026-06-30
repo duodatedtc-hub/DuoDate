@@ -28,6 +28,7 @@ export interface Profile {
   togetherSince?: string | null;
   kids?: string | null;
   faith?: string | null;
+  duoAnswers: string[];
   location: string;
   distance: string;
   lat?: number | null;

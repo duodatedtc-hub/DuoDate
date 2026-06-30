@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Dimensions,
@@ -35,9 +35,11 @@ import { ACCENTS, PURPLE, BLUE, ORANGE, GREEN, PINK, accentAt } from "@/constant
 import { accountColor } from "@/constants/accountColors";
 import { linkMeta } from "@/constants/businessLinks";
 import {
+  hasNoDuoAnswers,
   togetherDurationLabel,
   togetherMonthYearLabel,
 } from "@/constants/profileDetails";
+import DuoStoryCard from "@/components/DuoStoryCard";
 
 
 async function openLink(raw?: string) {
@@ -126,6 +128,32 @@ export default function ProfileScreen() {
   const [prefsVisible, setPrefsVisible] = useState(false);
   const [prefsLocation, setPrefsLocation] = useState("");
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
+  const [storyReminderVisible, setStoryReminderVisible] = useState(false);
+
+  // Remind new accounts (business excluded) to fill in their Our Story section
+  // the first time they open the profile page, if they haven't answered any.
+  useEffect(() => {
+    if (!profile) return;
+    if (profile.accountType === "business") return;
+    if (!hasNoDuoAnswers(profile.duoAnswers)) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const seen = await AsyncStorage.getItem("duoStoryReminderSeen");
+        if (!cancelled && !seen) {
+          setStoryReminderVisible(true);
+          await AsyncStorage.setItem("duoStoryReminderSeen", "1");
+        }
+      } catch {
+        // ignore storage errors — reminder is non-critical
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const placeholderAvatar = coupleImage("couple_1")!;
   const placeholderUploads = ["venue_1", "venue_2", "venue_3", "couple_1", "venue_4", "venue_5"];
@@ -774,6 +802,9 @@ export default function ProfileScreen() {
           );
         })()}
 
+        {/* ─────────── OUR STORY ─────────── */}
+        <DuoStoryCard answers={profile.duoAnswers} accountType={profile.accountType} />
+
         {profile.dateBudget ? (
           <View style={[s.card, s.cardCompact]}>
             <View style={[s.cardHeader, { marginBottom: 2 }]}>
@@ -1305,6 +1336,45 @@ export default function ProfileScreen() {
         </View>
       </Modal>
 
+      <Modal
+        visible={storyReminderVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setStoryReminderVisible(false)}
+      >
+        <View style={s.reminderOverlay}>
+          <View style={s.reminderCard}>
+            <View style={s.reminderIcon}>
+              <Feather name="book-open" size={22} color={PURPLE.solid} />
+            </View>
+            <Text style={s.reminderTitle}>Tell your story</Text>
+            <Text style={s.reminderBody}>
+              Add a few words about{" "}
+              {profile.accountType === "group" ? "your group" : "your duo"} in the Our Story section.
+              It helps others get to know you when they find your profile.
+            </Text>
+            <TouchableOpacity
+              style={s.reminderPrimary}
+              activeOpacity={0.85}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setStoryReminderVisible(false);
+                router.push("/settings/edit-profile" as any);
+              }}
+            >
+              <Text style={s.reminderPrimaryText}>Fill it in</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={s.reminderSecondary}
+              activeOpacity={0.7}
+              onPress={() => setStoryReminderVisible(false)}
+            >
+              <Text style={s.reminderSecondaryText}>Maybe later</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       <BadgeDetailModal
         badgeId={badgeModal}
         earnedDate={badgeModal ? earnedBadges[badgeModal] ?? null : null}
@@ -1456,6 +1526,17 @@ const s = StyleSheet.create({
   countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
   divider: { height: 1, backgroundColor: "rgba(108,59,255,0.34)", marginVertical: 2 },
   cardBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", lineHeight: 21 },
+
+  // Our Story reminder popup
+  reminderOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center", paddingHorizontal: 32 },
+  reminderCard: { width: "100%", backgroundColor: "#fff", borderRadius: 20, padding: 24, alignItems: "center", gap: 8 },
+  reminderIcon: { width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.20)", marginBottom: 4 },
+  reminderTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold", color: TEXT, textAlign: "center" },
+  reminderBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", lineHeight: 21, textAlign: "center", marginBottom: 8 },
+  reminderPrimary: { width: "100%", backgroundColor: "#6C3BFF", borderRadius: 14, paddingVertical: 14, alignItems: "center" },
+  reminderPrimaryText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  reminderSecondary: { width: "100%", paddingVertical: 11, alignItems: "center" },
+  reminderSecondaryText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.5)" },
 
   // Travel + preferences
   outlineBtn: {

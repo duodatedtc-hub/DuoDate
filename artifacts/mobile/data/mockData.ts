@@ -22,6 +22,7 @@ export interface Couple {
   togetherSince?: string;
   kids?: string;
   faith?: string;
+  duoAnswers?: string[];
 }
 
 export interface Experience {
