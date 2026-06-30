@@ -1,0 +1,89 @@
+DuoDate Discover Page Redesign Prompt
+Redesign the DuoDate Discover page into a full-screen immersive discovery experience inspired by modern social content platforms (Instagram Discover, TikTok For You, Snapchat Discover).
+Do not remove existing Discover features. Upgrade the experience only.
+Discover Page Layout
+Transform Discover into a vertical full-screen content feed.
+When users open Discover:
+Immediately show full-screen video/photo content
+Content should autoplay where possible
+Users swipe vertically to browse
+Navigation:
+⬆️ Swipe up = Next duo
+⬇️ Swipe down = Previous duo
+Content should fill the entire screen.
+Duo Discovery Cards
+Each full-screen card should display:
+Duo profile photo/video
+Duo name
+Couple/Duo/Group name (if added)
+Bio
+Location
+Interests
+Vibes
+Compatibility indicators
+Overlay UI:
+Like count
+Followers
+Verification badge
+Premium unlock option
+Follow button
+Interaction Controls
+Keep existing matching actions:
+➡️ Swipe right = Vibe / Connect
+⬅️ Swipe left = Pass
+Tap options:
+❤️ Vibe
+✖ Pass
+➕ Follow
+Buttons should remain accessible without interrupting the full-screen experience.
+Media-First Experience
+Prioritise:
+Videos
+Stories
+Lifestyle clips
+Duo moments
+Experiences
+Allow:
+Autoplay videos
+Looping videos
+Multiple media per profile
+Similar to TikTok-style content browsing.
+Filters
+Keep Discover filters accessible.
+Include:
+Location filter
+Distance
+Interests
+Matching couple interests
+Lifestyle preferences
+Filters should open as an overlay without leaving Discover.
+Premium Features
+Keep existing premium elements visible:
+Who liked you
+Likes preview
+Unlock Premium
+Display as subtle overlays/cards instead of removing the content experience.
+Follow System Integration
+Users can:
+Follow duos
+See followed duos in feed
+Receive updates from followed profiles
+Follow button should appear on Discover cards.
+Algorithm Update
+Prioritise content based on:
+Location
+Shared interests
+Matching couple interests
+Previous interactions
+Vibes
+Follows
+Performance Requirements
+Ensure:
+Smooth vertical scrolling
+Video preloading
+Fast transitions
+Lazy loading
+Optimised media delivery
+Final Goal
+Turn Discover into DuoDate’s main engagement feature:
+A TikTok/Instagram-style immersive discovery page where users discover duos, connect, vibe, follow, and interact — while keeping DuoDate’s matching system and premium features fully integrated.

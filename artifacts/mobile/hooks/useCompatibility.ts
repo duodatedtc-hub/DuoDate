@@ -69,6 +69,40 @@ export function calcCompatibility(profile: MyProfile, couple: Couple): number {
   return Math.round(58 + raw * 41);
 }
 
+/**
+ * Feed ranking score for the immersive Discover feed.
+ *
+ * Blends multiple signals so the most relevant duos surface first:
+ *  - Base compatibility (shared interests, match types, vibe) — the dominant factor.
+ *  - Location proximity — closer duos rank higher when GPS distance is known.
+ *  - Follow relationship — duos you already follow get a small boost.
+ *  - Verification — verified duos get a slight credibility boost.
+ *  - Activity — recent-streak duos are nudged up so active profiles surface.
+ *
+ * Returns an unbounded relative score; only ordering matters.
+ */
+export function feedScore(
+  profile: MyProfile,
+  couple: Couple,
+  opts: { distanceMi?: number | null; isFollowing?: boolean } = {}
+): number {
+  let score = calcCompatibility(profile, couple);
+
+  // Proximity: up to +12 for very close, fading out by ~6 miles.
+  if (opts.distanceMi != null) {
+    score += Math.max(0, 12 - opts.distanceMi * 2);
+  }
+
+  // Previous interaction signal: you already follow them.
+  if (opts.isFollowing) score += 6;
+
+  // Credibility + activity nudges.
+  if (couple.verified) score += 3;
+  score += Math.min(couple.streakDays, 30) * 0.1;
+
+  return score;
+}
+
 /** Badge colour tier based on score */
 export function compatTier(score: number): "high" | "mid" | "low" {
   if (score >= 88) return "high";

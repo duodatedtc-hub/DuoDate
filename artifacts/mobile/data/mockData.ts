@@ -1,3 +1,8 @@
+export interface FeedMedia {
+  key: string;
+  kind: "image" | "video";
+}
+
 export interface Couple {
   id: string;
   names: [string, string];
@@ -15,6 +20,10 @@ export interface Couple {
   lat: number;
   lng: number;
   photoUrl?: string;
+  /** Multiple media (photos + video clips) shown story-style in the Discover feed. */
+  media?: FeedMedia[];
+  /** Optional shared handle/name for the duo or group (e.g. "The Brixton Two"). */
+  duoName?: string;
   accountType?: "couple" | "friends" | "group" | "business";
   careers?: string[];
   dateBudget?: string;
@@ -66,6 +75,12 @@ export const MOCK_COUPLES: Couple[] = [
     lat: 51.4613,
     lng: -0.1156,
     photoUrl: "couple_1",
+    duoName: "The Brixton Two",
+    media: [
+      { key: "couple_1", kind: "image" },
+      { key: "clip_1", kind: "video" },
+      { key: "venue_1", kind: "image" },
+    ],
   },
   {
     id: "c2",
@@ -85,6 +100,12 @@ export const MOCK_COUPLES: Couple[] = [
     lat: 51.4617,
     lng: -0.1381,
     photoUrl: "couple_2",
+    duoName: "Clapham Collective",
+    media: [
+      { key: "couple_2", kind: "image" },
+      { key: "venue_2", kind: "image" },
+      { key: "clip_2", kind: "video" },
+    ],
   },
   {
     id: "c3",
@@ -104,6 +125,10 @@ export const MOCK_COUPLES: Couple[] = [
     lat: 51.4736,
     lng: -0.0695,
     photoUrl: "couple_3",
+    media: [
+      { key: "couple_3", kind: "image" },
+      { key: "venue_3", kind: "image" },
+    ],
   },
   {
     id: "c4",
@@ -123,6 +148,12 @@ export const MOCK_COUPLES: Couple[] = [
     lat: 51.4780,
     lng: -0.1612,
     photoUrl: "couple_4",
+    duoName: "The Battersea Crew",
+    media: [
+      { key: "couple_4", kind: "image" },
+      { key: "clip_3", kind: "video" },
+      { key: "venue_4", kind: "image" },
+    ],
   },
   {
     id: "c5",
@@ -142,6 +173,10 @@ export const MOCK_COUPLES: Couple[] = [
     lat: 51.4516,
     lng: -0.0994,
     photoUrl: "couple_5",
+    media: [
+      { key: "couple_5", kind: "image" },
+      { key: "venue_5", kind: "image" },
+    ],
   },
   {
     id: "c6",
@@ -161,6 +196,10 @@ export const MOCK_COUPLES: Couple[] = [
     lat: 51.4408,
     lng: -0.0886,
     photoUrl: "couple_1",
+    media: [
+      { key: "couple_1", kind: "image" },
+      { key: "venue_1", kind: "image" },
+    ],
   },
   {
     id: "c7",
@@ -180,6 +219,10 @@ export const MOCK_COUPLES: Couple[] = [
     lat: 51.4723,
     lng: -0.1245,
     photoUrl: "couple_2",
+    media: [
+      { key: "couple_2", kind: "image" },
+      { key: "clip_1", kind: "video" },
+    ],
   },
   {
     id: "c8",
@@ -199,6 +242,12 @@ export const MOCK_COUPLES: Couple[] = [
     lat: 51.4240,
     lng: -0.1271,
     photoUrl: "couple_3",
+    duoName: "Streatham Fine & Co.",
+    media: [
+      { key: "couple_3", kind: "image" },
+      { key: "venue_2", kind: "image" },
+      { key: "clip_2", kind: "video" },
+    ],
   },
 ];
 

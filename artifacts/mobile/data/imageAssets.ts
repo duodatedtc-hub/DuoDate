@@ -35,3 +35,14 @@ export function mediaImage(key?: string | null): ImageSourcePropType | undefined
 export function mediaVideo(key?: string | null): number | undefined {
   return key ? MEDIA_VIDEOS[key] : undefined;
 }
+
+// Resolve a feed media item (image or video) to a source usable by
+// expo-image (<Image source>) / expo-video (useVideoPlayer). Local requires
+// resolve to numbers; missing keys return undefined so callers can fall back.
+export function feedMediaSource(item: {
+  key: string;
+  kind: "image" | "video";
+}): ImageSourcePropType | number | undefined {
+  if (item.kind === "video") return MEDIA_VIDEOS[item.key];
+  return COUPLE_IMAGES[item.key] ?? MEDIA_IMAGES[item.key];
+}
