@@ -5,6 +5,7 @@ import {
   Inter_700Bold,
   useFonts,
 } from "@expo-google-fonts/inter";
+import { Feather } from "@expo/vector-icons";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setBaseUrl } from "@workspace/api-client-react";
 import { Stack, usePathname, useRouter, useSegments } from "expo-router";
@@ -116,6 +117,10 @@ export default function RootLayout() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
+    // Load the Feather icon font up front. In Expo Go the icon glyph font is
+    // not guaranteed to be ready on first render, which shows icons as blank
+    // spaces; waiting on it here fixes that on both iOS and Android.
+    ...Feather.font,
   });
 
   useEffect(() => {
