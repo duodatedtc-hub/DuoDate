@@ -476,6 +476,31 @@ export default function ProfileScreen() {
     });
   }
 
+  function handleDeleteAccount() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    confirmDialog({
+      title: "Delete Account",
+      message:
+        "This permanently erases your account and all of your data on this device — profile, photos, matches, messages and activity. This cannot be undone.",
+      confirmText: "Delete Everything",
+      destructive: true,
+      onConfirm: async () => {
+        // Wipe every locally-stored byte first. Even if the clear partially
+        // fails we still tear down the session in `finally` so the user is
+        // never left signed in with half-deleted data.
+        try {
+          await AsyncStorage.clear();
+        } catch (_) {
+          // best-effort wipe; the sign-out below is the hard guarantee
+        } finally {
+          // Signing out flips isSignedIn → false: AppContext resets the core
+          // in-memory state and the root guard routes to the sign-in screen.
+          await signOut();
+        }
+      },
+    });
+  }
+
   return (
     <ScrollView
       style={s.container}
@@ -1123,6 +1148,12 @@ export default function ProfileScreen() {
         <TouchableOpacity style={s.resetBtn} onPress={handleReset} activeOpacity={0.7}>
           <Feather name="refresh-cw" size={12} color={FAINT} />
           <Text style={s.resetText}>Reset & Restart Onboarding</Text>
+        </TouchableOpacity>
+
+        {/* Delete account (GDPR) */}
+        <TouchableOpacity style={s.resetBtn} onPress={handleDeleteAccount} activeOpacity={0.7}>
+          <Feather name="trash-2" size={12} color="#B32922" />
+          <Text style={[s.resetText, { color: "#B32922" }]}>Delete Account & Data</Text>
         </TouchableOpacity>
 
         <Text style={s.version}>DuoDate v1.0 · South London Edition</Text>
