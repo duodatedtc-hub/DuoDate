@@ -178,7 +178,7 @@ export default function BusinessHubScreen() {
               <Text style={s.heroTitle} numberOfLines={1}>
                 {isBusiness && businessName ? businessName : "Business Hub"}
               </Text>
-              <Text style={s.heroSub} numberOfLines={1}>
+              <Text style={s.heroSub} numberOfLines={2}>
                 Network, collaborate and grow in South London
               </Text>
             </View>
@@ -204,7 +204,7 @@ export default function BusinessHubScreen() {
                 <View style={s.statCol}>
                   <Feather name={m.icon} size={14} color={m.color} />
                   <Text style={[s.statValue, { color: c.foreground }]}>{m.value}</Text>
-                  <Text style={[s.statLabel, { color: c.mutedForeground }]} numberOfLines={1}>{m.label}</Text>
+                  <Text style={[s.statLabel, { color: c.mutedForeground }]} numberOfLines={2}>{m.label}</Text>
                 </View>
               </React.Fragment>
             ))}
@@ -244,8 +244,8 @@ export default function BusinessHubScreen() {
                 ) : null}
               </View>
               <View style={s.storyBottom}>
-                <Text style={s.storyTitle} numberOfLines={1}>{n.title}</Text>
-                <Text style={s.storySub} numberOfLines={1}>{n.sub}</Text>
+                <Text style={s.storyTitle} numberOfLines={2}>{n.title}</Text>
+                <Text style={s.storySub} numberOfLines={2}>{n.sub}</Text>
               </View>
             </TouchableOpacity>
           ))}
@@ -325,7 +325,7 @@ export default function BusinessHubScreen() {
               </View>
               <View style={s.bizStoryBottom}>
                 <Text style={s.bizStoryEmoji}>{biz.logoEmoji}</Text>
-                <Text style={s.bizStoryName} numberOfLines={1}>{biz.name}</Text>
+                <Text style={s.bizStoryName} numberOfLines={2}>{biz.name}</Text>
                 <Text style={s.bizStoryMeta} numberOfLines={1}>{biz.industry}</Text>
               </View>
             </TouchableOpacity>
@@ -408,14 +408,14 @@ const s = StyleSheet.create({
     flexDirection: "row", alignItems: "center", borderRadius: 16, borderWidth: 1, paddingVertical: 14,
     shadowColor: "#15101F", shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
-  statCol: { flex: 1, alignItems: "center", gap: 4 },
+  statCol: { flex: 1, alignItems: "center", gap: 4, paddingHorizontal: 4 },
   statDivider: { width: 1, alignSelf: "stretch", marginVertical: 8, backgroundColor: "rgba(0,0,0,0.06)" },
   statValue: { fontSize: 18, fontFamily: "Inter_600SemiBold", letterSpacing: -0.4 },
-  statLabel: { fontSize: 10.5, fontFamily: "Inter_500Medium" },
+  statLabel: { fontSize: 10.5, fontFamily: "Inter_500Medium", textAlign: "center", lineHeight: 13 },
 
   storyGrid: { paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", gap: 10 },
   storyTile: {
-    flexBasis: "47%", flexGrow: 1, aspectRatio: 0.82, borderRadius: 18, overflow: "hidden",
+    flexBasis: "47%", flexGrow: 1, aspectRatio: 0.78, borderRadius: 18, overflow: "hidden",
     justifyContent: "space-between", padding: 12,
     shadowColor: "#15101F", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
@@ -430,8 +430,8 @@ const s = StyleSheet.create({
   },
   storyBadgeText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
   storyBottom: {},
-  storyTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2 },
-  storySub: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.82)", marginTop: 2 },
+  storyTitle: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2, lineHeight: 18 },
+  storySub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.82)", marginTop: 2, lineHeight: 14 },
 
   gateNote: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, borderWidth: 1 },
   gateNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 19 },
@@ -466,6 +466,6 @@ const s = StyleSheet.create({
   },
   bizStoryBottom: {},
   bizStoryEmoji: { fontSize: 26, marginBottom: 4 },
-  bizStoryName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2 },
+  bizStoryName: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2, lineHeight: 17 },
   bizStoryMeta: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.82)", marginTop: 1 },
 });
