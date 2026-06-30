@@ -1058,7 +1058,7 @@ const ss = StyleSheet.create({
   bizHubBtn: {
     flexDirection: "row", alignItems: "center", gap: 5,
     height: 38, paddingHorizontal: 13, borderRadius: 19,
-    backgroundColor: "#34659E",
+    backgroundColor: "#1D4ED8",
   },
   bizHubBtnText: { color: "#fff", fontSize: 12, fontFamily: "Inter_600SemiBold" },
 

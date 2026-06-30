@@ -283,7 +283,8 @@ export default function ProfileScreen() {
                        profile.accountType === "group"    ? "Group"    :
                        profile.accountType === "business" ? "Business" : "Couple";
 
-  const accountPillColor = accountColor(profile.accountType);
+  const accountPillColor =
+    profile.accountType === "business" ? "#1D4ED8" : accountColor(profile.accountType);
 
   const allMemberNames = [
     profile.name1,
