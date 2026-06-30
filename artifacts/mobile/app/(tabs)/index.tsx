@@ -412,7 +412,7 @@ export default function FeedScreen() {
             <View style={ss.myStoryAddBadge}>
               <Feather name="plus" size={12} color="#fff" />
             </View>
-            <Text style={ss.myStoryLabel} numberOfLines={1}>Our Story</Text>
+            <Text style={ss.myStoryLabel} numberOfLines={2}>Our Story</Text>
           </TouchableOpacity>
 
           <ScrollView
@@ -1113,7 +1113,7 @@ const ss = StyleSheet.create({
     borderWidth: 2, borderColor: "#FFFFFF",
   },
   myStoryLabel: {
-    fontSize: 12, fontFamily: "Inter_500Medium",
+    fontSize: 11, lineHeight: 14, fontFamily: "Inter_500Medium",
     color: "#000000", textAlign: "center", maxWidth: 76,
   },
 
