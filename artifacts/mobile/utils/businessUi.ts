@@ -10,7 +10,7 @@ export const BIZ = {
   background: "#FFFFFF",
   card: "#FFFFFF",
   foreground: "#15101F",
-  mutedForeground: "rgba(21,16,31,0.55)",
+  mutedForeground: "rgba(21,16,31,0.7)",
   muted: "#F4F4F7",
   border: "#000000",
   primary: "#4C29B3",
