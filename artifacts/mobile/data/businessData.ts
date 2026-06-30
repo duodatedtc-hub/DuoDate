@@ -56,6 +56,10 @@ export interface BusinessPost {
   product?: BusinessProductShowcase;
   /** Poll variant — voters pick one option; counts are display + in-app votes. */
   poll?: BusinessPollOption[];
+  /** Offer variant — a promotional code + human-readable validity (DuoDate Deals). */
+  offer?: { code?: string; validUntil?: string };
+  /** Collaboration variant — what the business is looking for (Marketplace). */
+  collab?: { lookingFor: string; budget?: string; collabType?: string };
   /** When true, this ad is also featured in its own section near the top of the owner's profile. */
   onProfile?: boolean;
 }
@@ -212,6 +216,7 @@ export const MOCK_BUSINESS_POSTS: BusinessPost[] = [
     timestamp: hoursAgo(3),
     likes: 64,
     comments: 12,
+    offer: { code: "DUODATE241", validUntil: "Ends Sunday" },
   },
   {
     id: "bp2",
@@ -223,6 +228,7 @@ export const MOCK_BUSINESS_POSTS: BusinessPost[] = [
     timestamp: hoursAgo(9),
     likes: 41,
     comments: 7,
+    product: { name: "Couple-founder brand package", price: "From £450", url: "northside.studio/duos" },
   },
   {
     id: "bp3",
@@ -234,6 +240,7 @@ export const MOCK_BUSINESS_POSTS: BusinessPost[] = [
     timestamp: hoursAgo(26),
     likes: 88,
     comments: 19,
+    collab: { lookingFor: "A coffee or dessert duo", budget: "Revenue share", collabType: "Cross-promotion" },
   },
   {
     id: "bp4",
@@ -398,4 +405,14 @@ export const POST_TYPE_LABEL: Record<BusinessPostType, string> = {
   offer: "Offer",
   collab: "Collaboration",
   story: "Success Story",
+};
+
+/** Picker metadata for the "Create a post" type selector. `icon` is a Feather glyph name. */
+export const POST_TYPE_META: Record<BusinessPostType, { label: string; icon: string; hint: string }> = {
+  update: { label: "Update", icon: "edit-3", hint: "Share news, or add a quick poll" },
+  product: { label: "Product", icon: "shopping-bag", hint: "Showcase an item with price & link" },
+  service: { label: "Service", icon: "briefcase", hint: "Promote a bookable service" },
+  offer: { label: "Offer", icon: "tag", hint: "A deal with a code & expiry" },
+  collab: { label: "Collab", icon: "git-merge", hint: "Find a partner duo to work with" },
+  story: { label: "Story", icon: "book-open", hint: "Tell your founder story" },
 };

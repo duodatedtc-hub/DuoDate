@@ -397,6 +397,8 @@ interface AppContextType {
     onProfile?: boolean;
     product?: BusinessProductShowcase;
     poll?: BusinessPollOption[];
+    offer?: { code?: string; validUntil?: string };
+    collab?: { lookingFor: string; budget?: string; collabType?: string };
   }) => void;
   likedBusinessPosts: string[];
   toggleBusinessLike: (postId: string) => void;
@@ -1389,6 +1391,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     onProfile?: boolean;
     product?: BusinessProductShowcase;
     poll?: BusinessPollOption[];
+    offer?: { code?: string; validUntil?: string };
+    collab?: { lookingFor: string; budget?: string; collabType?: string };
   }) {
     if (!isVerifiedBusiness) return;
     const post: BusinessPost = {
@@ -1406,6 +1410,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       shares: 0,
       product: input.product,
       poll: input.poll,
+      offer: input.offer,
+      collab: input.collab,
       onProfile: input.onProfile,
     };
     setBusinessPosts((prev) => {

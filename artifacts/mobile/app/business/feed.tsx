@@ -25,7 +25,9 @@ import MediaView from "@/components/MediaView";
 import { BIZ, isImageUri, openWebsite, timeAgo } from "@/utils/businessUi";
 import { persistMedia } from "@/utils/media";
 import {
+  COLLAB_TYPES,
   POST_TYPE_LABEL,
+  POST_TYPE_META,
   getBusiness,
   type BusinessPollOption,
   type BusinessPost,
@@ -33,7 +35,6 @@ import {
 } from "@/data/businessData";
 
 const POST_TYPES: BusinessPostType[] = ["update", "product", "service", "offer", "collab", "story"];
-type ComposeKind = "standard" | "product" | "poll";
 
 interface PostBusinessInfo {
   name: string;
@@ -72,7 +73,6 @@ export default function BusinessFeedScreen() {
   const canPost = isVerifiedBusiness;
 
   const [composeOpen, setComposeOpen] = useState(false);
-  const [composeKind, setComposeKind] = useState<ComposeKind>("standard");
   const [postType, setPostType] = useState<BusinessPostType>("update");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -81,6 +81,11 @@ export default function BusinessFeedScreen() {
   const [productName, setProductName] = useState("");
   const [productPrice, setProductPrice] = useState("");
   const [productUrl, setProductUrl] = useState("");
+  const [offerCode, setOfferCode] = useState("");
+  const [offerValidUntil, setOfferValidUntil] = useState("");
+  const [collabType, setCollabType] = useState<string>("");
+  const [collabBudget, setCollabBudget] = useState("");
+  const [pollEnabled, setPollEnabled] = useState(false);
   const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
   const [destinations, setDestinations] = useState({ profile: false, feed: false, story: false });
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
@@ -139,7 +144,6 @@ export default function BusinessFeedScreen() {
   }
 
   function resetCompose() {
-    setComposeKind("standard");
     setPostType("update");
     setTitle("");
     setBody("");
@@ -148,8 +152,32 @@ export default function BusinessFeedScreen() {
     setProductName("");
     setProductPrice("");
     setProductUrl("");
+    setOfferCode("");
+    setOfferValidUntil("");
+    setCollabType("");
+    setCollabBudget("");
+    setPollEnabled(false);
     setPollOptions(["", ""]);
     setDestinations({ profile: false, feed: false, story: false });
+  }
+
+  function selectPostType(t: BusinessPostType) {
+    Haptics.selectionAsync();
+    setPostType(t);
+    if (t !== "update") setPollEnabled(false);
+    if (t !== "product" && t !== "service") {
+      setProductName("");
+      setProductPrice("");
+      setProductUrl("");
+    }
+    if (t !== "offer") {
+      setOfferCode("");
+      setOfferValidUntil("");
+    }
+    if (t !== "collab") {
+      setCollabType("");
+      setCollabBudget("");
+    }
   }
 
   function closeCompose() {
@@ -214,8 +242,8 @@ export default function BusinessFeedScreen() {
 
   const canSubmit = (() => {
     if (!title.trim() || !body.trim()) return false;
-    if (composeKind === "product") return !!productName.trim();
-    if (composeKind === "poll") return pollOptions.filter((o) => o.trim()).length >= 2;
+    if (postType === "product") return !!productName.trim();
+    if (pollEnabled) return pollOptions.filter((o) => o.trim()).length >= 2;
     return true;
   })();
 
@@ -235,16 +263,34 @@ export default function BusinessFeedScreen() {
 
     let product;
     let poll: BusinessPollOption[] | undefined;
-    let resolvedType: BusinessPostType = postType;
-    if (composeKind === "product") {
-      resolvedType = "product";
-      product = {
-        name: productName.trim(),
-        price: productPrice.trim() || undefined,
-        url: productUrl.trim() || undefined,
+    let offer: { code?: string; validUntil?: string } | undefined;
+    let collab: { lookingFor: string; budget?: string; collabType?: string } | undefined;
+
+    if (postType === "product" || postType === "service") {
+      const name = productName.trim() || title.trim();
+      if (name || productPrice.trim() || productUrl.trim()) {
+        product = {
+          name,
+          price: productPrice.trim() || undefined,
+          url: productUrl.trim() || undefined,
+        };
+      }
+    } else if (postType === "offer") {
+      if (offerCode.trim() || offerValidUntil.trim()) {
+        offer = {
+          code: offerCode.trim() || undefined,
+          validUntil: offerValidUntil.trim() || undefined,
+        };
+      }
+    } else if (postType === "collab") {
+      collab = {
+        lookingFor: title.trim(),
+        budget: collabBudget.trim() || undefined,
+        collabType: collabType || undefined,
       };
-    } else if (composeKind === "poll") {
-      resolvedType = "update";
+    }
+
+    if (pollEnabled) {
       poll = pollOptions
         .map((o) => o.trim())
         .filter(Boolean)
@@ -252,7 +298,7 @@ export default function BusinessFeedScreen() {
     }
 
     addBusinessPost({
-      type: resolvedType,
+      type: postType,
       title: title.trim(),
       body: body.trim(),
       image: image ?? undefined,
@@ -260,6 +306,8 @@ export default function BusinessFeedScreen() {
       onProfile: destinations.profile,
       product,
       poll,
+      offer,
+      collab,
     });
     const sharedMedia: { uri: string; kind: "image" | "video" } | null = video
       ? { uri: video, kind: "video" }
@@ -318,7 +366,7 @@ export default function BusinessFeedScreen() {
                 <View style={[s.composeIcon, { backgroundColor: c.primary }]}>
                   <Feather name={isVerifiedBusiness ? "plus" : "lock"} size={18} color="#fff" />
                 </View>
-                <Text style={[s.composeCtaText, { color: c.mutedForeground }]}>Share an update, product or poll…</Text>
+                <Text style={[s.composeCtaText, { color: c.mutedForeground }]}>Share an update, product, offer or collab…</Text>
                 {!isVerifiedBusiness && (
                   <View style={[s.premiumPill, { backgroundColor: c.primary + "15", borderColor: "rgba(0,0,0,0.08)"}]}>
                     <Feather name="shield" size={11} color={c.primary} />
@@ -328,69 +376,85 @@ export default function BusinessFeedScreen() {
               </TouchableOpacity>
             ) : (
               <View style={[s.composeCard, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}>
-                <Text style={[s.composeTitle, { color: c.foreground }]}>Create a post</Text>
-                {/* Kind selector */}
-                <View style={s.kindRow}>
-                  {([
-                    { k: "standard", icon: "edit-3", label: "Update" },
-                    { k: "product", icon: "shopping-bag", label: "Product" },
-                    { k: "poll", icon: "bar-chart-2", label: "Poll" },
-                  ] as const).map((opt) => {
-                    const sel = composeKind === opt.k;
+                <View style={s.composeHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[s.composeTitle, { color: c.foreground }]}>Create a post</Text>
+                    <Text style={[s.composeSubtitle, { color: c.mutedForeground }]}>Share to the Business Hub feed</Text>
+                  </View>
+                  <TouchableOpacity style={[s.composeClose, { borderColor: "rgba(0,0,0,0.08)"}]} onPress={closeCompose} activeOpacity={0.8}>
+                    <Feather name="x" size={18} color={c.mutedForeground} />
+                  </TouchableOpacity>
+                </View>
+
+                {/* Post type picker */}
+                <Text style={[s.fieldLabel, { color: c.foreground }]}>Post type</Text>
+                <View style={s.typeGrid}>
+                  {POST_TYPES.map((t) => {
+                    const meta = POST_TYPE_META[t];
+                    const sel = postType === t;
                     return (
                       <TouchableOpacity
-                        key={opt.k}
-                        style={[s.kindChip, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: "rgba(0,0,0,0.08)"}]}
-                        onPress={() => { Haptics.selectionAsync(); setComposeKind(opt.k); }}
+                        key={t}
+                        style={[
+                          s.typeCard,
+                          { borderColor: sel ? c.primary : "rgba(0,0,0,0.08)", backgroundColor: sel ? c.primary + "10" : c.card },
+                        ]}
+                        onPress={() => selectPostType(t)}
                         activeOpacity={0.85}
                       >
-                        <Feather name={opt.icon} size={14} color={sel ? c.primary : c.mutedForeground} />
-                        <Text style={[s.kindChipText, { color: sel ? c.primary : c.mutedForeground }]}>{opt.label}</Text>
+                        <View style={[s.typeCardIcon, { backgroundColor: sel ? c.primary : c.muted }]}>
+                          <Feather name={meta.icon as keyof typeof Feather.glyphMap} size={16} color={sel ? "#fff" : c.mutedForeground} />
+                        </View>
+                        <Text style={[s.typeCardLabel, { color: sel ? c.primary : c.foreground }]}>{meta.label}</Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
+                <Text style={[s.typeHint, { color: c.mutedForeground }]}>{POST_TYPE_META[postType].hint}</Text>
 
-                {composeKind === "standard" ? (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.typeRow}>
-                    {POST_TYPES.map((t) => {
-                      const sel = postType === t;
-                      return (
-                        <TouchableOpacity
-                          key={t}
-                          style={[s.typeChip, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: "rgba(0,0,0,0.08)"}]}
-                          onPress={() => { Haptics.selectionAsync(); setPostType(t); }}
-                        >
-                          <Text style={[s.typeChipText, { color: sel ? c.primary : c.mutedForeground }]}>{POST_TYPE_LABEL[t]}</Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
-                ) : null}
-
+                {/* Title + body */}
                 <TextInput
                   style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
-                  placeholder="Title"
+                  placeholder={
+                    postType === "collab" ? "What are you looking for?"
+                    : postType === "offer" ? "Offer headline (e.g. 2-for-1 weekends)"
+                    : postType === "story" ? "Story title"
+                    : postType === "product" ? "Product headline"
+                    : postType === "service" ? "Service headline"
+                    : "Title"
+                  }
                   placeholderTextColor={c.mutedForeground}
                   value={title}
                   onChangeText={setTitle}
                   maxLength={80}
                 />
-                <TextInput
-                  style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
-                  placeholder="What would you like to share?"
-                  placeholderTextColor={c.mutedForeground}
-                  value={body}
-                  onChangeText={setBody}
-                  multiline
-                  maxLength={400}
-                />
+                <View>
+                  <TextInput
+                    style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
+                    placeholder={
+                      postType === "collab" ? "Tell duos about the collaboration…"
+                      : postType === "offer" ? "Describe the offer and how to redeem it…"
+                      : postType === "story" ? "Share your journey…"
+                      : "What would you like to share?"
+                    }
+                    placeholderTextColor={c.mutedForeground}
+                    value={body}
+                    onChangeText={setBody}
+                    multiline
+                    maxLength={400}
+                  />
+                  <Text style={[s.charCount, { color: c.mutedForeground }]}>{body.length}/400</Text>
+                </View>
 
-                {composeKind === "product" ? (
-                  <>
+                {/* Product / Service details */}
+                {postType === "product" || postType === "service" ? (
+                  <View style={[s.fieldGroup, { borderColor: "rgba(0,0,0,0.08)", backgroundColor: c.muted }]}>
+                    <Text style={[s.fieldGroupLabel, { color: c.foreground }]}>
+                      {postType === "service" ? "Service details" : "Product details"}
+                    </Text>
                     <TextInput
-                      style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
-                      placeholder="Product name"
+                      style={[s.input, { backgroundColor: c.card, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
+                      placeholder={postType === "service" ? "Service name (optional)" : "Product name"}
                       placeholderTextColor={c.mutedForeground}
                       value={productName}
                       onChangeText={setProductName}
@@ -398,26 +462,100 @@ export default function BusinessFeedScreen() {
                     />
                     <View style={s.rowGap}>
                       <TextInput
-                        style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
-                        placeholder="Price (e.g. £45)"
+                        style={[s.input, { flex: 1, backgroundColor: c.card, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
+                        placeholder={postType === "service" ? "From £…" : "Price (e.g. £45)"}
                         placeholderTextColor={c.mutedForeground}
                         value={productPrice}
                         onChangeText={setProductPrice}
                         maxLength={20}
                       />
                       <TextInput
-                        style={[s.input, { flex: 1.4, backgroundColor: c.muted, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
-                        placeholder="Link (optional)"
+                        style={[s.input, { flex: 1.4, backgroundColor: c.card, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
+                        placeholder={postType === "service" ? "Booking link" : "Link (optional)"}
                         placeholderTextColor={c.mutedForeground}
                         value={productUrl}
                         onChangeText={setProductUrl}
                         autoCapitalize="none"
                       />
                     </View>
-                  </>
+                  </View>
                 ) : null}
 
-                {composeKind === "poll" ? (
+                {/* Offer details */}
+                {postType === "offer" ? (
+                  <View style={[s.fieldGroup, { borderColor: "rgba(0,0,0,0.08)", backgroundColor: c.muted }]}>
+                    <Text style={[s.fieldGroupLabel, { color: c.foreground }]}>Offer details</Text>
+                    <View style={s.rowGap}>
+                      <TextInput
+                        style={[s.input, { flex: 1, backgroundColor: c.card, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
+                        placeholder="Promo code (optional)"
+                        placeholderTextColor={c.mutedForeground}
+                        value={offerCode}
+                        onChangeText={(t) => setOfferCode(t.toUpperCase())}
+                        autoCapitalize="characters"
+                        maxLength={20}
+                      />
+                      <TextInput
+                        style={[s.input, { flex: 1, backgroundColor: c.card, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
+                        placeholder="Valid until (e.g. Sun)"
+                        placeholderTextColor={c.mutedForeground}
+                        value={offerValidUntil}
+                        onChangeText={setOfferValidUntil}
+                        maxLength={24}
+                      />
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* Collaboration details */}
+                {postType === "collab" ? (
+                  <View style={[s.fieldGroup, { borderColor: "rgba(0,0,0,0.08)", backgroundColor: c.muted }]}>
+                    <Text style={[s.fieldGroupLabel, { color: c.foreground }]}>What kind of partner?</Text>
+                    <View style={s.collabTypeWrap}>
+                      {COLLAB_TYPES.map((ct) => {
+                        const sel = collabType === ct;
+                        return (
+                          <TouchableOpacity
+                            key={ct}
+                            style={[s.collabChip, { backgroundColor: sel ? c.primary + "15" : c.card, borderColor: sel ? c.primary : "rgba(0,0,0,0.08)"}]}
+                            onPress={() => { Haptics.selectionAsync(); setCollabType(sel ? "" : ct); }}
+                            activeOpacity={0.85}
+                          >
+                            <Text style={[s.collabChipText, { color: sel ? c.primary : c.mutedForeground }]}>{ct}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                    <TextInput
+                      style={[s.input, { backgroundColor: c.card, color: c.foreground, borderColor: "rgba(0,0,0,0.08)"}]}
+                      placeholder="Budget (optional, e.g. £300 or rev-share)"
+                      placeholderTextColor={c.mutedForeground}
+                      value={collabBudget}
+                      onChangeText={setCollabBudget}
+                      maxLength={30}
+                    />
+                  </View>
+                ) : null}
+
+                {/* Poll (Update only) */}
+                {postType === "update" ? (
+                  <TouchableOpacity
+                    style={[s.pollToggle, { borderColor: pollEnabled ? c.primary : "rgba(0,0,0,0.08)", backgroundColor: pollEnabled ? c.primary + "0D" : c.muted }]}
+                    onPress={() => { Haptics.selectionAsync(); setPollEnabled((v) => !v); }}
+                    activeOpacity={0.85}
+                  >
+                    <Feather name="bar-chart-2" size={16} color={pollEnabled ? c.primary : c.mutedForeground} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[s.pollToggleText, { color: pollEnabled ? c.primary : c.foreground }]}>Add a poll</Text>
+                      <Text style={[s.pollToggleHint, { color: c.mutedForeground }]}>Let duos vote on an option</Text>
+                    </View>
+                    <View style={[s.switchTrack, { backgroundColor: pollEnabled ? c.primary : "rgba(0,0,0,0.15)"}]}>
+                      <View style={[s.switchThumb, { alignSelf: pollEnabled ? "flex-end" : "flex-start" }]} />
+                    </View>
+                  </TouchableOpacity>
+                ) : null}
+
+                {postType === "update" && pollEnabled ? (
                   <View style={{ gap: 10 }}>
                     {pollOptions.map((opt, i) => (
                       <View key={i} style={s.rowGap}>
@@ -590,18 +728,18 @@ export default function BusinessFeedScreen() {
                   <Text style={[s.postTitle, { color: c.foreground }]}>{post.title}</Text>
                   <Text style={[s.postText, { color: c.mutedForeground }]}>{post.body}</Text>
 
-                  {/* Product showcase */}
+                  {/* Product / Service showcase */}
                   {post.product ? (
                     <View style={[s.productCard, { backgroundColor: c.muted, borderColor: "rgba(0,0,0,0.08)"}]}>
                       <View style={[s.productIcon, { backgroundColor: c.blue + "16" }]}>
-                        <Feather name="shopping-bag" size={16} color={c.blue} />
+                        <Feather name={post.type === "service" ? "briefcase" : "shopping-bag"} size={16} color={c.blue} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={[s.productName, { color: c.foreground }]} numberOfLines={1}>{post.product.name}</Text>
                         {post.product.url ? (
                           <TouchableOpacity onPress={() => { Haptics.selectionAsync(); openWebsite(post.product?.url); }}>
                             <Text style={[s.productLink, { color: c.primary }]} numberOfLines={1}>
-                              {post.product.url.replace(/^https?:\/\//, "")}
+                              {post.type === "service" ? "Book / enquire" : post.product.url.replace(/^https?:\/\//, "")}
                             </Text>
                           </TouchableOpacity>
                         ) : null}
@@ -611,6 +749,51 @@ export default function BusinessFeedScreen() {
                           <Text style={[s.priceText, { color: c.primary }]}>{post.product.price}</Text>
                         </View>
                       ) : null}
+                    </View>
+                  ) : null}
+
+                  {/* Offer */}
+                  {post.offer ? (
+                    <View style={[s.offerCard, { backgroundColor: c.orange + "12", borderColor: c.orange + "33" }]}>
+                      <View style={[s.offerIcon, { backgroundColor: c.orange + "1F" }]}>
+                        <Feather name="tag" size={16} color={c.orange} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        {post.offer.code ? (
+                          <Text style={[s.offerCode, { color: c.foreground }]} numberOfLines={1}>
+                            Code: <Text style={{ color: c.orange }}>{post.offer.code}</Text>
+                          </Text>
+                        ) : (
+                          <Text style={[s.offerCode, { color: c.foreground }]} numberOfLines={1}>Exclusive duo offer</Text>
+                        )}
+                        {post.offer.validUntil ? (
+                          <Text style={[s.offerMeta, { color: c.mutedForeground }]} numberOfLines={1}>{post.offer.validUntil}</Text>
+                        ) : null}
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {/* Collaboration */}
+                  {post.collab ? (
+                    <View style={[s.collabCard, { backgroundColor: c.muted, borderColor: "rgba(0,0,0,0.08)"}]}>
+                      <View style={s.collabHeaderRow}>
+                        <Feather name="git-merge" size={15} color={c.primary} />
+                        <Text style={[s.collabHeading, { color: c.foreground }]}>Looking for</Text>
+                      </View>
+                      <Text style={[s.collabLookingFor, { color: c.foreground }]}>{post.collab.lookingFor}</Text>
+                      <View style={s.collabMetaRow}>
+                        {post.collab.collabType ? (
+                          <View style={[s.collabTag, { backgroundColor: c.primary + "14" }]}>
+                            <Text style={[s.collabTagText, { color: c.primary }]}>{post.collab.collabType}</Text>
+                          </View>
+                        ) : null}
+                        {post.collab.budget ? (
+                          <View style={[s.collabTag, { backgroundColor: c.green + "16" }]}>
+                            <Feather name="dollar-sign" size={11} color={c.green} />
+                            <Text style={[s.collabTagText, { color: c.green }]}>{post.collab.budget}</Text>
+                          </View>
+                        ) : null}
+                      </View>
                     </View>
                   ) : null}
 
@@ -772,13 +955,33 @@ const s = StyleSheet.create({
     borderRadius: 20, borderWidth: 1, padding: 18, gap: 14,
     shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 3,
   },
-  composeTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  kindRow: { flexDirection: "row", gap: 8 },
-  kindChip: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
-  kindChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  typeRow: { gap: 8, paddingVertical: 2 },
-  typeChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, borderWidth: 1 },
-  typeChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  composeHeader: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  composeTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
+  composeSubtitle: { fontSize: 12.5, fontFamily: "Inter_400Regular", marginTop: 1 },
+  composeClose: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+
+  fieldLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", marginBottom: -4 },
+  typeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  typeCard: {
+    width: "31.5%", flexGrow: 1, alignItems: "center", gap: 7, paddingVertical: 12, paddingHorizontal: 6,
+    borderRadius: 14, borderWidth: 1,
+  },
+  typeCardIcon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  typeCardLabel: { fontSize: 12.5, fontFamily: "Inter_600SemiBold" },
+  typeHint: { fontSize: 12.5, fontFamily: "Inter_400Regular", marginTop: -6, marginBottom: 2 },
+
+  fieldGroup: { borderRadius: 14, borderWidth: 1, padding: 12, gap: 10 },
+  fieldGroupLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  charCount: { position: "absolute", right: 10, bottom: 8, fontSize: 11, fontFamily: "Inter_400Regular" },
+  collabTypeWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  collabChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1 },
+  collabChipText: { fontSize: 12.5, fontFamily: "Inter_500Medium" },
+  pollToggle: { flexDirection: "row", alignItems: "center", gap: 12, padding: 13, borderRadius: 14, borderWidth: 1 },
+  pollToggleText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  pollToggleHint: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 1 },
+  switchTrack: { width: 42, height: 24, borderRadius: 12, padding: 3, justifyContent: "center" },
+  switchThumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" },
+
   input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: "Inter_400Regular" },
   inputMulti: { minHeight: 90, textAlignVertical: "top" },
   rowGap: { flexDirection: "row", gap: 10, alignItems: "center" },
@@ -835,6 +1038,19 @@ const s = StyleSheet.create({
   productLink: { fontSize: 12.5, fontFamily: "Inter_500Medium", marginTop: 2 },
   pricePill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
   priceText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+
+  offerCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1 },
+  offerIcon: { width: 36, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  offerCode: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  offerMeta: { fontSize: 12.5, fontFamily: "Inter_400Regular", marginTop: 2 },
+
+  collabCard: { padding: 12, borderRadius: 14, borderWidth: 1, gap: 6 },
+  collabHeaderRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  collabHeading: { fontSize: 12.5, fontFamily: "Inter_600SemiBold" },
+  collabLookingFor: { fontSize: 14, fontFamily: "Inter_500Medium", lineHeight: 20 },
+  collabMetaRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 },
+  collabTag: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  collabTagText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
   pollRow: { borderRadius: 12, borderWidth: 1, overflow: "hidden" },
   pollFill: { position: "absolute", top: 0, bottom: 0, left: 0 },
