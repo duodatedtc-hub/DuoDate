@@ -6,8 +6,13 @@ const DEFAULT_GRADIENT = ["#6C3BFF", "#4A90E2"];
  * Maps a DB profile row to the public API Profile shape (Couple-compatible).
  * The public `id` is the owning account id, since likes/passes/follows all
  * target account ids.
+ *
+ * `includePrivate` is set when serializing the profile back to its owner (e.g.
+ * `/me`), so owner-only fields like a hidden date budget are returned in full.
+ * For public surfaces (discovery feed, matches) it stays false and those fields
+ * are redacted.
  */
-export function toApiProfile(p: DbProfile) {
+export function toApiProfile(p: DbProfile, includePrivate = false) {
   const ages = [p.age1, p.age2].filter(
     (a): a is number => typeof a === "number",
   );
@@ -39,6 +44,8 @@ export function toApiProfile(p: DbProfile) {
     matchingInterests: p.matchingInterests ?? [],
     availability: p.availability ?? [],
     careers: p.careers ?? [],
+    dateBudget: includePrivate || p.showDateBudget ? (p.dateBudget ?? null) : null,
+    showDateBudget: p.showDateBudget ?? false,
     location: p.location ?? "",
     distance: "",
     lat: p.lat ?? null,

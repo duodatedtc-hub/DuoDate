@@ -66,6 +66,8 @@ export interface ProfileInput {
   matchingInterests?: string[];
   availability?: string[];
   careers?: string[];
+  dateBudget?: string;
+  showDateBudget?: boolean;
   location?: string;
   lat?: number | null;
   lng?: number | null;
@@ -99,6 +101,8 @@ export interface Profile {
   matchingInterests: string[];
   availability: string[];
   careers: string[];
+  dateBudget?: string | null;
+  showDateBudget: boolean;
   location: string;
   distance: string;
   lat?: number | null;

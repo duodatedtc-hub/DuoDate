@@ -23,6 +23,8 @@ export interface ProfileInput {
   matchingInterests?: string[];
   availability?: string[];
   careers?: string[];
+  dateBudget?: string;
+  showDateBudget?: boolean;
   location?: string;
   lat?: number | null;
   lng?: number | null;

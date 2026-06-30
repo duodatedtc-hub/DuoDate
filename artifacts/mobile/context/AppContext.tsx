@@ -246,6 +246,8 @@ export interface MyProfile {
   groupMembers?: string[];
   about?: string;
   careers?: string[];
+  dateBudget?: string;
+  showDateBudget?: boolean;
   profilePhoto?: string;
   coverPhoto?: string;
   interests: string[];
@@ -386,6 +388,7 @@ function apiToCouple(p: ApiProfile): Couple {
     photoUrl: p.photoUrl ?? undefined,
     accountType: (p.accountType as AccountType) ?? "couple",
     careers: p.careers ?? [],
+    dateBudget: p.showDateBudget ? (p.dateBudget ?? undefined) : undefined,
   };
 }
 
@@ -397,6 +400,8 @@ function apiToMyProfile(p: ApiProfile): MyProfile {
     groupMembers: p.groupMembers ?? [],
     about: p.about ?? undefined,
     careers: p.careers ?? [],
+    dateBudget: p.dateBudget ?? undefined,
+    showDateBudget: p.showDateBudget ?? false,
     profilePhoto: p.photoUrl ?? undefined,
     coverPhoto: p.coverPhoto ?? undefined,
     interests: p.interests ?? [],
@@ -429,6 +434,8 @@ function myProfileToInput(data: Omit<MyProfile, "coupleLevel"> | MyProfile): Pro
     groupMembers: data.groupMembers,
     about: data.about,
     careers: data.careers,
+    dateBudget: data.dateBudget,
+    showDateBudget: data.showDateBudget,
     vibe: data.vibe,
     interests: data.interests,
     matchTypes: data.matchTypes,

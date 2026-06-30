@@ -24,7 +24,7 @@ async function matchedAccountIds(accountId: string): Promise<string[]> {
 router.get("/feed", requireAuth, async (req, res) => {
   const accountId = req.accountId!;
   const rows = await db.select().from(profiles).where(ne(profiles.accountId, accountId));
-  res.json({ couples: rows.map(toApiProfile) });
+  res.json({ couples: rows.map((r) => toApiProfile(r)) });
 });
 
 router.get("/interactions", requireAuth, async (req, res) => {
@@ -51,7 +51,7 @@ router.get("/matches", requireAuth, async (req, res) => {
     return;
   }
   const rows = await db.select().from(profiles).where(inArray(profiles.accountId, ids));
-  res.json({ couples: rows.map(toApiProfile) });
+  res.json({ couples: rows.map((r) => toApiProfile(r)) });
 });
 
 router.post("/likes", requireAuth, async (req, res) => {

@@ -464,6 +464,20 @@ export default function CoupleDetailScreen() {
             </View>
           )}
 
+          {couple.dateBudget ? (
+            <View style={[s.card, s.cardCompact]}>
+              <View style={[s.cardHeader, { marginBottom: 2 }]}>
+                <View style={s.cardHeaderLeft}>
+                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: ORANGE.border }]}>
+                    <Feather name="credit-card" size={13} color={ORANGE.solid} />
+                  </View>
+                  <Text style={s.cardTitle}>Date Budget</Text>
+                </View>
+              </View>
+              <Text style={s.budgetValue}>{couple.dateBudget}</Text>
+            </View>
+          ) : null}
+
           {/* ─────────── WHY YOU'D GET ALONG ─────────── */}
           {insights.length > 0 && (
             <View style={s.card}>
@@ -748,6 +762,7 @@ const s = StyleSheet.create({
   cardIconGrad: { width: 26, height: 26, borderRadius: 9, alignItems: "center", justifyContent: "center" },
   cardTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
   countPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.20)" },
+  budgetValue: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: TEXT },
   countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
   cardBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", lineHeight: 21 },
 

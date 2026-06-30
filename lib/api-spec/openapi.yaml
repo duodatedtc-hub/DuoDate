@@ -333,6 +333,10 @@ components:
           type: array
           items:
             type: string
+        dateBudget:
+          type: string
+        showDateBudget:
+          type: boolean
         location:
           type: string
         lat:
@@ -404,6 +408,11 @@ components:
           type: array
           items:
             type: string
+        dateBudget:
+          type: string
+          nullable: true
+        showDateBudget:
+          type: boolean
         location:
           type: string
         distance:
@@ -466,6 +475,7 @@ components:
         - matchingInterests
         - availability
         - careers
+        - showDateBudget
         - location
         - distance
         - gradientColors

@@ -16,7 +16,7 @@ router.get("/me", requireAuth, async (req, res) => {
   res.json({
     accountId,
     hasProfile: !!profile,
-    profile: profile ? toApiProfile(profile) : null,
+    profile: profile ? toApiProfile(profile, true) : null,
   });
 });
 
@@ -45,6 +45,8 @@ router.put("/profile", requireAuth, async (req, res) => {
     matchingInterests: data.matchingInterests ?? [],
     availability: data.availability ?? [],
     careers: data.careers ?? [],
+    dateBudget: data.dateBudget ?? null,
+    showDateBudget: data.showDateBudget ?? false,
     location: data.location ?? null,
     lat: data.lat ?? null,
     lng: data.lng ?? null,
@@ -69,7 +71,7 @@ router.put("/profile", requireAuth, async (req, res) => {
     })
     .returning();
 
-  res.json(toApiProfile(saved));
+  res.json(toApiProfile(saved, true));
 });
 
 export default router;

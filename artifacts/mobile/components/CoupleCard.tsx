@@ -271,6 +271,13 @@ export default function CoupleCard({
             )}
           </View>
 
+          {couple.dateBudget ? (
+            <View style={ss.budgetRow}>
+              <Feather name="credit-card" size={12} color="#FF8C42" />
+              <Text style={ss.budgetText}>{couple.dateBudget}</Text>
+            </View>
+          ) : null}
+
           <Text style={ss.bio} numberOfLines={2}>{couple.bio}</Text>
 
           <View style={ss.interestsRow}>
@@ -452,6 +459,8 @@ const ss = StyleSheet.create({
     fontSize: 13, fontFamily: "Inter_400Regular",
     color: "rgba(0,0,0,0.56)", flex: 1,
   },
+  budgetRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 6 },
+  budgetText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.7)" },
   liveDot: {
     backgroundColor: "rgba(52,199,89,0.18)", borderRadius: 6,
     paddingHorizontal: 5, paddingVertical: 1,

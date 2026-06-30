@@ -9,6 +9,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -30,6 +31,14 @@ const MATCH_OPTIONS = [
   { id: "social", label: "Social Fun", icon: "star", color: "#6C3BFF" },
   { id: "friendship", label: "Friendship", icon: "heart", color: "#FF3B30" },
   { id: "networking", label: "Networking", icon: "briefcase", color: "#4A90E2" },
+];
+
+const DATE_BUDGETS = [
+  "£50 - £100",
+  "£100 - £200",
+  "£300 - £400",
+  "£400 - £500",
+  "£500+",
 ];
 
 const AVAILABILITY_OPTIONS = [
@@ -54,6 +63,8 @@ export default function EditProfileScreen() {
     profile?.vibe ? profile.vibe.split(" · ").map((v) => v.trim()).filter(Boolean) : [],
   );
   const [aboutUs, setAboutUs] = useState(profile?.about ?? "");
+  const [dateBudget, setDateBudget] = useState(profile?.dateBudget ?? "");
+  const [showDateBudget, setShowDateBudget] = useState(profile?.showDateBudget ?? false);
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
   const [matchTypes, setMatchTypes] = useState<string[]>(profile?.matchTypes ?? []);
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
@@ -124,6 +135,8 @@ export default function EditProfileScreen() {
       name2: name2.trim(),
       ...(isGroup ? { groupMembers: groupMembers.map((m) => m.trim()).filter(Boolean) } : {}),
       about: aboutUs.trim() || undefined,
+      dateBudget: dateBudget || undefined,
+      showDateBudget,
       vibe: vibes.join(" · "),
       interests,
       matchTypes,
@@ -300,6 +313,45 @@ export default function EditProfileScreen() {
           />
           <Text style={s.aboutCounter}>{aboutUs.length}/200</Text>
 
+          {/* Date budget */}
+          <Text style={s.label}>Date budget</Text>
+          <Text style={s.vibeHint}>Give people a sense of the spend you're comfortable with.</Text>
+          <View style={s.wrap}>
+            {DATE_BUDGETS.map((b) => {
+              const sel = dateBudget === b;
+              return (
+                <TouchableOpacity
+                  key={b}
+                  style={[s.vibeChip, sel && s.vibeChipActive]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setDateBudget((cur) => (cur === b ? "" : b));
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[s.vibeChipText, sel && { color: "#fff" }]}>{b}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <View style={s.budgetToggleRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.budgetToggleLabel}>Show on profile</Text>
+              <Text style={s.budgetToggleHint}>
+                When on, your budget is visible to people who find you.
+              </Text>
+            </View>
+            <Switch
+              value={showDateBudget}
+              onValueChange={(v) => {
+                Haptics.selectionAsync();
+                setShowDateBudget(v);
+              }}
+              trackColor={{ false: "rgba(0,0,0,0.12)", true: "#6C3BFF" }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
           {/* Vibe */}
           <Text style={s.label}>Your vibe</Text>
           <Text style={s.vibeHint}>Pick up to 3 that fit you.</Text>
@@ -457,6 +509,14 @@ const s = StyleSheet.create({
   },
   vibeChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
   vibeChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  budgetToggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 12,
+  },
+  budgetToggleLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.82)" },
+  budgetToggleHint: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: 2 },
   matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   matchCard: {
     width: "47.5%",
