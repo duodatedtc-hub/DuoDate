@@ -14,30 +14,22 @@ interface StoryRingProps {
   onPress: () => void;
 }
 
-const RING_SIZE = 72;
-const INNER_SIZE = RING_SIZE - 5;
-const AVATAR_SIZE = INNER_SIZE - 5;
+// Two intertwined circles — one per partner — to represent the duo.
+const CIRCLE = 46;
+const OVERLAP = 16;
+const DUO_WIDTH = CIRCLE * 2 - OVERLAP;
+const PHOTO = CIRCLE - 6;
 
 export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRingProps) {
   const colors = useColors();
-  const initials = couple.names[0][0].toUpperCase() + couple.names[1][0].toUpperCase();
-  const displayName = isYours ? "Your Story" : couple.names[0];
+  const initial1 = (couple.names[0]?.[0] ?? "").toUpperCase();
+  const initial2 = (couple.names[1]?.[0] ?? "").toUpperCase();
+  const displayName = isYours ? "Our Story" : couple.names[0];
+  const ringColor = accountColor(couple.accountType);
+  const borderColor = viewed ? colors.border : ringColor;
+  const opacity = viewed ? 0.65 : 1;
 
-  const avatarContent = couple.photoUrl ? (
-    <Image
-      source={coupleImage(couple.photoUrl)!}
-      style={[ss.avatar, { opacity: viewed ? 0.65 : 1 }]}
-    />
-  ) : (
-    <LinearGradient
-      colors={couple.gradientColors as [string, string]}
-      style={ss.avatar}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-    >
-      <Text style={[ss.initials, { opacity: viewed ? 0.7 : 1 }]}>{initials}</Text>
-    </LinearGradient>
-  );
+  const photo = couple.photoUrl ? coupleImage(couple.photoUrl) : null;
 
   return (
     <TouchableOpacity
@@ -45,24 +37,48 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
       onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress(); }}
       activeOpacity={0.8}
     >
-      {viewed ? (
-        <View style={[ss.ring, { borderColor: colors.border, borderWidth: 1, backgroundColor: "transparent" }]}>
-          <View style={[ss.inner, { backgroundColor: colors.background }]}>
-            {avatarContent}
-          </View>
+      <View style={ss.duo}>
+        {/* Left circle — partner one */}
+        <View
+          style={[
+            ss.circle,
+            ss.left,
+            { borderColor, backgroundColor: colors.background },
+          ]}
+        >
+          {photo ? (
+            <Image source={photo} style={[ss.photo, { opacity }]} />
+          ) : (
+            <LinearGradient
+              colors={couple.gradientColors as [string, string]}
+              style={ss.photo}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <Text style={[ss.initial, { opacity }]}>{initial1}</Text>
+            </LinearGradient>
+          )}
         </View>
-      ) : (
-        <View style={[ss.ring, { backgroundColor: accountColor(couple.accountType) }]}>
-          <View style={[ss.inner, { backgroundColor: colors.background }]}>
-            {avatarContent}
-          </View>
-        </View>
-      )}
 
-      <View
-        pointerEvents="none"
-        style={[ss.midLine, { backgroundColor: accountColor(couple.accountType) }]}
-      />
+        {/* Right circle — partner two, with a background-coloured rim so the
+            two circles read as intertwined where they overlap. */}
+        <View
+          style={[
+            ss.circle,
+            ss.right,
+            { borderColor, backgroundColor: colors.background },
+          ]}
+        >
+          <LinearGradient
+            colors={[...couple.gradientColors].reverse() as [string, string]}
+            style={ss.photo}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Text style={[ss.initial, { opacity }]}>{initial2 || initial1}</Text>
+          </LinearGradient>
+        </View>
+      </View>
 
       {couple.verified && !viewed && (
         <View style={[ss.verifiedBadge, { borderColor: colors.background }]}>
@@ -82,30 +98,33 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
 
 const ss = StyleSheet.create({
   container: { alignItems: "center", gap: 5, width: 80 },
-  ring: {
-    width: RING_SIZE, height: RING_SIZE, borderRadius: RING_SIZE / 2,
-    alignItems: "center", justifyContent: "center",
+  duo: {
+    width: DUO_WIDTH,
+    height: CIRCLE,
+    justifyContent: "center",
   },
-  inner: {
-    width: INNER_SIZE, height: INNER_SIZE, borderRadius: INNER_SIZE / 2,
-    alignItems: "center", justifyContent: "center",
+  circle: {
+    position: "absolute",
+    width: CIRCLE,
+    height: CIRCLE,
+    borderRadius: CIRCLE / 2,
+    borderWidth: 2.5,
+    alignItems: "center",
+    justifyContent: "center",
     overflow: "hidden",
   },
-  avatar: {
-    width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2,
-    alignItems: "center", justifyContent: "center",
+  left: { left: 0, zIndex: 1 },
+  right: { right: 0, zIndex: 2 },
+  photo: {
+    width: PHOTO,
+    height: PHOTO,
+    borderRadius: PHOTO / 2,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  midLine: {
-    position: "absolute",
-    top: 0,
-    left: 80 / 2 - 1,
-    width: 2,
-    height: RING_SIZE,
-    opacity: 0.85,
-  },
-  initials: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  initial: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#fff" },
   verifiedBadge: {
-    position: "absolute", top: 2, right: 7,
+    position: "absolute", top: 2, right: 8,
     width: 14, height: 14, borderRadius: 7,
     backgroundColor: "#4A90E2",
     alignItems: "center", justifyContent: "center", borderWidth: 2,

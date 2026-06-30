@@ -49,7 +49,10 @@ export default function EditProfileScreen() {
   const [accountName, setAccountName] = useState(profile?.accountName ?? "");
   const [name1, setName1] = useState(profile?.name1 ?? "");
   const [name2, setName2] = useState(profile?.name2 ?? "");
-  const [vibe, setVibe] = useState(profile?.vibe ?? "");
+  const [groupMembers, setGroupMembers] = useState<string[]>(profile?.groupMembers ?? []);
+  const [vibes, setVibes] = useState<string[]>(
+    profile?.vibe ? profile.vibe.split(" · ").map((v) => v.trim()).filter(Boolean) : [],
+  );
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
   const [matchTypes, setMatchTypes] = useState<string[]>(profile?.matchTypes ?? []);
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
@@ -60,6 +63,7 @@ export default function EditProfileScreen() {
   if (!profile) return null;
 
   const isBusiness = profile.accountType === "business";
+  const isGroup = profile.accountType === "group";
   const showAccountName = profile.accountType !== "business";
 
   function addLink() {
@@ -117,7 +121,8 @@ export default function EditProfileScreen() {
       accountName: accountName.trim() || undefined,
       name1: name1.trim(),
       name2: name2.trim(),
-      vibe,
+      ...(isGroup ? { groupMembers: groupMembers.map((m) => m.trim()).filter(Boolean) } : {}),
+      vibe: vibes.join(" · "),
       interests,
       matchTypes,
       availability,
@@ -159,7 +164,7 @@ export default function EditProfileScreen() {
           )}
 
           {/* Names */}
-          <Text style={s.label}>Your names</Text>
+          <Text style={s.label}>{isBusiness ? "Your name" : "Your names"}</Text>
           <View style={s.nameStack}>
             <TextInput
               style={s.input}
@@ -168,13 +173,51 @@ export default function EditProfileScreen() {
               placeholder="First name"
               placeholderTextColor="rgba(0,0,0,0.35)"
             />
-            <TextInput
-              style={s.input}
-              value={name2}
-              onChangeText={setName2}
-              placeholder="Partner's name"
-              placeholderTextColor="rgba(0,0,0,0.35)"
-            />
+            {!isBusiness && (
+              <TextInput
+                style={s.input}
+                value={name2}
+                onChangeText={setName2}
+                placeholder={isGroup ? "Second member's name" : "Partner's name"}
+                placeholderTextColor="rgba(0,0,0,0.35)"
+              />
+            )}
+            {isGroup && groupMembers.map((m, i) => (
+              <View key={`gm-${i}`} style={s.memberRow}>
+                <TextInput
+                  style={[s.input, s.memberInput]}
+                  value={m}
+                  onChangeText={(t) =>
+                    setGroupMembers((arr) => arr.map((v, idx) => (idx === i ? t : v)))
+                  }
+                  placeholder={`Member ${i + 3}'s name`}
+                  placeholderTextColor="rgba(0,0,0,0.35)"
+                />
+                <TouchableOpacity
+                  style={s.memberRemove}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setGroupMembers((arr) => arr.filter((_, idx) => idx !== i));
+                  }}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Feather name="x" size={18} color="rgba(0,0,0,0.4)" />
+                </TouchableOpacity>
+              </View>
+            ))}
+            {isGroup && (
+              <TouchableOpacity
+                style={s.addMemberBtn}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setGroupMembers((arr) => [...arr, ""]);
+                }}
+                activeOpacity={0.85}
+              >
+                <Feather name="plus" size={16} color="#6C3BFF" />
+                <Text style={s.addMemberText}>Add member</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* Business links */}
@@ -243,14 +286,24 @@ export default function EditProfileScreen() {
 
           {/* Vibe */}
           <Text style={s.label}>Your vibe</Text>
+          <Text style={s.vibeHint}>Pick up to 3 that fit you.</Text>
           <View style={s.wrap}>
             {VIBES.map((v) => {
-              const sel = vibe === v.label;
+              const sel = vibes.includes(v.label);
               return (
                 <TouchableOpacity
                   key={v.label}
                   style={[s.vibeChip, sel && s.vibeChipActive]}
-                  onPress={() => { Haptics.selectionAsync(); setVibe(sel ? "" : v.label); }}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setVibes((cur) =>
+                      cur.includes(v.label)
+                        ? cur.filter((x) => x !== v.label)
+                        : cur.length >= 3
+                          ? cur
+                          : [...cur, v.label],
+                    );
+                  }}
                   activeOpacity={0.8}
                 >
                   <Text style={[s.vibeChipText, sel && { color: "#fff" }]}>{v.label}</Text>
@@ -362,6 +415,22 @@ const s = StyleSheet.create({
   },
   chipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
   chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  memberRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  memberInput: { flex: 1 },
+  memberRemove: {
+    width: 36, height: 36, borderRadius: 18,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.04)",
+  },
+  addMemberBtn: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    alignSelf: "flex-start",
+    paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10,
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
+    backgroundColor: "#F3EEFE",
+  },
+  addMemberText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  vibeHint: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: -4, marginBottom: 10 },
   vibeChip: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 13, paddingVertical: 9, borderRadius: 10,

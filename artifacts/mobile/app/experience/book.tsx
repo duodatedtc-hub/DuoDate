@@ -50,7 +50,7 @@ export default function BookScreen() {
   const [step, setStep] = useState(0);
   const [selDate, setSelDate] = useState("");
   const [selTime, setSelTime] = useState("");
-  const [attendees, setAttendees] = useState(2);
+  const [attendees, setAttendees] = useState(() => (profile?.accountType === "group" ? 5 : 4));
   const [invited, setInvited] = useState<string[]>([]);
   const [splitPayment, setSplitPayment] = useState(false);
   const [notes, setNotes] = useState("");
@@ -62,36 +62,38 @@ export default function BookScreen() {
   const [processing, setProcessing] = useState(false);
   const [confirmed, setConfirmed] = useState<Booking | null>(null);
 
-  // Guest selection is in pairs only — even increments of 2: 2, 4, 6, 8, 10.
-  // Applies to all account types (restaurants, activities, experiences, events).
-  // The 2–10 range is intersected with the venue/package capacity so we never
-  // offer a value outside the venue's capacity.
+  // Guest selection starts at 4 for couples/duos (booked in pairs — even
+  // increments of 2: 4, 6, 8, 10) and at 5 for group accounts (a group can be
+  // any size, stepped by 1). The range is intersected with the venue/package
+  // capacity so we never offer a value outside the venue's capacity.
+  const isGroup = profile?.accountType === "group";
+  const guestStep = isGroup ? 1 : 2;
+  const guestBase = isGroup ? 5 : 4;
   const guestOptions = React.useMemo(() => {
-    let lo = Math.max(2, pkg?.minCapacity ?? 2);
-    if (lo % 2 !== 0) lo += 1; // round up to an even number (book in pairs)
+    let lo = Math.max(guestBase, pkg?.minCapacity ?? guestBase);
+    if (!isGroup && lo % 2 !== 0) lo += 1; // round up to an even number (book in pairs)
     const hi = Math.min(10, pkg?.maxCapacity ?? 10);
     const opts: number[] = [];
-    for (let v = lo; v <= hi; v += 2) opts.push(v);
+    for (let v = lo; v <= hi; v += guestStep) opts.push(v);
     return opts;
-  }, [pkg?.minCapacity, pkg?.maxCapacity]);
+  }, [pkg?.minCapacity, pkg?.maxCapacity, isGroup, guestBase, guestStep]);
 
-  const guestStep = 2; // guests are always booked in pairs
   const hasValidGuests = guestOptions.length > 0;
   const guestMin = hasValidGuests ? guestOptions[0] : 0;
   const guestMax = hasValidGuests ? guestOptions[guestOptions.length - 1] : 0;
 
   // Keep the selected count valid whenever the package changes, snapping into
-  // range and onto an even increment.
+  // range and onto a valid increment.
   useEffect(() => {
     if (!hasValidGuests) return;
     setAttendees((a) => {
       let v = a;
-      if (v % 2 !== 0) v += 1;
+      if (!isGroup && v % 2 !== 0) v += 1;
       if (v < guestMin) v = guestMin;
       if (v > guestMax) v = guestMax;
       return v;
     });
-  }, [guestMin, guestMax, hasValidGuests]);
+  }, [guestMin, guestMax, hasValidGuests, isGroup]);
 
   if (!exp || !pkg) {
     return (
@@ -116,7 +118,7 @@ export default function BookScreen() {
 
   const canNext = [
     selDate !== "" && selTime !== "",
-    hasValidGuests && attendees >= guestMin && attendees <= guestMax && attendees % 2 === 0,
+    hasValidGuests && attendees >= guestMin && attendees <= guestMax && (isGroup || attendees % 2 === 0),
     payMethod !== "card" || (cardNum.replace(/\s/g, "").length >= 13 && cardExp.length >= 5 && cardCvc.length >= 3),
     allAgreed,
   ];
@@ -139,10 +141,12 @@ export default function BookScreen() {
       Alert.alert("Please agree to all terms", "Tick all checkboxes before proceeding.");
       return;
     }
-    if (attendees < guestMin || attendees > guestMax || attendees % 2 !== 0) {
+    if (attendees < guestMin || attendees > guestMax || (!isGroup && attendees % 2 !== 0)) {
       Alert.alert(
         "Invalid guest count",
-        `Guests are booked in pairs — choose an even number between ${guestMin} and ${guestMax}.`,
+        isGroup
+          ? `Choose a number of guests between ${guestMin} and ${guestMax}.`
+          : `Guests are booked in pairs — choose an even number between ${guestMin} and ${guestMax}.`,
       );
       return;
     }
