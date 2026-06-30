@@ -124,7 +124,7 @@ export default function BusinessMatchingScreen() {
     <View style={[s.container, { backgroundColor: c.background }]}>
       <View style={[s.header, { paddingTop: topPad + 8 }]}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Feather name="arrow-left" size={20} color="#000000" />
+          <Feather name="arrow-left" size={20} color="#15101F" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle} numberOfLines={1}>Business Matching</Text>
@@ -140,7 +140,7 @@ export default function BusinessMatchingScreen() {
 
       {!isBusiness ? (
         <TouchableOpacity
-          style={[s.upsellBanner, { backgroundColor: c.primary + "0F", borderColor: "#000000"}]}
+          style={[s.upsellBanner, { backgroundColor: c.primary + "0F", borderColor: "rgba(0,0,0,0.08)"}]}
           onPress={() => router.push("/business-hub" as any)}
           activeOpacity={0.85}
         >
@@ -154,7 +154,7 @@ export default function BusinessMatchingScreen() {
 
       {deck.length === 0 ? (
         <View style={s.gateWrap}>
-          <View style={[s.gateCard, { backgroundColor: c.card, borderColor: "#000000"}]}>
+          <View style={[s.gateCard, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}>
             <View style={[s.gateIcon, { backgroundColor: c.green + "14" }]}>
               <Feather name="check-circle" size={26} color={c.green} />
             </View>
@@ -182,7 +182,7 @@ export default function BusinessMatchingScreen() {
                     {...panResponder.panHandlers}
                     style={[
                       s.card,
-                      { backgroundColor: c.card, borderColor: "#000000"},
+                      { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"},
                       { transform: [{ translateX: position.x }, { translateY: position.y }, { rotate }] },
                     ]}
                   >
@@ -202,7 +202,7 @@ export default function BusinessMatchingScreen() {
                   style={[
                     s.card,
                     s.cardBehind,
-                    { backgroundColor: c.card, borderColor: "#000000", top: idx * 8, transform: [{ scale: 1 - idx * 0.04 }] },
+                    { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)", top: idx * 8, transform: [{ scale: 1 - idx * 0.04 }] },
                   ]}
                 >
                   <MatchCardContent card={card} c={c} />
@@ -212,7 +212,7 @@ export default function BusinessMatchingScreen() {
           </View>
 
           <View style={s.controls}>
-            <TouchableOpacity style={[s.ctrlBtn, { borderColor: "#000000", backgroundColor: c.card }]} onPress={() => forceSwipe("skip")} activeOpacity={0.85}>
+            <TouchableOpacity style={[s.ctrlBtn, { borderColor: "rgba(0,0,0,0.08)", backgroundColor: c.card }]} onPress={() => forceSwipe("skip")} activeOpacity={0.85}>
               <Feather name="x" size={26} color={c.destructive} />
             </TouchableOpacity>
             <TouchableOpacity style={[s.ctrlBtnLg, { backgroundColor: c.primary }]} onPress={() => forceSwipe("interested")} activeOpacity={0.85}>
@@ -289,11 +289,11 @@ const s = StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#000000",
+    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.08)",
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)", alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },
@@ -327,33 +327,33 @@ const s = StyleSheet.create({
   cardBanner: { height: "44%", alignItems: "center", justifyContent: "center" },
   cardLogo: { width: 84, height: 84, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
   cardLogoEmoji: { fontSize: 44 },
-  cardVerified: { position: "absolute", top: 16, right: 16, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(0,0,0,0.28)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  cardVerified: { position: "absolute", top: 16, right: 16, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#34659E", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
   cardVerifiedText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
   cardBody: { flex: 1, padding: 20, gap: 10 },
   cardNameRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  cardName: { flex: 1, fontSize: 22, fontFamily: "Inter_600SemiBold", letterSpacing: -0.4 },
+  cardName: { flex: 1, fontSize: 20, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
   cardRating: { flexDirection: "row", alignItems: "center", gap: 4 },
   cardRatingText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   cardOwners: { fontSize: 14, fontFamily: "Inter_400Regular" },
   cardTags: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  cardTag: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999 },
+  cardTag: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 10 },
   cardTagText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold" },
   cardDesc: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21, marginTop: 2 },
 
-  stamp: { position: "absolute", top: 28, zIndex: 10, borderWidth: 3, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 5 },
-  stampLike: { left: 22, borderColor: "#000000", transform: [{ rotate: "-14deg" }] },
-  stampSkip: { right: 22, borderColor: "#000000", transform: [{ rotate: "14deg" }] },
-  stampText: { fontSize: 22, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  stamp: { position: "absolute", top: 28, zIndex: 10, borderWidth: 2, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: "rgba(255,255,255,0.82)" },
+  stampLike: { left: 22, borderColor: "#1E7F50", transform: [{ rotate: "-14deg" }] },
+  stampSkip: { right: 22, borderColor: "#B32922", transform: [{ rotate: "14deg" }] },
+  stampText: { fontSize: 20, fontFamily: "Inter_700Bold", letterSpacing: 1.5 },
 
   controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 28, paddingVertical: 18 },
   ctrlBtn: { width: 60, height: 60, borderRadius: 30, borderWidth: 1, alignItems: "center", justifyContent: "center", shadowColor: "#15101F", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  ctrlBtnLg: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", shadowColor: "#4C29B3", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
+  ctrlBtnLg: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", shadowColor: "#15101F", shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
 
   matchOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(20,16,29,0.55)", alignItems: "center", justifyContent: "center", padding: 30 },
   matchModal: { width: "100%", borderRadius: 26, padding: 28, alignItems: "center", gap: 12 },
   matchLogo: { width: 88, height: 88, borderRadius: 26, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   matchLogoEmoji: { fontSize: 46 },
-  matchTitle: { fontSize: 23, fontFamily: "Inter_700Bold", letterSpacing: -0.4 },
+  matchTitle: { fontSize: 21, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
   matchSub: { fontSize: 14.5, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 21 },
   matchPrimary: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", paddingVertical: 15, borderRadius: 16, marginTop: 8 },
   matchPrimaryText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
