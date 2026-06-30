@@ -267,7 +267,7 @@ export default function FeedScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const media = { uri: draftMedia.uri, kind: draftMedia.kind };
     if (destination === "story") {
-      addStorySegment(media);
+      addStorySegment(media, draftCaption.trim() || undefined);
     } else if (destination === "profile") {
       addPhoto(draftMedia.uri, draftCaption.trim() || undefined);
     } else {
@@ -615,13 +615,15 @@ export default function FeedScreen() {
               <Text style={ss.destHint}>Swipe to choose where this goes</Text>
             </View>
 
-            {(destination === "feed" || destination === "profile") && (
+            {(destination === "feed" || destination === "profile" || destination === "story") && (
               <>
                 <TextInput
                   style={ss.captionInput}
                   placeholder={
                     destination === "feed"
                       ? "Write a caption… use @ to tag a match"
+                      : destination === "story"
+                      ? "Add a caption to your story (optional)"
                       : "Add a caption to this upload (optional)"
                   }
                   placeholderTextColor="#000"

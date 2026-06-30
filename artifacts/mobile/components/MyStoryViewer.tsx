@@ -220,6 +220,23 @@ export default function MyStoryViewer({ segments, authorName, visible, onClose, 
           </TouchableWithoutFeedback>
         </View>
 
+        {/* Caption */}
+        {current.caption ? (
+          <>
+            <LinearGradient
+              colors={["transparent", "rgba(0,0,0,0.6)"]}
+              style={styles.bottomScrim}
+              pointerEvents="none"
+            />
+            <View
+              style={[styles.captionWrap, { paddingBottom: insets.bottom + (isVideo ? 52 : 28) }]}
+              pointerEvents="none"
+            >
+              <Text style={styles.captionText}>{current.caption}</Text>
+            </View>
+          </>
+        ) : null}
+
         {isVideo && (
           <View style={[styles.hint, { paddingBottom: insets.bottom + 24 }]} pointerEvents="none">
             <Text style={styles.hintText}>Tap to continue →</Text>
@@ -257,6 +274,12 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: "rgba(0,0,0,0.3)", alignItems: "center", justifyContent: "center",
+  },
+  bottomScrim: { position: "absolute", bottom: 0, left: 0, right: 0, height: 220 },
+  captionWrap: { position: "absolute", bottom: 0, left: 0, right: 0, paddingHorizontal: 18 },
+  captionText: {
+    fontSize: 15, lineHeight: 21, fontFamily: "Inter_500Medium", color: "#fff",
+    textShadowColor: "rgba(0,0,0,0.55)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4,
   },
   tapZones: { ...StyleSheet.absoluteFillObject, flexDirection: "row", top: 120 },
   hint: { alignItems: "center", paddingTop: 8, position: "absolute", bottom: 0, left: 0, right: 0 },

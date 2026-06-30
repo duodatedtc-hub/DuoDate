@@ -81,6 +81,7 @@ export interface UserPost {
 export interface StorySegment {
   id: string;
   media: { uri: string; kind: "image" | "video" };
+  caption?: string;
   timestamp: string;
 }
 
@@ -365,7 +366,7 @@ interface AppContextType {
   leaveCircle: (circleId: string) => void;
   addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" }; mentions?: PostMention[] }) => void;
   removeUserPost: (id: string) => void;
-  addStorySegment: (media: { uri: string; kind: "image" | "video" }) => void;
+  addStorySegment: (media: { uri: string; kind: "image" | "video" }, caption?: string) => void;
   removeStorySegment: (id: string) => void;
   addPostComment: (postId: string, text: string) => void;
   // Follow system
@@ -1267,10 +1268,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
-  function addStorySegment(media: { uri: string; kind: "image" | "video" }) {
+  function addStorySegment(media: { uri: string; kind: "image" | "video" }, caption?: string) {
+    const trimmed = caption?.trim();
     const segment: StorySegment = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       media,
+      ...(trimmed ? { caption: trimmed } : {}),
       timestamp: new Date().toISOString(),
     };
     // Functional updater keeps rapid successive adds race-safe.
