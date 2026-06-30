@@ -438,6 +438,36 @@ export default function BusinessHubScreen() {
           </View>
         </View>
 
+        {/* ── Networking tools ─────────────────────────────────────── */}
+        <View style={s.section}>
+          <Text style={[s.metricsTitle, { color: c.foreground, marginBottom: 12 }]}>Networking</Text>
+          <View style={s.navGrid}>
+            {[
+              { label: "Business Feed", desc: "Updates, products & polls", icon: "rss", route: "/business/feed", color: "#6C3BFF" },
+              { label: "Collaborations", desc: "Find partners & projects", icon: "users", route: "/business/collaborations", color: "#4A90E2" },
+              { label: "Matching", desc: "Swipe to connect", icon: "shuffle", route: "/business/matching", color: "#FF8C42" },
+              { label: "DuoDate Deals", desc: "Share member offers", icon: "tag", route: "/business/deals", color: "#36D1A0" },
+              { label: "Analytics", desc: "Track your reach", icon: "bar-chart-2", route: "/business/analytics", color: "#FF5E8A" },
+            ].map((n) => (
+              <TouchableOpacity
+                key={n.route}
+                style={[s.navCard, { backgroundColor: c.card, borderColor: c.border }]}
+                activeOpacity={0.85}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  router.push(n.route as any);
+                }}
+              >
+                <View style={[s.navIcon, { backgroundColor: n.color + "14" }]}>
+                  <Feather name={n.icon as any} size={18} color={n.color} />
+                </View>
+                <Text style={[s.navCardTitle, { color: c.foreground }]}>{n.label}</Text>
+                <Text style={[s.navCardDesc, { color: c.mutedForeground }]}>{n.desc}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
         {/* ── Compose (business accounts only) ─────────────────────── */}
         {isBusiness ? (
           <View style={s.section}>
@@ -1009,6 +1039,11 @@ const s = StyleSheet.create({
     paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999, borderWidth: 1,
   },
   premiumPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  navGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  navCard: { width: "48%", borderWidth: 1, borderRadius: 16, padding: 14, gap: 6 },
+  navIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 2 },
+  navCardTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  navCardDesc: { fontSize: 12, fontFamily: "Inter_400Regular" },
 
   composeCard: {
     borderRadius: 20, borderWidth: 1, padding: 18, gap: 14,

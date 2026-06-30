@@ -42,7 +42,16 @@ import {
   type ActivitySnapshot,
   type BadgeDef,
 } from "@/data/badgeData";
-import { MOCK_BUSINESS_POSTS, type BusinessComment, type BusinessPost, type BusinessPostType } from "@/data/businessData";
+import {
+  MOCK_BUSINESS_POSTS,
+  MOCK_COLLABS,
+  MOCK_DEALS,
+  type BusinessComment,
+  type BusinessPost,
+  type BusinessPostType,
+  type Collab,
+  type Deal,
+} from "@/data/businessData";
 
 export type AccountType = "couple" | "friends" | "group" | "business";
 export type CircleCategory = "social" | "business" | "activity";
@@ -205,6 +214,13 @@ const STORAGE_KEYS = {
   BUSINESS_SAVES:"@duodate:businessSaves",
   BUSINESS_CONNECTIONS: "@duodate:businessConnections",
   BUSINESS_COMMENTS: "@duodate:businessComments",
+  BUSINESS_SHARES: "@duodate:businessShares",
+  BUSINESS_POLL_VOTES: "@duodate:businessPollVotes",
+  BUSINESS_COLLABS: "@duodate:businessCollabs",
+  BUSINESS_COLLAB_INTEREST: "@duodate:businessCollabInterest",
+  BUSINESS_MATCH_DECISIONS: "@duodate:businessMatchDecisions",
+  BUSINESS_MATCHES: "@duodate:businessMatches",
+  BUSINESS_DEALS: "@duodate:businessDeals",
 };
 
 export interface TravelMode {
@@ -346,7 +362,16 @@ interface AppContextType {
   updateBusinessProfile: (business: BusinessProfile) => void;
   // Business Hub
   businessPosts: BusinessPost[];
-  addBusinessPost: (input: { type: BusinessPostType; title: string; body: string; image?: string; onProfile?: boolean }) => void;
+  addBusinessPost: (input: {
+    type: BusinessPostType;
+    title: string;
+    body: string;
+    image?: string;
+    mediaKind?: "image" | "video";
+    price?: string;
+    pollOptions?: string[];
+    onProfile?: boolean;
+  }) => void;
   likedBusinessPosts: string[];
   toggleBusinessLike: (postId: string) => void;
   savedBusinessPosts: string[];
@@ -355,6 +380,44 @@ interface AppContextType {
   requestBusinessConnection: (businessId: string) => void;
   businessComments: Record<string, BusinessComment[]>;
   addBusinessComment: (postId: string, text: string) => void;
+  sharedBusinessPosts: string[];
+  shareBusinessPost: (postId: string) => void;
+  businessPollVotes: Record<string, string>;
+  voteBusinessPoll: (postId: string, optionId: string) => void;
+  // Collaboration Marketplace
+  businessCollabs: Collab[];
+  interestedCollabs: string[];
+  postCollab: (input: {
+    title: string;
+    description: string;
+    collabType: string;
+    industry: string;
+    location: string;
+  }) => void;
+  toggleCollabInterest: (collabId: string) => void;
+  // Business Matching
+  businessMatchDecisions: Record<string, "interested" | "skip">;
+  businessMatches: string[];
+  swipeBusiness: (businessId: string, decision: "interested" | "skip") => boolean;
+  // DuoDate Deals
+  businessDeals: Deal[];
+  createDeal: (input: {
+    title: string;
+    description: string;
+    discount: string;
+    code?: string;
+    expiresAt: string;
+  }) => void;
+  // Business Analytics
+  getBusinessAnalytics: () => {
+    profileViews: number;
+    postEngagement: number;
+    connectionRequests: number;
+    connected: number;
+    leads: number;
+    posts: number;
+    deals: number;
+  };
   // Safety
   blocked: string[];
   blockCouple: (coupleId: string) => void;
@@ -525,6 +588,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [savedBusinessPosts, setSavedBusinessPosts] = useState<string[]>([]);
   const [businessConnections, setBusinessConnections] = useState<Record<string, "pending" | "connected">>({});
   const [businessComments, setBusinessComments] = useState<Record<string, BusinessComment[]>>({});
+  const [sharedBusinessPosts, setSharedBusinessPosts] = useState<string[]>([]);
+  const [businessPollVotes, setBusinessPollVotes] = useState<Record<string, string>>({});
+  const [businessCollabs, setBusinessCollabs] = useState<Collab[]>(MOCK_COLLABS);
+  const [interestedCollabs, setInterestedCollabs] = useState<string[]>([]);
+  const [businessMatchDecisions, setBusinessMatchDecisions] = useState<Record<string, "interested" | "skip">>({});
+  const [businessMatches, setBusinessMatches] = useState<string[]>([]);
+  const [businessDeals, setBusinessDeals] = useState<Deal[]>(MOCK_DEALS);
 
   const isPremium = false;
 
@@ -619,6 +689,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (bizSavesStr) setSavedBusinessPosts(JSON.parse(bizSavesStr));
       if (bizConnStr) setBusinessConnections(JSON.parse(bizConnStr));
       if (bizCommentsStr) setBusinessComments(JSON.parse(bizCommentsStr));
+
+      const [
+        bizSharesStr, bizPollStr, bizCollabsStr, bizCollabIntStr,
+        bizMatchDecStr, bizMatchesStr, bizDealsStr,
+      ] = await Promise.all([
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_SHARES),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_POLL_VOTES),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_COLLABS),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_COLLAB_INTEREST),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_MATCH_DECISIONS),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_MATCHES),
+        AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_DEALS),
+      ]);
+      if (bizSharesStr) setSharedBusinessPosts(JSON.parse(bizSharesStr));
+      if (bizPollStr) setBusinessPollVotes(JSON.parse(bizPollStr));
+      if (bizCollabsStr) setBusinessCollabs(JSON.parse(bizCollabsStr));
+      if (bizCollabIntStr) setInterestedCollabs(JSON.parse(bizCollabIntStr));
+      if (bizMatchDecStr) setBusinessMatchDecisions(JSON.parse(bizMatchDecStr));
+      if (bizMatchesStr) setBusinessMatches(JSON.parse(bizMatchesStr));
+      if (bizDealsStr) setBusinessDeals(JSON.parse(bizDealsStr));
 
       const usageStr = await AsyncStorage.getItem(STORAGE_KEYS.USAGE);
       if (usageStr) {
@@ -1210,19 +1300,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   // ── Business Hub ───────────────────────────────────────────────────
-  function addBusinessPost(input: { type: BusinessPostType; title: string; body: string; image?: string; onProfile?: boolean }) {
+  function addBusinessPost(input: {
+    type: BusinessPostType;
+    title: string;
+    body: string;
+    image?: string;
+    mediaKind?: "image" | "video";
+    price?: string;
+    pollOptions?: string[];
+    onProfile?: boolean;
+  }) {
     if (profile?.accountType !== "business") return;
+    const baseId = Date.now().toString() + Math.random().toString(36).substr(2, 5);
+    const poll =
+      input.type === "poll" && input.pollOptions
+        ? input.pollOptions
+            .map((label) => label.trim())
+            .filter(Boolean)
+            .map((label, i) => ({ id: `${baseId}_o${i}`, label, votes: 0 }))
+        : undefined;
     const post: BusinessPost = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      id: baseId,
       businessId: "me",
       type: input.type,
       title: input.title,
       body: input.body,
       image: input.image,
+      mediaKind: input.mediaKind,
+      price: input.price?.trim() || undefined,
+      poll: poll && poll.length >= 2 ? poll : undefined,
       gradient: ["#6C3BFF", "#4A90E2"],
       timestamp: new Date().toISOString(),
       likes: 0,
       comments: 0,
+      shares: 0,
       onProfile: input.onProfile,
     };
     setBusinessPosts((prev) => {
@@ -1231,6 +1342,152 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
   }
+
+  function shareBusinessPost(postId: string) {
+    setSharedBusinessPosts((prev) => {
+      if (prev.includes(postId)) return prev;
+      const updated = [...prev, postId];
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_SHARES, JSON.stringify(updated));
+      return updated;
+    });
+    setBusinessPosts((prev) => {
+      if (sharedBusinessPosts.includes(postId)) return prev;
+      const updated = prev.map((p) =>
+        p.id === postId ? { ...p, shares: (p.shares ?? 0) + 1 } : p,
+      );
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_POSTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function voteBusinessPoll(postId: string, optionId: string) {
+    if (businessPollVotes[postId]) return; // one vote per poll
+    setBusinessPollVotes((prev) => {
+      const updated = { ...prev, [postId]: optionId };
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_POLL_VOTES, JSON.stringify(updated));
+      return updated;
+    });
+    setBusinessPosts((prev) => {
+      const updated = prev.map((p) =>
+        p.id === postId && p.poll
+          ? { ...p, poll: p.poll.map((o) => (o.id === optionId ? { ...o, votes: o.votes + 1 } : o)) }
+          : p,
+      );
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_POSTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  // ── Collaboration Marketplace ──────────────────────────────────────
+  function postCollab(input: {
+    title: string;
+    description: string;
+    collabType: string;
+    industry: string;
+    location: string;
+  }) {
+    if (profile?.accountType !== "business") return;
+    const collab: Collab = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      businessId: "me",
+      title: input.title,
+      description: input.description,
+      collabType: input.collabType,
+      industry: input.industry,
+      location: input.location,
+      timestamp: new Date().toISOString(),
+      interested: 0,
+    };
+    setBusinessCollabs((prev) => {
+      const updated = [collab, ...prev];
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_COLLABS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function toggleCollabInterest(collabId: string) {
+    setInterestedCollabs((prev) => {
+      const updated = prev.includes(collabId)
+        ? prev.filter((id) => id !== collabId)
+        : [...prev, collabId];
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_COLLAB_INTEREST, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  // ── Business Matching ──────────────────────────────────────────────
+  function swipeBusiness(businessId: string, decision: "interested" | "skip"): boolean {
+    if (profile?.accountType !== "business") return false;
+    setBusinessMatchDecisions((prev) => {
+      const updated = { ...prev, [businessId]: decision };
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_MATCH_DECISIONS, JSON.stringify(updated));
+      return updated;
+    });
+    if (decision !== "interested") return false;
+    // Deterministic mock: ~70% of expressed interests are mutual.
+    const matched =
+      businessId.split("").reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 10 < 7;
+    if (matched) {
+      setBusinessMatches((prev) => {
+        if (prev.includes(businessId)) return prev;
+        const updated = [...prev, businessId];
+        AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_MATCHES, JSON.stringify(updated));
+        return updated;
+      });
+    }
+    return matched;
+  }
+
+  // ── DuoDate Deals ──────────────────────────────────────────────────
+  function createDeal(input: {
+    title: string;
+    description: string;
+    discount: string;
+    code?: string;
+    expiresAt: string;
+  }) {
+    if (profile?.accountType !== "business") return;
+    const deal: Deal = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      businessId: "me",
+      title: input.title,
+      description: input.description,
+      discount: input.discount,
+      code: input.code?.trim() || undefined,
+      expiresAt: input.expiresAt,
+      timestamp: new Date().toISOString(),
+    };
+    setBusinessDeals((prev) => {
+      const updated = [deal, ...prev];
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_DEALS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function getBusinessAnalytics() {
+    const myPosts = businessPosts.filter((p) => p.businessId === "me");
+    const postEngagement = myPosts.reduce(
+      (sum, p) => sum + p.likes + p.comments + (p.shares ?? 0),
+      0,
+    );
+    const connectionRequests = Object.keys(businessConnections).length;
+    const connected = Object.values(businessConnections).filter((v) => v === "connected").length;
+    const myCollabs = businessCollabs.filter((c) => c.businessId === "me");
+    const leads = myCollabs.reduce((sum, c) => sum + c.interested, 0) + interestedCollabs.length;
+    const deals = businessDeals.filter((d) => d.businessId === "me").length;
+    // Deterministic mock for views so the figure is stable across renders.
+    const profileViews = 412 + myPosts.length * 37 + connected * 23 + businessMatches.length * 14;
+    return {
+      profileViews,
+      postEngagement,
+      connectionRequests,
+      connected,
+      leads,
+      posts: myPosts.length,
+      deals,
+    };
+  }
+
 
   function toggleBusinessLike(postId: string) {
     setLikedBusinessPosts((prev) => {
@@ -1487,6 +1744,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         requestBusinessConnection,
         businessComments,
         addBusinessComment,
+        sharedBusinessPosts,
+        shareBusinessPost,
+        businessPollVotes,
+        voteBusinessPoll,
+        businessCollabs,
+        interestedCollabs,
+        postCollab,
+        toggleCollabInterest,
+        businessMatchDecisions,
+        businessMatches,
+        swipeBusiness,
+        businessDeals,
+        createDeal,
+        getBusinessAnalytics,
         blocked,
         blockCouple,
         reportCouple,

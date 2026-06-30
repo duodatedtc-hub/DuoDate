@@ -7,7 +7,8 @@ export type BusinessPostType =
   | "service"
   | "offer"
   | "collab"
-  | "story";
+  | "story"
+  | "poll";
 
 export interface BusinessCard {
   id: string;
@@ -26,6 +27,12 @@ export interface BusinessCard {
   verified: boolean;
 }
 
+export interface BusinessPollOption {
+  id: string;
+  label: string;
+  votes: number;
+}
+
 export interface BusinessPost {
   id: string;
   businessId: string;
@@ -33,10 +40,18 @@ export interface BusinessPost {
   title: string;
   body: string;
   image?: string;
+  /** Whether `image` is a still photo or a video clip. Defaults to image. */
+  mediaKind?: "image" | "video";
+  /** Product showcase price tag, e.g. "£24". */
+  price?: string;
+  /** Poll choices — present only on `poll` posts. */
+  poll?: BusinessPollOption[];
   gradient: [string, string];
   timestamp: string;
   likes: number;
   comments: number;
+  /** Running share count (seeded for mock posts). */
+  shares?: number;
   /** When true, this ad is also featured in its own section near the top of the owner's profile. */
   onProfile?: boolean;
 }
@@ -192,4 +207,145 @@ export const POST_TYPE_LABEL: Record<BusinessPostType, string> = {
   offer: "Offer",
   collab: "Collaboration",
   story: "Success Story",
+  poll: "Poll",
 };
+
+// ── Collaboration Marketplace ──────────────────────────────────────────
+export const COLLAB_TYPES: string[] = [
+  "Brand collaboration",
+  "Joint event",
+  "Cross-promotion",
+  "Supplier / Wholesale",
+  "Photographer / Content",
+  "Marketing / PR",
+  "Venue partnership",
+  "Pop-up / Market stall",
+  "Other",
+];
+
+export interface Collab {
+  id: string;
+  /** "me" for the signed-in business, otherwise a MOCK_BUSINESSES id. */
+  businessId: string;
+  title: string;
+  description: string;
+  collabType: string;
+  industry: string;
+  location: string;
+  timestamp: string;
+  /** Seeded interest count (the user's own interest is tracked separately). */
+  interested: number;
+}
+
+export const MOCK_COLLABS: Collab[] = [
+  {
+    id: "co1",
+    businessId: "b2",
+    title: "Coffee or dessert duo for winter launch",
+    description:
+      "Styling an intimate winter launch event in January and looking to partner with a local coffee or dessert duo to cater 40 guests. Cross-promo to both audiences.",
+    collabType: "Joint event",
+    industry: "Events",
+    location: "Brixton, SW9",
+    timestamp: hoursAgo(5),
+    interested: 12,
+  },
+  {
+    id: "co2",
+    businessId: "b3",
+    title: "Brand shoot trade for wellness duo",
+    description:
+      "Offering a half-day brand photography session in exchange for a couples wellness package. Great for building both portfolios.",
+    collabType: "Cross-promotion",
+    industry: "Creative",
+    location: "Peckham, SE15",
+    timestamp: hoursAgo(20),
+    interested: 7,
+  },
+  {
+    id: "co3",
+    businessId: "b1",
+    title: "Wholesale beans for South London cafés",
+    description:
+      "We roast weekly and have capacity for two more wholesale partners. Ideal for cafés, restaurants or studios wanting speciality beans.",
+    collabType: "Supplier / Wholesale",
+    industry: "Food & Drink",
+    location: "Clapham, SW4",
+    timestamp: hoursAgo(34),
+    interested: 18,
+  },
+  {
+    id: "co4",
+    businessId: "b4",
+    title: "Sound bath + supper club pop-up",
+    description:
+      "Planning a monthly wellness supper club and seeking a chef duo and an intimate venue. Let's build something restorative together.",
+    collabType: "Pop-up / Market stall",
+    industry: "Health & Wellness",
+    location: "Wimbledon, SW19",
+    timestamp: hoursAgo(52),
+    interested: 9,
+  },
+];
+
+export function getCollab(id: string): Collab | undefined {
+  return MOCK_COLLABS.find((c) => c.id === id);
+}
+
+// ── DuoDate Deals ──────────────────────────────────────────────────────
+const daysFromNow = (d: number) =>
+  new Date(Date.now() + d * 24 * 3600 * 1000).toISOString();
+
+export interface Deal {
+  id: string;
+  /** "me" for the signed-in business, otherwise a MOCK_BUSINESSES id. */
+  businessId: string;
+  title: string;
+  description: string;
+  /** Headline saving, e.g. "2-for-1" or "20% off". */
+  discount: string;
+  /** Optional redemption code shown to members. */
+  code?: string;
+  /** ISO date the offer expires. */
+  expiresAt: string;
+  timestamp: string;
+}
+
+export const MOCK_DEALS: Deal[] = [
+  {
+    id: "d1",
+    businessId: "b1",
+    title: "2-for-1 flat whites for duos",
+    description:
+      "Bring another couple this weekend and enjoy two-for-one on all flat whites. Show your DuoDate profile at the till.",
+    discount: "2-for-1",
+    code: "DUODATE2",
+    expiresAt: daysFromNow(6),
+    timestamp: hoursAgo(4),
+  },
+  {
+    id: "d2",
+    businessId: "b4",
+    title: "20% off couples sound baths",
+    description:
+      "Reconnect midweek — 20% off any couples sound bath or breathwork session booked through DuoDate.",
+    discount: "20% off",
+    code: "RESET20",
+    expiresAt: daysFromNow(14),
+    timestamp: hoursAgo(28),
+  },
+  {
+    id: "d3",
+    businessId: "b3",
+    title: "Free extra edits on brand shoots",
+    description:
+      "Book a couple-founder brand shoot this month and receive 10 extra edited images, on the house.",
+    discount: "Bonus edits",
+    expiresAt: daysFromNow(21),
+    timestamp: hoursAgo(46),
+  },
+];
+
+export function getDeal(id: string): Deal | undefined {
+  return MOCK_DEALS.find((d) => d.id === id);
+}

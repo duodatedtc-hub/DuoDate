@@ -18,6 +18,7 @@ import {
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
+import { CAREERS } from "@/constants/careers";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import {
   LINK_PLATFORMS,
@@ -82,6 +83,7 @@ export default function EditProfileScreen() {
     Array.from({ length: DUO_QUESTION_COUNT }, (_, i) => profile?.duoAnswers?.[i] ?? ""),
   );
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
+  const [careers, setCareers] = useState<string[]>(profile?.careers ?? []);
   const [matchTypes, setMatchTypes] = useState<string[]>(profile?.matchTypes ?? []);
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
   const [bizLinks, setBizLinks] = useState<BusinessLink[]>(profile?.business?.links ?? []);
@@ -171,6 +173,7 @@ export default function EditProfileScreen() {
         : { duoAnswers: duoAnswers.map((a) => a.trim().slice(0, DUO_MAX_ANSWER)) }),
       vibe: vibes.join(" · "),
       interests,
+      careers,
       matchTypes,
       availability,
       ...(isBusiness && profile.business
@@ -564,6 +567,25 @@ export default function EditProfileScreen() {
                   activeOpacity={0.8}
                 >
                   <Text style={[s.chipText, sel && { color: "#fff" }]}>{interest}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Careers */}
+          <Text style={s.label}>Careers <Text style={s.labelCount}>({careers.length})</Text></Text>
+          <Text style={s.qaHint}>What do you do? Pick any that fit — shown on your profile.</Text>
+          <View style={s.wrap}>
+            {CAREERS.map((career) => {
+              const sel = careers.includes(career);
+              return (
+                <TouchableOpacity
+                  key={career}
+                  style={[s.chip, sel && s.chipActive]}
+                  onPress={() => toggle(careers, setCareers, career)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[s.chipText, sel && { color: "#fff" }]}>{career}</Text>
                 </TouchableOpacity>
               );
             })}

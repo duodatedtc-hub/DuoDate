@@ -25,6 +25,13 @@ const ICEBREAKERS = [
   "What's your favourite game night game?",
 ];
 
+const BUSINESS_PROMPTS = [
+  "Hi! We'd love to explore a collaboration with you.",
+  "Do you offer any DuoDate member deals?",
+  "Are you open to a cross-promotion with our brand?",
+  "We're planning an event soon — could we partner up?",
+];
+
 // ── Safety: lightweight client-side checks that warn (never block) the sender ──
 const PERSONAL_DETAILS = /\d{6,16}/; // runs of 6–16 digits (cards, accounts, phone numbers)
 const INAPPROPRIATE =
@@ -110,8 +117,13 @@ export default function ChatScreen() {
         initials: business!.name.slice(0, 2).toUpperCase(),
       };
 
+  const prompts = target.isCouple ? ICEBREAKERS : BUSINESS_PROMPTS;
+  const promptTitle = target.isCouple ? "Break the ice" : "Start the conversation";
+  const canOpenProfile = target.isCouple || !!business?.coupleId;
+
   const openProfile = () => {
     if (target.isCouple) router.push(`/couple/${id}`);
+    else if (business?.coupleId) router.push(`/couple/${business.coupleId}`);
   };
 
   return (
@@ -128,7 +140,7 @@ export default function ChatScreen() {
         <TouchableOpacity
           style={styles.headerIdentity}
           onPress={openProfile}
-          activeOpacity={target.isCouple ? 0.7 : 1}
+          activeOpacity={canOpenProfile ? 0.7 : 1}
         >
           <View style={[styles.headerAvatar, { backgroundColor: target.gradient0 }]}>
             <Text style={styles.headerAvatarText}>{target.initials}</Text>
@@ -144,13 +156,13 @@ export default function ChatScreen() {
           </View>
         </TouchableOpacity>
 
-        {target.isCouple && (
+        {canOpenProfile && (
           <TouchableOpacity
             style={styles.profileBtn}
             onPress={openProfile}
             activeOpacity={0.7}
           >
-            <Feather name="user" size={20} color={colors.primary} />
+            <Feather name={target.isCouple ? "user" : "briefcase"} size={20} color={colors.primary} />
           </TouchableOpacity>
         )}
       </View>
@@ -168,9 +180,9 @@ export default function ChatScreen() {
           realMessages.length === 0 ? (
             <View style={styles.icebreakerSection}>
               <Text style={[styles.icebreakerTitle, { color: colors.mutedForeground }]}>
-                Break the ice
+                {promptTitle}
               </Text>
-              {ICEBREAKERS.map((ib, i) => (
+              {prompts.map((ib, i) => (
                 <TouchableOpacity
                   key={i}
                   style={[styles.icebreakerChip, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" }]}
