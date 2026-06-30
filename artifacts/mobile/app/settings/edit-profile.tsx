@@ -131,7 +131,9 @@ export default function EditProfileScreen() {
   const [bizName, setBizName] = useState(profile?.business?.name ?? "");
   const [bizIndustry, setBizIndustry] = useState(profile?.business?.industry ?? "");
   const [bizDescription, setBizDescription] = useState(profile?.business?.description ?? "");
-  const [bizRegNumber, setBizRegNumber] = useState(profile?.business?.registrationNumber ?? "");
+  // Registration number is set at sign-up and is read-only here. Keep the value
+  // in state so handleSave persists it unchanged; there is intentionally no setter.
+  const [bizRegNumber] = useState(profile?.business?.registrationNumber ?? "");
   const [bizLogo, setBizLogo] = useState<string | null>(profile?.business?.logo ?? null);
   const [bizLinks, setBizLinks] = useState<BusinessLink[]>(profile?.business?.links ?? []);
   const [linkType, setLinkType] = useState<BusinessLinkType>("website");
@@ -444,15 +446,14 @@ export default function EditProfileScreen() {
               />
               <Text style={s.aboutCounter}>{bizDescription.length}/200</Text>
 
-              <Text style={s.label}>Registration number (optional)</Text>
-              <TextInput
-                style={s.input}
-                value={bizRegNumber}
-                onChangeText={setBizRegNumber}
-                placeholder="Company registration number"
-                placeholderTextColor="rgba(0,0,0,0.35)"
-                autoCapitalize="characters"
-              />
+              <Text style={s.label}>Registration number</Text>
+              <View style={s.readonlyField}>
+                <Text style={bizRegNumber ? s.readonlyValue : s.readonlyPlaceholder}>
+                  {bizRegNumber || "Not provided"}
+                </Text>
+                <Feather name="lock" size={15} color="rgba(0,0,0,0.35)" />
+              </View>
+              <Text style={s.linksHint}>Set when your account was created and can't be changed here.</Text>
 
               <Text style={s.label}>Business links</Text>
               <Text style={s.linksHint}>Add your website, Instagram, LinkedIn, Amazon, Etsy and more so couples can find you.</Text>
@@ -504,8 +505,14 @@ export default function EditProfileScreen() {
                           <Text style={s.linkRowLabel}>{meta.label}</Text>
                           <Text style={s.linkRowUrl} numberOfLines={1}>{l.url.replace(/^https?:\/\//, "")}</Text>
                         </View>
-                        <TouchableOpacity onPress={() => removeLink(i)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                          <Feather name="x" size={18} color="rgba(0,0,0,0.4)" />
+                        <TouchableOpacity
+                          onPress={() => removeLink(i)}
+                          style={s.linkRemoveBtn}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          activeOpacity={0.85}
+                        >
+                          <Feather name="trash-2" size={14} color="#E0533D" />
+                          <Text style={s.linkRemoveText}>Remove</Text>
                         </TouchableOpacity>
                       </View>
                     );
@@ -870,6 +877,29 @@ const s = StyleSheet.create({
   careerMember: { marginTop: 14 },
   careerMemberLabel: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.7)", marginBottom: 8 },
   careerOtherWrap: { gap: 6, marginTop: 10 },
+  readonlyField: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "rgba(0,0,0,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  },
+  readonlyValue: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.6)" },
+  readonlyPlaceholder: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)" },
+  linkRemoveBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9,
+    backgroundColor: "rgba(224,83,61,0.1)",
+  },
+  linkRemoveText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#E0533D" },
   section: {
     borderWidth: 1,
     borderColor: "rgba(0,0,0,0.08)",
