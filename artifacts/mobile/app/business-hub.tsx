@@ -15,7 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
-import { BIZ, isImageUri, openWebsite } from "@/utils/businessUi";
+import { BIZ, isImageUri } from "@/utils/businessUi";
 import { MOCK_BUSINESSES } from "@/data/businessData";
 
 interface NavItem {
@@ -166,68 +166,47 @@ export default function BusinessHubScreen() {
             style={s.hero}
           >
             <View style={s.heroGlow} pointerEvents="none" />
-            <View style={s.heroGlow2} pointerEvents="none" />
-
-            <View style={s.heroTopRow}>
-              <View style={s.heroBadge}>
-                <Feather name="award" size={12} color="#C9B6FF" />
-                <Text style={s.heroBadgeText}>DUODATE · BUSINESS</Text>
-              </View>
-              <View style={s.heroLive}>
-                <View style={s.heroLiveDot} />
-                <Text style={s.heroLiveText}>Live</Text>
-              </View>
+            <View style={s.heroLogo}>
+              {isBusiness && isImageUri(profile?.business?.logo) ? (
+                <Image source={{ uri: profile?.business?.logo }} style={s.heroLogoImg} />
+              ) : (
+                <Text style={s.heroLogoEmoji}>{(isBusiness && profile?.business?.logo) || "💼"}</Text>
+              )}
             </View>
-
-            {isBusiness ? (
-              <View style={s.heroBrandRow}>
-                <View style={s.heroLogo}>
-                  {isImageUri(profile?.business?.logo) ? (
-                    <Image source={{ uri: profile?.business?.logo }} style={s.heroLogoImg} />
-                  ) : (
-                    <Text style={s.heroLogoEmoji}>{profile?.business?.logo || "💼"}</Text>
-                  )}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.heroGreeting}>Welcome back</Text>
-                  {businessName ? (
-                    <Text style={s.heroBrandName} numberOfLines={1}>{businessName}</Text>
-                  ) : null}
-                </View>
-              </View>
-            ) : null}
-            <Text style={s.heroTitle}>Where Couple-run brands and Co-Founders grow together.</Text>
-            <Text style={s.heroSub}>
-              Post, collaborate, match and share offers with a curated community across South London.
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.heroEyebrow}>DUODATE · BUSINESS</Text>
+              <Text style={s.heroTitle} numberOfLines={1}>
+                {isBusiness && businessName ? businessName : "Business Hub"}
+              </Text>
+              <Text style={s.heroSub} numberOfLines={1}>
+                Network, collaborate and grow in South London
+              </Text>
+            </View>
           </LinearGradient>
         </View>
 
         {/* ── Dashboard metrics ────────────────────────────────────── */}
-        <View style={s.metricsWrap}>
-          <View style={s.metricsHeadRow}>
-            <Text style={[s.metricsTitle, { color: c.foreground }]}>
-              {isBusiness ? "Your dashboard" : "Community at a glance"}
-            </Text>
-            {isBusiness && pending > 0 ? (
-              <View style={[s.metricsBadge, { backgroundColor: c.primary + "12", borderColor: "rgba(0,0,0,0.08)"}]}>
+        <View style={s.statWrap}>
+          {isBusiness && pending > 0 ? (
+            <View style={s.pendingRow}>
+              <View style={[s.pendingPill, { backgroundColor: c.primary + "12" }]}>
                 <Feather name="clock" size={11} color={c.primary} />
-                <Text style={[s.metricsBadgeText, { color: c.primary }]}>{pending} pending</Text>
+                <Text style={[s.pendingText, { color: c.primary }]}>
+                  {pending} pending connection{pending > 1 ? "s" : ""}
+                </Text>
               </View>
-            ) : null}
-          </View>
-          <View style={s.metricsGrid}>
-            {metricTiles.map((m) => (
-              <View key={m.label} style={[s.metricTile, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}>
-                <View style={s.metricTopRow}>
-                  <View style={[s.metricIcon, { backgroundColor: m.color + "14" }]}>
-                    <Feather name={m.icon} size={16} color={m.color} />
-                  </View>
-                  <View style={[s.metricAccentBar, { backgroundColor: m.color + "22" }]} />
+            </View>
+          ) : null}
+          <View style={[s.statStrip, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)" }]}>
+            {metricTiles.map((m, i) => (
+              <React.Fragment key={m.label}>
+                {i > 0 ? <View style={s.statDivider} /> : null}
+                <View style={s.statCol}>
+                  <Feather name={m.icon} size={14} color={m.color} />
+                  <Text style={[s.statValue, { color: c.foreground }]}>{m.value}</Text>
+                  <Text style={[s.statLabel, { color: c.mutedForeground }]} numberOfLines={1}>{m.label}</Text>
                 </View>
-                <Text style={[s.metricValue, { color: c.foreground }]}>{m.value}</Text>
-                <Text style={[s.metricLabel, { color: c.mutedForeground }]}>{m.label}</Text>
-              </View>
+              </React.Fragment>
             ))}
           </View>
         </View>
@@ -241,26 +220,33 @@ export default function BusinessHubScreen() {
             <Text style={[s.sectionHeader, { color: c.foreground }]}>Explore the hub</Text>
           </View>
         </View>
-        <View style={s.navGrid}>
+        <View style={s.storyGrid}>
           {navItems.map((n) => (
             <TouchableOpacity
               key={n.key}
-              style={[s.navCard, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}
-              activeOpacity={0.85}
+              style={s.storyTile}
+              activeOpacity={0.88}
               onPress={() => go(n.route)}
             >
-              <View style={s.navTopRow}>
-                <View style={[s.navIcon, { backgroundColor: n.color + "14" }]}>
-                  <Feather name={n.icon} size={18} color={n.color} />
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: n.color }]} />
+              <LinearGradient
+                colors={["rgba(0,0,0,0.02)", "rgba(0,0,0,0.45)"]}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={s.storyTop}>
+                <View style={s.storyIcon}>
+                  <Feather name={n.icon} size={16} color="#fff" />
                 </View>
                 {n.badge ? (
-                  <View style={[s.navBadge, { backgroundColor: n.color + "16" }]}>
-                    <Text style={[s.navBadgeText, { color: n.color }]}>{n.badge}</Text>
+                  <View style={s.storyBadge}>
+                    <Text style={s.storyBadgeText}>{n.badge}</Text>
                   </View>
                 ) : null}
               </View>
-              <Text style={[s.navTitle, { color: c.foreground }]}>{n.title}</Text>
-              <Text style={[s.navSub, { color: c.mutedForeground }]} numberOfLines={1}>{n.sub}</Text>
+              <View style={s.storyBottom}>
+                <Text style={s.storyTitle} numberOfLines={1}>{n.title}</Text>
+                <Text style={s.storySub} numberOfLines={1}>{n.sub}</Text>
+              </View>
             </TouchableOpacity>
           ))}
         </View>
@@ -312,48 +298,36 @@ export default function BusinessHubScreen() {
           {MOCK_BUSINESSES.map((biz) => (
             <TouchableOpacity
               key={biz.id}
-              style={[s.bizCard, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}
-              activeOpacity={0.85}
+              style={s.bizStory}
+              activeOpacity={0.88}
               onPress={() => openBusiness(biz.id)}
             >
               <LinearGradient
                 colors={biz.gradient}
-                style={s.bizLogo}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-              >
-                <Text style={s.bizLogoEmoji}>{biz.logoEmoji}</Text>
-              </LinearGradient>
-              <View style={s.bizNameRow}>
-                <Text style={[s.bizName, { color: c.foreground }]} numberOfLines={1}>{biz.name}</Text>
-                {biz.verified && <Feather name="check-circle" size={14} color={c.verified} />}
+                style={StyleSheet.absoluteFill}
+              />
+              <LinearGradient
+                colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.55)"]}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={s.bizStoryTop}>
+                <View style={s.bizRatingPill}>
+                  <Feather name="star" size={10} color="#FFD66B" />
+                  <Text style={s.bizRatingPillText}>{biz.rating.toFixed(1)}</Text>
+                </View>
+                {biz.verified ? (
+                  <View style={s.bizVerifiedPill}>
+                    <Feather name="check" size={11} color="#fff" />
+                  </View>
+                ) : null}
               </View>
-              <Text style={[s.bizOwners, { color: c.mutedForeground }]} numberOfLines={1}>{biz.owners}</Text>
-              <View style={s.bizMetaRow}>
-                <Feather name="briefcase" size={11} color={c.mutedForeground} />
-                <Text style={[s.bizMeta, { color: c.mutedForeground }]} numberOfLines={1}>{biz.industry}</Text>
+              <View style={s.bizStoryBottom}>
+                <Text style={s.bizStoryEmoji}>{biz.logoEmoji}</Text>
+                <Text style={s.bizStoryName} numberOfLines={1}>{biz.name}</Text>
+                <Text style={s.bizStoryMeta} numberOfLines={1}>{biz.industry}</Text>
               </View>
-              <View style={s.bizMetaRow}>
-                <Feather name="map-pin" size={11} color={c.mutedForeground} />
-                <Text style={[s.bizMeta, { color: c.mutedForeground }]} numberOfLines={1}>{biz.location}</Text>
-              </View>
-              <View style={s.bizRatingRow}>
-                <Feather name="star" size={12} color="#FF9500" />
-                <Text style={[s.bizRating, { color: c.foreground }]}>{biz.rating.toFixed(1)}</Text>
-                <Text style={[s.bizReviews, { color: c.mutedForeground }]}>({biz.reviews})</Text>
-              </View>
-              {biz.website ? (
-                <TouchableOpacity
-                  style={s.bizWebsiteRow}
-                  activeOpacity={0.8}
-                  onPress={() => { Haptics.selectionAsync(); openWebsite(biz.website); }}
-                >
-                  <Feather name="globe" size={11} color={c.primary} />
-                  <Text style={[s.bizWebsiteText, { color: c.primary }]} numberOfLines={1}>
-                    {biz.website.replace(/^https?:\/\//, "")}
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -389,48 +363,32 @@ const s = StyleSheet.create({
 
   heroWrap: { paddingHorizontal: 20, paddingTop: 12 },
   hero: {
-    borderRadius: 20,
-    padding: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     overflow: "hidden",
     shadowColor: "#15101F",
     shadowOpacity: 0.1,
-    shadowRadius: 16,
+    shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 3,
   },
   heroGlow: {
-    position: "absolute", top: -60, right: -50, width: 200, height: 200,
-    borderRadius: 100, backgroundColor: "rgba(124,77,255,0.16)",
+    position: "absolute", top: -50, right: -40, width: 160, height: 160,
+    borderRadius: 80, backgroundColor: "rgba(124,77,255,0.18)",
   },
-  heroGlow2: {
-    position: "absolute", bottom: -70, left: -40, width: 170, height: 170,
-    borderRadius: 85, backgroundColor: "rgba(52,101,158,0.10)",
-  },
-  heroBadge: {
-    flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start",
-    paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
-  },
-  heroBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.88)", letterSpacing: 1.2 },
-  heroTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
-  heroLive: {
-    flexDirection: "row", alignItems: "center", gap: 6,
-    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
-  },
-  heroLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#248B3E" },
-  heroLiveText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.8)", letterSpacing: 0.3 },
-  heroBrandRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
   heroLogo: {
-    width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
+    width: 46, height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center", overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.12)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)",
   },
-  heroLogoImg: { width: 42, height: 42, borderRadius: 12 },
+  heroLogoImg: { width: 46, height: 46, borderRadius: 14 },
   heroLogoEmoji: { fontSize: 24 },
-  heroGreeting: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "rgba(201,182,255,0.92)", letterSpacing: 0.2 },
-  heroBrandName: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.2, marginTop: 1 },
-  heroTitle: { fontSize: 18.5, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.3, lineHeight: 25 },
-  heroSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.66)", lineHeight: 18, marginTop: 7 },
+  heroEyebrow: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "rgba(201,182,255,0.9)", letterSpacing: 1.4 },
+  heroTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.3, marginTop: 3 },
+  heroSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.62)", marginTop: 3 },
 
   section: { paddingHorizontal: 20, paddingTop: 16 },
   sectionHeaderRow: {
@@ -442,33 +400,38 @@ const s = StyleSheet.create({
   sectionHeader: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
   sectionCount: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 
-  metricsWrap: { paddingHorizontal: 20, paddingTop: 14 },
-  metricsHeadRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  metricsTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
-  metricsBadge: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
-  metricsBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  metricsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  metricTile: {
-    flexBasis: "47%", flexGrow: 1, borderRadius: 14, borderWidth: 1, padding: 12, gap: 6,
+  statWrap: { paddingHorizontal: 20, paddingTop: 14 },
+  pendingRow: { flexDirection: "row", marginBottom: 10 },
+  pendingPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999 },
+  pendingText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold" },
+  statStrip: {
+    flexDirection: "row", alignItems: "center", borderRadius: 16, borderWidth: 1, paddingVertical: 14,
     shadowColor: "#15101F", shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
-  metricTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  metricIcon: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  metricAccentBar: { width: 22, height: 3, borderRadius: 2 },
-  metricValue: { fontSize: 20, fontFamily: "Inter_600SemiBold", letterSpacing: -0.4 },
-  metricLabel: { fontSize: 11.5, fontFamily: "Inter_500Medium" },
+  statCol: { flex: 1, alignItems: "center", gap: 4 },
+  statDivider: { width: 1, alignSelf: "stretch", marginVertical: 8, backgroundColor: "rgba(0,0,0,0.06)" },
+  statValue: { fontSize: 18, fontFamily: "Inter_600SemiBold", letterSpacing: -0.4 },
+  statLabel: { fontSize: 10.5, fontFamily: "Inter_500Medium" },
 
-  navGrid: { paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  navCard: {
-    flexBasis: "47%", flexGrow: 1, borderRadius: 14, borderWidth: 1, padding: 13, gap: 5,
-    shadowColor: "#15101F", shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
+  storyGrid: { paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  storyTile: {
+    flexBasis: "47%", flexGrow: 1, aspectRatio: 0.82, borderRadius: 18, overflow: "hidden",
+    justifyContent: "space-between", padding: 12,
+    shadowColor: "#15101F", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
-  navTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  navIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  navBadge: { minWidth: 22, paddingHorizontal: 7, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  navBadgeText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold" },
-  navTitle: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", marginTop: 2 },
-  navSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  storyTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  storyIcon: {
+    width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.22)",
+  },
+  storyBadge: {
+    minWidth: 22, paddingHorizontal: 7, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.28)",
+  },
+  storyBadgeText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  storyBottom: {},
+  storyTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2 },
+  storySub: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.82)", marginTop: 2 },
 
   gateNote: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, borderWidth: 1 },
   gateNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 19 },
@@ -487,20 +450,22 @@ const s = StyleSheet.create({
   verifyBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   rail: { paddingHorizontal: 20, gap: 12, paddingBottom: 4 },
-  bizCard: {
-    width: 200, borderRadius: 16, borderWidth: 1, padding: 14, gap: 4,
-    shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2,
+  bizStory: {
+    width: 132, height: 184, borderRadius: 16, overflow: "hidden", justifyContent: "space-between", padding: 11,
+    shadowColor: "#15101F", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
-  bizLogo: { width: 44, height: 44, borderRadius: 13, alignItems: "center", justifyContent: "center", marginBottom: 6, alignSelf: "center" },
-  bizLogoEmoji: { fontSize: 24 },
-  bizNameRow: { flexDirection: "row", alignItems: "center", gap: 5, justifyContent: "center" },
-  bizName: { flexShrink: 1, fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  bizOwners: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 4, textAlign: "center" },
-  bizMetaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  bizMeta: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
-  bizRatingRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6, marginBottom: 4 },
-  bizRating: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  bizReviews: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  bizWebsiteRow: { flexDirection: "row", alignItems: "center", gap: 5, marginBottom: 2 },
-  bizWebsiteText: { flex: 1, fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  bizStoryTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  bizRatingPill: {
+    flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 999,
+    backgroundColor: "rgba(0,0,0,0.32)",
+  },
+  bizRatingPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  bizVerifiedPill: {
+    width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(52,101,158,0.9)",
+  },
+  bizStoryBottom: {},
+  bizStoryEmoji: { fontSize: 26, marginBottom: 4 },
+  bizStoryName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2 },
+  bizStoryMeta: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.82)", marginTop: 1 },
 });
