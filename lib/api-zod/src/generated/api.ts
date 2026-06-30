@@ -71,6 +71,10 @@ export const GetMeResponse = zod.object({
 /**
  * @summary Create or update the signed-in account's profile
  */
+export const putProfileBodyDuoAnswersItemMax = 50;
+
+export const putProfileBodyDuoAnswersMax = 5;
+
 export const PutProfileBody = zod.object({
   accountType: zod.enum(["couple", "friends", "group", "business"]),
   name1: zod.string(),
@@ -92,7 +96,10 @@ export const PutProfileBody = zod.object({
   togetherSince: zod.string().optional(),
   kids: zod.string().optional(),
   faith: zod.string().optional(),
-  duoAnswers: zod.array(zod.string()).optional(),
+  duoAnswers: zod
+    .array(zod.string().max(putProfileBodyDuoAnswersItemMax))
+    .max(putProfileBodyDuoAnswersMax)
+    .optional(),
   location: zod.string().optional(),
   lat: zod.number().nullish(),
   lng: zod.number().nullish(),

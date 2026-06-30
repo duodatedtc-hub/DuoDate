@@ -347,8 +347,10 @@ components:
           type: string
         duoAnswers:
           type: array
+          maxItems: 5
           items:
             type: string
+            maxLength: 50
         location:
           type: string
         lat:

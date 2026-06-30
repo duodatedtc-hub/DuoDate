@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Dimensions,
@@ -129,13 +129,19 @@ export default function ProfileScreen() {
   const [prefsLocation, setPrefsLocation] = useState("");
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const [storyReminderVisible, setStoryReminderVisible] = useState(false);
+  const storyReminderChecked = useRef(false);
 
   // Remind new accounts (business excluded) to fill in their Our Story section
   // the first time they open the profile page, if they haven't answered any.
+  // Depends on `profile` so it runs once the profile has hydrated; a ref keeps
+  // it firing only once. The "seen" flag is cleared on sign-out (storage wipe),
+  // so a freshly created account sees it again.
   useEffect(() => {
     if (!profile) return;
+    if (storyReminderChecked.current) return;
     if (profile.accountType === "business") return;
     if (!hasNoDuoAnswers(profile.duoAnswers)) return;
+    storyReminderChecked.current = true;
     let cancelled = false;
     (async () => {
       try {
@@ -151,8 +157,7 @@ export default function ProfileScreen() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [profile]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const placeholderAvatar = coupleImage("couple_1")!;

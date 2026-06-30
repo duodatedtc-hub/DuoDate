@@ -72,6 +72,7 @@ export interface ProfileInput {
   togetherSince?: string;
   kids?: string;
   faith?: string;
+  /** @maxItems 5 */
   duoAnswers?: string[];
   location?: string;
   lat?: number | null;
