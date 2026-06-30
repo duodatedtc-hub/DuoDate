@@ -132,6 +132,7 @@ export default function ProfileScreen() {
   const [prefsLocation, setPrefsLocation] = useState("");
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const [storyReminderVisible, setStoryReminderVisible] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const storyReminderChecked = useRef(false);
 
   // Remind new accounts (business excluded) to fill in their Our Story section
@@ -1036,15 +1037,20 @@ export default function ProfileScreen() {
 
         {/* ─────────── SETTINGS ─────────── */}
         <View style={s.card}>
-          <View style={[s.cardHeader, { marginBottom: 4 }]}>
+          <TouchableOpacity
+            style={[s.cardHeader, { marginBottom: settingsOpen ? 4 : 0 }]}
+            activeOpacity={0.7}
+            onPress={() => { Haptics.selectionAsync(); setSettingsOpen((v) => !v); }}
+          >
             <View style={s.cardHeaderLeft}>
               <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: ORANGE.border, alignItems: "center", justifyContent: "center" }]}>
                 <Feather name="settings" size={13} color={ORANGE.solid} />
               </View>
               <Text style={s.cardTitle}>Settings</Text>
             </View>
-          </View>
-          {SETTINGS_ROWS.map((row, i) => (
+            <Feather name={settingsOpen ? "chevron-up" : "chevron-down"} size={18} color={FAINT} />
+          </TouchableOpacity>
+          {settingsOpen && SETTINGS_ROWS.map((row, i) => (
             <React.Fragment key={row.label}>
               {i > 0 && <View style={s.divider} />}
               <TouchableOpacity style={s.settingsRow} onPress={() => handleSetting(row.label)} activeOpacity={0.7}>
