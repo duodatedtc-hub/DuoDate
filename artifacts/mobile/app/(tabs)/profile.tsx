@@ -92,6 +92,7 @@ const MATCH_META: Record<string, { icon: string; label: string; color: string }>
 
 const SETTINGS_ROWS = [
   { icon: "edit-2",      label: "Edit Profile",    sub: "Update names, interests & vibe",  color: "#6C3BFF" },
+  { icon: "message-circle", label: "Account Chat", sub: "Private chat for your account holders", color: "#E85D9E" },
   { icon: "calendar",    label: "My Bookings",      sub: "View your experience bookings",   color: "#4A90E2" },
   { icon: "bell",        label: "Notifications",    sub: "Alerts, reminders & updates",     color: "#FF8C42" },
   { icon: "shield",      label: "Privacy & Safety", sub: "Block list, data & visibility",   color: "#34C759" },
@@ -383,6 +384,7 @@ export default function ProfileScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     switch (label) {
       case "Edit Profile":    router.push("/settings/edit-profile"); return;
+      case "Account Chat":    router.push("/house-chat" as any); return;
       case "My Bookings":     router.push("/bookings"); return;
       case "Notifications":   router.push("/settings/notifications"); return;
       case "Privacy & Safety":router.push("/legal/safety"); return;

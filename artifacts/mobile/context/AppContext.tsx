@@ -177,6 +177,7 @@ const STORAGE_KEYS = {
   PASSED:        "@duodate:passed",
   MATCHES:       "@duodate:matches",
   CONVERSATIONS: "@duodate:conversations",
+  HOUSE_CHAT:    "@duodate:houseChat",
   STREAK:        "@duodate:streak",
   LAST_OPEN:     "@duodate:lastOpen",
   CIRCLES:       "@duodate:circles",
@@ -257,6 +258,13 @@ export interface MyProfile {
   availability: string[];
 }
 
+export interface HouseMessage {
+  id: string;
+  text: string;
+  senderName: string;
+  timestamp: string;
+}
+
 interface AppContextType {
   profile: MyProfile | null;
   isLoading: boolean;
@@ -265,6 +273,7 @@ interface AppContextType {
   matches: string[];
   couples: Couple[];
   conversations: Record<string, MessageItem[]>;
+  houseMessages: HouseMessage[];
   streakDays: number;
   circles: Circles;
   bookings: Booking[];
@@ -289,6 +298,7 @@ interface AppContextType {
   likeCouple: (id: string) => Promise<boolean>;
   passCouple: (id: string) => void;
   sendMessage: (coupleId: string, text: string) => void;
+  sendHouseMessage: (text: string, senderName: string) => void;
   unmatch: (coupleId: string) => void;
   addToCircle: (coupleId: string, category: CircleCategory) => void;
   removeFromCircle: (coupleId: string, category: CircleCategory) => void;
@@ -451,6 +461,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [conversations, setConversations] = useState<Record<string, MessageItem[]>>(
     INITIAL_CONVERSATIONS
   );
+  const [houseMessages, setHouseMessages] = useState<HouseMessage[]>([]);
   const [streakDays, setStreakDays] = useState(0);
   const [circles, setCircles] = useState<Circles>(EMPTY_CIRCLES);
   const [bookings, setBookings] = useState<Booking[]>(MOCK_BOOKINGS);
@@ -493,6 +504,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr, photosStr,
         photoCaptionsStr,
         circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr, myStoryStr, postCommentsStr,
+        houseChatStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.CONVERSATIONS),
         AsyncStorage.getItem(STORAGE_KEYS.STREAK),
@@ -507,11 +519,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.SUGGESTED),
         AsyncStorage.getItem(STORAGE_KEYS.MY_STORY),
         AsyncStorage.getItem(STORAGE_KEYS.POST_COMMENTS),
+        AsyncStorage.getItem(STORAGE_KEYS.HOUSE_CHAT),
       ]);
 
       // profile, liked, passed, matches and following are server-owned now and
       // are hydrated separately from the backend via the auth effect below.
       if (conversationsStr) setConversations(JSON.parse(conversationsStr));
+      if (houseChatStr) setHouseMessages(JSON.parse(houseChatStr));
       if (circlesStr) setCircles(JSON.parse(circlesStr));
       if (bookingsStr) setBookings(JSON.parse(bookingsStr));
       if (photosStr) setPhotos(JSON.parse(photosStr));
@@ -617,8 +631,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const me = await getMe();
       if (me.hasProfile && me.profile) {
         const mp = apiToMyProfile(me.profile);
-        setProfile(mp);
-        AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(mp));
+        setProfile((prev) => {
+          // business.links is a frontend-only concept the API doesn't persist
+          // yet — carry it over from local state so hydration doesn't wipe it.
+          const next: MyProfile =
+            mp.business && prev?.business?.links?.length
+              ? { ...mp, business: { ...mp.business, links: prev.business.links } }
+              : mp;
+          AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(next));
+          return next;
+        });
       } else {
         setProfile(null);
       }
@@ -672,10 +694,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const fullProfile: MyProfile = { ...data, coupleLevel: 1 };
     setProfile(fullProfile);
     setConversations(INITIAL_CONVERSATIONS);
+    setHouseMessages([]);
     setCircles(EMPTY_CIRCLES);
     setBookings(MOCK_BOOKINGS);
     await Promise.all([
       AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(fullProfile)),
+      AsyncStorage.setItem(STORAGE_KEYS.HOUSE_CHAT, JSON.stringify([])),
       AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(INITIAL_CONVERSATIONS)),
       AsyncStorage.setItem(STORAGE_KEYS.CIRCLES, JSON.stringify(EMPTY_CIRCLES)),
       AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(MOCK_BOOKINGS)),
@@ -801,6 +825,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const updated = { ...conversations, [coupleId]: [...existing, newMessage] };
     setConversations(updated);
     AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(updated));
+  }
+
+  // House chat — a shared, in-app space where the holders of this account
+  // (couple/duo/group members) can talk to each other. Frontend-only and
+  // persisted locally; `senderName` identifies which member is speaking.
+  function sendHouseMessage(text: string, senderName: string) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const newMessage: HouseMessage = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      text: trimmed,
+      senderName,
+      timestamp: new Date().toISOString(),
+    };
+    const updated = [...houseMessages, newMessage];
+    setHouseMessages(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.HOUSE_CHAT, JSON.stringify(updated));
   }
 
   function unmatch(coupleId: string) {
@@ -1301,6 +1342,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         matches,
         couples,
         conversations,
+        houseMessages,
         streakDays,
         circles,
         bookings,
@@ -1325,6 +1367,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         likeCouple,
         passCouple,
         sendMessage,
+        sendHouseMessage,
         unmatch,
         addToCircle,
         removeFromCircle,

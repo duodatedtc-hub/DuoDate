@@ -29,7 +29,7 @@ if (apiDomain) {
   setBaseUrl(`https://${apiDomain}`);
 }
 
-const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
+const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
 const clerkProxyUrl = process.env.EXPO_PUBLIC_CLERK_PROXY_URL || undefined;
 
 const queryClient = new QueryClient();
@@ -84,6 +84,7 @@ function RootLayoutNav() {
         <Stack.Screen name="settings/edit-profile" options={{ headerShown: false }} />
         <Stack.Screen name="settings/notifications" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false, presentation: "card" }} />
+        <Stack.Screen name="house-chat" options={{ headerShown: false, presentation: "card" }} />
       </Stack>
 
       <UpgradePrompt
