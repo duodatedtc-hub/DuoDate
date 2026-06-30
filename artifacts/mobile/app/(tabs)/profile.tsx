@@ -1647,7 +1647,7 @@ const s = StyleSheet.create({
 
   // Premium banner
   premiumWrap: { borderRadius: 20, overflow: "hidden" },
-  premiumCard: { padding: 22, gap: 16, overflow: "hidden", backgroundColor: "#B3622E" },
+  premiumCard: { padding: 22, gap: 16, overflow: "hidden", backgroundColor: "#FF8C1F" },
   premiumDecor1: { position: "absolute", width: 200, height: 200, borderRadius: 100, backgroundColor: "rgba(255,255,255,0.04)", top: -80, right: -60 },
   premiumDecor2: { position: "absolute", width: 140, height: 140, borderRadius: 70, backgroundColor: "rgba(255,255,255,0.02)", bottom: -40, left: -40 },
   premiumTop: { flexDirection: "row", alignItems: "center", gap: 14 },

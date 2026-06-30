@@ -110,7 +110,7 @@ export default function PremiumScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 20, paddingBottom: 60, gap: 20 },
-  hero: { borderRadius: 20, padding: 22, alignItems: "center", gap: 8, backgroundColor: "#B3622E", borderWidth: 1, borderColor: "#000000"},
+  hero: { borderRadius: 20, padding: 22, alignItems: "center", gap: 8, backgroundColor: "#FF8C1F", borderWidth: 1, borderColor: "#000000"},
   heroBadge: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 4, backgroundColor: "rgba(255,255,255,0.35)" },
   heroTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.5 },
   heroSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", textAlign: "center", lineHeight: 20 },

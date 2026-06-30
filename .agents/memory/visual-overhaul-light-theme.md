@@ -12,6 +12,7 @@ description: App-wide dark→white reskin, full gamification removal (incl. stre
 - **All borders black:** `colors.ts` `border`/`input`, `BIZ.border`, every `accents.ts` `border`, AND every `border*Color` literal across app/components set to `#000000`. `"transparent"` borders were PRESERVED (kept as spacers/pre-select states). Selection states that used border colour to highlight now rely on their backgroundColor swap instead.
 - **Mechanics:** done with `/tmp/recolor.pl` (perl) over `rg --files -g '*.ts*'` in `artifacts/mobile`. The border regex absorbs quoted strings + paren groups so internal rgba commas don't truncate the value. Palette KEY definitions named `border:`/`input:` are NOT matched by the `border*Color:` regex — those were hand-edited in `colors.ts`/`businessUi.ts`/`accents.ts`.
 - Brand-CTA gradients, shadows, and `on`-fill foregrounds (now all WHITE since deep solids need white text) follow from the same deepened hexes. Earlier light accents (orange/green) that used DARK `on` text are now WHITE.
+- **EXCEPTION — premium boxes stay BRIGHT orange `#FF8C1F`** (NOT the deep `#B3622E`): `app/(tabs)/profile.tsx` `premiumCard` bg + `app/premium.tsx` `hero` bg. User explicitly wanted these bright after the deep recolor darkened them. Do NOT re-deepen these two in a future global colour pass.
 
 ## Dark → white reskin
 The app was originally a dark theme (backgrounds in the #0D0020 / #140830 / #160A38 / #1A0840 / #0A0020 / #1C0845 family). It is now a LIGHT theme.
