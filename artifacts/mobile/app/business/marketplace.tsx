@@ -103,10 +103,10 @@ export default function MarketplaceScreen() {
   }
 
   function handleInterest(collab: CollabOpportunity) {
-    if (!isVerifiedBusiness) {
+    if (!isBusiness) {
       Alert.alert(
-        "Premium businesses only",
-        "Expressing interest in collaborations requires a Premium business account. Upgrade to Premium in the Business Hub.",
+        "Business accounts only",
+        "Expressing interest in collaborations requires a business account.",
       );
       return;
     }
@@ -115,15 +115,10 @@ export default function MarketplaceScreen() {
   }
 
   function handleMessage(collab: CollabOpportunity) {
-    if (!isVerifiedBusiness) {
-      Alert.alert(
-        "Premium businesses only",
-        "Messaging about collaborations requires a Premium business account. Upgrade to Premium in the Business Hub.",
-      );
-      return;
-    }
     Haptics.selectionAsync();
     if (collab.businessId === "me") return;
+    // Chat is open to everyone; the connection request is business-only (no-op
+    // for non-business viewers, guarded in context).
     if (businessConnections[collab.businessId] !== "connected") requestBusinessConnection(collab.businessId);
     router.push(`/chat/${collab.businessId}` as any);
   }

@@ -33,7 +33,7 @@ export default function BusinessMatchingScreen() {
     businessMatches,
     requestBusinessConnection,
     businessConnections,
-    isVerifiedBusiness,
+    isBusiness,
   } = useApp();
 
   // Candidates not yet swiped this session start from persisted swipes.
@@ -67,7 +67,7 @@ export default function BusinessMatchingScreen() {
   function forceSwipe(direction: "interested" | "skip") {
     const card = deck[0];
     if (!card) return;
-    if (!isVerifiedBusiness) {
+    if (!isBusiness) {
       gateAlert();
       return;
     }
@@ -81,16 +81,16 @@ export default function BusinessMatchingScreen() {
   function gateAlert() {
     Haptics.selectionAsync();
     Alert.alert(
-      "Premium businesses only",
-      "Swiping to match with other businesses requires a Premium business account. Upgrade to Premium in the Business Hub.",
+      "Business accounts only",
+      "Swiping to match and connect with other businesses requires a business account.",
     );
   }
 
   const panResponder = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => isVerifiedBusiness,
-        onMoveShouldSetPanResponder: (_, g) => isVerifiedBusiness && Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
+        onStartShouldSetPanResponder: () => isBusiness,
+        onMoveShouldSetPanResponder: (_, g) => isBusiness && Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
         onPanResponderMove: (_, g) => position.setValue({ x: g.dx, y: g.dy }),
         onPanResponderRelease: (_, g) => {
           const card = deck[0];
@@ -109,7 +109,7 @@ export default function BusinessMatchingScreen() {
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [deck, isVerifiedBusiness],
+    [deck, isBusiness],
   );
 
   function openMatchChat(card: BusinessCard) {
@@ -138,7 +138,7 @@ export default function BusinessMatchingScreen() {
         ) : null}
       </View>
 
-      {!isVerifiedBusiness ? (
+      {!isBusiness ? (
         <TouchableOpacity
           style={[s.upsellBanner, { backgroundColor: c.primary + "0F", borderColor: c.primary + "33" }]}
           onPress={() => router.push("/business-hub" as any)}
@@ -146,7 +146,7 @@ export default function BusinessMatchingScreen() {
         >
           <Feather name="shield" size={16} color={c.primary} />
           <Text style={[s.upsellText, { color: c.foreground }]}>
-            Browsing as a guest. Upgrade to a Premium business account to swipe and connect.
+            Browsing as a guest. A business account is needed to swipe and connect.
           </Text>
           <Feather name="chevron-right" size={16} color={c.primary} />
         </TouchableOpacity>

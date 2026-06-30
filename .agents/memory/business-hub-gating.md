@@ -1,14 +1,19 @@
 ---
-name: Business hub capability gating
-description: What gates business-hub viewing vs write actions, and why it must be checked in both UI and AppContext.
+name: Business hub capability tiers
+description: The four-tier view/chat/connect/post gating for the Business Hub, and why each tier maps to a specific flag.
 ---
 
-- VIEWING the Business Hub + every sub-screen (feed/marketplace/matching/deals) is FREE for ALL account types. No premium/account view gate.
-- WRITE actions (post composer, Connect-to-chat, collab post, express interest, swipe-to-match, create deal) gate on a business account WITH premium.
+Business Hub capabilities are FOUR tiers, not one write gate:
+- **VIEW** — everyone. No gate on the hub or any sub-screen (feed/marketplace/matching/deals).
+- **CHAT** — everyone. Messaging a business is open to all account types.
+- **CONNECT** — any business account (`isBusiness = accountType === "business"`). Covers connection requests, matching swipes, and expressing collab interest. Premium NOT required.
+- **POST** — business account WITH premium (`isVerifiedBusiness = isBusiness && isPremium`). Covers feed posts, collab listings, and deal creation.
+- Analytics is a business's own dashboard → gated on `isBusiness` (premium not required).
 
-**Why:** product rule — the hub is a discovery surface everyone should browse, but only paying business accounts may transact. Earlier models gated VIEW on premium and WRITE on a never-flipped `business.verified` badge, which made the hub feel paywalled and the write features permanently dead.
+**Why:** product rule — the hub is a discovery surface everyone should browse and chat in; only business accounts transact (connect/match), and premium is the paywall for *publishing* content only. Earlier models over-gated (premium-to-view, then premium-to-do-anything), which made the hub feel paywalled and killed the networking features for free business accounts.
 
-**How to apply:** the single source of truth is AppContext's derived `isVerifiedBusiness`, now `accountType === "business" && isPremium` (NOT `business.verified`). Enforce in BOTH places or the UI silently lies:
-- UI: render content for everyone; gate only the write affordance/CTA on `isVerifiedBusiness`. Matching shows the deck to all and only blocks the swipe/connect action (panResponder + control buttons gateAlert), with a non-blocking upsell banner for guests.
-- Data layer: write handlers (`addBusinessPost`, `requestBusinessConnection`, `addCollabOpportunity`, `toggleCollabInterest`, `swipeBusiness`, `createBusinessDeal`) early-return unless `isVerifiedBusiness`.
-- The cosmetic `business.verified` check-badge reads the raw field directly and is unaffected by the capability flag.
+**How to apply:** both flags are derived in AppContext and exported. Enforce in BOTH the UI affordance AND the handler or the UI silently lies:
+- CHAT handlers (message-a-business) must NOT gate and must NOT hard-require a connection. They may still call `requestBusinessConnection` (it's a no-op for non-business via its internal `isBusiness` guard) before navigating to `/chat/[id]`.
+- CONNECT handlers (`requestBusinessConnection`, `swipeBusiness`, `toggleCollabInterest`) early-return unless `isBusiness`. Matching shows the deck to all and gates only swipe/connect (panResponder + control buttons) with a non-blocking upsell banner for non-business viewers.
+- POST handlers (`addBusinessPost`, `addCollabOpportunity`, `createBusinessDeal`) early-return unless `isVerifiedBusiness`.
+- Copy convention: connect gates say "Business accounts only"; post gates say "Premium businesses only … Upgrade to Premium in the Business Hub." The cosmetic `business.verified` check-badge is independent of these flags.

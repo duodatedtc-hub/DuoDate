@@ -273,7 +273,7 @@ export default function BusinessHubScreen() {
             <View style={[s.gateNote, { backgroundColor: c.primary + "0A", borderColor: c.border }]}>
               <Feather name="info" size={16} color={c.primary} />
               <Text style={[s.gateNoteText, { color: c.mutedForeground }]}>
-                Browse freely. Posting, collaborating, matching and creating deals need a Premium business account.
+                Browse and chat freely. Connecting and matching need a business account; posting needs Premium.
               </Text>
             </View>
           </View>
@@ -287,7 +287,7 @@ export default function BusinessHubScreen() {
               </View>
               <Text style={[s.verifyTitle, { color: c.foreground }]}>Unlock business tools</Text>
               <Text style={[s.verifyText, { color: c.mutedForeground }]}>
-                Premium unlocks posting, collaborations, matching, deals and analytics for your business.
+                You can already connect, match, chat and view analytics. Upgrade to Premium to post on the feed, list collaborations and create deals.
               </Text>
               <TouchableOpacity
                 style={[s.verifyBtn, { backgroundColor: c.primary }]}

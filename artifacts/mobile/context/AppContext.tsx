@@ -334,6 +334,7 @@ interface AppContextType {
   promptUpgrade: (opts?: { title?: string; message?: string }) => void;
   dismissUpgrade: () => void;
   upgradeToPremium: () => void;
+  isBusiness: boolean;
   isVerifiedBusiness: boolean;
   verifyBusiness: () => void;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
@@ -619,11 +620,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     loadData();
   }, []);
 
-  // Business write gate: viewing the Business Hub is free for everyone, but
-  // write actions (post/connect/chat/collab/interest/match/deal) require a
-  // business account on Premium.
-  const isVerifiedBusiness =
-    profile?.accountType === "business" && isPremium;
+  // Business Hub capability tiers:
+  //  • VIEW + CHAT  → everyone (no gate)
+  //  • CONNECT (connection requests, matching swipes, collab interest)
+  //       → any business account (isBusiness)
+  //  • POST (feed posts, collab listings, deals) → business account + Premium
+  //       (isVerifiedBusiness)
+  const isBusiness = profile?.accountType === "business";
+  const isVerifiedBusiness = isBusiness && isPremium;
 
   async function loadData() {
     try {
@@ -1457,9 +1461,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
-  // Expressing interest in a collaboration is a business-only action.
+  // Expressing interest in a collaboration is a connect action — any business.
   function toggleCollabInterest(collabId: string) {
-    if (!isVerifiedBusiness) return;
+    if (!isBusiness) return;
     setCollabInterests((prev) => {
       const has = prev.includes(collabId);
       const updated = has ? prev.filter((id) => id !== collabId) : [...prev, collabId];
@@ -1480,7 +1484,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // ── Business Matching ──────────────────────────────────────────────
   // Returns true when a mutual "Business Match" is created (messaging unlocks).
   function swipeBusiness(businessId: string, direction: "interested" | "skip"): boolean {
-    if (!isVerifiedBusiness) return false;
+    if (!isBusiness) return false;
     setBusinessSwipes((prev) => {
       const updated = { ...prev, [businessId]: direction };
       AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_SWIPES, JSON.stringify(updated));
@@ -1572,7 +1576,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   function requestBusinessConnection(businessId: string) {
-    if (!isVerifiedBusiness) return;
+    if (!isBusiness) return;
     setBusinessConnections((prev) => {
       if (prev[businessId]) return prev;
       const updated = { ...prev, [businessId]: "pending" as const };
@@ -1782,6 +1786,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         upgradePrompt,
         promptUpgrade,
         upgradeToPremium,
+        isBusiness,
         isVerifiedBusiness,
         verifyBusiness,
         dismissUpgrade,

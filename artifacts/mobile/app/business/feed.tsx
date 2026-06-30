@@ -205,14 +205,9 @@ export default function BusinessFeedScreen() {
 
   function handleMessageBusiness(post: BusinessPost) {
     Haptics.selectionAsync();
-    if (!isVerifiedBusiness) {
-      Alert.alert(
-        "Premium businesses only",
-        "Messaging other businesses requires a Premium business account. Upgrade to Premium in the Business Hub.",
-      );
-      return;
-    }
     if (post.businessId === "me") return;
+    // Chat is open to everyone. Connecting is business-only, so the connection
+    // request is a no-op for non-business viewers (guarded in context).
     if (businessConnections[post.businessId] !== "connected") requestBusinessConnection(post.businessId);
     router.push(`/chat/${post.businessId}` as any);
   }
