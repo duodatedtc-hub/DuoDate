@@ -199,7 +199,7 @@ export default function DoubleDateSheet({
                 <View
                   style={[
                     styles.previewBubble,
-                    { backgroundColor: colors.primary + "10", borderColor: colors.primary + "30" },
+                    { backgroundColor: colors.primary + "10", borderColor: "#000000"},
                   ]}
                 >
                   <Text style={[styles.previewText, { color: colors.primary }]}>
@@ -242,7 +242,7 @@ export default function DoubleDateSheet({
                 <View
                   style={[
                     styles.venueRecap,
-                    { backgroundColor: "#DDD0F7", borderColor: colors.border },
+                    { backgroundColor: "#FFFFFF", borderColor: "#000000"},
                   ]}
                 >
                   <View style={[styles.venueRecapIcon, { backgroundColor: colors.primary }]}>
@@ -267,7 +267,7 @@ export default function DoubleDateSheet({
                   <View
                     style={[
                       styles.noMatchesBanner,
-                      { backgroundColor: colors.muted, borderColor: colors.border },
+                      { backgroundColor: colors.muted, borderColor: "#000000"},
                     ]}
                   >
                     <Feather name="heart" size={16} color={colors.mutedForeground} />
@@ -290,7 +290,7 @@ export default function DoubleDateSheet({
                               backgroundColor: active
                                 ? colors.primary + "10"
                                 : "#FFFFFF",
-                              borderColor: active ? colors.primary : colors.border,
+                              borderColor: "#000000",
                             },
                           ]}
                           onPress={() => {
@@ -344,7 +344,7 @@ export default function DoubleDateSheet({
                           styles.dayChip,
                           {
                             backgroundColor: active ? colors.primary : colors.muted,
-                            borderColor: active ? colors.primary : colors.border,
+                            borderColor: "#000000",
                           },
                         ]}
                         onPress={() => {
@@ -380,7 +380,7 @@ export default function DoubleDateSheet({
                           styles.timeChip,
                           {
                             backgroundColor: active ? colors.primary : colors.muted,
-                            borderColor: active ? colors.primary : colors.border,
+                            borderColor: "#000000",
                           },
                         ]}
                         onPress={() => {
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "92%",
-    shadowColor: "#6C3BFF",
+    shadowColor: "#4C29B3",
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.14,
     shadowRadius: 16,

@@ -129,7 +129,7 @@ export default function ProfileReminder() {
           <View style={s.list}>
             {preview.map((it) => (
               <View key={it} style={s.row}>
-                <Feather name="circle" size={7} color="#6C3BFF" style={{ marginTop: 6 }} />
+                <Feather name="circle" size={7} color="#4C29B3" style={{ marginTop: 6 }} />
                 <Text style={s.rowText}>{it}</Text>
               </View>
             ))}
@@ -163,7 +163,7 @@ const s = StyleSheet.create({
     borderRadius: 20,
     padding: 24,
     alignItems: "center",
-    shadowColor: "#6C3BFF",
+    shadowColor: "#4C29B3",
     shadowOpacity: 0.14,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 8 },
@@ -176,7 +176,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
-    backgroundColor: "#6C3BFF",
+    backgroundColor: "#4C29B3",
   },
   title: {
     fontSize: 19,
@@ -218,7 +218,7 @@ const s = StyleSheet.create({
     marginLeft: 17,
   },
   cta: { width: "100%", borderRadius: 14, overflow: "hidden" },
-  ctaSolid: { alignItems: "center", paddingVertical: 14, backgroundColor: "#6C3BFF" },
+  ctaSolid: { alignItems: "center", paddingVertical: 14, backgroundColor: "#4C29B3" },
   ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   later: { marginTop: 12, paddingVertical: 6 },
   laterText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.4)" },

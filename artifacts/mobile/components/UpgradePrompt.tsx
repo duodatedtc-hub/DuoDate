@@ -70,7 +70,7 @@ const s = StyleSheet.create({
     borderRadius: 20,
     padding: 24,
     alignItems: "center",
-    shadowColor: "#6C3BFF",
+    shadowColor: "#4C29B3",
     shadowOpacity: 0.14,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 8 },
@@ -83,7 +83,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
-    backgroundColor: "#6C3BFF",
+    backgroundColor: "#4C29B3",
   },
   title: {
     fontSize: 19,
@@ -109,7 +109,7 @@ const s = StyleSheet.create({
   ctaSolid: {
     alignItems: "center",
     paddingVertical: 14,
-    backgroundColor: "#6C3BFF",
+    backgroundColor: "#4C29B3",
   },
   ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   later: { marginTop: 12, paddingVertical: 6 },

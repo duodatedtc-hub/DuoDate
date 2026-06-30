@@ -193,7 +193,7 @@ export const CANCELLATION_POLICY_TEXT: Record<CancellationPolicy, { label: strin
   flexible: {
     label: "Flexible",
     detail: "Full refund if cancelled 48+ hours before the experience.",
-    color: "#34C759",
+    color: "#248B3E",
   },
   standard: {
     label: "Standard",
@@ -203,16 +203,16 @@ export const CANCELLATION_POLICY_TEXT: Record<CancellationPolicy, { label: strin
   non_refundable: {
     label: "Non-Refundable",
     detail: "No refund after booking confirmation.",
-    color: "#FF3B30",
+    color: "#B32922",
   },
 };
 
 export const BOOKING_STATUS_META: Record<BookingStatus, { label: string; color: string; emoji: string }> = {
   pending:        { label: "Pending",                     color: "#FF9500", emoji: "🟡" },
-  awaiting_venue: { label: "Awaiting Venue Confirmation", color: "#4A90E2", emoji: "🟠" },
-  confirmed:      { label: "Confirmed",                   color: "#34C759", emoji: "🟢" },
-  completed:      { label: "Completed",                   color: "#6C3BFF", emoji: "🔵" },
-  cancelled:      { label: "Cancelled",                   color: "#FF3B30", emoji: "🔴" },
+  awaiting_venue: { label: "Awaiting Venue Confirmation", color: "#34659E", emoji: "🟠" },
+  confirmed:      { label: "Confirmed",                   color: "#248B3E", emoji: "🟢" },
+  completed:      { label: "Completed",                   color: "#4C29B3", emoji: "🔵" },
+  cancelled:      { label: "Cancelled",                   color: "#B32922", emoji: "🔴" },
   refunded:       { label: "Refunded",                    color: "#8E8E93", emoji: "⚫" },
 };
 

@@ -6,8 +6,8 @@ import { useColors } from "@/hooks/useColors";
 import type { Experience } from "@/data/mockData";
 
 const CATEGORY_COLORS: Record<string, [string, string]> = {
-  bar: ["#6C3BFF", "#4A90E2"],
-  restaurant: ["#FF6B6B", "#FF8C42"],
+  bar: ["#4C29B3", "#34659E"],
+  restaurant: ["#FF6B6B", "#B3622E"],
   games: ["#2ECC71", "#1ABC9C"],
   bowling: ["#9B59B6", "#8E44AD"],
   outdoor: ["#27AE60", "#2ECC71"],
@@ -27,12 +27,12 @@ interface ExperienceCardProps {
 
 export default function ExperienceCard({ experience, onPress }: ExperienceCardProps) {
   const colors = useColors();
-  const gradient = CATEGORY_COLORS[experience.category] ?? ["#6C3BFF", "#4A90E2"];
+  const gradient = CATEGORY_COLORS[experience.category] ?? ["#4C29B3", "#34659E"];
   const imageSource = experience.imageAsset ? VENUE_IMAGES[experience.imageAsset] : null;
 
   return (
     <TouchableOpacity
-      style={[styles.card, { backgroundColor: colors.background, borderColor: colors.border }]}
+      style={[styles.card, { backgroundColor: colors.background, borderColor: "#000000"}]}
       onPress={onPress}
       activeOpacity={0.85}
     >
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 20,
     overflow: "hidden",
-    shadowColor: "#6C3BFF",
+    shadowColor: "#4C29B3",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 16,

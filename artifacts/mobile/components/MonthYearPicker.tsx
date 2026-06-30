@@ -29,7 +29,7 @@ export default function MonthYearPicker({
   value?: string;
   onChange: (v: string) => void;
 }) {
-  const accent = "#6C3BFF";
+  const accent = "#4C29B3";
   const parsed = parseTogether(value);
   const [open, setOpen] = useState<null | "month" | "year">(null);
   const years = togetherYears();
@@ -189,7 +189,7 @@ const mp = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(21,16,31,0.12)",
+    borderColor: "#000000",
     backgroundColor: "#FFFFFF",
   },
   buttonText: {

@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     borderRadius: 14,
-    backgroundColor: "#6C3BFF",
+    backgroundColor: "#4C29B3",
   },
   solidText: { color: "#FFFFFF", fontFamily: "Inter_600SemiBold" },
   outline: {
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "#000000",
     backgroundColor: "#FFFFFF",
   },
   outlineText: { color: "#000000", fontFamily: "Inter_600SemiBold" },
@@ -114,5 +114,5 @@ const countStyles = StyleSheet.create({
   item: { alignItems: "center", paddingHorizontal: 18 },
   value: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000000" },
   label: { fontSize: 11.5, color: "rgba(0,0,0,0.5)", marginTop: 1 },
-  divider: { width: 1, height: 26, backgroundColor: "rgba(108,59,255,0.28)" },
+  divider: { width: 1, height: 26, backgroundColor: "rgba(76,41,179,0.28)" },
 });

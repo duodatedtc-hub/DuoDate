@@ -5,6 +5,14 @@ description: App-wide dark→white reskin, full gamification removal (incl. stre
 
 # DuoDate visual overhaul (light theme)
 
+## Deep-colour + black-border + white-surface pass (CURRENT — supersedes the purple-border, multicolour-soft, and "deeper colour pass" notes below)
+**Why:** user asked for three global changes: (1) every page background white, (2) every colour the DEEP variation of what existed, (3) ALL borders black.
+- **Brand hex → deep (≈×0.7 RGB), applied app-wide:** `6C3BFF→4C29B3`, `4A90E2→34659E`, `FF8C42→B3622E`, `34C759→248B3E`, `FF3B30→B32922`, `2BB673→1E7F50`, `FFD700→B39600`, `E0457B→9D3056`. Same deepening applied to the matching `rgb()` triples inside rgba (e.g. `108,59,255→76,41,179`); white `255,255,255` and black `0,0,0` left untouched.
+- **All surface tints → white:** lavender/soft box fills (`DDD0F7`, `D6E4F7`, `FFE2CC`, `D2F0DB`, `FBD7E4`, onboarding `F4F1FC`) → `#FFFFFF`; `muted #D3C4F2` → light grey `#F2F2F5`. So `accents.ts` `soft` is now ALL white, `colors.ts` `card` is white, `BIZ.card/background` white. Boxes are now defined by their black border, not a tint.
+- **All borders black:** `colors.ts` `border`/`input`, `BIZ.border`, every `accents.ts` `border`, AND every `border*Color` literal across app/components set to `#000000`. `"transparent"` borders were PRESERVED (kept as spacers/pre-select states). Selection states that used border colour to highlight now rely on their backgroundColor swap instead.
+- **Mechanics:** done with `/tmp/recolor.pl` (perl) over `rg --files -g '*.ts*'` in `artifacts/mobile`. The border regex absorbs quoted strings + paren groups so internal rgba commas don't truncate the value. Palette KEY definitions named `border:`/`input:` are NOT matched by the `border*Color:` regex — those were hand-edited in `colors.ts`/`businessUi.ts`/`accents.ts`.
+- Brand-CTA gradients, shadows, and `on`-fill foregrounds (now all WHITE since deep solids need white text) follow from the same deepened hexes. Earlier light accents (orange/green) that used DARK `on` text are now WHITE.
+
 ## Dark → white reskin
 The app was originally a dark theme (backgrounds in the #0D0020 / #140830 / #160A38 / #1A0840 / #0A0020 / #1C0845 family). It is now a LIGHT theme.
 - Light tokens: BG `#FFFFFF`, surface `#F7F6FB`, border `#ECEAF2`, text `#15101F`, muted `rgba(0,0,0,0.5)`, faint `rgba(0,0,0,0.35)`.

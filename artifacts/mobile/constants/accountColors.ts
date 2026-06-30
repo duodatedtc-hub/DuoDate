@@ -4,9 +4,9 @@ export type AccountKind = "couple" | "friends" | "group" | "business";
 export function accountColor(type?: AccountKind | null): string {
   switch (type) {
     case "business":
-      return "#4A90E2"; // blue
+      return "#34659E"; // blue
     case "group":
-      return "#6C3BFF"; // deep purple
+      return "#4C29B3"; // deep purple
     case "friends":
       return "#A78BFA"; // light purple (duo)
     default:

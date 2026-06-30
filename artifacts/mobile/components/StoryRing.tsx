@@ -81,7 +81,7 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
       </View>
 
       {couple.verified && !viewed && (
-        <View style={[ss.verifiedBadge, { borderColor: colors.background }]}>
+        <View style={[ss.verifiedBadge, { borderColor: "#000000"}]}>
           <View style={ss.verifiedInner} />
         </View>
       )}
@@ -126,7 +126,7 @@ const ss = StyleSheet.create({
   verifiedBadge: {
     position: "absolute", top: 2, right: 8,
     width: 14, height: 14, borderRadius: 7,
-    backgroundColor: "#4A90E2",
+    backgroundColor: "#34659E",
     alignItems: "center", justifyContent: "center", borderWidth: 2,
   },
   verifiedInner: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#fff" },

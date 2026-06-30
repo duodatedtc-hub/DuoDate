@@ -136,12 +136,12 @@ export default function FeedCard({
   const fallback = coupleImage(couple.photoUrl);
   const compatColor =
     compatScore == null
-      ? "#6C3BFF"
+      ? "#4C29B3"
       : compatScore >= 88
-      ? "#6C3BFF"
+      ? "#4C29B3"
       : compatScore >= 74
-      ? "#34C759"
-      : "#FF8C42";
+      ? "#248B3E"
+      : "#B3622E";
 
   return (
     <View style={[styles.card, { height }]}>
@@ -233,7 +233,7 @@ export default function FeedCard({
       {/* ── Top badges ── */}
       <View style={[styles.topBadges, { top: topInset + (media.length > 1 ? 26 : 12) }]} pointerEvents="none">
         {compatScore != null && (
-          <View style={[styles.compatPill, { borderColor: compatColor }]}>
+          <View style={[styles.compatPill, { borderColor: "#000000"}]}>
             <Feather name="zap" size={11} color={compatColor} />
             <Text style={[styles.compatText, { color: compatColor }]}>{compatScore}% match</Text>
           </View>
@@ -259,14 +259,14 @@ export default function FeedCard({
           icon={isFollowing ? "check" : "user-plus"}
           label={isFollowing ? "Following" : "Follow"}
           onPress={onToggleFollow}
-          bg={isFollowing ? "rgba(108,59,255,0.9)" : "rgba(0,0,0,0.4)"}
+          bg={isFollowing ? "rgba(76,41,179,0.9)" : "rgba(0,0,0,0.4)"}
           color="#FFFFFF"
         />
         <RailButton
           icon="heart"
           label="Vibe"
           onPress={onLike}
-          bg="#6C3BFF"
+          bg="#4C29B3"
           color="#FFFFFF"
           big
         />
@@ -435,15 +435,15 @@ const styles = StyleSheet.create({
   },
   likeStamp: {
     left: 22,
-    borderColor: "#FFFFFF",
-    backgroundColor: "rgba(108,59,255,0.85)",
+    borderColor: "#000000",
+    backgroundColor: "rgba(76,41,179,0.85)",
     transform: [{ rotate: "-12deg" }],
   },
   likeStampText: { color: "#FFFFFF", fontFamily: "Inter_700Bold", fontSize: 22, letterSpacing: 3 },
   passStamp: {
     right: 22,
-    borderColor: "#FFFFFF",
-    backgroundColor: "rgba(255,59,48,0.85)",
+    borderColor: "#000000",
+    backgroundColor: "rgba(179,41,34,0.85)",
     transform: [{ rotate: "12deg" }],
   },
   passStampText: { color: "#FFFFFF", fontFamily: "Inter_700Bold", fontSize: 22, letterSpacing: 3 },
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 11,
-    backgroundColor: "rgba(74,144,226,0.85)",
+    backgroundColor: "rgba(52,101,158,0.85)",
   },
   verifiedText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
 
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
+    borderColor: "#000000",
   },
   railBtnBig: { width: 60, height: 60, borderRadius: 30 },
   railLabel: {
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)",
+    borderColor: "#000000",
   },
   agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
   handleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
@@ -563,7 +563,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(108,59,255,0.85)",
+    backgroundColor: "rgba(76,41,179,0.85)",
     borderRadius: 8,
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   liveDot: {
-    backgroundColor: "rgba(52,199,89,0.9)",
+    backgroundColor: "rgba(36,139,62,0.9)",
     borderRadius: 6,
     paddingHorizontal: 5,
     paddingVertical: 1,
@@ -605,7 +605,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.22)",
+    borderColor: "#000000",
   },
   chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#FFFFFF" },
 });

@@ -74,7 +74,7 @@ export default function SignUpScreen() {
         >
           <View style={ss.logoWrap}>
             <LinearGradient
-              colors={["#6C3BFF", "#4A90E2"]}
+              colors={["#4C29B3", "#34659E"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={ss.logoBadge}
@@ -118,7 +118,7 @@ export default function SignUpScreen() {
               style={ss.primaryBtn}
             >
               <LinearGradient
-                colors={["#6C3BFF", "#4A90E2"]}
+                colors={["#4C29B3", "#34659E"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={ss.primaryGrad}
@@ -183,7 +183,7 @@ const ss = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.28)",
+    borderColor: "#000000",
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -193,7 +193,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   error: {
-    color: "#FF3B30",
+    color: "#B32922",
     fontSize: 13,
     marginTop: 12,
     fontFamily: "Inter_400Regular",
@@ -209,5 +209,5 @@ const ss = StyleSheet.create({
     marginTop: 32,
   },
   footerText: { color: "rgba(0,0,0,0.5)", fontSize: 14, fontFamily: "Inter_400Regular" },
-  footerLink: { color: "#6C3BFF", fontSize: 14, fontFamily: "Inter_700Bold" },
+  footerLink: { color: "#4C29B3", fontSize: 14, fontFamily: "Inter_700Bold" },
 });

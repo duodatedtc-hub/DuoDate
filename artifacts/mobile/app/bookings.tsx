@@ -51,7 +51,7 @@ function ReviewSheet({
   const canSubmit = Object.values(ratings).every((r) => r > 0);
 
   return (
-    <View style={[rs.sheet, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+    <View style={[rs.sheet, { backgroundColor: colors.card, borderTopColor: "#000000"}]}>
       <View style={rs.handle} />
       <Text style={[rs.title, { color: colors.foreground }]}>Leave a Review</Text>
       <Text style={[rs.sub, { color: colors.mutedForeground }]}>
@@ -79,7 +79,7 @@ function ReviewSheet({
               key={tag}
               style={[rs.tagChip, {
                 backgroundColor: sel ? colors.primary + "15" : colors.muted,
-                borderColor: sel ? colors.primary : colors.border,
+                borderColor: "#000000",
               }]}
               onPress={() => { Haptics.selectionAsync(); setTags((prev) => sel ? prev.filter((t) => t !== tag) : [...prev, tag]); }}
             >
@@ -90,7 +90,7 @@ function ReviewSheet({
       </View>
 
       <View style={rs.actions}>
-        <TouchableOpacity style={[rs.skipBtn, { borderColor: colors.border }]} onPress={onClose}>
+        <TouchableOpacity style={[rs.skipBtn, { borderColor: "#000000"}]} onPress={onClose}>
           <Text style={[rs.skipText, { color: colors.mutedForeground }]}>Skip</Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -121,7 +121,7 @@ function BookingCard({
   const pm = CANCELLATION_POLICY_TEXT[booking.cancellationPolicy];
 
   return (
-    <View style={[bs.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={[bs.card, { backgroundColor: colors.card, borderColor: "#000000"}]}>
       <View style={bs.cardTop}>
         <View style={{ flex: 1 }}>
           <Text style={[bs.cardTitle, { color: colors.foreground }]} numberOfLines={1}>{booking.experienceName}</Text>
@@ -160,13 +160,13 @@ function BookingCard({
       </View>
 
       <View style={bs.chipsRow}>
-        <View style={[bs.policyChip, { backgroundColor: pm.color + "12", borderColor: pm.color + "30" }]}>
+        <View style={[bs.policyChip, { backgroundColor: pm.color + "12", borderColor: "#000000"}]}>
           <Feather name="shield" size={11} color={pm.color} />
           <Text style={[bs.policyChipText, { color: pm.color }]}>{pm.label}</Text>
         </View>
         {booking.splitPayment && (
-          <View style={[bs.policyChip, { backgroundColor: "#FF8C4212", borderColor: "#FF8C4230" }]}>
-            <Feather name="users" size={11} color="#FF8C42" />
+          <View style={[bs.policyChip, { backgroundColor: "#B3622E12", borderColor: "#000000"}]}>
+            <Feather name="users" size={11} color="#B3622E" />
             <Text style={[bs.policyChipText, { color: "#000000" }]}>Split payment</Text>
           </View>
         )}
@@ -178,15 +178,15 @@ function BookingCard({
           <Text style={[bs.actBtnText, { color: colors.foreground }]}>Receipt</Text>
         </TouchableOpacity>
         {booking.status === "completed" && !booking.reviewId && (
-          <TouchableOpacity style={[bs.actBtn, { backgroundColor: colors.primary + "10", borderColor: colors.primary + "25", borderWidth: 1 }]} onPress={onReview}>
+          <TouchableOpacity style={[bs.actBtn, { backgroundColor: colors.primary + "10", borderColor: "#000000", borderWidth: 1 }]} onPress={onReview}>
             <Feather name="star" size={14} color={colors.primary} />
             <Text style={[bs.actBtnText, { color: colors.primary }]}>Review</Text>
           </TouchableOpacity>
         )}
         {(booking.status === "confirmed" || booking.status === "awaiting_venue") && (
-          <TouchableOpacity style={[bs.actBtn, { backgroundColor: "#FF3B3010", borderColor: "#FF3B3025", borderWidth: 1 }]} onPress={onCancel}>
-            <Feather name="x-circle" size={14} color="#FF3B30" />
-            <Text style={[bs.actBtnText, { color: "#FF3B30" }]}>Cancel</Text>
+          <TouchableOpacity style={[bs.actBtn, { backgroundColor: "#B3292210", borderColor: "#000000", borderWidth: 1 }]} onPress={onCancel}>
+            <Feather name="x-circle" size={14} color="#B32922" />
+            <Text style={[bs.actBtnText, { color: "#B32922" }]}>Cancel</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -271,7 +271,7 @@ export default function BookingsScreen() {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={bs.empty}>
-            <LinearGradient colors={["#6C3BFF20", "#4A90E220"]} style={bs.emptyIcon}>
+            <LinearGradient colors={["#4C29B320", "#34659E20"]} style={bs.emptyIcon}>
               <Feather name="calendar" size={36} color={colors.primary} />
             </LinearGradient>
             <Text style={[bs.emptyTitle, { color: colors.foreground }]}>
@@ -362,7 +362,7 @@ const rs = StyleSheet.create({
     borderTopLeftRadius: 20, borderTopRightRadius: 20,
     borderTopWidth: 1, padding: 20, gap: 14, paddingBottom: 34,
   },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(108,59,255,0.28)", alignSelf: "center", marginBottom: 4 },
+  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(76,41,179,0.28)", alignSelf: "center", marginBottom: 4 },
   title: { fontSize: 18, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
   sub: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: -6 },
   ratingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },

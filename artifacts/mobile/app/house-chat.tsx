@@ -18,7 +18,7 @@ import { useColors } from "@/hooks/useColors";
 
 // A small, stable palette so each account holder gets a consistent bubble/avatar
 // colour derived from their position in the member list.
-const MEMBER_COLORS = ["#6C3BFF", "#4A90E2", "#FF8C42", "#E85D9E", "#2BB673", "#9B59B6"];
+const MEMBER_COLORS = ["#4C29B3", "#34659E", "#B3622E", "#E85D9E", "#1E7F50", "#9B59B6"];
 
 function initialOf(name: string) {
   return name.trim().charAt(0).toUpperCase() || "?";
@@ -76,7 +76,7 @@ export default function HouseChatScreen() {
           styles.header,
           {
             paddingTop: Platform.OS === "web" ? 28 : insets.top + 4,
-            borderBottomColor: colors.border,
+            borderBottomColor: "#000000",
           },
         ]}
       >
@@ -173,7 +173,7 @@ export default function HouseChatScreen() {
 
       {/* Member selector — choose which account holder is sending. */}
       {members.length > 1 && (
-        <View style={[styles.senderBar, { borderTopColor: colors.border }]}>
+        <View style={[styles.senderBar, { borderTopColor: "#000000"}]}>
           <Text style={[styles.senderLabel, { color: colors.mutedForeground }]}>You're</Text>
           <FlatList
             data={members}
@@ -188,8 +188,8 @@ export default function HouseChatScreen() {
                 <TouchableOpacity
                   style={[
                     styles.senderChip,
-                    { borderColor: c + "55" },
-                    active && { backgroundColor: c, borderColor: c },
+                    { borderColor: "#000000"},
+                    active && { backgroundColor: c, borderColor: "#000000"},
                   ]}
                   onPress={() => {
                     setSpeakingAs(item);
@@ -224,7 +224,7 @@ export default function HouseChatScreen() {
           styles.inputContainer,
           {
             backgroundColor: colors.background,
-            borderTopColor: colors.border,
+            borderTopColor: "#000000",
             paddingBottom: Platform.OS === "web" ? 14 : insets.bottom + 6,
           },
         ]}
@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     maxHeight: 100,
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "#000000",
   },
   sendBtn: {
     width: 40,

@@ -195,7 +195,7 @@ export default function BookScreen() {
     return (
       <View style={[ss.container, { backgroundColor: colors.background }]}>
         <ScrollView contentContainerStyle={[ss.confirmBody, { paddingBottom: insets.bottom + 32 }]}>
-          <LinearGradient colors={["#6C3BFF", "#4A90E2"]} style={ss.confirmHero}>
+          <LinearGradient colors={["#4C29B3", "#34659E"]} style={ss.confirmHero}>
             <View style={ss.confirmCheck}>
               <Feather name="check" size={40} color="#fff" />
             </View>
@@ -205,7 +205,7 @@ export default function BookScreen() {
             </Text>
           </LinearGradient>
 
-          <View style={[ss.receiptCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[ss.receiptCard, { backgroundColor: colors.card, borderColor: "#000000"}]}>
             {([
               ["Booking Ref",   confirmed.bookingRef],
               ["Experience",    confirmed.experienceName],
@@ -239,7 +239,7 @@ export default function BookScreen() {
             </View>
           </View>
 
-          <View style={[ss.confirmNote, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+          <View style={[ss.confirmNote, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
             <Feather name="bell" size={15} color={colors.primary} />
             <Text style={[ss.confirmNoteText, { color: colors.mutedForeground }]}>
               Track your booking status anytime in My Bookings on your profile.
@@ -267,7 +267,7 @@ export default function BookScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       {/* Header */}
-      <View style={[ss.header, { paddingTop: (Platform.OS === "ios" ? insets.top : 16) + 6, borderBottomColor: colors.border }]}>
+      <View style={[ss.header, { paddingTop: (Platform.OS === "ios" ? insets.top : 16) + 6, borderBottomColor: "#000000"}]}>
         <TouchableOpacity onPress={() => (step === 0 ? router.back() : go(-1))} style={ss.headerBack}>
           <Feather name="arrow-left" size={20} color={colors.foreground} />
         </TouchableOpacity>
@@ -308,8 +308,8 @@ export default function BookScreen() {
                 <TouchableOpacity
                   key={d}
                   style={[ss.selChip, selDate === d
-                    ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                    : { backgroundColor: colors.card, borderColor: colors.border },
+                    ? { backgroundColor: colors.primary, borderColor: "#000000"}
+                    : { backgroundColor: colors.card, borderColor: "#000000"},
                   ]}
                   onPress={() => { Haptics.selectionAsync(); setSelDate(d); }}
                 >
@@ -324,8 +324,8 @@ export default function BookScreen() {
                 <TouchableOpacity
                   key={t}
                   style={[ss.selChip, selTime === t
-                    ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                    : { backgroundColor: colors.card, borderColor: colors.border },
+                    ? { backgroundColor: colors.primary, borderColor: "#000000"}
+                    : { backgroundColor: colors.card, borderColor: "#000000"},
                   ]}
                   onPress={() => { Haptics.selectionAsync(); setSelTime(t); }}
                 >
@@ -335,7 +335,7 @@ export default function BookScreen() {
               ))}
             </View>
 
-            <View style={[ss.infoBox, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+            <View style={[ss.infoBox, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
               <Feather name="info" size={14} color={colors.mutedForeground} />
               <Text style={[ss.infoText, { color: colors.mutedForeground }]}>
                 Duration: {exp.duration} · Location: {exp.location}
@@ -355,14 +355,14 @@ export default function BookScreen() {
             </Text>
 
             {!hasValidGuests ? (
-              <View style={[ss.infoBox, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <View style={[ss.infoBox, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
                 <Feather name="users" size={14} color={colors.mutedForeground} />
                 <Text style={[ss.infoText, { color: colors.mutedForeground }]}>
                   {`Bookings come in pairs of 2–10 guests, which this venue can't accommodate. Try another experience.`}
                 </Text>
               </View>
             ) : (
-              <View style={[ss.attendeeCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[ss.attendeeCard, { backgroundColor: colors.card, borderColor: "#000000"}]}>
                 <TouchableOpacity
                   style={[ss.attendeeBtn, { backgroundColor: colors.muted, opacity: attendees <= guestMin ? 0.4 : 1 }]}
                   disabled={attendees <= guestMin}
@@ -386,7 +386,7 @@ export default function BookScreen() {
               </View>
             )}
 
-            <View style={[ss.totalRow, { backgroundColor: colors.primary + "10", borderColor: colors.primary + "30" }]}>
+            <View style={[ss.totalRow, { backgroundColor: colors.primary + "10", borderColor: "#000000"}]}>
               <Text style={[ss.totalLabel, { color: colors.foreground }]}>Total</Text>
               <Text style={[ss.totalAmt, { color: colors.primary }]}>£{total}</Text>
             </View>
@@ -405,7 +405,7 @@ export default function BookScreen() {
             </Text>
 
             {matchedCouples.length === 0 ? (
-              <View style={[ss.infoBox, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+              <View style={[ss.infoBox, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
                 <Feather name="users" size={14} color={colors.mutedForeground} />
                 <Text style={[ss.infoText, { color: colors.mutedForeground }]}>
                   No matches yet — match with couples on Discover to invite them here.
@@ -420,7 +420,7 @@ export default function BookScreen() {
                       key={c.id}
                       style={[ss.inviteRow, {
                         backgroundColor: sel ? colors.primary + "10" : colors.card,
-                        borderColor: sel ? colors.primary : colors.border,
+                        borderColor: "#000000",
                       }]}
                       activeOpacity={0.8}
                       onPress={() => {
@@ -445,7 +445,7 @@ export default function BookScreen() {
                       </View>
                       <View style={[ss.inviteCheck, {
                         backgroundColor: sel ? colors.primary : "transparent",
-                        borderColor: sel ? colors.primary : colors.border,
+                        borderColor: "#000000",
                       }]}>
                         {sel && <Feather name="check" size={13} color="#fff" />}
                       </View>
@@ -456,7 +456,7 @@ export default function BookScreen() {
             )}
 
             {/* Split payment toggle */}
-            <View style={[ss.splitCard, { backgroundColor: colors.card, borderColor: colors.border, opacity: invited.length === 0 ? 0.5 : 1 }]}>
+            <View style={[ss.splitCard, { backgroundColor: colors.card, borderColor: "#000000", opacity: invited.length === 0 ? 0.5 : 1 }]}>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={[ss.splitTitle, { color: colors.foreground }]}>Split Payment</Text>
                 <Text style={[ss.splitSub, { color: colors.mutedForeground }]}>
@@ -475,7 +475,7 @@ export default function BookScreen() {
             </View>
 
             {splitPayment && invited.length > 0 && (
-              <View style={[ss.splitInfo, { backgroundColor: colors.accent + "10", borderColor: colors.accent + "30" }]}>
+              <View style={[ss.splitInfo, { backgroundColor: colors.accent + "10", borderColor: "#000000"}]}>
                 <Feather name="users" size={15} color={colors.accent} />
                 <Text style={[ss.splitInfoText, { color: colors.accent }]}>
                   Your invited matches will receive a payment request for £{perCouple} each. Booking confirms when all payments are collected.
@@ -484,10 +484,10 @@ export default function BookScreen() {
             )}
 
             {/* Special notes */}
-            <View style={[ss.notesCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[ss.notesCard, { backgroundColor: colors.card, borderColor: "#000000"}]}>
               <Text style={[ss.fieldLabel, { color: colors.foreground }]}>Special Notes (optional)</Text>
               <TextInput
-                style={[ss.textArea, { color: colors.foreground, borderColor: colors.border }]}
+                style={[ss.textArea, { color: colors.foreground, borderColor: "#000000"}]}
                 placeholder="E.g. birthday celebration, dietary requirements…"
                 placeholderTextColor={colors.mutedForeground}
                 value={notes}
@@ -512,7 +512,7 @@ export default function BookScreen() {
                 key={pm.id}
                 style={[ss.payOption, {
                   backgroundColor: payMethod === pm.id ? colors.primary + "10" : colors.card,
-                  borderColor: payMethod === pm.id ? colors.primary : colors.border,
+                  borderColor: "#000000",
                 }]}
                 onPress={() => { Haptics.selectionAsync(); setPayMethod(pm.id); }}
                 activeOpacity={0.8}
@@ -533,10 +533,10 @@ export default function BookScreen() {
             ))}
 
             {payMethod === "card" && (
-              <View style={[ss.cardForm, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[ss.cardForm, { backgroundColor: colors.card, borderColor: "#000000"}]}>
                 <Text style={[ss.fieldLabel, { color: colors.foreground }]}>Card Number</Text>
                 <TextInput
-                  style={[ss.cardInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                  style={[ss.cardInput, { color: colors.foreground, borderColor: "#000000", backgroundColor: colors.background }]}
                   placeholder="1234 5678 9012 3456"
                   placeholderTextColor={colors.mutedForeground}
                   value={cardNum}
@@ -548,7 +548,7 @@ export default function BookScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={[ss.fieldLabel, { color: colors.foreground }]}>Expiry</Text>
                     <TextInput
-                      style={[ss.cardInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                      style={[ss.cardInput, { color: colors.foreground, borderColor: "#000000", backgroundColor: colors.background }]}
                       placeholder="MM/YY"
                       placeholderTextColor={colors.mutedForeground}
                       value={cardExp}
@@ -560,7 +560,7 @@ export default function BookScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={[ss.fieldLabel, { color: colors.foreground }]}>CVC</Text>
                     <TextInput
-                      style={[ss.cardInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+                      style={[ss.cardInput, { color: colors.foreground, borderColor: "#000000", backgroundColor: colors.background }]}
                       placeholder="123"
                       placeholderTextColor={colors.mutedForeground}
                       value={cardCvc}
@@ -574,7 +574,7 @@ export default function BookScreen() {
               </View>
             )}
 
-            <View style={[ss.secureNote, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+            <View style={[ss.secureNote, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
               <Feather name="lock" size={13} color={colors.mutedForeground} />
               <Text style={[ss.secureNoteText, { color: colors.mutedForeground }]}>
                 Your payment is secured with 256-bit SSL encryption. DuoDate never stores your full card details.
@@ -590,7 +590,7 @@ export default function BookScreen() {
             <Text style={[ss.stepSub, { color: colors.mutedForeground }]}>Check everything before completing payment</Text>
 
             {/* Summary */}
-            <View style={[ss.summaryCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[ss.summaryCard, { backgroundColor: colors.card, borderColor: "#000000"}]}>
               {([
                 ["Experience",   exp.name],
                 ["Venue",        exp.venue],
@@ -621,7 +621,7 @@ export default function BookScreen() {
             </View>
 
             {/* Terms */}
-            <View style={[ss.termsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[ss.termsCard, { backgroundColor: colors.card, borderColor: "#000000"}]}>
               <Text style={[ss.termsTitle, { color: colors.foreground }]}>Terms & Agreements</Text>
               {([
                 ["terms",      "I agree to the Terms & Conditions"],
@@ -637,7 +637,7 @@ export default function BookScreen() {
                   activeOpacity={0.8}
                 >
                   <View style={[ss.checkbox, {
-                    borderColor: agreed[key] ? colors.primary : colors.border,
+                    borderColor: "#000000",
                     backgroundColor: agreed[key] ? colors.primary : "transparent",
                   }]}>
                     {agreed[key] && <Feather name="check" size={12} color="#fff" />}
@@ -648,7 +648,7 @@ export default function BookScreen() {
             </View>
 
             {/* Disclaimers */}
-            <View style={[ss.disclaimerBox, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+            <View style={[ss.disclaimerBox, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
               <Text style={[ss.disclaimerTitle, { color: colors.foreground }]}>Booking Disclaimer</Text>
               <Text style={[ss.disclaimerText, { color: colors.mutedForeground }]}>
                 DuoDate facilitates bookings with partner venues. Venue partners are responsible for delivering the experience. Failure to attend may result in charges per the venue's cancellation policy. All users must comply with DuoDate Community Guidelines.
@@ -659,7 +659,7 @@ export default function BookScreen() {
       </ScrollView>
 
       {/* Footer CTA */}
-      <View style={[ss.footer, { paddingBottom: insets.bottom + 10, backgroundColor: colors.background, borderTopColor: colors.border }]}>
+      <View style={[ss.footer, { paddingBottom: insets.bottom + 10, backgroundColor: colors.background, borderTopColor: "#000000"}]}>
         {step === 3 ? (
           <TouchableOpacity
             style={[ss.ctaBtn, { backgroundColor: allAgreed && !processing ? colors.primary : colors.muted }]}
@@ -736,7 +736,7 @@ const ss = StyleSheet.create({
   splitTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   splitSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
   toggle: { width: 48, height: 28, borderRadius: 14, justifyContent: "center", position: "relative" },
-  toggleThumb: { position: "absolute", width: 22, height: 22, borderRadius: 11, backgroundColor: "#fff", shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.14, shadowRadius: 2, elevation: 2 },
+  toggleThumb: { position: "absolute", width: 22, height: 22, borderRadius: 11, backgroundColor: "#fff", shadowColor: "#4C29B3", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.14, shadowRadius: 2, elevation: 2 },
   splitInfo: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 10, borderWidth: 1, padding: 12 },
   splitInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1, lineHeight: 19 },
 

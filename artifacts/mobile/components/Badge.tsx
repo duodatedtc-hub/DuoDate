@@ -45,7 +45,7 @@ export default function Badge({
             height: s.box,
             borderRadius: s.box / 2,
             backgroundColor: def.color + "1A",
-            borderColor: def.color + "40",
+            borderColor: "#000000",
           },
         ]}
       >

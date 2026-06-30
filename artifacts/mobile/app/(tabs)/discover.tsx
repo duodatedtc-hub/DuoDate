@@ -472,7 +472,7 @@ export default function DiscoverScreen() {
 
             <TouchableOpacity style={styles.matchChatBtn} onPress={handleStartChat} activeOpacity={0.85}>
               <LinearGradient
-                colors={["#6C3BFF", "#4A90E2"]}
+                colors={["#4C29B3", "#34659E"]}
                 style={styles.matchChatGrad}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
@@ -598,19 +598,19 @@ function Filtersmodal({
                   location.requestLocation();
                 }}
               >
-                <Feather name="navigation" size={14} color="#6C3BFF" />
+                <Feather name="navigation" size={14} color="#4C29B3" />
                 <Text style={fs.locBtnText}>
                   {location.status === "denied" && !location.canAskAgain
                     ? "Location denied — open Settings"
                     : "Enable live location · South London"}
                 </Text>
                 {location.status === "requesting" && (
-                  <ActivityIndicator size="small" color="#6C3BFF" />
+                  <ActivityIndicator size="small" color="#4C29B3" />
                 )}
               </TouchableOpacity>
             ) : (
               <View style={fs.locGranted}>
-                <Feather name="check-circle" size={14} color="#34C759" />
+                <Feather name="check-circle" size={14} color="#248B3E" />
                 <Text style={fs.locGrantedText}>Using your live location · South London</Text>
               </View>
             )}
@@ -699,7 +699,7 @@ function Filtersmodal({
             </TouchableOpacity>
             <TouchableOpacity style={fs.applyBtn} activeOpacity={0.9} onPress={onClose}>
               <LinearGradient
-                colors={["#6C3BFF", "#4A90E2"]}
+                colors={["#4C29B3", "#34659E"]}
                 style={fs.applyGrad}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
@@ -792,7 +792,7 @@ function WhoLikedYouModal({
           {!isPremium && (
             <TouchableOpacity style={fs.applyBtn} activeOpacity={0.9} onPress={onUpgrade}>
               <LinearGradient
-                colors={["#6C3BFF", "#4A90E2"]}
+                colors={["#4C29B3", "#34659E"]}
                 style={fs.applyGrad}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
@@ -812,7 +812,7 @@ function EmptyState({ hasFilters, onClear }: { hasFilters: boolean; onClear: () 
   return (
     <View style={styles.emptyState}>
       <LinearGradient
-        colors={["#6C3BFF", "#4A90E2"]}
+        colors={["#4C29B3", "#34659E"]}
         style={styles.emptyIcon}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -862,7 +862,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "rgba(108,59,255,0.9)",
+    backgroundColor: "rgba(76,41,179,0.9)",
     borderRadius: 14,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -877,7 +877,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 7,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
+    borderColor: "#000000",
   },
   swipesPillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
   iconBtn: {
@@ -886,7 +886,7 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: "rgba(0,0,0,0.4)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.18)",
+    borderColor: "#000000",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -898,11 +898,11 @@ const styles = StyleSheet.create({
     height: 16,
     borderRadius: 8,
     paddingHorizontal: 3,
-    backgroundColor: "#FF8C42",
+    backgroundColor: "#B3622E",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
-    borderColor: "#0A0020",
+    borderColor: "#000000",
   },
   filterDotText: { fontSize: 9, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
 
@@ -918,9 +918,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "#000000",
   },
-  clearBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  clearBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
 
   // Match modal
   modalOverlay: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28 },
@@ -932,7 +932,7 @@ const styles = StyleSheet.create({
     borderRadius: 46,
     overflow: "hidden",
     borderWidth: 3,
-    borderColor: "#FFFFFF",
+    borderColor: "#000000",
     backgroundColor: "#EEE",
   },
   matchAvatarImg: { width: "100%", height: "100%" },
@@ -944,14 +944,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     zIndex: 3,
-    shadowColor: "#6C3BFF",
+    shadowColor: "#4C29B3",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 6,
   },
   matchHeartEmoji: { fontSize: 22 },
-  matchSparkText: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#6C3BFF", marginBottom: 10, textAlign: "center" },
+  matchSparkText: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#4C29B3", marginBottom: 10, textAlign: "center" },
   matchSub: { fontSize: 15, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center", lineHeight: 22, marginBottom: 26 },
   matchChatBtn: { width: "100%", borderRadius: 14, overflow: "hidden", marginBottom: 12 },
   matchChatGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 15 },
@@ -965,11 +965,11 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "#000000",
     marginBottom: 6,
   },
-  matchVibeEmoji: { fontSize: 16, color: "#6C3BFF" },
-  matchVibeText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  matchVibeEmoji: { fontSize: 16, color: "#4C29B3" },
+  matchVibeText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
   matchSkip: { paddingVertical: 12 },
   matchSkipText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.45)" },
 });
@@ -994,10 +994,10 @@ const fs = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.28)",
+    borderColor: "#000000",
     backgroundColor: "#FFFFFF",
   },
-  chipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
+  chipActive: { backgroundColor: "#4C29B3", borderColor: "#000000"},
   chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.7)" },
   chipTextActive: { color: "#FFFFFF" },
   locBtn: {
@@ -1007,9 +1007,9 @@ const fs = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 13,
     borderRadius: 12,
-    backgroundColor: "rgba(108,59,255,0.08)",
+    backgroundColor: "rgba(76,41,179,0.08)",
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.22)",
+    borderColor: "#000000",
   },
   locBtnText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
   locGranted: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
@@ -1018,7 +1018,7 @@ const fs = StyleSheet.create({
   toggleLabel: { fontSize: 14, fontFamily: "Inter_500Medium", color: "#000000", lineHeight: 20 },
   toggleHint: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: 3 },
   switch: { width: 48, height: 28, borderRadius: 14, backgroundColor: "rgba(0,0,0,0.15)", padding: 3, justifyContent: "center" },
-  switchOn: { backgroundColor: "#6C3BFF" },
+  switchOn: { backgroundColor: "#4C29B3" },
   knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#FFFFFF" },
   knobOn: { alignSelf: "flex-end" },
   footer: { flexDirection: "row", gap: 12, marginTop: 16 },
@@ -1027,7 +1027,7 @@ const fs = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.12)",
+    borderColor: "#000000",
     alignItems: "center",
     justifyContent: "center",
   },

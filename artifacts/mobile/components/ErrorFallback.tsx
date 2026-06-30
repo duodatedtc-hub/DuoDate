@@ -116,7 +116,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
               <View
                 style={[
                   styles.modalHeader,
-                  { borderBottomColor: colors.border },
+                  { borderBottomColor: "#000000"},
                 ]}
               >
                 <Text style={[styles.modalTitle, { color: colors.foreground }]}>
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 24,
     minWidth: 200,
-    shadowColor: "#6C3BFF",
+    shadowColor: "#4C29B3",
     shadowOffset: {
       width: 0,
       height: 2,

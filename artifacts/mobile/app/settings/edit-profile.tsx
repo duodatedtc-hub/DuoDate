@@ -41,10 +41,10 @@ import {
 } from "@/constants/profileDetails";
 
 const MATCH_OPTIONS = [
-  { id: "double-date", label: "Double Dates", icon: "coffee", color: "#FF8C42" },
-  { id: "social", label: "Social Fun", icon: "star", color: "#6C3BFF" },
-  { id: "friendship", label: "Friendship", icon: "heart", color: "#FF3B30" },
-  { id: "networking", label: "Networking", icon: "briefcase", color: "#4A90E2" },
+  { id: "double-date", label: "Double Dates", icon: "coffee", color: "#B3622E" },
+  { id: "social", label: "Social Fun", icon: "star", color: "#4C29B3" },
+  { id: "friendship", label: "Friendship", icon: "heart", color: "#B32922" },
+  { id: "networking", label: "Networking", icon: "briefcase", color: "#34659E" },
 ];
 
 const DATE_BUDGETS = [
@@ -372,7 +372,7 @@ export default function EditProfileScreen() {
                 }}
                 activeOpacity={0.85}
               >
-                <Feather name="plus" size={16} color="#6C3BFF" />
+                <Feather name="plus" size={16} color="#4C29B3" />
                 <Text style={s.addMemberText}>Add member</Text>
               </TouchableOpacity>
             )}
@@ -403,7 +403,7 @@ export default function EditProfileScreen() {
                   ) : bizLogo ? (
                     <Text style={s.logoEmoji}>{bizLogo}</Text>
                   ) : (
-                    <Feather name="camera" size={22} color="#6C3BFF" />
+                    <Feather name="camera" size={22} color="#4C29B3" />
                   )}
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
@@ -470,7 +470,7 @@ export default function EditProfileScreen() {
                       onPress={() => { setLinkType(p.type); Haptics.selectionAsync(); }}
                       activeOpacity={0.85}
                     >
-                      <Feather name={p.icon as any} size={13} color={active ? "#FFFFFF" : "#6C3BFF"} />
+                      <Feather name={p.icon as any} size={13} color={active ? "#FFFFFF" : "#4C29B3"} />
                       <Text style={[s.linkChipText, active && s.linkChipTextActive]}>{p.label}</Text>
                     </TouchableOpacity>
                   );
@@ -503,7 +503,7 @@ export default function EditProfileScreen() {
                     const meta = linkMeta(l.type);
                     return (
                       <View key={`${l.type}-${i}`} style={s.linkRow}>
-                        <Feather name={meta.icon as any} size={15} color="#6C3BFF" />
+                        <Feather name={meta.icon as any} size={15} color="#4C29B3" />
                         <View style={s.linkRowText}>
                           <Text style={s.linkRowLabel}>{meta.label}</Text>
                           <Text style={s.linkRowUrl} numberOfLines={1}>{l.url.replace(/^https?:\/\//, "")}</Text>
@@ -560,7 +560,7 @@ export default function EditProfileScreen() {
                 Haptics.selectionAsync();
                 setShowDateBudget(v);
               }}
-              trackColor={{ false: "rgba(0,0,0,0.12)", true: "#6C3BFF" }}
+              trackColor={{ false: "rgba(0,0,0,0.12)", true: "#4C29B3" }}
               thumbColor="#FFFFFF"
             />
           </View>
@@ -720,7 +720,7 @@ export default function EditProfileScreen() {
                   key={m.id}
                   style={[
                     s.matchCard,
-                    sel && { borderColor: "rgba(108,59,255,0.45)", backgroundColor: "rgba(108,59,255,0.1)" }
+                    sel && { borderColor: "#000000", backgroundColor: "rgba(76,41,179,0.1)" }
                   ]}
                   onPress={() => toggle(matchTypes, setMatchTypes, m.id)}
                   activeOpacity={0.8}
@@ -728,8 +728,8 @@ export default function EditProfileScreen() {
                   <View style={[s.matchIcon, { backgroundColor: m.color + "20" }]}>
                     <Feather name={m.icon as any} size={16} color={m.color} />
                   </View>
-                  <Text style={[s.matchLabel, { color: sel ? "#6C3BFF" : "rgba(0,0,0,0.56)" }]}>{m.label}</Text>
-                  {sel && <Feather name="check-circle" size={15} color="#6C3BFF" />}
+                  <Text style={[s.matchLabel, { color: sel ? "#4C29B3" : "rgba(0,0,0,0.56)" }]}>{m.label}</Text>
+                  {sel && <Feather name="check-circle" size={15} color="#4C29B3" />}
                 </TouchableOpacity>
               );
             })}
@@ -847,7 +847,7 @@ export default function EditProfileScreen() {
               return (
                 <TouchableOpacity
                   key={slot}
-                  style={[s.chip, sel && { backgroundColor: "#34C759", borderColor: "#34C759" }]}
+                  style={[s.chip, sel && { backgroundColor: "#248B3E", borderColor: "#000000"}]}
                   onPress={() => toggle(availability, setAvailability, slot)}
                   activeOpacity={0.8}
                 >
@@ -886,7 +886,7 @@ const s = StyleSheet.create({
     gap: 10,
     backgroundColor: "rgba(0,0,0,0.04)",
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
+    borderColor: "#000000",
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 13,
@@ -905,7 +905,7 @@ const s = StyleSheet.create({
   linkRemoveText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#E0533D" },
   section: {
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
+    borderColor: "#000000",
     borderRadius: 14,
     marginTop: 14,
     overflow: "hidden",
@@ -925,13 +925,13 @@ const s = StyleSheet.create({
     paddingBottom: 16,
     paddingTop: 2,
     borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.06)",
+    borderTopColor: "#000000",
   },
   input: {
     flex: 1,
-    backgroundColor: "#D3C4F2",
+    backgroundColor: "#F2F2F5",
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "#000000",
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 13,
@@ -951,7 +951,7 @@ const s = StyleSheet.create({
     borderRadius: 42,
     backgroundColor: "#F4F4F7",
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "#000000",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -959,17 +959,17 @@ const s = StyleSheet.create({
   logoPreview: { width: 84, height: 84, borderRadius: 42 },
   logoEmoji: { fontSize: 38 },
   logoHint: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
-  logoRemove: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#FF3B30", marginTop: 8 },
+  logoRemove: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#B32922", marginTop: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 10,
-    backgroundColor: "#D3C4F2",
+    backgroundColor: "#F2F2F5",
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "#000000",
   },
-  chipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
+  chipActive: { backgroundColor: "#4C29B3", borderColor: "#000000"},
   chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
   memberRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   memberInput: { flex: 1 },
@@ -982,18 +982,18 @@ const s = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 6,
     alignSelf: "flex-start",
     paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
+    borderWidth: 1, borderColor: "#000000",
     backgroundColor: "#F3EEFE",
   },
-  addMemberText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#6C3BFF" },
+  addMemberText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
   vibeHint: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: -4, marginBottom: 10 },
   vibeChip: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 13, paddingVertical: 9, borderRadius: 10,
-    backgroundColor: "#D3C4F2",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
+    backgroundColor: "#F2F2F5",
+    borderWidth: 1, borderColor: "#000000",
   },
-  vibeChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
+  vibeChipActive: { backgroundColor: "#4C29B3", borderColor: "#000000"},
   vibeChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
   budgetToggleRow: {
     flexDirection: "row",
@@ -1012,8 +1012,8 @@ const s = StyleSheet.create({
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
-    backgroundColor: "#D3C4F2",
-    borderColor: "rgba(108,59,255,0.34)",
+    backgroundColor: "#F2F2F5",
+    borderColor: "#000000",
   },
   matchIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   matchLabel: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold" },
@@ -1022,31 +1022,31 @@ const s = StyleSheet.create({
   linkChip: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
-    backgroundColor: "#D3C4F2",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
+    backgroundColor: "#F2F2F5",
+    borderWidth: 1, borderColor: "#000000",
   },
-  linkChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
-  linkChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#6C3BFF" },
+  linkChipActive: { backgroundColor: "#4C29B3", borderColor: "#000000"},
+  linkChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#4C29B3" },
   linkChipTextActive: { color: "#FFFFFF" },
   linkInputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   linkInput: { flex: 1 },
   linkAddBtn: {
     width: 48, height: 48, borderRadius: 14,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#6C3BFF",
+    backgroundColor: "#4C29B3",
   },
-  linkAddBtnDisabled: { backgroundColor: "rgba(108,59,255,0.4)" },
+  linkAddBtnDisabled: { backgroundColor: "rgba(76,41,179,0.4)" },
   linkList: { gap: 8, marginTop: 4 },
   linkRow: {
     flexDirection: "row", alignItems: "center", gap: 10,
     paddingHorizontal: 12, paddingVertical: 11, borderRadius: 12,
     backgroundColor: "#F4F0FF",
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+    borderWidth: 1, borderColor: "#000000",
   },
   linkRowText: { flex: 1 },
   linkRowLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
   linkRowUrl: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
   saveBtn: { marginTop: 24, borderRadius: 14, overflow: "hidden" },
-  saveBtnSolid: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, backgroundColor: "#6C3BFF" },
+  saveBtnSolid: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, backgroundColor: "#4C29B3" },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });

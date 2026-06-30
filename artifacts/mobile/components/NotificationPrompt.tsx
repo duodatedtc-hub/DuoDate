@@ -125,7 +125,7 @@ export default function NotificationPrompt({
           </Text>
 
           {/* Benefits */}
-          <View style={[styles.benefitsList, { borderColor: colors.border }]}>
+          <View style={[styles.benefitsList, { borderColor: "#000000"}]}>
             {BENEFITS.map((b, i) => (
               <View
                 key={i}
@@ -133,7 +133,7 @@ export default function NotificationPrompt({
                   styles.benefitRow,
                   i < BENEFITS.length - 1 && {
                     borderBottomWidth: 1,
-                    borderBottomColor: colors.border,
+                    borderBottomColor: "#000000",
                   },
                 ]}
               >
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 12,
     gap: 0,
-    shadowColor: "#6C3BFF",
+    shadowColor: "#4C29B3",
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.14,
     shadowRadius: 20,

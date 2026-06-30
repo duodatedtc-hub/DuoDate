@@ -23,12 +23,12 @@ import type { CircleMessage, CircleType } from "@/data/circleData";
 import { captureMedia, pickMedia } from "@/utils/media";
 
 const TYPE_META: Record<CircleType, { label: string; icon: string; gradient: [string, string] }> = {
-  social:   { label: "Social",   icon: "users",     gradient: ["#6C3BFF", "#4A90E2"] },
-  business: { label: "Business", icon: "briefcase", gradient: ["#FF8C42", "#FF3B30"] },
+  social:   { label: "Social",   icon: "users",     gradient: ["#4C29B3", "#34659E"] },
+  business: { label: "Business", icon: "briefcase", gradient: ["#B3622E", "#B32922"] },
 };
 
 function colorFor(name: string): string {
-  const palette = ["#6C3BFF", "#4A90E2", "#FF8C42", "#34C759", "#FF3B30", "#9B59B6"];
+  const palette = ["#4C29B3", "#34659E", "#B3622E", "#248B3E", "#B32922", "#9B59B6"];
   let h = 0;
   for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
   return palette[Math.abs(h) % palette.length];
@@ -154,7 +154,7 @@ export default function CircleRoomScreen() {
           activeOpacity={0.8}
           onPress={handleLeave}
         >
-          <Feather name="log-out" size={16} color="#FF3B30" />
+          <Feather name="log-out" size={16} color="#B32922" />
           <Text style={s.leaveBtnText}>Leave</Text>
         </TouchableOpacity>
       </View>
@@ -229,7 +229,7 @@ export default function CircleRoomScreen() {
           maxLength={500}
         />
         <TouchableOpacity
-          style={[s.sendBtn, { backgroundColor: inputText.trim() ? "#6C3BFF" : "rgba(108,59,255,0.34)" }]}
+          style={[s.sendBtn, { backgroundColor: inputText.trim() ? "#4C29B3" : "rgba(76,41,179,0.34)" }]}
           onPress={handleSend}
           disabled={!inputText.trim()}
           activeOpacity={0.8}
@@ -263,7 +263,7 @@ export default function CircleRoomScreen() {
                   activeOpacity={0.75}
                   onPress={() => { setMembersOpen(false); openProfile(m.id); }}
                 >
-                  <View style={[s.memberAvatar, { backgroundColor: m.id === "me" ? "#6C3BFF" : colorFor(m.name) }]}>
+                  <View style={[s.memberAvatar, { backgroundColor: m.id === "me" ? "#4C29B3" : colorFor(m.name) }]}>
                     <Text style={s.avatarText}>{m.name[0]?.toUpperCase()}</Text>
                   </View>
                   <Text style={s.memberName}>{m.id === "me" ? "You" : m.name}</Text>
@@ -284,23 +284,23 @@ export default function CircleRoomScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   missing: { color: "rgba(0,0,0,0.6)", fontFamily: "Inter_500Medium", fontSize: 15 },
-  missingBtn: { marginTop: 14, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: "#6C3BFF", borderRadius: 12 },
+  missingBtn: { marginTop: 14, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: "#4C29B3", borderRadius: 12 },
   missingBtnText: { color: "#fff", fontFamily: "Inter_700Bold" },
 
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: "#FFFFFF", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(108,59,255,0.34)" },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: "#FFFFFF", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#000000"},
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   headerIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   headerInfo: { flex: 1 },
   headerName: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
   headerMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#34C759" },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#248B3E" },
   headerMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
-  leaveBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "rgba(255,59,48,0.10)", borderWidth: 1, borderColor: "rgba(255,59,48,0.30)" },
-  leaveBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#FF3B30" },
+  leaveBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "rgba(179,41,34,0.10)", borderWidth: 1, borderColor: "#000000"},
+  leaveBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#B32922" },
 
   list: { paddingHorizontal: 14, paddingVertical: 16, gap: 12 },
   systemRow: { alignItems: "center", marginVertical: 6, paddingHorizontal: 30 },
-  systemText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)", textAlign: "center", backgroundColor: "#D3C4F2", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, overflow: "hidden" },
+  systemText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)", textAlign: "center", backgroundColor: "#F2F2F5", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, overflow: "hidden" },
 
   msgRow: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginBottom: 4 },
   msgRowMe: { justifyContent: "flex-end" },
@@ -310,8 +310,8 @@ const s = StyleSheet.create({
   senderName: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.56)", marginLeft: 4 },
 
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
-  bubbleMe: { backgroundColor: "#6C3BFF", borderBottomRightRadius: 4 },
-  bubbleThem: { backgroundColor: "#D3C4F2", borderBottomLeftRadius: 4 },
+  bubbleMe: { backgroundColor: "#4C29B3", borderBottomRightRadius: 4 },
+  bubbleThem: { backgroundColor: "#F2F2F5", borderBottomLeftRadius: 4 },
   bubbleMedia: { padding: 6 },
   media: { width: 220, aspectRatio: 4 / 3, borderRadius: 12 },
   bubbleText: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 21, paddingHorizontal: 4 },
@@ -320,10 +320,10 @@ const s = StyleSheet.create({
   composer: {
     flexDirection: "row", alignItems: "flex-end", gap: 8,
     paddingHorizontal: 12, paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(108,59,255,0.34)",
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#000000",
     backgroundColor: "#FFFFFF",
   },
-  mediaBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#D3C4F2" },
+  mediaBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#F2F2F5" },
 
   modalOverlay: { flex: 1, justifyContent: "flex-end" },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.4)" },
@@ -333,14 +333,14 @@ const s = StyleSheet.create({
   modalTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.4 },
   modalList: { marginTop: 4 },
   modalEmpty: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", paddingVertical: 24, textAlign: "center" },
-  memberRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(0,0,0,0.08)" },
+  memberRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#000000"},
   memberAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   memberName: { flex: 1, fontSize: 15.5, fontFamily: "Inter_500Medium", color: "#15101F" },
   input: {
-    flex: 1, backgroundColor: "#D3C4F2", borderRadius: 20,
+    flex: 1, backgroundColor: "#F2F2F5", borderRadius: 20,
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
     fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000", maxHeight: 100,
-    borderWidth: 1, borderColor: "rgba(108,59,255,0.28)",
+    borderWidth: 1, borderColor: "#000000",
   },
   sendBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

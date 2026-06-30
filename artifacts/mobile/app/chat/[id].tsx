@@ -176,7 +176,7 @@ export default function ChatScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={0}
     >
-      <View style={[styles.header, { paddingTop: Platform.OS === "web" ? 28 : insets.top + 4, borderBottomColor: colors.border }]}>
+      <View style={[styles.header, { paddingTop: Platform.OS === "web" ? 28 : insets.top + 4, borderBottomColor: "#000000"}]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </TouchableOpacity>
@@ -229,7 +229,7 @@ export default function ChatScreen() {
               {prompts.map((ib, i) => (
                 <TouchableOpacity
                   key={i}
-                  style={[styles.icebreakerChip, { backgroundColor: colors.primary + "15", borderColor: colors.primary + "40" }]}
+                  style={[styles.icebreakerChip, { backgroundColor: colors.primary + "15", borderColor: "#000000"}]}
                   onPress={() => handleIcebreaker(ib)}
                   activeOpacity={0.8}
                 >
@@ -272,7 +272,7 @@ export default function ChatScreen() {
                   ]}
                 >
                   {item.kind === "collab-request" && (
-                    <View style={[styles.attachHead, { borderBottomColor: isMe ? "rgba(255,255,255,0.25)" : colors.border }]}>
+                    <View style={[styles.attachHead, { borderBottomColor: "#000000"}]}>
                       <Feather name="git-merge" size={13} color={isMe ? "#fff" : colors.primary} />
                       <Text style={[styles.attachHeadText, { color: isMe ? "#fff" : colors.primary }]}>
                         Collaboration · {item.meta?.collabType ?? "Partnership"}
@@ -280,7 +280,7 @@ export default function ChatScreen() {
                     </View>
                   )}
                   {item.kind === "product-share" && (
-                    <View style={[styles.attachHead, { borderBottomColor: isMe ? "rgba(255,255,255,0.25)" : colors.border }]}>
+                    <View style={[styles.attachHead, { borderBottomColor: "#000000"}]}>
                       <Feather name="shopping-bag" size={13} color={isMe ? "#fff" : colors.primary} />
                       <Text style={[styles.attachHeadText, { color: isMe ? "#fff" : colors.primary }]} numberOfLines={1}>
                         {item.meta?.productName ?? "Product"}
@@ -319,8 +319,8 @@ export default function ChatScreen() {
       />
 
       {showWarning && safetyWarning && (
-        <View style={[styles.safetyBanner, { backgroundColor: "#FFF4E8", borderColor: "#FF8C42" }]}>
-          <Feather name="shield" size={16} color="#FF8C42" style={{ marginTop: 1 }} />
+        <View style={[styles.safetyBanner, { backgroundColor: "#FFF4E8", borderColor: "#000000"}]}>
+          <Feather name="shield" size={16} color="#B3622E" style={{ marginTop: 1 }} />
           <Text style={[styles.safetyText, { color: "#8A4B12" }]}>{SAFETY_COPY[safetyWarning]}</Text>
           <TouchableOpacity
             onPress={() => setWarningDismissed(true)}
@@ -333,9 +333,9 @@ export default function ChatScreen() {
       )}
 
       {isVerifiedBusiness && (
-        <View style={[styles.quickBar, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+        <View style={[styles.quickBar, { borderTopColor: "#000000", backgroundColor: colors.background }]}>
           <TouchableOpacity
-            style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: colors.primary + "30" }]}
+            style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: "#000000"}]}
             onPress={() => openComposer("collab")}
             activeOpacity={0.85}
           >
@@ -343,7 +343,7 @@ export default function ChatScreen() {
             <Text style={[styles.quickChipText, { color: colors.primary }]}>Collab request</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: colors.primary + "30" }]}
+            style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: "#000000"}]}
             onPress={() => openComposer("product")}
             activeOpacity={0.85}
           >
@@ -358,7 +358,7 @@ export default function ChatScreen() {
           styles.inputContainer,
           {
             backgroundColor: colors.background,
-            borderTopColor: colors.border,
+            borderTopColor: "#000000",
             paddingBottom: Platform.OS === "web" ? 14 : insets.bottom + 6,
           },
         ]}
@@ -389,7 +389,7 @@ export default function ChatScreen() {
       <Modal visible={composer !== null} transparent animationType="slide" onRequestClose={() => setComposer(null)}>
         <View style={styles.composerOverlay}>
           <TouchableOpacity style={styles.composerBackdrop} activeOpacity={1} onPress={() => setComposer(null)} />
-          <View style={[styles.composerSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.composerSheet, { backgroundColor: colors.card, borderColor: "#000000"}]}>
             <View style={styles.composerHandle} />
             <View style={styles.composerHeadRow}>
               <Text style={[styles.composerTitle, { color: colors.foreground }]}>
@@ -409,7 +409,7 @@ export default function ChatScreen() {
                     return (
                       <TouchableOpacity
                         key={t}
-                        style={[styles.composerChip, { backgroundColor: sel ? colors.primary + "15" : colors.muted, borderColor: sel ? colors.primary : colors.border }]}
+                        style={[styles.composerChip, { backgroundColor: sel ? colors.primary + "15" : colors.muted, borderColor: "#000000"}]}
                         onPress={() => { Haptics.selectionAsync(); setCollabType(t); }}
                       >
                         <Text style={[styles.composerChipText, { color: sel ? colors.primary : colors.mutedForeground }]}>{t}</Text>
@@ -418,7 +418,7 @@ export default function ChatScreen() {
                   })}
                 </ScrollView>
                 <TextInput
-                  style={[styles.composerInput, styles.composerInputMulti, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  style={[styles.composerInput, styles.composerInputMulti, { backgroundColor: colors.muted, color: colors.foreground, borderColor: "#000000"}]}
                   placeholder="Add a note (optional)…"
                   placeholderTextColor={colors.mutedForeground}
                   value={collabNote}
@@ -434,7 +434,7 @@ export default function ChatScreen() {
             ) : (
               <View style={{ gap: 12 }}>
                 <TextInput
-                  style={[styles.composerInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                  style={[styles.composerInput, { backgroundColor: colors.muted, color: colors.foreground, borderColor: "#000000"}]}
                   placeholder="Product name"
                   placeholderTextColor={colors.mutedForeground}
                   value={prodName}
@@ -443,7 +443,7 @@ export default function ChatScreen() {
                 />
                 <View style={{ flexDirection: "row", gap: 10 }}>
                   <TextInput
-                    style={[styles.composerInput, { flex: 1, backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                    style={[styles.composerInput, { flex: 1, backgroundColor: colors.muted, color: colors.foreground, borderColor: "#000000"}]}
                     placeholder="Price (e.g. £45)"
                     placeholderTextColor={colors.mutedForeground}
                     value={prodPrice}
@@ -451,7 +451,7 @@ export default function ChatScreen() {
                     maxLength={20}
                   />
                   <TextInput
-                    style={[styles.composerInput, { flex: 1.4, backgroundColor: colors.muted, color: colors.foreground, borderColor: colors.border }]}
+                    style={[styles.composerInput, { flex: 1.4, backgroundColor: colors.muted, color: colors.foreground, borderColor: "#000000"}]}
                     placeholder="Link (optional)"
                     placeholderTextColor={colors.mutedForeground}
                     value={prodUrl}
@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
   icebreakerChip: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "#000000",
     backgroundColor: "#FFFFFF",
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -629,7 +629,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     maxHeight: 100,
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "#000000",
   },
   sendBtn: {
     width: 40,

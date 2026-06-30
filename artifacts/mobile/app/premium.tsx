@@ -44,7 +44,7 @@ export default function PremiumScreen() {
         {/* Hero */}
         <View style={s.hero}>
           <View style={s.heroBadge}>
-            <Feather name="star" size={26} color="#6C3BFF" />
+            <Feather name="star" size={26} color="#4C29B3" />
           </View>
           <Text style={s.heroTitle}>Unlock everything</Text>
           <Text style={s.heroSub}>Go further, match faster, and get the most out of every connection.</Text>
@@ -55,7 +55,7 @@ export default function PremiumScreen() {
           {FEATURES.map((f) => (
             <View key={f.title} style={s.featureRow}>
               <View style={s.featureIcon}>
-                <Feather name={f.icon as any} size={16} color="#6C3BFF" />
+                <Feather name={f.icon as any} size={16} color="#4C29B3" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.featureTitle}>{f.title}</Text>
@@ -73,7 +73,7 @@ export default function PremiumScreen() {
             return (
               <TouchableOpacity
                 key={p.id}
-                style={[s.plan, { borderColor: sel ? "rgba(108,59,255,0.45)" : "rgba(108,59,255,0.34)", backgroundColor: sel ? "rgba(108,59,255,0.04)" : "#FFFFFF" }]}
+                style={[s.plan, { borderColor: "#000000", backgroundColor: sel ? "rgba(76,41,179,0.04)" : "#FFFFFF" }]}
                 onPress={() => { Haptics.selectionAsync(); setPlan(p.id); }}
                 activeOpacity={0.85}
               >
@@ -88,7 +88,7 @@ export default function PremiumScreen() {
                   <Text style={s.planPrice}>{p.price}</Text>
                   <Text style={s.planPer}>{p.per}</Text>
                 </View>
-                <View style={[s.radio, sel && { borderColor: "#6C3BFF" }]}>
+                <View style={[s.radio, sel && { borderColor: "#000000"}]}>
                   {sel && <View style={s.radioDot} />}
                 </View>
               </TouchableOpacity>
@@ -110,28 +110,28 @@ export default function PremiumScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 20, paddingBottom: 60, gap: 20 },
-  hero: { borderRadius: 20, padding: 22, alignItems: "center", gap: 8, backgroundColor: "#FF8C42", borderWidth: 1, borderColor: "#F0791F" },
+  hero: { borderRadius: 20, padding: 22, alignItems: "center", gap: 8, backgroundColor: "#B3622E", borderWidth: 1, borderColor: "#000000"},
   heroBadge: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 4, backgroundColor: "rgba(255,255,255,0.35)" },
   heroTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.5 },
   heroSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", textAlign: "center", lineHeight: 20 },
-  features: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 8, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
+  features: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 8, borderWidth: 1, borderColor: "#000000"},
   featureRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10 },
-  featureIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(108,59,255,0.1)", alignItems: "center", justifyContent: "center" },
+  featureIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(76,41,179,0.1)", alignItems: "center", justifyContent: "center" },
   featureTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
   featureSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", marginTop: 1 },
   plansLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.56)", textTransform: "uppercase", letterSpacing: 0.5, marginLeft: 4, marginTop: 4 },
   plans: { gap: 12 },
   plan: { flexDirection: "row", alignItems: "center", gap: 12, padding: 18, borderRadius: 16, borderWidth: 1 },
-  planTag: { position: "absolute", top: -10, left: 16, backgroundColor: "#6C3BFF", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  planTag: { position: "absolute", top: -10, left: 16, backgroundColor: "#4C29B3", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
   planTagText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: 0.5 },
   planLabel: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
   planNote: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", marginTop: 2 },
   planPrice: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.3 },
   planPer: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: "rgba(0,0,0,0.2)", alignItems: "center", justifyContent: "center", marginLeft: 4 },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#6C3BFF" },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center", marginLeft: 4 },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#4C29B3" },
   cta: { borderRadius: 14, overflow: "hidden", marginTop: 4 },
-  ctaBtn: { alignItems: "center", paddingVertical: 14, backgroundColor: "#6C3BFF", borderRadius: 14 },
+  ctaBtn: { alignItems: "center", paddingVertical: 14, backgroundColor: "#4C29B3", borderRadius: 14 },
   ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
   note: { textAlign: "center", fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.4)" },
 });

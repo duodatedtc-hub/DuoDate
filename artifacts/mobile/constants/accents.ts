@@ -13,11 +13,11 @@ const DARK = "#000000";
 const WHITE = "#FFFFFF";
 
 export const ACCENTS: Accent[] = [
-  { solid: "#6C3BFF", soft: "#DDD0F7", border: "rgba(108,59,255,0.34)", on: WHITE }, // purple
-  { solid: "#4A90E2", soft: "#D6E4F7", border: "rgba(74,144,226,0.34)", on: WHITE }, // blue
-  { solid: "#FF8C42", soft: "#FFE2CC", border: "rgba(255,140,66,0.36)", on: DARK }, // orange
-  { solid: "#34C759", soft: "#D2F0DB", border: "rgba(52,199,89,0.34)", on: DARK }, // green
-  { solid: "#E0457B", soft: "#FBD7E4", border: "rgba(224,69,123,0.32)", on: WHITE }, // pink
+  { solid: "#4C29B3", soft: "#FFFFFF", border: "#000000", on: WHITE }, // purple
+  { solid: "#34659E", soft: "#FFFFFF", border: "#000000", on: WHITE }, // blue
+  { solid: "#B3622E", soft: "#FFFFFF", border: "#000000", on: WHITE }, // orange
+  { solid: "#248B3E", soft: "#FFFFFF", border: "#000000", on: WHITE }, // green
+  { solid: "#9D3056", soft: "#FFFFFF", border: "#000000", on: WHITE }, // pink
 ];
 
 export const PURPLE = ACCENTS[0];

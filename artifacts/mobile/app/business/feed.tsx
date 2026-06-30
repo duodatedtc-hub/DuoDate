@@ -314,20 +314,20 @@ export default function BusinessFeedScreen() {
         {isBusiness ? (
           <View style={s.section}>
             {!composeOpen ? (
-              <TouchableOpacity style={[s.composeCta, { borderColor: c.border }]} activeOpacity={0.85} onPress={handleStartPost}>
+              <TouchableOpacity style={[s.composeCta, { borderColor: "#000000"}]} activeOpacity={0.85} onPress={handleStartPost}>
                 <View style={[s.composeIcon, { backgroundColor: c.primary }]}>
                   <Feather name={isVerifiedBusiness ? "plus" : "lock"} size={18} color="#fff" />
                 </View>
                 <Text style={[s.composeCtaText, { color: c.mutedForeground }]}>Share an update, product or poll…</Text>
                 {!isVerifiedBusiness && (
-                  <View style={[s.premiumPill, { backgroundColor: c.primary + "15", borderColor: c.primary + "40" }]}>
+                  <View style={[s.premiumPill, { backgroundColor: c.primary + "15", borderColor: "#000000"}]}>
                     <Feather name="shield" size={11} color={c.primary} />
                     <Text style={[s.premiumPillText, { color: c.primary }]}>Premium</Text>
                   </View>
                 )}
               </TouchableOpacity>
             ) : (
-              <View style={[s.composeCard, { backgroundColor: c.card, borderColor: c.border }]}>
+              <View style={[s.composeCard, { backgroundColor: c.card, borderColor: "#000000"}]}>
                 <Text style={[s.composeTitle, { color: c.foreground }]}>Create a post</Text>
                 {/* Kind selector */}
                 <View style={s.kindRow}>
@@ -340,7 +340,7 @@ export default function BusinessFeedScreen() {
                     return (
                       <TouchableOpacity
                         key={opt.k}
-                        style={[s.kindChip, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: sel ? c.primary : c.border }]}
+                        style={[s.kindChip, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: "#000000"}]}
                         onPress={() => { Haptics.selectionAsync(); setComposeKind(opt.k); }}
                         activeOpacity={0.85}
                       >
@@ -358,7 +358,7 @@ export default function BusinessFeedScreen() {
                       return (
                         <TouchableOpacity
                           key={t}
-                          style={[s.typeChip, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: sel ? c.primary : c.border }]}
+                          style={[s.typeChip, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: "#000000"}]}
                           onPress={() => { Haptics.selectionAsync(); setPostType(t); }}
                         >
                           <Text style={[s.typeChipText, { color: sel ? c.primary : c.mutedForeground }]}>{POST_TYPE_LABEL[t]}</Text>
@@ -369,7 +369,7 @@ export default function BusinessFeedScreen() {
                 ) : null}
 
                 <TextInput
-                  style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                  style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                   placeholder="Title"
                   placeholderTextColor={c.mutedForeground}
                   value={title}
@@ -377,7 +377,7 @@ export default function BusinessFeedScreen() {
                   maxLength={80}
                 />
                 <TextInput
-                  style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                  style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                   placeholder="What would you like to share?"
                   placeholderTextColor={c.mutedForeground}
                   value={body}
@@ -389,7 +389,7 @@ export default function BusinessFeedScreen() {
                 {composeKind === "product" ? (
                   <>
                     <TextInput
-                      style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                      style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                       placeholder="Product name"
                       placeholderTextColor={c.mutedForeground}
                       value={productName}
@@ -398,7 +398,7 @@ export default function BusinessFeedScreen() {
                     />
                     <View style={s.rowGap}>
                       <TextInput
-                        style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                        style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                         placeholder="Price (e.g. £45)"
                         placeholderTextColor={c.mutedForeground}
                         value={productPrice}
@@ -406,7 +406,7 @@ export default function BusinessFeedScreen() {
                         maxLength={20}
                       />
                       <TextInput
-                        style={[s.input, { flex: 1.4, backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                        style={[s.input, { flex: 1.4, backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                         placeholder="Link (optional)"
                         placeholderTextColor={c.mutedForeground}
                         value={productUrl}
@@ -422,7 +422,7 @@ export default function BusinessFeedScreen() {
                     {pollOptions.map((opt, i) => (
                       <View key={i} style={s.rowGap}>
                         <TextInput
-                          style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                          style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                           placeholder={`Option ${i + 1}`}
                           placeholderTextColor={c.mutedForeground}
                           value={opt}
@@ -431,7 +431,7 @@ export default function BusinessFeedScreen() {
                         />
                         {pollOptions.length > 2 ? (
                           <TouchableOpacity
-                            style={[s.pollRemove, { borderColor: c.border }]}
+                            style={[s.pollRemove, { borderColor: "#000000"}]}
                             onPress={() => { Haptics.selectionAsync(); setPollOptions((prev) => prev.filter((_, idx) => idx !== i)); }}
                           >
                             <Feather name="x" size={16} color={c.mutedForeground} />
@@ -441,7 +441,7 @@ export default function BusinessFeedScreen() {
                     ))}
                     {pollOptions.length < 4 ? (
                       <TouchableOpacity
-                        style={[s.addOptBtn, { borderColor: c.border }]}
+                        style={[s.addOptBtn, { borderColor: "#000000"}]}
                         onPress={() => { Haptics.selectionAsync(); setPollOptions((prev) => [...prev, ""]); }}
                       >
                         <Feather name="plus" size={15} color={c.primary} />
@@ -471,11 +471,11 @@ export default function BusinessFeedScreen() {
                   </View>
                 ) : (
                   <View style={s.rowGap}>
-                    <TouchableOpacity style={[s.addPhotoBtn, { flex: 1, borderColor: c.border, backgroundColor: c.muted }]} onPress={handleAddPostImage} activeOpacity={0.85}>
+                    <TouchableOpacity style={[s.addPhotoBtn, { flex: 1, borderColor: "#000000", backgroundColor: c.muted }]} onPress={handleAddPostImage} activeOpacity={0.85}>
                       <Feather name="image" size={18} color={c.primary} />
                       <Text style={[s.addPhotoText, { color: c.mutedForeground }]}>Photo</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity style={[s.addPhotoBtn, { flex: 1, borderColor: c.border, backgroundColor: c.muted }]} onPress={handleAddPostVideo} activeOpacity={0.85}>
+                    <TouchableOpacity style={[s.addPhotoBtn, { flex: 1, borderColor: "#000000", backgroundColor: c.muted }]} onPress={handleAddPostVideo} activeOpacity={0.85}>
                       <Feather name="video" size={18} color={c.primary} />
                       <Text style={[s.addPhotoText, { color: c.mutedForeground }]}>Video</Text>
                     </TouchableOpacity>
@@ -493,7 +493,7 @@ export default function BusinessFeedScreen() {
                     return (
                       <TouchableOpacity
                         key={d.key}
-                        style={[s.destPill, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: sel ? c.primary : c.border }]}
+                        style={[s.destPill, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: "#000000"}]}
                         onPress={() => { Haptics.selectionAsync(); setDestinations((p) => ({ ...p, [d.key]: !p[d.key] })); }}
                         activeOpacity={0.85}
                       >
@@ -505,7 +505,7 @@ export default function BusinessFeedScreen() {
                 </View>
 
                 <View style={s.composeActions}>
-                  <TouchableOpacity style={[s.cancelBtn, { borderColor: c.border }]} onPress={closeCompose}>
+                  <TouchableOpacity style={[s.cancelBtn, { borderColor: "#000000"}]} onPress={closeCompose}>
                     <Text style={[s.cancelBtnText, { color: c.mutedForeground }]}>Cancel</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -521,7 +521,7 @@ export default function BusinessFeedScreen() {
           </View>
         ) : (
           <View style={s.section}>
-            <View style={[s.gateNote, { backgroundColor: c.primary + "0A", borderColor: c.border }]}>
+            <View style={[s.gateNote, { backgroundColor: c.primary + "0A", borderColor: "#000000"}]}>
               <Feather name="info" size={16} color={c.primary} />
               <Text style={[s.gateNoteText, { color: c.mutedForeground }]}>
                 Browse the feed freely. Switch to a business account to post updates, products and polls.
@@ -541,7 +541,7 @@ export default function BusinessFeedScreen() {
             const myVote = businessPollVotes[post.id];
             const pollTotal = post.poll?.reduce((sum, o) => sum + o.votes, 0) ?? 0;
             return (
-              <View key={post.id} style={[s.postCard, { backgroundColor: c.card, borderColor: c.border }]}>
+              <View key={post.id} style={[s.postCard, { backgroundColor: c.card, borderColor: "#000000"}]}>
                 {isImageUri(post.video) ? (
                   <View style={s.postImageBanner}>
                     <MediaView uri={post.video!} kind="video" style={s.postImageBannerImg} />
@@ -592,7 +592,7 @@ export default function BusinessFeedScreen() {
 
                   {/* Product showcase */}
                   {post.product ? (
-                    <View style={[s.productCard, { backgroundColor: c.muted, borderColor: c.border }]}>
+                    <View style={[s.productCard, { backgroundColor: c.muted, borderColor: "#000000"}]}>
                       <View style={[s.productIcon, { backgroundColor: c.blue + "16" }]}>
                         <Feather name="shopping-bag" size={16} color={c.blue} />
                       </View>
@@ -626,7 +626,7 @@ export default function BusinessFeedScreen() {
                             activeOpacity={myVote ? 1 : 0.85}
                             disabled={!!myVote}
                             onPress={() => { Haptics.selectionAsync(); voteBusinessPoll(post.id, opt.id); }}
-                            style={[s.pollRow, { borderColor: voted ? c.primary : c.border, backgroundColor: c.card }]}
+                            style={[s.pollRow, { borderColor: "#000000", backgroundColor: c.card }]}
                           >
                             {myVote ? (
                               <View style={[s.pollFill, { width: `${pct}%`, backgroundColor: voted ? c.primary + "22" : c.muted }]} />
@@ -646,7 +646,7 @@ export default function BusinessFeedScreen() {
 
                   {biz.website ? (
                     <TouchableOpacity
-                      style={[s.websiteRow, { borderColor: c.border }]}
+                      style={[s.websiteRow, { borderColor: "#000000"}]}
                       onPress={() => { Haptics.selectionAsync(); openWebsite(biz.website); }}
                       activeOpacity={0.8}
                     >
@@ -658,7 +658,7 @@ export default function BusinessFeedScreen() {
                     </TouchableOpacity>
                   ) : null}
 
-                  <View style={[s.actionRow, { borderTopColor: c.border }]}>
+                  <View style={[s.actionRow, { borderTopColor: "#000000"}]}>
                     <TouchableOpacity style={s.actionBtn} onPress={() => { Haptics.selectionAsync(); toggleBusinessLike(post.id); }}>
                       <Feather name="heart" size={17} color={liked ? c.primary : c.mutedForeground} />
                       <Text style={[s.actionText, { color: liked ? c.primary : c.mutedForeground }]}>{likeCount}</Text>
@@ -692,7 +692,7 @@ export default function BusinessFeedScreen() {
       <Modal visible={commentPostId !== null} transparent animationType="slide" onRequestClose={() => setCommentPostId(null)}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.commentOverlay}>
           <TouchableOpacity style={s.commentBackdrop} activeOpacity={1} onPress={() => setCommentPostId(null)} />
-          <View style={[s.commentSheet, { backgroundColor: c.card, borderColor: c.border }]}>
+          <View style={[s.commentSheet, { backgroundColor: c.card, borderColor: "#000000"}]}>
             <View style={s.commentHandle} />
             <View style={s.commentHeaderRow}>
               <Text style={[s.commentTitle, { color: c.foreground }]}>Comments</Text>
@@ -708,7 +708,7 @@ export default function BusinessFeedScreen() {
                 </View>
               ) : (
                 (commentPostId ? businessComments[commentPostId] ?? [] : []).map((cm) => (
-                  <View key={cm.id} style={[s.commentItem, { borderBottomColor: c.border }]}>
+                  <View key={cm.id} style={[s.commentItem, { borderBottomColor: "#000000"}]}>
                     <View style={[s.commentAvatar, { backgroundColor: c.primary + "1A" }]}>
                       <Feather name="user" size={15} color={c.primary} />
                     </View>
@@ -721,7 +721,7 @@ export default function BusinessFeedScreen() {
                 ))
               )}
             </ScrollView>
-            <View style={[s.commentInputRow, { borderTopColor: c.border }]}>
+            <View style={[s.commentInputRow, { borderTopColor: "#000000"}]}>
               <TextInput
                 style={[s.commentInput, { backgroundColor: c.muted, color: c.foreground }]}
                 placeholder="Add a comment…"
@@ -749,11 +749,11 @@ const s = StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.07)",
+    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#000000",
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.07)", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },

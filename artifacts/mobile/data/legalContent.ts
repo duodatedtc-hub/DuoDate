@@ -25,7 +25,7 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
     subtitle: "How we handle your data",
     lastUpdated: UPDATED,
     icon: "lock",
-    accent: "#34C759",
+    accent: "#248B3E",
     intro:
       `${COMPANY} is built for couples and friends to connect safely. This policy explains what we collect, why we collect it, and the choices you have. We collect the minimum needed to run the service and never sell your personal data.`,
     sections: [
@@ -70,7 +70,7 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
     subtitle: "The rules for using DuoDate",
     lastUpdated: UPDATED,
     icon: "file-text",
-    accent: "#4A90E2",
+    accent: "#34659E",
     intro:
       `By creating an account you agree to these terms. ${COMPANY} is a social discovery platform for couples and friends — not a hookup app. Please use it respectfully.`,
     sections: [
@@ -115,7 +115,7 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
     subtitle: "How we keep DuoDate kind",
     lastUpdated: UPDATED,
     icon: "heart",
-    accent: "#FF8C42",
+    accent: "#B3622E",
     intro:
       `${COMPANY} is a premium, safe and emotionally intelligent space. These guidelines keep it welcoming for everyone. Breaking them can lead to warnings, removal of content, or a ban.`,
     sections: [
@@ -152,7 +152,7 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
     subtitle: "Meeting and connecting safely",
     lastUpdated: UPDATED,
     icon: "shield",
-    accent: "#6C3BFF",
+    accent: "#4C29B3",
     intro:
       "Your safety comes first. Here is how to protect yourself and others while connecting on DuoDate, plus the tools we give you to stay in control.",
     sections: [

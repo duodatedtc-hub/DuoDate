@@ -54,7 +54,7 @@ export const BADGES: BadgeDef[] = [
     description:
       "Awarded for completing your profile and taking your first social steps on DuoDate.",
     category: "achievement",
-    color: "#34C759",
+    color: "#248B3E",
     requirements: [
       "Profile completed 100%",
       "Profile image uploaded",
@@ -79,7 +79,7 @@ export const BADGES: BadgeDef[] = [
     description:
       "Awarded once your duo builds real momentum — followers, vibes, conversations, and consistent activity.",
     category: "achievement",
-    color: "#4A90E2",
+    color: "#34659E",
     requirements: [
       "50 followers reached, or",
       "25 vibes received, or",
@@ -100,7 +100,7 @@ export const BADGES: BadgeDef[] = [
     description:
       "Awarded to duos with strong reach and engagement across the community.",
     category: "achievement",
-    color: "#6C3BFF",
+    color: "#4C29B3",
     requirements: [
       "500 followers, or",
       "250 vibes received, or",
@@ -119,7 +119,7 @@ export const BADGES: BadgeDef[] = [
     description:
       "Awarded to highly engaged duos with an excellent trust score and positive community reputation.",
     category: "achievement",
-    color: "#FF8C42",
+    color: "#B3622E",
     requirements: [
       "1,000 followers",
       "500 vibes received",
@@ -135,7 +135,7 @@ export const BADGES: BadgeDef[] = [
     meaning: "Recognised community leader",
     description: "The highest achievement on DuoDate, reserved for community leaders.",
     category: "achievement",
-    color: "#FFD700",
+    color: "#B39600",
     requirements: [
       "5,000 followers",
       "250+ successful connections",
@@ -157,7 +157,7 @@ export const BADGES: BadgeDef[] = [
     description:
       "A verified trust badge for duos who have completed verification and have no serious community violations.",
     category: "status",
-    color: "#4A90E2",
+    color: "#34659E",
     requirements: [
       "Age verification complete",
       "Identity verification complete",
@@ -189,7 +189,7 @@ export const BADGES: BadgeDef[] = [
     description:
       "Awarded to duos who get out and about — visiting venues and sharing experiences.",
     category: "status",
-    color: "#34C759",
+    color: "#248B3E",
     requirements: [
       "Multiple locations visited",
       "Travel / activity posts created",
@@ -205,7 +205,7 @@ export const BADGES: BadgeDef[] = [
     description:
       "A dynamic badge based on recent activity — high views, follower growth and engagement. Expires if activity drops.",
     category: "status",
-    color: "#FF3B30",
+    color: "#B32922",
     requirements: [
       "High profile views (last 7 days)",
       "Strong follower growth",
@@ -221,7 +221,7 @@ export const BADGES: BadgeDef[] = [
     description:
       "A permanent badge for early DuoDate community members. Once earned, it is always yours.",
     category: "status",
-    color: "#6C3BFF",
+    color: "#4C29B3",
     requirements: ["Joined during the DuoDate launch period"],
     check: (a) => a.foundingMember,
   },

@@ -70,7 +70,7 @@ export default function AnalyticsScreen() {
         {/* Headline metrics */}
         <View style={s.metricGrid}>
           {headline.map((m) => (
-            <View key={m.key} style={[s.metricCard, { backgroundColor: c.card, borderColor: c.border }]}>
+            <View key={m.key} style={[s.metricCard, { backgroundColor: c.card, borderColor: "#000000"}]}>
               <View style={[s.metricIcon, { backgroundColor: m.tint + "16" }]}>
                 <Feather name={m.icon} size={18} color={m.tint} />
               </View>
@@ -81,7 +81,7 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Funnel */}
-        <View style={[s.panel, { backgroundColor: c.card, borderColor: c.border }]}>
+        <View style={[s.panel, { backgroundColor: c.card, borderColor: "#000000"}]}>
           <Text style={[s.panelTitle, { color: c.foreground }]}>Engagement funnel</Text>
           <View style={{ gap: 14, marginTop: 4 }}>
             {funnel.map((f, i) => {
@@ -103,11 +103,11 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Breakdown */}
-        <View style={[s.panel, { backgroundColor: c.card, borderColor: c.border }]}>
+        <View style={[s.panel, { backgroundColor: c.card, borderColor: "#000000"}]}>
           <Text style={[s.panelTitle, { color: c.foreground }]}>Activity breakdown</Text>
           <View style={{ marginTop: 4 }}>
             {breakdown.map((b, i) => (
-              <View key={b.key} style={[s.rowItem, i < breakdown.length - 1 && { borderBottomColor: c.border, borderBottomWidth: 1 }]}>
+              <View key={b.key} style={[s.rowItem, i < breakdown.length - 1 && { borderBottomColor: "#000000", borderBottomWidth: 1 }]}>
                 <View style={[s.rowIcon, { backgroundColor: c.muted }]}>
                   <Feather name={b.icon} size={15} color={c.primary} />
                 </View>
@@ -130,11 +130,11 @@ const s = StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.07)",
+    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#000000",
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.07)", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },

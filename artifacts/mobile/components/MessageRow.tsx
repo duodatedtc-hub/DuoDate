@@ -30,13 +30,13 @@ export default function MessageRow({ couple, lastMessage, unread, onPress }: Mes
 
   return (
     <TouchableOpacity
-      style={[styles.row, { borderColor: colors.border }]}
+      style={[styles.row, { borderColor: "#000000"}]}
       onPress={onPress}
       activeOpacity={0.7}
     >
       <View style={[styles.avatar, { backgroundColor: couple.gradientColors[0] }]}>
         <Text style={styles.avatarText}>{initials}</Text>
-        {couple.verified && <View style={[styles.verifiedDot, { borderColor: colors.card }]} />}
+        {couple.verified && <View style={[styles.verifiedDot, { borderColor: "#000000"}]} />}
       </View>
 
       <View style={styles.content}>
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 20,
     borderWidth: 1,
-    shadowColor: "#6C3BFF",
+    shadowColor: "#4C29B3",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 16,
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: "#4A90E2",
+    backgroundColor: "#34659E",
     borderWidth: 2,
   },
   content: {

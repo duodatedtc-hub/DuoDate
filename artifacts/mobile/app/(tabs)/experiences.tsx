@@ -67,7 +67,7 @@ export default function ExperiencesScreen() {
           </Text>
         </View>
         <TouchableOpacity
-          style={[styles.doubleDateBadge, { backgroundColor: BLUE.soft, borderColor: BLUE.border }]}
+          style={[styles.doubleDateBadge, { backgroundColor: BLUE.soft, borderColor: "#000000"}]}
           onPress={() => {
             Haptics.selectionAsync();
             router.push("/bookings");
@@ -97,7 +97,7 @@ export default function ExperiencesScreen() {
                 styles.categoryChip,
                 {
                   backgroundColor: active ? accent.solid : accent.soft,
-                  borderColor: accent.solid,
+                  borderColor: "#000000",
                 },
               ]}
               onPress={() => {
@@ -125,7 +125,7 @@ export default function ExperiencesScreen() {
       </ScrollView>
 
       {/* Invite hint banner */}
-      <View style={[styles.hintBanner, { backgroundColor: ORANGE.soft, borderColor: ORANGE.border }]}>
+      <View style={[styles.hintBanner, { backgroundColor: ORANGE.soft, borderColor: "#000000"}]}>
         <Feather name="calendar" size={13} color={ORANGE.solid} />
         <Text style={[styles.hintText, { color: colors.foreground }]}>
           Tap any venue to propose it as a double date with one of your matches

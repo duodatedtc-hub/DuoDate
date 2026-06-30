@@ -38,22 +38,22 @@ const TYPE_META: Record<
   RowType,
   { icon: keyof typeof Feather.glyphMap; color: string }
 > = {
-  match: { icon: "heart", color: "#FF3B30" },
-  vibe: { icon: "zap", color: "#FF8C42" },
-  follow: { icon: "user-plus", color: "#6C3BFF" },
-  like: { icon: "thumbs-up", color: "#6C3BFF" },
-  message: { icon: "message-circle", color: "#4A90E2" },
-  system: { icon: "bell", color: "#6C3BFF" },
+  match: { icon: "heart", color: "#B32922" },
+  vibe: { icon: "zap", color: "#B3622E" },
+  follow: { icon: "user-plus", color: "#4C29B3" },
+  like: { icon: "thumbs-up", color: "#4C29B3" },
+  message: { icon: "message-circle", color: "#34659E" },
+  system: { icon: "bell", color: "#4C29B3" },
 };
 
 // Each notification row "shines" a different colour, cycling through this
 // vibrant palette (brand hues + accents) by its position in the list.
 const SHINE_COLORS = [
-  "#6C3BFF", // brand purple
-  "#4A90E2", // brand blue
-  "#FF8C42", // brand orange
-  "#FF3B30", // red
-  "#34C759", // green
+  "#4C29B3", // brand purple
+  "#34659E", // brand blue
+  "#B3622E", // brand orange
+  "#B32922", // red
+  "#248B3E", // green
   "#FF2D9B", // pink
   "#00C2C7", // teal
   "#FFB300", // amber
@@ -238,10 +238,10 @@ export default function NotificationsScreen() {
         style={[
           styles.row,
           {
-            borderBottomColor: colors.border,
+            borderBottomColor: "#000000",
             backgroundColor: shine + "0D",
             borderLeftWidth: 3,
-            borderLeftColor: shine,
+            borderLeftColor: "#000000",
             shadowColor: shine,
           },
         ]}
@@ -313,7 +313,7 @@ export default function NotificationsScreen() {
       <View
         style={[
           styles.header,
-          { paddingTop: insets.top + 8, borderBottomColor: colors.border },
+          { paddingTop: insets.top + 8, borderBottomColor: "#000000"},
         ]}
       >
         <TouchableOpacity
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#fff",
+    borderColor: "#000000",
   },
   rowBody: { flex: 1, gap: 2 },
   title: { fontSize: 14.5, fontFamily: "Inter_600SemiBold" },

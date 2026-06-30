@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   headerAvatar: {
     width: 38, height: 38, borderRadius: 19,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "rgba(255,255,255,0.6)", backgroundColor: "#6C3BFF",
+    borderWidth: 1, borderColor: "#000000", backgroundColor: "#4C29B3",
   },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   headerInfo: { gap: 1 },

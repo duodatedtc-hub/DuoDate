@@ -24,9 +24,9 @@ import { useColors } from "@/hooks/useColors";
 const SEGMENTS = ["Matches", "Circles", "Feed"] as const;
 type Segment = typeof SEGMENTS[number];
 const CIRCLE_TABS: { key: CircleCategory; label: string; icon: string; color: string }[] = [
-  { key: "social",   label: "Social",   icon: "users",    color: "#6C3BFF" },
-  { key: "business", label: "Business", icon: "briefcase",color: "#4A90E2" },
-  { key: "activity", label: "Activity", icon: "star",     color: "#FF8C42" },
+  { key: "social",   label: "Social",   icon: "users",    color: "#4C29B3" },
+  { key: "business", label: "Business", icon: "briefcase",color: "#34659E" },
+  { key: "activity", label: "Activity", icon: "star",     color: "#B3622E" },
 ];
 
 export default function SocialScreen() {
@@ -185,7 +185,7 @@ function CirclesView({
                 styles.circleTabBtn,
                 {
                   backgroundColor: active ? tab.color : colors.muted,
-                  borderColor: active ? tab.color : colors.border,
+                  borderColor: "#000000",
                 },
               ]}
               onPress={() => { Haptics.selectionAsync(); onTabChange(tab.key); }}
@@ -207,7 +207,7 @@ function CirclesView({
 
       <ScrollView contentContainerStyle={styles.circleContent} showsVerticalScrollIndicator={false}>
         {/* Circle description */}
-        <View style={[styles.circleDescCard, { backgroundColor: activeCircle.color + "12", borderColor: activeCircle.color + "30" }]}>
+        <View style={[styles.circleDescCard, { backgroundColor: activeCircle.color + "12", borderColor: "#000000"}]}>
           <Feather name={activeCircle.icon as "users"} size={18} color={activeCircle.color} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.circleDescTitle, { color: activeCircle.color }]}>
@@ -290,7 +290,7 @@ function CircleCoupleRow({
 }) {
   const initials = couple.names[0][0].toUpperCase() + couple.names[1][0].toUpperCase();
   return (
-    <View style={[styles.circleRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={[styles.circleRow, { backgroundColor: colors.card, borderColor: "#000000"}]}>
       <LinearGradient
         colors={couple.gradientColors as [string, string]}
         style={styles.circleRowAvatar}
@@ -312,7 +312,7 @@ function CircleCoupleRow({
           styles.circleToggleBtn,
           {
             backgroundColor: isInCircle ? circleColor : "transparent",
-            borderColor: isInCircle ? circleColor : colors.border,
+            borderColor: "#000000",
           },
         ]}
         onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onToggle(); }}
@@ -388,7 +388,7 @@ function FeedCard({
   const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
 
   return (
-    <View style={[styles.feedCard, { backgroundColor: colors.background, borderColor: colors.border }]}>
+    <View style={[styles.feedCard, { backgroundColor: colors.background, borderColor: "#000000"}]}>
       {/* Card header */}
       <TouchableOpacity
         style={styles.feedCardHeader}
@@ -408,7 +408,7 @@ function FeedCard({
             {post.coupleNames[0]} & {post.coupleNames[1]}
           </Text>
           <View style={styles.feedMetaRow}>
-            <View style={[styles.feedTag, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+            <View style={[styles.feedTag, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
               <Text style={[styles.feedTagText, { color: colors.mutedForeground }]}>{post.tag}</Text>
             </View>
             <Text style={[styles.feedTime, { color: colors.mutedForeground }]}>{post.timeAgo}</Text>
@@ -421,17 +421,17 @@ function FeedCard({
 
       {/* Venue */}
       {post.venue && (
-        <View style={[styles.feedVenueRow, { backgroundColor: colors.muted, borderColor: colors.border }]}>
+        <View style={[styles.feedVenueRow, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
           <Feather name="map-pin" size={12} color={colors.primary} />
           <Text style={[styles.feedVenueText, { color: colors.primary }]}>{post.venue}</Text>
         </View>
       )}
 
       {/* Actions */}
-      <View style={[styles.feedActions, { borderTopColor: colors.border }]}>
+      <View style={[styles.feedActions, { borderTopColor: "#000000"}]}>
         <TouchableOpacity style={styles.feedActionBtn} onPress={onLike} activeOpacity={0.7}>
-          <Feather name="heart" size={18} color={isLiked ? "#FF3B30" : colors.mutedForeground} />
-          <Text style={[styles.feedActionCount, { color: isLiked ? "#FF3B30" : colors.mutedForeground }]}>
+          <Feather name="heart" size={18} color={isLiked ? "#B32922" : colors.mutedForeground} />
+          <Text style={[styles.feedActionCount, { color: isLiked ? "#B32922" : colors.mutedForeground }]}>
             {post.likes + (isLiked ? 1 : 0)}
           </Text>
         </TouchableOpacity>
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   segmentBtnActive: {
-    shadowColor: "#6C3BFF",
+    shadowColor: "#4C29B3",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
@@ -501,13 +501,13 @@ const styles = StyleSheet.create({
 
   // Matches list
   list: { paddingHorizontal: 20, paddingBottom: 100, gap: 12 },
-  card: { borderRadius: 20, overflow: "hidden", shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 12, elevation: 4 },
+  card: { borderRadius: 20, overflow: "hidden", shadowColor: "#4C29B3", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 12, elevation: 4 },
   cardGradient: { borderRadius: 20 },
   cardInner: { flexDirection: "row", alignItems: "center", padding: 16, gap: 14 },
   avatarContainer: { position: "relative" },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.4)" },
+  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#000000"},
   avatarText: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#ffffff" },
-  verifiedBadge: { position: "absolute", bottom: 0, right: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: "#4A90E2", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#fff" },
+  verifiedBadge: { position: "absolute", bottom: 0, right: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: "#34659E", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#000000"},
   cardContent: { flex: 1, gap: 4 },
   coupleNames: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#ffffff" },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
 
   // Feed
   feedList: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
-  feedCard: { borderRadius: 20, padding: 16, gap: 12, shadowColor: "#6C3BFF", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 16, elevation: 2, borderWidth: 1 },
+  feedCard: { borderRadius: 20, padding: 16, gap: 12, shadowColor: "#4C29B3", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 16, elevation: 2, borderWidth: 1 },
   feedCardHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
   feedAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   feedAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },

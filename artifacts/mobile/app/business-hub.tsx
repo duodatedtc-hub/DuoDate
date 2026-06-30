@@ -213,7 +213,7 @@ export default function BusinessHubScreen() {
               {isBusiness ? "Your dashboard" : "Community at a glance"}
             </Text>
             {isBusiness && pending > 0 ? (
-              <View style={[s.metricsBadge, { backgroundColor: c.primary + "12", borderColor: c.primary + "33" }]}>
+              <View style={[s.metricsBadge, { backgroundColor: c.primary + "12", borderColor: "#000000"}]}>
                 <Feather name="clock" size={11} color={c.primary} />
                 <Text style={[s.metricsBadgeText, { color: c.primary }]}>{pending} pending</Text>
               </View>
@@ -221,7 +221,7 @@ export default function BusinessHubScreen() {
           </View>
           <View style={s.metricsGrid}>
             {metricTiles.map((m) => (
-              <View key={m.label} style={[s.metricTile, { backgroundColor: c.card, borderColor: c.border }]}>
+              <View key={m.label} style={[s.metricTile, { backgroundColor: c.card, borderColor: "#000000"}]}>
                 <View style={s.metricTopRow}>
                   <View style={[s.metricIcon, { backgroundColor: m.color + "14" }]}>
                     <Feather name={m.icon} size={16} color={m.color} />
@@ -248,7 +248,7 @@ export default function BusinessHubScreen() {
           {navItems.map((n) => (
             <TouchableOpacity
               key={n.key}
-              style={[s.navCard, { backgroundColor: c.card, borderColor: c.border }]}
+              style={[s.navCard, { backgroundColor: c.card, borderColor: "#000000"}]}
               activeOpacity={0.85}
               onPress={() => go(n.route)}
             >
@@ -270,7 +270,7 @@ export default function BusinessHubScreen() {
 
         {!isBusiness ? (
           <View style={s.section}>
-            <View style={[s.gateNote, { backgroundColor: c.primary + "0A", borderColor: c.border }]}>
+            <View style={[s.gateNote, { backgroundColor: c.primary + "0A", borderColor: "#000000"}]}>
               <Feather name="info" size={16} color={c.primary} />
               <Text style={[s.gateNoteText, { color: c.mutedForeground }]}>
                 Browse and chat freely. Connecting and matching need a business account; posting needs Premium.
@@ -281,7 +281,7 @@ export default function BusinessHubScreen() {
 
         {showVerifyCta ? (
           <View style={s.section}>
-            <View style={[s.verifyCard, { backgroundColor: c.card, borderColor: c.primary + "33" }]}>
+            <View style={[s.verifyCard, { backgroundColor: c.card, borderColor: "#000000"}]}>
               <View style={[s.verifyIcon, { backgroundColor: c.primary + "14" }]}>
                 <Feather name="star" size={20} color={c.primary} />
               </View>
@@ -315,7 +315,7 @@ export default function BusinessHubScreen() {
           {MOCK_BUSINESSES.map((biz) => (
             <TouchableOpacity
               key={biz.id}
-              style={[s.bizCard, { backgroundColor: c.card, borderColor: c.border }]}
+              style={[s.bizCard, { backgroundColor: c.card, borderColor: "#000000"}]}
               activeOpacity={0.85}
               onPress={() => openBusiness(biz.id)}
             >
@@ -375,7 +375,7 @@ const s = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.07)",
+    borderBottomColor: "#000000",
   },
   backBtn: {
     width: 38,
@@ -383,7 +383,7 @@ const s = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: "#F4F4F7",
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.07)",
+    borderColor: "#000000",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -407,26 +407,26 @@ const s = StyleSheet.create({
   },
   heroGlow2: {
     position: "absolute", bottom: -70, left: -40, width: 170, height: 170,
-    borderRadius: 85, backgroundColor: "rgba(74,144,226,0.10)",
+    borderRadius: 85, backgroundColor: "rgba(52,101,158,0.10)",
   },
   heroBadge: {
     flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start",
     paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)",
+    backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "#000000",
   },
   heroBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.88)", letterSpacing: 1.2 },
   heroTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
   heroLive: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "#000000",
   },
-  heroLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#34C759" },
+  heroLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#248B3E" },
   heroLiveText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.8)", letterSpacing: 0.3 },
   heroBrandRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 },
   heroLogo: {
     width: 46, height: 46, borderRadius: 13, alignItems: "center", justifyContent: "center", overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(255,255,255,0.18)",
+    backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "#000000",
   },
   heroLogoImg: { width: 46, height: 46, borderRadius: 13 },
   heroLogoEmoji: { fontSize: 24 },

@@ -140,7 +140,7 @@ export default function BusinessMatchingScreen() {
 
       {!isBusiness ? (
         <TouchableOpacity
-          style={[s.upsellBanner, { backgroundColor: c.primary + "0F", borderColor: c.primary + "33" }]}
+          style={[s.upsellBanner, { backgroundColor: c.primary + "0F", borderColor: "#000000"}]}
           onPress={() => router.push("/business-hub" as any)}
           activeOpacity={0.85}
         >
@@ -154,7 +154,7 @@ export default function BusinessMatchingScreen() {
 
       {deck.length === 0 ? (
         <View style={s.gateWrap}>
-          <View style={[s.gateCard, { backgroundColor: c.card, borderColor: c.border }]}>
+          <View style={[s.gateCard, { backgroundColor: c.card, borderColor: "#000000"}]}>
             <View style={[s.gateIcon, { backgroundColor: c.green + "14" }]}>
               <Feather name="check-circle" size={26} color={c.green} />
             </View>
@@ -182,7 +182,7 @@ export default function BusinessMatchingScreen() {
                     {...panResponder.panHandlers}
                     style={[
                       s.card,
-                      { backgroundColor: c.card, borderColor: c.border },
+                      { backgroundColor: c.card, borderColor: "#000000"},
                       { transform: [{ translateX: position.x }, { translateY: position.y }, { rotate }] },
                     ]}
                   >
@@ -202,7 +202,7 @@ export default function BusinessMatchingScreen() {
                   style={[
                     s.card,
                     s.cardBehind,
-                    { backgroundColor: c.card, borderColor: c.border, top: idx * 8, transform: [{ scale: 1 - idx * 0.04 }] },
+                    { backgroundColor: c.card, borderColor: "#000000", top: idx * 8, transform: [{ scale: 1 - idx * 0.04 }] },
                   ]}
                 >
                   <MatchCardContent card={card} c={c} />
@@ -212,7 +212,7 @@ export default function BusinessMatchingScreen() {
           </View>
 
           <View style={s.controls}>
-            <TouchableOpacity style={[s.ctrlBtn, { borderColor: c.border, backgroundColor: c.card }]} onPress={() => forceSwipe("skip")} activeOpacity={0.85}>
+            <TouchableOpacity style={[s.ctrlBtn, { borderColor: "#000000", backgroundColor: c.card }]} onPress={() => forceSwipe("skip")} activeOpacity={0.85}>
               <Feather name="x" size={26} color={c.destructive} />
             </TouchableOpacity>
             <TouchableOpacity style={[s.ctrlBtnLg, { backgroundColor: c.primary }]} onPress={() => forceSwipe("interested")} activeOpacity={0.85}>
@@ -289,11 +289,11 @@ const s = StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.07)",
+    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#000000",
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.07)", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },
@@ -341,13 +341,13 @@ const s = StyleSheet.create({
   cardDesc: { fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 21, marginTop: 2 },
 
   stamp: { position: "absolute", top: 28, zIndex: 10, borderWidth: 3, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 5 },
-  stampLike: { left: 22, borderColor: "#2BB673", transform: [{ rotate: "-14deg" }] },
-  stampSkip: { right: 22, borderColor: "#FF3B30", transform: [{ rotate: "14deg" }] },
+  stampLike: { left: 22, borderColor: "#000000", transform: [{ rotate: "-14deg" }] },
+  stampSkip: { right: 22, borderColor: "#000000", transform: [{ rotate: "14deg" }] },
   stampText: { fontSize: 22, fontFamily: "Inter_700Bold", letterSpacing: 1 },
 
   controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 28, paddingVertical: 18 },
   ctrlBtn: { width: 60, height: 60, borderRadius: 30, borderWidth: 1, alignItems: "center", justifyContent: "center", shadowColor: "#15101F", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  ctrlBtnLg: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", shadowColor: "#6C3BFF", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
+  ctrlBtnLg: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", shadowColor: "#4C29B3", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 5 },
 
   matchOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(20,16,29,0.55)", alignItems: "center", justifyContent: "center", padding: 30 },
   matchModal: { width: "100%", borderRadius: 26, padding: 28, alignItems: "center", gap: 12 },

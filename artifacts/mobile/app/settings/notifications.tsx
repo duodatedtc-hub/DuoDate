@@ -16,12 +16,12 @@ interface Pref {
 }
 
 const PREFS: Pref[] = [
-  { key: "matches", label: "New Matches", sub: "When a couple likes you back", icon: "heart", color: "#6C3BFF" },
-  { key: "messages", label: "Messages", sub: "New messages from your matches", icon: "message-circle", color: "#4A90E2" },
-  { key: "bookings", label: "Experience Reminders", sub: "Upcoming bookings & confirmations", icon: "calendar", color: "#FF8C42" },
-  { key: "circles", label: "Circle Activity", sub: "Updates from couples in your circles", icon: "users", color: "#34C759" },
-  { key: "digest", label: "Weekly Digest", sub: "New couples & experiences near you", icon: "mail", color: "#FFD700" },
-  { key: "promos", label: "Promotions & Tips", sub: "Offers, news and product updates", icon: "tag", color: "#FF3B30" },
+  { key: "matches", label: "New Matches", sub: "When a couple likes you back", icon: "heart", color: "#4C29B3" },
+  { key: "messages", label: "Messages", sub: "New messages from your matches", icon: "message-circle", color: "#34659E" },
+  { key: "bookings", label: "Experience Reminders", sub: "Upcoming bookings & confirmations", icon: "calendar", color: "#B3622E" },
+  { key: "circles", label: "Circle Activity", sub: "Updates from couples in your circles", icon: "users", color: "#248B3E" },
+  { key: "digest", label: "Weekly Digest", sub: "New couples & experiences near you", icon: "mail", color: "#B39600" },
+  { key: "promos", label: "Promotions & Tips", sub: "Offers, news and product updates", icon: "tag", color: "#B32922" },
 ];
 
 const DEFAULTS: Record<string, boolean> = {
@@ -70,9 +70,9 @@ export default function NotificationsScreen() {
                 <Switch
                   value={prefs[p.key]}
                   onValueChange={() => toggle(p.key)}
-                  trackColor={{ false: "rgba(108,59,255,0.22)", true: "#6C3BFF" }}
+                  trackColor={{ false: "rgba(76,41,179,0.22)", true: "#4C29B3" }}
                   thumbColor="#fff"
-                  ios_backgroundColor="rgba(108,59,255,0.22)"
+                  ios_backgroundColor="rgba(76,41,179,0.22)"
                 />
               </View>
             </View>
@@ -89,11 +89,11 @@ export default function NotificationsScreen() {
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
   content: { padding: 16, paddingBottom: 60, gap: 14 },
-  card: { backgroundColor: "#DDD0F7", borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: "rgba(108,59,255,0.34)" },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: "#000000"},
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
   sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(108,59,255,0.34)" },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(76,41,179,0.34)" },
   note: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", lineHeight: 18, paddingHorizontal: 4 },
 });

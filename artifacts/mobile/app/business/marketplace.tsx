@@ -147,7 +147,7 @@ export default function MarketplaceScreen() {
             return (
               <TouchableOpacity
                 key={f}
-                style={[s.filterChip, { backgroundColor: sel ? c.primary : c.muted, borderColor: sel ? c.primary : c.border }]}
+                style={[s.filterChip, { backgroundColor: sel ? c.primary : c.muted, borderColor: "#000000"}]}
                 onPress={() => { Haptics.selectionAsync(); setFilter(f); }}
                 activeOpacity={0.85}
               >
@@ -165,7 +165,7 @@ export default function MarketplaceScreen() {
             return (
               <TouchableOpacity
                 key={`ind-${f}`}
-                style={[s.subFilterChip, { backgroundColor: sel ? c.primary + "16" : c.muted, borderColor: sel ? c.primary : c.border }]}
+                style={[s.subFilterChip, { backgroundColor: sel ? c.primary + "16" : c.muted, borderColor: "#000000"}]}
                 onPress={() => { Haptics.selectionAsync(); setIndustryFilter(f); }}
                 activeOpacity={0.85}
               >
@@ -183,7 +183,7 @@ export default function MarketplaceScreen() {
             return (
               <TouchableOpacity
                 key={`loc-${f}`}
-                style={[s.subFilterChip, { backgroundColor: sel ? c.primary + "16" : c.muted, borderColor: sel ? c.primary : c.border }]}
+                style={[s.subFilterChip, { backgroundColor: sel ? c.primary + "16" : c.muted, borderColor: "#000000"}]}
                 onPress={() => { Haptics.selectionAsync(); setLocationFilter(f); }}
                 activeOpacity={0.85}
               >
@@ -207,7 +207,7 @@ export default function MarketplaceScreen() {
             const interested = collabInterests.includes(collab.id);
             const mine = collab.businessId === "me";
             return (
-              <View key={collab.id} style={[s.card, { backgroundColor: c.card, borderColor: c.border }]}>
+              <View key={collab.id} style={[s.card, { backgroundColor: c.card, borderColor: "#000000"}]}>
                 <View style={s.cardTop}>
                   <View style={[s.typeTag, { backgroundColor: c.primary + "12" }]}>
                     <Text style={[s.typeTagText, { color: c.primary }]}>{collab.collabType}</Text>
@@ -234,7 +234,7 @@ export default function MarketplaceScreen() {
                   ) : null}
                 </View>
 
-                <View style={[s.cardFoot, { borderTopColor: c.border }]}>
+                <View style={[s.cardFoot, { borderTopColor: "#000000"}]}>
                   <Text style={[s.interestCount, { color: c.mutedForeground }]}>
                     {collab.interested} interested
                   </Text>
@@ -246,7 +246,7 @@ export default function MarketplaceScreen() {
                   ) : (
                     <View style={s.footActions}>
                       <TouchableOpacity
-                        style={[s.iconBtn, { borderColor: c.border }]}
+                        style={[s.iconBtn, { borderColor: "#000000"}]}
                         onPress={() => handleMessage(collab)}
                         activeOpacity={0.85}
                       >
@@ -255,7 +255,7 @@ export default function MarketplaceScreen() {
                       <TouchableOpacity
                         style={[s.interestBtn, {
                           backgroundColor: interested ? c.primary + "16" : c.primary,
-                          borderColor: interested ? c.primary : c.primary,
+                          borderColor: "#000000",
                         }]}
                         onPress={() => handleInterest(collab)}
                         activeOpacity={0.85}
@@ -277,7 +277,7 @@ export default function MarketplaceScreen() {
       <Modal visible={composeOpen} transparent animationType="slide" onRequestClose={() => setComposeOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.modalOverlay}>
           <TouchableOpacity style={s.modalBackdrop} activeOpacity={1} onPress={() => setComposeOpen(false)} />
-          <View style={[s.sheet, { backgroundColor: c.card, borderColor: c.border }]}>
+          <View style={[s.sheet, { backgroundColor: c.card, borderColor: "#000000"}]}>
             <View style={s.handle} />
             <View style={s.sheetHeadRow}>
               <Text style={[s.sheetTitle, { color: c.foreground }]}>Post a collaboration</Text>
@@ -287,7 +287,7 @@ export default function MarketplaceScreen() {
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
               <TextInput
-                style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                 placeholder="What are you looking for?"
                 placeholderTextColor={c.mutedForeground}
                 value={cTitle}
@@ -295,7 +295,7 @@ export default function MarketplaceScreen() {
                 maxLength={90}
               />
               <TextInput
-                style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                 placeholder="Describe the collaboration…"
                 placeholderTextColor={c.mutedForeground}
                 value={cDesc}
@@ -310,7 +310,7 @@ export default function MarketplaceScreen() {
                   return (
                     <TouchableOpacity
                       key={t}
-                      style={[s.typeChipSel, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: sel ? c.primary : c.border }]}
+                      style={[s.typeChipSel, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: "#000000"}]}
                       onPress={() => { Haptics.selectionAsync(); setCType(t); }}
                     >
                       <Text style={[s.typeChipSelText, { color: sel ? c.primary : c.mutedForeground }]}>{t}</Text>
@@ -320,7 +320,7 @@ export default function MarketplaceScreen() {
               </ScrollView>
               <View style={s.rowGap}>
                 <TextInput
-                  style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                  style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                   placeholder="Industry"
                   placeholderTextColor={c.mutedForeground}
                   value={cIndustry}
@@ -328,7 +328,7 @@ export default function MarketplaceScreen() {
                   maxLength={30}
                 />
                 <TextInput
-                  style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                  style={[s.input, { flex: 1, backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                   placeholder="Location"
                   placeholderTextColor={c.mutedForeground}
                   value={cLocation}
@@ -337,7 +337,7 @@ export default function MarketplaceScreen() {
                 />
               </View>
               <TextInput
-                style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: c.border }]}
+                style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                 placeholder="Budget (optional, e.g. £300–500)"
                 placeholderTextColor={c.mutedForeground}
                 value={cBudget}
@@ -363,17 +363,17 @@ const s = StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.07)",
+    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#000000",
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.07)", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center",
   },
   newBtn: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },
 
-  filterWrap: { borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.05)", paddingBottom: 8 },
+  filterWrap: { borderBottomWidth: 1, borderBottomColor: "#000000", paddingBottom: 8 },
   filterRow: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4, gap: 8 },
   filterChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
   filterText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },

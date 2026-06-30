@@ -285,11 +285,11 @@ export default function StoryViewer({ couple, onClose, onViewed }: StoryViewerPr
 }
 
 const BUBBLE_COLORS = [
-  "rgba(108,59,255,0.75)",
-  "rgba(74,144,226,0.75)",
-  "rgba(255,140,66,0.75)",
-  "rgba(52,199,89,0.75)",
-  "rgba(255,59,48,0.75)",
+  "rgba(76,41,179,0.75)",
+  "rgba(52,101,158,0.75)",
+  "rgba(179,98,46,0.75)",
+  "rgba(36,139,62,0.75)",
+  "rgba(179,41,34,0.75)",
 ];
 
 const styles = StyleSheet.create({
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.6)",
+    borderColor: "#000000",
   },
   headerInitials: {
     fontSize: 14,
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
-    borderColor: "rgba(255,255,255,0.4)",
+    borderColor: "#000000",
     marginBottom: 8,
   },
   largeAvatarText: {
@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   verifiedBadge: {
-    backgroundColor: "rgba(74,144,226,0.5)",
+    backgroundColor: "rgba(52,101,158,0.5)",
   },
   slideBadgeText: {
     fontSize: 12,
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "rgba(255,140,66,0.2)",
+    backgroundColor: "rgba(179,98,46,0.2)",
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 6,

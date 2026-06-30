@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { answeredDuoQA } from "@/constants/profileDetails";
 
-const PURPLE = "#6C3BFF";
+const PURPLE = "#4C29B3";
 const TEXT = "#000000";
 
 type Props = {
@@ -66,7 +66,7 @@ const s = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.34)",
+    borderColor: "#000000",
     padding: 13,
     gap: 11,
   },
@@ -80,7 +80,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: "rgba(108,59,255,0.18)",
+    borderColor: "#000000",
   },
   cardTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
   question: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
