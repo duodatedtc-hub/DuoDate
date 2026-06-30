@@ -24,6 +24,42 @@ uri = "file://artifacts/mobile/assets/images/venue_restaurant.png"
 type = "image"
 title = "generated_image"
 
+[[generated]]
+id = "0oMY3x9tYU1da_6Tb9iQQ"
+uri = "file://artifacts/mobile/assets/images/hub_feed.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "nSMDVpqx75Pv0HgA0YlQO"
+uri = "file://artifacts/mobile/assets/images/hub_collab.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "XJqFxnLw5abem4sNzB3fR"
+uri = "file://artifacts/mobile/assets/images/hub_matching.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "6xYHHbfWYRNmKZd5pfyXv"
+uri = "file://artifacts/mobile/assets/images/hub_deals.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "cNUvN0hax-vESL2MLywJU"
+uri = "file://artifacts/mobile/assets/images/hub_messages.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "lr0ANklMUDD4ijkUOu6iM"
+uri = "file://artifacts/mobile/assets/images/hub_analytics.png"
+type = "image"
+title = "generated_image"
+
 [[outputs]]
 id = "pbolzXw2FCzJe2QkjKZpX"
 uri = "file://artifacts/mobile/assets/images/couple_1.jpg"

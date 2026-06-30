@@ -4,7 +4,9 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useMemo } from "react";
 import {
+  Alert,
   Image,
+  type ImageSourcePropType,
   Platform,
   ScrollView,
   StyleSheet,
@@ -25,6 +27,7 @@ interface NavItem {
   title: string;
   sub: string;
   color: string;
+  image: ImageSourcePropType;
   badge?: number;
 }
 
@@ -79,6 +82,7 @@ export default function BusinessHubScreen() {
         title: "Business Feed",
         sub: "Updates, products & polls",
         color: c.primary,
+        image: require("@/assets/images/hub_feed.png"),
         badge: businessPosts.length,
       },
       {
@@ -88,6 +92,7 @@ export default function BusinessHubScreen() {
         title: "Collaborations",
         sub: "Find partners & projects",
         color: c.blue,
+        image: require("@/assets/images/hub_collab.png"),
         badge: collabOpportunities.length,
       },
       {
@@ -97,6 +102,7 @@ export default function BusinessHubScreen() {
         title: "Business Matching",
         sub: "Swipe to connect",
         color: c.orange,
+        image: require("@/assets/images/hub_matching.png"),
         badge: businessMatches.length || undefined,
       },
       {
@@ -106,6 +112,7 @@ export default function BusinessHubScreen() {
         title: "DuoDate Deals",
         sub: "Exclusive duo offers",
         color: c.green,
+        image: require("@/assets/images/hub_deals.png"),
         badge: activeDeals.length,
       },
       {
@@ -115,6 +122,7 @@ export default function BusinessHubScreen() {
         title: "Messages",
         sub: "Chat with partners",
         color: "#9B59B6",
+        image: require("@/assets/images/hub_messages.png"),
       },
       {
         key: "analytics",
@@ -123,6 +131,7 @@ export default function BusinessHubScreen() {
         title: "Analytics",
         sub: "Reach & performance",
         color: "#E2477A",
+        image: require("@/assets/images/hub_analytics.png"),
       },
     ],
     [businessPosts.length, collabOpportunities.length, businessMatches.length, activeDeals.length],
@@ -131,6 +140,20 @@ export default function BusinessHubScreen() {
   function go(route: string) {
     Haptics.selectionAsync();
     router.push(route as any);
+  }
+
+  function handleCreatePost() {
+    Haptics.selectionAsync();
+    if (!isVerifiedBusiness) {
+      Alert.alert(
+        "Premium businesses only",
+        isBusiness
+          ? "Creating posts on the Business Hub requires Premium. Upgrade to Premium below to start posting."
+          : "Creating posts is for business accounts. Switch your account to a business profile to post on the hub.",
+      );
+      return;
+    }
+    router.push("/business/feed?compose=1" as any);
   }
 
   function openBusiness(businessId: string) {
@@ -185,6 +208,33 @@ export default function BusinessHubScreen() {
           </LinearGradient>
         </View>
 
+        {/* ── Create a post ────────────────────────────────────────── */}
+        <View style={s.createWrap}>
+          <TouchableOpacity
+            style={[s.createCta, { backgroundColor: c.card, borderColor: "#000000" }]}
+            activeOpacity={0.85}
+            onPress={handleCreatePost}
+          >
+            <View style={[s.createIcon, { backgroundColor: c.primary }]}>
+              <Feather name={isVerifiedBusiness ? "edit-3" : "lock"} size={18} color="#fff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[s.createTitle, { color: c.foreground }]}>Create a post</Text>
+              <Text style={[s.createSub, { color: c.mutedForeground }]} numberOfLines={1}>
+                Share an update, product, offer or collab
+              </Text>
+            </View>
+            {isVerifiedBusiness ? (
+              <Feather name="chevron-right" size={20} color={c.mutedForeground} />
+            ) : (
+              <View style={[s.premiumPill, { backgroundColor: c.primary + "15", borderColor: "#000000" }]}>
+                <Feather name="shield" size={11} color={c.primary} />
+                <Text style={[s.premiumPillText, { color: c.primary }]}>Premium</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+
         {/* ── Dashboard metrics ────────────────────────────────────── */}
         <View style={s.statWrap}>
           {isBusiness && pending > 0 ? (
@@ -229,13 +279,14 @@ export default function BusinessHubScreen() {
               onPress={() => go(n.route)}
             >
               <View style={[StyleSheet.absoluteFill, { backgroundColor: n.color }]} />
+              <Image source={n.image} style={StyleSheet.absoluteFill} resizeMode="cover" />
               <LinearGradient
-                colors={["rgba(0,0,0,0.02)", "rgba(0,0,0,0.45)"]}
+                colors={["rgba(0,0,0,0.15)", "rgba(0,0,0,0.72)"]}
                 style={StyleSheet.absoluteFill}
               />
               <View style={s.storyTop}>
-                <View style={s.storyIcon}>
-                  <Feather name={n.icon} size={16} color="#fff" />
+                <View style={[s.storyIcon, { backgroundColor: n.color }]}>
+                  <Feather name={n.icon} size={14} color="#fff" />
                 </View>
                 {n.badge ? (
                   <View style={s.storyBadge}>
@@ -245,7 +296,6 @@ export default function BusinessHubScreen() {
               </View>
               <View style={s.storyBottom}>
                 <Text style={s.storyTitle} numberOfLines={2}>{n.title}</Text>
-                <Text style={s.storySub} numberOfLines={2}>{n.sub}</Text>
               </View>
             </TouchableOpacity>
           ))}
@@ -413,25 +463,37 @@ const s = StyleSheet.create({
   statValue: { fontSize: 18, fontFamily: "Inter_600SemiBold", letterSpacing: -0.4 },
   statLabel: { fontSize: 10.5, fontFamily: "Inter_500Medium", textAlign: "center", lineHeight: 13 },
 
-  storyGrid: { paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  storyGrid: { paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", gap: 9 },
   storyTile: {
-    flexBasis: "47%", flexGrow: 1, aspectRatio: 0.78, borderRadius: 18, overflow: "hidden",
-    justifyContent: "space-between", padding: 12,
-    shadowColor: "#15101F", shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+    flexBasis: "31%", flexGrow: 1, aspectRatio: 0.92, borderRadius: 14, overflow: "hidden",
+    justifyContent: "space-between", padding: 9,
+    shadowColor: "#15101F", shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 3,
   },
-  storyTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  storyTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
   storyIcon: {
-    width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.22)",
+    width: 28, height: 28, borderRadius: 9, alignItems: "center", justifyContent: "center",
   },
   storyBadge: {
-    minWidth: 22, paddingHorizontal: 7, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.28)",
+    minWidth: 20, paddingHorizontal: 6, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.4)",
   },
-  storyBadgeText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  storyBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
   storyBottom: {},
-  storyTitle: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2, lineHeight: 18 },
-  storySub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.82)", marginTop: 2, lineHeight: 14 },
+  storyTitle: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2, lineHeight: 15 },
+
+  createWrap: { paddingHorizontal: 20, paddingTop: 14 },
+  createCta: {
+    flexDirection: "row", alignItems: "center", gap: 12, padding: 13, borderRadius: 16, borderWidth: 1,
+    shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
+  },
+  createIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  createTitle: { fontSize: 15.5, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
+  createSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", marginTop: 1 },
+  premiumPill: {
+    flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6,
+    borderRadius: 999, borderWidth: 1,
+  },
+  premiumPillText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold" },
 
   gateNote: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, borderWidth: 1 },
   gateNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 19 },

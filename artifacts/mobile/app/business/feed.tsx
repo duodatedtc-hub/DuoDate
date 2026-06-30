@@ -2,8 +2,8 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
-import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Image,
@@ -90,6 +90,15 @@ export default function BusinessFeedScreen() {
   const [destinations, setDestinations] = useState({ profile: false, feed: false, story: false });
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState("");
+
+  const params = useLocalSearchParams<{ compose?: string }>();
+  const composeHandled = useRef(false);
+  useEffect(() => {
+    if (params.compose === "1" && !composeHandled.current && isVerifiedBusiness) {
+      composeHandled.current = true;
+      setComposeOpen(true);
+    }
+  }, [params.compose, isVerifiedBusiness]);
 
   const sortedPosts = useMemo(
     () => [...businessPosts].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),

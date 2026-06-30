@@ -29,3 +29,7 @@ Both flags are derived in AppContext and exported; enforce in BOTH the UI afford
 # Structured business messages
 
 `MessageItem` carries optional `kind: "collab-request" | "product-share"` + `meta: {collabType, productName, price, url}`. Chat renders a header chip + optional link row for these. Quick-action bar (collab / product composers) shows only for `isVerifiedBusiness`. Safety banner (PERSONAL_DETAILS/INAPPROPRIATE) preserved unchanged.
+
+# Cross-screen compose entry
+
+Hub home ("/business-hub") has a "Create a post" CTA below the hero that routes to `/business/feed?compose=1`. Feed reads `compose` via `useLocalSearchParams` and auto-opens the composer ONCE through a `useRef` guard, gated on `isVerifiedBusiness`. Hub card backgrounds use static `require("@/assets/images/hub_*.png")` per NavItem (never `{uri}` for bundled assets).
