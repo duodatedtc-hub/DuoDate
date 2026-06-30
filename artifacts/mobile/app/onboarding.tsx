@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
   Image,
@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import type { AccountType } from "@/context/AppContext";
+import { useAuth } from "@/context/LocalAuthContext";
 import { LINK_PLATFORMS, linkMeta, type BusinessLink, type BusinessLinkType } from "@/constants/businessLinks";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
@@ -91,7 +92,10 @@ export default function OnboardingScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { setupProfile, saveCredentials, isEmailRegistered, isPasswordRegistered } = useApp();
+  const { setupProfile, saveCredentials, isEmailRegistered, isPasswordRegistered, verifyCredentials } = useApp();
+  const { userEmail } = useAuth();
+  const sessionEmail = (userEmail ?? "").trim().toLowerCase();
+  const prefilledEmail1Ref = useRef(false);
 
   const [step, setStep] = useState(1);
   const [category, setCategory] = useState<null | "social" | "business">(null);
@@ -138,6 +142,34 @@ export default function OnboardingScreen() {
   const [togetherSince, setTogetherSince] = useState("");
   const [kids, setKids] = useState("");
   const [faith, setFaith] = useState("");
+
+  // The email used to create the account (sign-up) is the primary holder's
+  // login. Pre-fill it as Person 1 so it carries into onboarding, and below we
+  // exempt it from the "already registered" checks so it can be reused here.
+  useEffect(() => {
+    if (prefilledEmail1Ref.current) return;
+    if (userEmail) {
+      setEmail1((cur) => cur || userEmail);
+      prefilledEmail1Ref.current = true;
+    }
+  }, [userEmail]);
+
+  // An email/password only counts as "taken" when it belongs to a DIFFERENT
+  // account. The account creator may reuse their own sign-up email + password.
+  async function emailTakenByOther(email: string): Promise<boolean> {
+    if (sessionEmail && email.trim().toLowerCase() === sessionEmail) return false;
+    return isEmailRegistered(email);
+  }
+  async function passwordTakenByOther(email: string, password: string): Promise<boolean> {
+    if (
+      sessionEmail &&
+      email.trim().toLowerCase() === sessionEmail &&
+      (await verifyCredentials(sessionEmail, password))
+    ) {
+      return false;
+    }
+    return isPasswordRegistered(password);
+  }
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -224,7 +256,7 @@ export default function OnboardingScreen() {
           return;
         }
         for (const m of namedMembers) {
-          if (await isEmailRegistered(m.email)) {
+          if (await emailTakenByOther(m.email)) {
             Alert.alert("Email Already Registered", `${m.email.trim()} is already linked to a DuoDate account. Please use a different email for ${m.name.trim()}.`);
             return;
           }
@@ -242,11 +274,11 @@ export default function OnboardingScreen() {
           Alert.alert("Duplicate Email", "Each member needs their own unique email address.");
           return;
         }
-        if (await isEmailRegistered(email1)) {
+        if (await emailTakenByOther(email1)) {
           Alert.alert("Email Already Registered", `${email1.trim()} is already linked to a DuoDate account. Please use a different email for ${name1 || "Person 1"}.`);
           return;
         }
-        if (await isEmailRegistered(email2)) {
+        if (await emailTakenByOther(email2)) {
           Alert.alert("Email Already Registered", `${email2.trim()} is already linked to a DuoDate account. Please use a different email for ${name2 || "Person 2"}.`);
           return;
         }
@@ -265,7 +297,7 @@ export default function OnboardingScreen() {
         for (let i = 0; i < memberInputs.length; i++) {
           const m = memberInputs[i];
           if (!m.name.trim()) continue;
-          if (seen.has(m.password) || (await isPasswordRegistered(m.password))) {
+          if (seen.has(m.password) || (await passwordTakenByOther(m.email, m.password))) {
             rejectPasswordReuse(m.name.trim(), m.password, passwordSetters[i]);
             return;
           }
@@ -284,11 +316,11 @@ export default function OnboardingScreen() {
           rejectPasswordReuse(name2 || "Person 2", password2, setPassword2);
           return;
         }
-        if (await isPasswordRegistered(password1)) {
+        if (await passwordTakenByOther(email1, password1)) {
           rejectPasswordReuse(name1 || "Person 1", password1, setPassword1);
           return;
         }
-        if (await isPasswordRegistered(password2)) {
+        if (await passwordTakenByOther(email2, password2)) {
           rejectPasswordReuse(name2 || "Person 2", password2, setPassword2);
           return;
         }
