@@ -321,9 +321,9 @@ export default function DiscoverScreen() {
           keyExtractor={(c) => c.id}
           renderItem={renderItem}
           getItemLayout={getItemLayout}
-          pagingEnabled
           snapToInterval={cardHeight}
           snapToAlignment="start"
+          disableIntervalMomentum
           decelerationRate="fast"
           showsVerticalScrollIndicator={false}
           onViewableItemsChanged={onViewableItemsChanged}
