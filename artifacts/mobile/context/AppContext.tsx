@@ -22,7 +22,7 @@ import {
   MessageItem,
   type Couple,
 } from "@/data/mockData";
-import { hashPassword } from "@/utils/auth";
+import { hashPassword, passwordFingerprint, type StoredCredential } from "@/utils/auth";
 import type { BusinessLink } from "@/constants/businessLinks";
 import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
 import {
@@ -191,6 +191,7 @@ const STORAGE_KEYS = {
   MY_STORY:      "@duodate:myStory",
   POST_COMMENTS: "@duodate:postComments",
   CREDENTIALS:   "@duodate:credentials",
+  PASSWORD_FPS:  "@duodate:passwordFingerprints",
   USAGE:         "@duodate:usage",
   FOLLOWING:     "@duodate:following",
   SENT_VIBES:    "@duodate:sentVibes",
@@ -294,6 +295,8 @@ interface AppContextType {
   dismissUpgrade: () => void;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
   saveCredentials: (entries: { email: string; password: string }[]) => Promise<void>;
+  isEmailRegistered: (email: string) => Promise<boolean>;
+  isPasswordRegistered: (password: string) => Promise<boolean>;
   updateProfile: (partial: Partial<MyProfile>) => void;
   likeCouple: (id: string) => Promise<boolean>;
   passCouple: (id: string) => void;
@@ -717,11 +720,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   async function saveCredentials(entries: { email: string; password: string }[]) {
     const valid = entries.filter((e) => e.email.trim() && e.password);
     if (valid.length === 0) return;
-    const hashed = await Promise.all(
-      valid.map(async (e) => [e.email.trim().toLowerCase(), await hashPassword(e.password)] as const),
-    );
-    const record = Object.fromEntries(hashed);
+    // Accumulate the registry across accounts so previously-used emails and
+    // passwords stay reserved and cannot be reused by a different user.
+    const existingRaw = await AsyncStorage.getItem(STORAGE_KEYS.CREDENTIALS);
+    const record: Record<string, StoredCredential> = existingRaw ? JSON.parse(existingRaw) : {};
+    for (const e of valid) {
+      record[e.email.trim().toLowerCase()] = await hashPassword(e.password);
+    }
     await AsyncStorage.setItem(STORAGE_KEYS.CREDENTIALS, JSON.stringify(record));
+
+    const fpRaw = await AsyncStorage.getItem(STORAGE_KEYS.PASSWORD_FPS);
+    const fps: string[] = fpRaw ? JSON.parse(fpRaw) : [];
+    for (const e of valid) {
+      const fp = await passwordFingerprint(e.password);
+      if (!fps.includes(fp)) fps.push(fp);
+    }
+    await AsyncStorage.setItem(STORAGE_KEYS.PASSWORD_FPS, JSON.stringify(fps));
+  }
+
+  // True if this email already belongs to a registered account/member.
+  async function isEmailRegistered(email: string): Promise<boolean> {
+    const raw = await AsyncStorage.getItem(STORAGE_KEYS.CREDENTIALS);
+    if (!raw) return false;
+    const record = JSON.parse(raw) as Record<string, unknown>;
+    return Object.prototype.hasOwnProperty.call(record, email.trim().toLowerCase());
+  }
+
+  // True if this exact password is already in use by another account/member.
+  async function isPasswordRegistered(password: string): Promise<boolean> {
+    if (!password) return false;
+    const raw = await AsyncStorage.getItem(STORAGE_KEYS.PASSWORD_FPS);
+    if (!raw) return false;
+    const fps = JSON.parse(raw) as string[];
+    const fp = await passwordFingerprint(password);
+    return fps.includes(fp);
   }
 
   function updateProfile(partial: Partial<MyProfile>) {
@@ -1363,6 +1395,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         dismissUpgrade,
         setupProfile,
         saveCredentials,
+        isEmailRegistered,
+        isPasswordRegistered,
         updateProfile,
         likeCouple,
         passCouple,

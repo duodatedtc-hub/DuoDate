@@ -346,6 +346,16 @@ export default function FeedScreen() {
             <Text style={ss.wordmarkText}>DuoDate</Text>
           </View>
           <View style={ss.headerActions}>
+            {(isPremium || profile?.accountType === "business") && (
+              <TouchableOpacity
+                style={ss.bizHubBtn}
+                activeOpacity={0.85}
+                onPress={() => router.push("/business-hub" as any)}
+              >
+                <Feather name="briefcase" size={14} color="#fff" />
+                <Text style={ss.bizHubBtnText}>View Business Hub</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={[ss.headerBtn, { backgroundColor: "#fff", borderColor: "#000" }]}
               activeOpacity={0.8}
@@ -402,7 +412,7 @@ export default function FeedScreen() {
             <View style={ss.myStoryAddBadge}>
               <Feather name="plus" size={12} color="#fff" />
             </View>
-            <Text style={ss.myStoryLabel} numberOfLines={1}>Your Story</Text>
+            <Text style={ss.myStoryLabel} numberOfLines={1}>Our Story</Text>
           </TouchableOpacity>
 
           <ScrollView
@@ -1049,6 +1059,12 @@ const ss = StyleSheet.create({
     backgroundColor: "#FF8C42",
     borderWidth: 1, borderColor: "#FFFFFF",
   },
+  bizHubBtn: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    height: 38, paddingHorizontal: 14, borderRadius: 19,
+    backgroundColor: "#6C3BFF",
+  },
+  bizHubBtnText: { color: "#fff", fontSize: 13, fontWeight: "600" },
 
   // Stories
   storiesSection: { paddingVertical: 12, backgroundColor: "#FFFFFF" },

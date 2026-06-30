@@ -19,3 +19,4 @@
 - [Premium design system](premium-design-system.md) — Hinge-level editorial refinement; purple=accent-only, hairline borders, soft black shadows, radii 20/14/10, SemiBold, Feather icons over emoji; spec at .local/duodate-design-system.md
 - [Clerk Expo v3 Android crash](clerk-expo-android.md) — @clerk/expo v3 blank-screens on Android Expo Go (top-level requireNativeModule throws); web/iOS fine; needs dev build, don't patch node_modules
 - [Account/house chat](account-house-chat.md) — frontend-only AsyncStorage private chat for shared-account holders; "speaking as" member selector; reset in setupProfile
+- [Credential uniqueness](credential-uniqueness.md) — emails+passwords reserved across all accounts via accumulated CREDENTIALS + salt-free PASSWORD_FPS; reuse→suggest variations; saveCredentials must accumulate not overwrite

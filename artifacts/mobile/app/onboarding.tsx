@@ -21,7 +21,7 @@ import type { AccountType } from "@/context/AppContext";
 import { LINK_PLATFORMS, linkMeta, type BusinessLink, type BusinessLinkType } from "@/constants/businessLinks";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
-import { isValidPassword, passwordIssue } from "@/utils/auth";
+import { isValidPassword, passwordIssue, suggestPasswordVariations } from "@/utils/auth";
 import { persistMedia } from "@/utils/media";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import BackgroundDecor from "@/components/BackgroundDecor";
@@ -73,7 +73,7 @@ export default function OnboardingScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { setupProfile, saveCredentials } = useApp();
+  const { setupProfile, saveCredentials, isEmailRegistered, isPasswordRegistered } = useApp();
 
   const [step, setStep] = useState(1);
   const [category, setCategory] = useState<null | "social" | "business">(null);
@@ -124,8 +124,27 @@ export default function OnboardingScreen() {
     { name: name4, email: email4, password: password4 },
     { name: name5, email: email5, password: password5 },
   ];
+  const passwordSetters = [setPassword1, setPassword2, setPassword3, setPassword4, setPassword5];
 
-  function goNext() {
+  // Reject a reused password and offer strong variations the user can adopt.
+  function rejectPasswordReuse(label: string, password: string, setter: (s: string) => void) {
+    const variations = suggestPasswordVariations(password);
+    const suggestion = variations[0];
+    const list = variations.map((v) => `• ${v}`).join("\n");
+    Alert.alert(
+      "Password Already in Use",
+      `${label}'s password is already used by another member or account. Every person needs their own unique password.` +
+        (list ? `\n\nTry a variation:\n${list}` : ""),
+      suggestion
+        ? [
+            { text: "Edit", style: "cancel" },
+            { text: `Use "${suggestion}"`, onPress: () => setter(suggestion) },
+          ]
+        : [{ text: "OK" }],
+    );
+  }
+
+  async function goNext() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     const namedMembers = memberInputs.filter((m) => m.name.trim());
@@ -177,6 +196,12 @@ export default function OnboardingScreen() {
           Alert.alert("Duplicate Email", "Each member needs their own unique email address.");
           return;
         }
+        for (const m of namedMembers) {
+          if (await isEmailRegistered(m.email)) {
+            Alert.alert("Email Already Registered", `${m.email.trim()} is already linked to a DuoDate account. Please use a different email for ${m.name.trim()}.`);
+            return;
+          }
+        }
       } else {
         if (!isValidEmail(email1)) {
           Alert.alert("Invalid Email", `Please enter a valid email address for ${name1 || "Person 1"}.`);
@@ -190,6 +215,14 @@ export default function OnboardingScreen() {
           Alert.alert("Duplicate Email", "Each member needs their own unique email address.");
           return;
         }
+        if (await isEmailRegistered(email1)) {
+          Alert.alert("Email Already Registered", `${email1.trim()} is already linked to a DuoDate account. Please use a different email for ${name1 || "Person 1"}.`);
+          return;
+        }
+        if (await isEmailRegistered(email2)) {
+          Alert.alert("Email Already Registered", `${email2.trim()} is already linked to a DuoDate account. Please use a different email for ${name2 || "Person 2"}.`);
+          return;
+        }
       }
     }
 
@@ -201,10 +234,15 @@ export default function OnboardingScreen() {
             return;
           }
         }
-        const pws = namedMembers.map((m) => m.password);
-        if (new Set(pws).size !== pws.length) {
-          Alert.alert("Use Separate Passwords", "Each member must have their own unique password for security.");
-          return;
+        const seen = new Set<string>();
+        for (let i = 0; i < memberInputs.length; i++) {
+          const m = memberInputs[i];
+          if (!m.name.trim()) continue;
+          if (seen.has(m.password) || (await isPasswordRegistered(m.password))) {
+            rejectPasswordReuse(m.name.trim(), m.password, passwordSetters[i]);
+            return;
+          }
+          seen.add(m.password);
         }
       } else {
         if (!isValidPassword(password1)) {
@@ -216,7 +254,15 @@ export default function OnboardingScreen() {
           return;
         }
         if (password1 === password2) {
-          Alert.alert("Use Separate Passwords", "Each member must have their own unique password for security.");
+          rejectPasswordReuse(name2 || "Person 2", password2, setPassword2);
+          return;
+        }
+        if (await isPasswordRegistered(password1)) {
+          rejectPasswordReuse(name1 || "Person 1", password1, setPassword1);
+          return;
+        }
+        if (await isPasswordRegistered(password2)) {
+          rejectPasswordReuse(name2 || "Person 2", password2, setPassword2);
           return;
         }
       }
