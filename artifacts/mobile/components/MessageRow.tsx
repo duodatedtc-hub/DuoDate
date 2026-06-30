@@ -3,6 +3,8 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
 import type { Couple, MessageItem } from "@/data/mockData";
 
+const UNREAD_GREEN = "#1E7F50";
+
 interface MessageRowProps {
   couple: Couple;
   lastMessage: MessageItem | undefined;
@@ -27,32 +29,35 @@ function formatTime(timestamp: string) {
 export default function MessageRow({ couple, lastMessage, unread, onPress }: MessageRowProps) {
   const colors = useColors();
   const initials = couple.names[0][0].toUpperCase() + couple.names[1][0].toUpperCase();
+  const preview = lastMessage
+    ? lastMessage.senderId === "me"
+      ? `You: ${lastMessage.text}`
+      : lastMessage.text
+    : "Say hello!";
 
   return (
-    <TouchableOpacity
-      style={[styles.row, { borderColor: "#000000"}]}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
+    <TouchableOpacity style={styles.row} onPress={onPress} activeOpacity={0.6}>
       <View style={[styles.avatar, { backgroundColor: couple.gradientColors[0] }]}>
         <Text style={styles.avatarText}>{initials}</Text>
-        {couple.verified && <View style={[styles.verifiedDot, { borderColor: "#000000"}]} />}
+        {couple.verified && <View style={styles.verifiedDot} />}
       </View>
 
       <View style={styles.content}>
         <View style={styles.topRow}>
           <Text
-            style={[
-              styles.names,
-              { color: colors.foreground },
-              unread && styles.bold,
-            ]}
+            style={[styles.names, { color: colors.foreground }, unread && styles.bold]}
             numberOfLines={1}
           >
             {couple.names[0]} & {couple.names[1]}
           </Text>
           {lastMessage && (
-            <Text style={[styles.time, { color: colors.mutedForeground }]}>
+            <Text
+              style={[
+                styles.time,
+                { color: unread ? UNREAD_GREEN : colors.mutedForeground },
+                unread && styles.bold,
+              ]}
+            >
               {formatTime(lastMessage.timestamp)}
             </Text>
           )}
@@ -67,14 +72,10 @@ export default function MessageRow({ couple, lastMessage, unread, onPress }: Mes
             ]}
             numberOfLines={1}
           >
-            {lastMessage
-              ? lastMessage.senderId === "me"
-                ? `You: ${lastMessage.text}`
-                : lastMessage.text
-              : "Say hello!"}
+            {preview}
           </Text>
           {unread && (
-            <View style={[styles.unreadBadge, { backgroundColor: colors.primary }]}>
+            <View style={[styles.unreadBadge, { backgroundColor: UNREAD_GREEN }]}>
               <Text style={styles.unreadText}>1</Text>
             </View>
           )}
@@ -88,30 +89,20 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    marginHorizontal: 20,
-    marginBottom: 10,
+    paddingLeft: 16,
     gap: 12,
     backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    borderWidth: 1,
-    shadowColor: "#4C29B3",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 2,
   },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
   avatarText: {
-    fontSize: 20,
+    fontSize: 19,
     fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
   },
@@ -124,15 +115,21 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     backgroundColor: "#34659E",
     borderWidth: 2,
+    borderColor: "#FFFFFF",
   },
   content: {
     flex: 1,
-    gap: 4,
+    paddingVertical: 13,
+    paddingRight: 16,
+    gap: 5,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(0,0,0,0.08)",
   },
   topRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
   names: {
     fontSize: 16,
@@ -157,12 +154,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   boldPreview: {
-    fontFamily: "Inter_600SemiBold",
+    fontFamily: "Inter_500Medium",
   },
   unreadBadge: {
-    width: 20,
+    minWidth: 20,
     height: 20,
     borderRadius: 10,
+    paddingHorizontal: 6,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: 8,

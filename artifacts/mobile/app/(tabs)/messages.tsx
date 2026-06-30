@@ -1,9 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useEffect } from "react";
-import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { FlatList, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import BackgroundDecor from "@/components/BackgroundDecor";
 import MessageRow from "@/components/MessageRow";
 import NotificationPrompt from "@/components/NotificationPrompt";
 import { useApp } from "@/context/AppContext";
@@ -41,11 +40,19 @@ export default function MessagesScreen() {
       return new Date(b.last.timestamp).getTime() - new Date(a.last.timestamp).getTime();
     });
 
+  const [query, setQuery] = useState("");
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return sortedConversations;
+    return sortedConversations.filter(({ couple }) =>
+      `${couple.names[0]} ${couple.names[1]}`.toLowerCase().includes(q),
+    );
+  }, [query, sortedConversations]);
+
   const topPad = Platform.OS === "web" ? 18 : insets.top + 4;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <BackgroundDecor variant="cool" />
       <View style={[styles.header, { paddingTop: topPad }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>Messages</Text>
         <View style={styles.headerRight}>
@@ -57,20 +64,44 @@ export default function MessagesScreen() {
         </View>
       </View>
 
+      <View style={styles.searchWrap}>
+        <View style={[styles.searchBox, { backgroundColor: colors.muted }]}>
+          <Feather name="search" size={16} color={colors.mutedForeground} />
+          <TextInput
+            style={[styles.searchInput, { color: colors.foreground }]}
+            placeholder="Search"
+            placeholderTextColor={colors.mutedForeground}
+            value={query}
+            onChangeText={setQuery}
+            returnKeyType="search"
+          />
+        </View>
+      </View>
+
       <FlatList
-        data={sortedConversations}
+        data={filtered}
         keyExtractor={(item) => item.couple.id}
         showsVerticalScrollIndicator={false}
-        scrollEnabled={sortedConversations.length > 0}
+        scrollEnabled={filtered.length > 0}
         contentContainerStyle={styles.list}
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Feather name="message-circle" size={48} color={colors.mutedForeground} />
-            <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No messages yet</Text>
-            <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
-              Match with couples on the Discover tab to start conversations.
-            </Text>
-          </View>
+          query.trim() ? (
+            <View style={styles.emptyState}>
+              <Feather name="search" size={48} color={colors.mutedForeground} />
+              <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No matches found</Text>
+              <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
+                No conversations match “{query.trim()}”.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.emptyState}>
+              <Feather name="message-circle" size={48} color={colors.mutedForeground} />
+              <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No messages yet</Text>
+              <Text style={[styles.emptySub, { color: colors.mutedForeground }]}>
+                Match with couples on the Discover tab to start conversations.
+              </Text>
+            </View>
+          )
         }
         renderItem={({ item }) => (
           <MessageRow
@@ -122,7 +153,22 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     color: "#fff",
   },
-  list: { paddingTop: 6, paddingBottom: 100 },
+  searchWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    height: 38,
+    borderRadius: 19,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
+    paddingVertical: 0,
+  },
+  list: { paddingTop: 2, paddingBottom: 100 },
   emptyState: {
     alignItems: "center",
     gap: 12,

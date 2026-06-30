@@ -28,3 +28,4 @@
 - [Credential uniqueness](credential-uniqueness.md) — emails+passwords reserved across all accounts via accumulated CREDENTIALS + salt-free PASSWORD_FPS; reuse→suggest variations; saveCredentials must accumulate not overwrite
 - [Duo detail fields](duo-detail-fields.md) — relationship/together(YYYY-MM)/kids/faith for couple+friends only, PUBLIC; optional pickers need explicit Clear for every account type, not just gated ones
 - [Our Story Q&A](our-story-qa.md) — fixed 5-Q duoAnswers[] below About; duo→group word-swap; enforce 50-char in spec+client; reminder effect must dep on hydrated profile + ref-guard
+- [WhatsApp-style messages](whatsapp-messages-style.md) — Messages list + chat intentionally mimic WhatsApp (beige wallpaper, green/white tail bubbles, inline time+ticks, full-width rows, green unread); EXCEPTION to global deep/black-border theme, don't re-flatten

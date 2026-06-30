@@ -56,12 +56,21 @@ const SAFETY_COPY: Record<Exclude<SafetyWarning, null>, string> = {
     "This message may be inappropriate or unwarranted. Please keep your conversations respectful.",
 };
 
+// WhatsApp-style chat palette
+const WALLPAPER = "#ECE5DD";
+const OUT_BUBBLE = "#D9FDD3";
+const IN_BUBBLE = "#FFFFFF";
+const BUBBLE_TEXT = "#0B141A";
+const BUBBLE_META = "rgba(0,0,0,0.45)";
+const TICK_BLUE = "#53BDEB";
+const SEND_GREEN = "#1E7F50";
+
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { conversations, sendMessage, profile, isVerifiedBusiness } = useApp();
+  const { conversations, sendMessage, isVerifiedBusiness } = useApp();
   const [inputText, setInputText] = useState("");
   const flatListRef = useRef<FlatList>(null);
 
@@ -76,7 +85,6 @@ export default function ChatScreen() {
   const couple = MOCK_COUPLES.find((c) => c.id === id);
   const business = couple ? undefined : getBusiness(id ?? "");
   const messages: MessageItem[] = conversations[id ?? ""] ?? [];
-  const systemMessages = messages.filter((m) => m.senderId === "system");
   const realMessages = messages.filter((m) => m.senderId !== "system");
 
   // Safety: warn (never block) when a draft contains personal details or
@@ -172,7 +180,7 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, { backgroundColor: WALLPAPER }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       keyboardVerticalOffset={0}
     >
@@ -241,77 +249,48 @@ export default function ChatScreen() {
         }
         renderItem={({ item }) => {
           const isMe = item.senderId === "me";
-          const senderName = isMe
-            ? (profile?.accountName?.trim() ||
-               [profile?.name1, profile?.name2].filter(Boolean).join(" & ") ||
-               "You")
-            : target.title;
           return (
             <View style={[styles.msgRow, isMe ? styles.msgRowMe : styles.msgRowThem]}>
-              {!isMe && (
-                <View style={[styles.msgAvatar, { backgroundColor: target.gradient0 }]}>
-                  <Text style={styles.msgAvatarText}>{target.initials[0]}</Text>
-                </View>
-              )}
-              <View style={{ maxWidth: "75%", gap: 3 }}>
-                <Text
-                  style={[
-                    styles.msgSender,
-                    { color: colors.mutedForeground, textAlign: isMe ? "right" : "left" },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {senderName}
-                </Text>
-                <View
-                  style={[
-                    styles.bubble,
-                    isMe
-                      ? { backgroundColor: colors.primary }
-                      : { backgroundColor: colors.card },
-                  ]}
-                >
-                  {item.kind === "collab-request" && (
-                    <View style={[styles.attachHead, { borderBottomColor: "#000000"}]}>
-                      <Feather name="git-merge" size={13} color={isMe ? "#fff" : colors.primary} />
-                      <Text style={[styles.attachHeadText, { color: isMe ? "#fff" : colors.primary }]}>
-                        Collaboration · {item.meta?.collabType ?? "Partnership"}
-                      </Text>
-                    </View>
-                  )}
-                  {item.kind === "product-share" && (
-                    <View style={[styles.attachHead, { borderBottomColor: "#000000"}]}>
-                      <Feather name="shopping-bag" size={13} color={isMe ? "#fff" : colors.primary} />
-                      <Text style={[styles.attachHeadText, { color: isMe ? "#fff" : colors.primary }]} numberOfLines={1}>
-                        {item.meta?.productName ?? "Product"}
-                        {item.meta?.price ? ` · ${item.meta.price}` : ""}
-                      </Text>
-                    </View>
-                  )}
-                  <Text
-                    style={[
-                      styles.bubbleText,
-                      { color: isMe ? "#fff" : colors.foreground },
-                    ]}
+              <View style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleThem]}>
+                {item.kind === "collab-request" && (
+                  <View style={styles.attachHead}>
+                    <Feather name="git-merge" size={13} color={colors.primary} />
+                    <Text style={[styles.attachHeadText, { color: colors.primary }]}>
+                      Collaboration · {item.meta?.collabType ?? "Partnership"}
+                    </Text>
+                  </View>
+                )}
+                {item.kind === "product-share" && (
+                  <View style={styles.attachHead}>
+                    <Feather name="shopping-bag" size={13} color={colors.primary} />
+                    <Text style={[styles.attachHeadText, { color: colors.primary }]} numberOfLines={1}>
+                      {item.meta?.productName ?? "Product"}
+                      {item.meta?.price ? ` · ${item.meta.price}` : ""}
+                    </Text>
+                  </View>
+                )}
+                <Text style={styles.bubbleText}>{item.text}</Text>
+                {item.kind === "product-share" && item.meta?.url ? (
+                  <TouchableOpacity
+                    style={styles.attachLinkRow}
+                    onPress={() => openWebsite(item.meta?.url)}
+                    activeOpacity={0.8}
                   >
-                    {item.text}
-                  </Text>
-                  {item.kind === "product-share" && item.meta?.url ? (
-                    <TouchableOpacity
-                      style={styles.attachLinkRow}
-                      onPress={() => openWebsite(item.meta?.url)}
-                      activeOpacity={0.8}
-                    >
-                      <Feather name="external-link" size={12} color={isMe ? "#fff" : colors.primary} />
-                      <Text style={[styles.attachLinkText, { color: isMe ? "#fff" : colors.primary }]} numberOfLines={1}>
-                        {item.meta.url.replace(/^https?:\/\//, "")}
-                      </Text>
-                    </TouchableOpacity>
-                  ) : null}
+                    <Feather name="external-link" size={12} color={colors.primary} />
+                    <Text style={[styles.attachLinkText, { color: colors.primary }]} numberOfLines={1}>
+                      {item.meta.url.replace(/^https?:\/\//, "")}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+                <View style={styles.metaRow}>
+                  <Text style={styles.metaTime}>{formatTime(item.timestamp)}</Text>
+                  {isMe && (
+                    <View style={styles.ticks}>
+                      <Feather name="check" size={13} color={TICK_BLUE} style={{ marginRight: -7 }} />
+                      <Feather name="check" size={13} color={TICK_BLUE} />
+                    </View>
+                  )}
                 </View>
-                <Text style={[styles.timestamp, { color: colors.mutedForeground, textAlign: isMe ? "right" : "left" }]}>
-                  {formatTime(item.timestamp)}
-                </Text>
               </View>
             </View>
           );
@@ -376,7 +355,7 @@ export default function ChatScreen() {
         <TouchableOpacity
           style={[
             styles.sendBtn,
-            { backgroundColor: inputText.trim() ? colors.primary : colors.muted },
+            { backgroundColor: inputText.trim() ? SEND_GREEN : colors.muted },
           ]}
           onPress={handleSend}
           disabled={!inputText.trim()}
@@ -523,50 +502,50 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   messagesList: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 12,
+    gap: 2,
   },
   msgRow: {
     flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 8,
-    marginBottom: 6,
+    marginBottom: 2,
+    paddingHorizontal: 4,
   },
   msgRowMe: { justifyContent: "flex-end" },
   msgRowThem: { justifyContent: "flex-start" },
-  msgAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  msgAvatarText: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    color: "#fff",
-  },
-  msgSender: {
-    fontSize: 11,
-    fontFamily: "Inter_600SemiBold",
-    paddingHorizontal: 4,
-  },
   bubble: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 18,
+    maxWidth: "82%",
+    paddingHorizontal: 9,
+    paddingTop: 6,
+    paddingBottom: 5,
+    borderRadius: 9,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.13,
+    shadowRadius: 1,
+    elevation: 1,
   },
+  bubbleMe: { backgroundColor: OUT_BUBBLE, borderTopRightRadius: 2 },
+  bubbleThem: { backgroundColor: IN_BUBBLE, borderTopLeftRadius: 2 },
   bubbleText: {
     fontSize: 15,
     fontFamily: "Inter_400Regular",
-    lineHeight: 21,
+    lineHeight: 20,
+    color: BUBBLE_TEXT,
   },
-  timestamp: {
-    fontSize: 11,
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 3,
+    marginTop: 2,
+  },
+  metaTime: {
+    fontSize: 10.5,
     fontFamily: "Inter_400Regular",
-    paddingHorizontal: 4,
+    color: BUBBLE_META,
   },
+  ticks: { flexDirection: "row", alignItems: "center" },
   icebreakerSection: {
     gap: 8,
     paddingTop: 8,
@@ -645,6 +624,7 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     marginBottom: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(0,0,0,0.1)",
   },
   attachHeadText: { fontSize: 12, fontFamily: "Inter_600SemiBold", flexShrink: 1 },
   attachLinkRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
