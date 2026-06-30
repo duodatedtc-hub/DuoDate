@@ -12,7 +12,7 @@ export default function AnalyticsScreen() {
   const c = BIZ;
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { businessAnalytics: a, isPremium, upgradeToPremium, isVerifiedBusiness } = useApp();
+  const { businessAnalytics: a, isVerifiedBusiness } = useApp();
 
   const headline: { key: string; label: string; value: number; icon: any; tint: string }[] = [
     { key: "views", label: "Profile views", value: a.profileViews, icon: "eye", tint: c.primary },
@@ -40,27 +40,13 @@ export default function AnalyticsScreen() {
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
 
-  if (!isPremium) {
+  if (!isVerifiedBusiness) {
     return (
       <BusinessLockedScreen
         icon="bar-chart-2"
         title="Business Analytics"
         subtitle="Your performance at a glance"
-        message="Business Analytics is a Premium feature. Upgrade to unlock performance insights for your business."
-        ctaLabel="Upgrade to Premium"
-        onCta={upgradeToPremium}
-        onBack={() => router.back()}
-      />
-    );
-  }
-
-  if (!isVerifiedBusiness) {
-    return (
-      <BusinessLockedScreen
-        icon="shield"
-        title="Business Analytics"
-        subtitle="Your performance at a glance"
-        message="Analytics are available for verified business accounts. Verify your business in the Business Hub to track profile views, engagement and leads."
+        message="Analytics are available for Premium business accounts. Open the Business Hub to upgrade and track profile views, engagement and leads."
         ctaLabel="Go to Business Hub"
         onCta={() => router.push("/business-hub" as any)}
         onBack={() => router.back()}

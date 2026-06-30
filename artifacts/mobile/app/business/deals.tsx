@@ -18,7 +18,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
-import { BusinessLockedScreen } from "@/components/BusinessGate";
 import { BIZ, expiresIn } from "@/utils/businessUi";
 import { getBusiness, type BusinessDeal } from "@/data/businessData";
 
@@ -39,8 +38,6 @@ export default function DealsScreen() {
     claimedDeals,
     claimDeal,
     createBusinessDeal,
-    isPremium,
-    upgradeToPremium,
     isVerifiedBusiness,
   } = useApp();
 
@@ -54,8 +51,8 @@ export default function DealsScreen() {
     Haptics.selectionAsync();
     if (!isVerifiedBusiness) {
       Alert.alert(
-        "Verified businesses only",
-        "Creating DuoDate Deals requires a verified business account. Verify your business in the Business Hub.",
+        "Premium businesses only",
+        "Creating DuoDate Deals requires a Premium business account. Upgrade to Premium in the Business Hub.",
       );
       return;
     }
@@ -84,20 +81,6 @@ export default function DealsScreen() {
   }
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
-
-  if (!isPremium) {
-    return (
-      <BusinessLockedScreen
-        icon="tag"
-        title="DuoDate Deals"
-        subtitle="Exclusive offers for duos"
-        message="DuoDate Deals is a Premium feature. Upgrade to discover and claim exclusive offers from couple-run businesses."
-        ctaLabel="Upgrade to Premium"
-        onCta={upgradeToPremium}
-        onBack={() => router.back()}
-      />
-    );
-  }
 
   return (
     <View style={[s.container, { backgroundColor: c.background }]}>

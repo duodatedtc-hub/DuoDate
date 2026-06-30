@@ -22,7 +22,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
 import MediaView from "@/components/MediaView";
-import { BusinessLockedScreen } from "@/components/BusinessGate";
 import { BIZ, isImageUri, openWebsite, timeAgo } from "@/utils/businessUi";
 import { persistMedia } from "@/utils/media";
 import {
@@ -64,8 +63,6 @@ export default function BusinessFeedScreen() {
     addBusinessComment,
     voteBusinessPoll,
     businessPollVotes,
-    isPremium,
-    upgradeToPremium,
     isVerifiedBusiness,
     requestBusinessConnection,
     businessConnections,
@@ -133,8 +130,8 @@ export default function BusinessFeedScreen() {
     Haptics.selectionAsync();
     if (!isVerifiedBusiness) {
       Alert.alert(
-        "Verified businesses only",
-        "Posting on the Business Hub requires a verified business account. Verify your business in the Business Hub.",
+        "Premium businesses only",
+        "Posting on the Business Hub requires a Premium business account. Upgrade to Premium in the Business Hub.",
       );
       return;
     }
@@ -210,8 +207,8 @@ export default function BusinessFeedScreen() {
     Haptics.selectionAsync();
     if (!isVerifiedBusiness) {
       Alert.alert(
-        "Verified businesses only",
-        "Messaging other businesses requires a verified business account. Verify your business in the Business Hub.",
+        "Premium businesses only",
+        "Messaging other businesses requires a Premium business account. Upgrade to Premium in the Business Hub.",
       );
       return;
     }
@@ -231,8 +228,8 @@ export default function BusinessFeedScreen() {
     if (!canSubmit) return;
     if (!canPost) {
       Alert.alert(
-        "Verified businesses only",
-        "Posting on the Business Hub requires a verified business account. Verify your business in the Business Hub.",
+        "Premium businesses only",
+        "Posting on the Business Hub requires a Premium business account. Upgrade to Premium in the Business Hub.",
       );
       return;
     }
@@ -305,20 +302,6 @@ export default function BusinessFeedScreen() {
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
 
-  if (!isPremium) {
-    return (
-      <BusinessLockedScreen
-        icon="grid"
-        title="Business Feed"
-        subtitle="Updates, products & polls"
-        message="The Business Feed is a Premium feature. Upgrade to follow business updates, products, polls and offers across DuoDate."
-        ctaLabel="Upgrade to Premium"
-        onCta={upgradeToPremium}
-        onBack={() => router.back()}
-      />
-    );
-  }
-
   return (
     <View style={[s.container, { backgroundColor: c.background }]}>
       <View style={[s.header, { paddingTop: topPad + 8 }]}>
@@ -344,7 +327,7 @@ export default function BusinessFeedScreen() {
                 {!isVerifiedBusiness && (
                   <View style={[s.premiumPill, { backgroundColor: c.primary + "15", borderColor: c.primary + "40" }]}>
                     <Feather name="shield" size={11} color={c.primary} />
-                    <Text style={[s.premiumPillText, { color: c.primary }]}>Verify</Text>
+                    <Text style={[s.premiumPillText, { color: c.primary }]}>Premium</Text>
                   </View>
                 )}
               </TouchableOpacity>

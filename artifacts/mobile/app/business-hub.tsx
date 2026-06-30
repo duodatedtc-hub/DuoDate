@@ -15,7 +15,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
-import { BusinessLockedScreen } from "@/components/BusinessGate";
 import { BIZ, isImageUri, openWebsite } from "@/utils/businessUi";
 import { MOCK_BUSINESSES } from "@/data/businessData";
 
@@ -41,19 +40,17 @@ export default function BusinessHubScreen() {
     collabOpportunities,
     businessMatches,
     businessPosts,
-    isPremium,
     upgradeToPremium,
     isVerifiedBusiness,
-    verifyBusiness,
   } = useApp();
 
   const isBusiness = profile?.accountType === "business";
   const businessName = profile?.business?.name || profile?.accountName || "";
   const showVerifyCta = isBusiness && !isVerifiedBusiness;
 
-  function handleVerify() {
+  function handleUpgrade() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    verifyBusiness();
+    upgradeToPremium();
   }
 
   const pending = Object.values(businessConnections).filter((v) => v === "pending").length;
@@ -143,20 +140,6 @@ export default function BusinessHubScreen() {
   }
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
-
-  if (!isPremium) {
-    return (
-      <BusinessLockedScreen
-        icon="briefcase"
-        title="DuoDate Business Hub"
-        subtitle="Your networking platform"
-        message="The Business Hub is a Premium feature. Upgrade to discover couple-run brands, collaborate, match and share deals across the community."
-        ctaLabel="Upgrade to Premium"
-        onCta={upgradeToPremium}
-        onBack={() => router.back()}
-      />
-    );
-  }
 
   return (
     <View style={[s.container, { backgroundColor: c.background }]}>
@@ -290,7 +273,7 @@ export default function BusinessHubScreen() {
             <View style={[s.gateNote, { backgroundColor: c.primary + "0A", borderColor: c.border }]}>
               <Feather name="info" size={16} color={c.primary} />
               <Text style={[s.gateNoteText, { color: c.mutedForeground }]}>
-                Browse freely. Posting, collaborating, matching and creating deals need a verified business account.
+                Browse freely. Posting, collaborating, matching and creating deals need a Premium business account.
               </Text>
             </View>
           </View>
@@ -300,19 +283,19 @@ export default function BusinessHubScreen() {
           <View style={s.section}>
             <View style={[s.verifyCard, { backgroundColor: c.card, borderColor: c.primary + "33" }]}>
               <View style={[s.verifyIcon, { backgroundColor: c.primary + "14" }]}>
-                <Feather name="shield" size={20} color={c.primary} />
+                <Feather name="star" size={20} color={c.primary} />
               </View>
-              <Text style={[s.verifyTitle, { color: c.foreground }]}>Verify your business</Text>
+              <Text style={[s.verifyTitle, { color: c.foreground }]}>Unlock business tools</Text>
               <Text style={[s.verifyText, { color: c.mutedForeground }]}>
-                Verification unlocks posting, collaborations, matching, deals and analytics. A one-off £25 verification fee applies.
+                Premium unlocks posting, collaborations, matching, deals and analytics for your business.
               </Text>
               <TouchableOpacity
                 style={[s.verifyBtn, { backgroundColor: c.primary }]}
                 activeOpacity={0.85}
-                onPress={handleVerify}
+                onPress={handleUpgrade}
               >
-                <Feather name="check-circle" size={15} color="#fff" />
-                <Text style={s.verifyBtnText}>Verify now · £25</Text>
+                <Feather name="star" size={15} color="#fff" />
+                <Text style={s.verifyBtnText}>Upgrade to Premium</Text>
               </TouchableOpacity>
             </View>
           </View>

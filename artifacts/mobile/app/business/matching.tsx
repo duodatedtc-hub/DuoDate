@@ -17,7 +17,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
-import { BusinessLockedScreen } from "@/components/BusinessGate";
 import { BIZ } from "@/utils/businessUi";
 import { matchingCandidates, getBusiness, type BusinessCard } from "@/data/businessData";
 
@@ -34,8 +33,6 @@ export default function BusinessMatchingScreen() {
     businessMatches,
     requestBusinessConnection,
     businessConnections,
-    isPremium,
-    upgradeToPremium,
     isVerifiedBusiness,
   } = useApp();
 
@@ -84,8 +81,8 @@ export default function BusinessMatchingScreen() {
   function gateAlert() {
     Haptics.selectionAsync();
     Alert.alert(
-      "Verified businesses only",
-      "Swiping to match with other businesses requires a verified business account. Verify your business in the Business Hub.",
+      "Premium businesses only",
+      "Swiping to match with other businesses requires a Premium business account. Upgrade to Premium in the Business Hub.",
     );
   }
 
@@ -123,20 +120,6 @@ export default function BusinessMatchingScreen() {
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
 
-  if (!isPremium) {
-    return (
-      <BusinessLockedScreen
-        icon="zap"
-        title="Business Matching"
-        subtitle="Swipe to connect with partners"
-        message="Business Matching is a Premium feature. Upgrade to swipe and match with other couple-run businesses for partnerships."
-        ctaLabel="Upgrade to Premium"
-        onCta={upgradeToPremium}
-        onBack={() => router.back()}
-      />
-    );
-  }
-
   return (
     <View style={[s.container, { backgroundColor: c.background }]}>
       <View style={[s.header, { paddingTop: topPad + 8 }]}>
@@ -156,22 +139,20 @@ export default function BusinessMatchingScreen() {
       </View>
 
       {!isVerifiedBusiness ? (
-        <View style={s.gateWrap}>
-          <View style={[s.gateCard, { backgroundColor: c.card, borderColor: c.border }]}>
-            <View style={[s.gateIcon, { backgroundColor: c.primary + "14" }]}>
-              <Feather name="shield" size={26} color={c.primary} />
-            </View>
-            <Text style={[s.gateTitle, { color: c.foreground }]}>Verify to start matching</Text>
-            <Text style={[s.gateText, { color: c.mutedForeground }]}>
-              Swiping to match with other couple-run businesses requires a verified business account. Verify your business in the Business Hub.
-            </Text>
-            <TouchableOpacity style={[s.gateBtn, { backgroundColor: c.primary }]} onPress={() => router.push("/business-hub" as any)} activeOpacity={0.85}>
-              <Feather name="shield" size={16} color="#fff" />
-              <Text style={s.gateBtnText}>Go to Business Hub</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : deck.length === 0 ? (
+        <TouchableOpacity
+          style={[s.upsellBanner, { backgroundColor: c.primary + "0F", borderColor: c.primary + "33" }]}
+          onPress={() => router.push("/business-hub" as any)}
+          activeOpacity={0.85}
+        >
+          <Feather name="shield" size={16} color={c.primary} />
+          <Text style={[s.upsellText, { color: c.foreground }]}>
+            Browsing as a guest. Upgrade to a Premium business account to swipe and connect.
+          </Text>
+          <Feather name="chevron-right" size={16} color={c.primary} />
+        </TouchableOpacity>
+      ) : null}
+
+      {deck.length === 0 ? (
         <View style={s.gateWrap}>
           <View style={[s.gateCard, { backgroundColor: c.card, borderColor: c.border }]}>
             <View style={[s.gateIcon, { backgroundColor: c.green + "14" }]}>
@@ -329,6 +310,12 @@ const s = StyleSheet.create({
   gateText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 21 },
   gateBtn: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 14, marginTop: 6 },
   gateBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff" },
+
+  upsellBanner: {
+    flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 20, marginTop: 14,
+    paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1,
+  },
+  upsellText: { flex: 1, fontSize: 12.5, fontFamily: "Inter_500Medium", lineHeight: 17 },
 
   deckWrap: { flex: 1, paddingHorizontal: 20, paddingTop: 16 },
   cardStack: { flex: 1, alignItems: "center" },

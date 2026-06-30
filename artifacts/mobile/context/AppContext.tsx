@@ -619,10 +619,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     loadData();
   }, []);
 
-  // Verified business gate: write actions (post/connect/collab/interest/match/
-  // deal) require a business account holding the verified Business Badge.
+  // Business write gate: viewing the Business Hub is free for everyone, but
+  // write actions (post/connect/chat/collab/interest/match/deal) require a
+  // business account on Premium.
   const isVerifiedBusiness =
-    profile?.accountType === "business" && !!profile?.business?.verified;
+    profile?.accountType === "business" && isPremium;
 
   async function loadData() {
     try {

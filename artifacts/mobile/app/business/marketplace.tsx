@@ -17,7 +17,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
-import { BusinessLockedScreen } from "@/components/BusinessGate";
 import { BIZ, timeAgo } from "@/utils/businessUi";
 import {
   COLLAB_TYPES,
@@ -37,8 +36,6 @@ export default function MarketplaceScreen() {
     collabInterests,
     toggleCollabInterest,
     addCollabOpportunity,
-    isPremium,
-    upgradeToPremium,
     isVerifiedBusiness,
     requestBusinessConnection,
     businessConnections,
@@ -80,8 +77,8 @@ export default function MarketplaceScreen() {
     Haptics.selectionAsync();
     if (!isVerifiedBusiness) {
       Alert.alert(
-        "Verified businesses only",
-        "Posting collaboration opportunities requires a verified business account. Verify your business in the Business Hub.",
+        "Premium businesses only",
+        "Posting collaboration opportunities requires a Premium business account. Upgrade to Premium in the Business Hub.",
       );
       return;
     }
@@ -108,8 +105,8 @@ export default function MarketplaceScreen() {
   function handleInterest(collab: CollabOpportunity) {
     if (!isVerifiedBusiness) {
       Alert.alert(
-        "Verified businesses only",
-        "Expressing interest in collaborations requires a verified business account. Verify your business in the Business Hub.",
+        "Premium businesses only",
+        "Expressing interest in collaborations requires a Premium business account. Upgrade to Premium in the Business Hub.",
       );
       return;
     }
@@ -120,8 +117,8 @@ export default function MarketplaceScreen() {
   function handleMessage(collab: CollabOpportunity) {
     if (!isVerifiedBusiness) {
       Alert.alert(
-        "Verified businesses only",
-        "Messaging about collaborations requires a verified business account. Verify your business in the Business Hub.",
+        "Premium businesses only",
+        "Messaging about collaborations requires a Premium business account. Upgrade to Premium in the Business Hub.",
       );
       return;
     }
@@ -132,20 +129,6 @@ export default function MarketplaceScreen() {
   }
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
-
-  if (!isPremium) {
-    return (
-      <BusinessLockedScreen
-        icon="star"
-        title="Collaborations"
-        subtitle="Find partners & projects"
-        message="The Collaboration Marketplace is a Premium feature. Upgrade to browse and post partnership opportunities across the DuoDate business community."
-        ctaLabel="Upgrade to Premium"
-        onCta={upgradeToPremium}
-        onBack={() => router.back()}
-      />
-    );
-  }
 
   return (
     <View style={[s.container, { backgroundColor: c.background }]}>
