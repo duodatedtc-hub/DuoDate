@@ -18,7 +18,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useApp } from "@/context/AppContext";
+import { useApp, type MyProfile } from "@/context/AppContext";
+import type { Couple } from "@/data/mockData";
 import { confirmDialog } from "@/utils/dialog";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
 import VibePickerSheet from "@/components/VibePickerSheet";
@@ -70,6 +71,63 @@ const MATCH_META: Record<string, { icon: string; label: string; color: string }>
   social:        { icon: "star",      label: "Social Fun",    color: "#6C3BFF" },
 };
 
+function ageFromDob(dob?: string): number {
+  if (!dob) return 0;
+  const m = dob.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return 0;
+  const birth = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  if (isNaN(birth.getTime())) return 0;
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  const md = now.getMonth() - birth.getMonth();
+  if (md < 0 || (md === 0 && now.getDate() < birth.getDate())) age--;
+  return age > 0 ? age : 0;
+}
+
+// Build a public-profile Couple from the current user's own profile so the
+// owner can preview exactly what visitors see. Private onboarding data
+// (emails, passwords, business registration number) is intentionally excluded.
+function buildSelfCouple(p: MyProfile): Couple {
+  return {
+    id: "me",
+    names: [p.name1, p.name2 || ""],
+    ages: [ageFromDob(p.dob1), ageFromDob(p.dob2)],
+    location: p.location ?? "",
+    distance: "Nearby",
+    bio: p.about ?? "",
+    interests: p.interests ?? [],
+    vibe: p.vibe ?? "",
+    verified: p.business?.verified ?? false,
+    coupleLevel: p.coupleLevel ?? 1,
+    gradientColors: ["#6C3BFF", "#4A90E2"],
+    matchTypes: (p.matchTypes ?? []) as Couple["matchTypes"],
+    streakDays: 0,
+    lat: 0,
+    lng: 0,
+    photoUrl: p.profilePhoto,
+    duoName: p.accountName,
+    accountType: p.accountType,
+    careers: p.careers,
+    dateBudget: p.showDateBudget ? p.dateBudget : undefined,
+    relationshipStatus: p.relationshipStatus,
+    togetherSince: p.togetherSince,
+    kids: p.kids,
+    faith: p.faith,
+    duoAnswers: p.duoAnswers,
+    groupMembers: p.groupMembers,
+    matchingInterests: p.matchingInterests,
+    availability: p.availability,
+    business: p.business
+      ? {
+          name: p.business.name,
+          industry: p.business.industry,
+          description: p.business.description,
+          links: p.business.links,
+        }
+      : undefined,
+  };
+}
+
 export default function CoupleDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
@@ -103,13 +161,16 @@ export default function CoupleDetailScreen() {
     "Other",
   ];
 
-  const couple = couples.find((c) => c.id === id);
-  const isMatch = matches.includes(id ?? "");
-  const isLiked = liked.includes(id ?? "");
+  const isSelf = id === "me";
+  const couple = isSelf
+    ? (profile ? buildSelfCouple(profile) : undefined)
+    : couples.find((c) => c.id === id);
+  const isMatch = !isSelf && matches.includes(id ?? "");
+  const isLiked = !isSelf && liked.includes(id ?? "");
 
-  const compatScore = profile && couple ? calcCompatibility(profile, couple) : null;
+  const compatScore = !isSelf && profile && couple ? calcCompatibility(profile, couple) : null;
   const tier = compatScore != null ? compatTier(compatScore) : null;
-  const insights = profile && couple ? buildInsights(profile, couple) : [];
+  const insights = !isSelf && profile && couple ? buildInsights(profile, couple) : [];
 
   const galleryKeys = React.useMemo(() => {
     if (!couple) return [] as string[];
@@ -147,7 +208,20 @@ export default function CoupleDetailScreen() {
     );
   }
 
-  const initials = couple.names[0][0].toUpperCase() + couple.names[1][0].toUpperCase();
+  const initials =
+    (couple.names[0]?.[0]?.toUpperCase() ?? "") +
+    (couple.names[1]?.[0]?.toUpperCase() ?? "");
+  const accountTypeLabel =
+    couple.accountType === "group" ? "Group"
+    : couple.accountType === "business" ? "Business"
+    : couple.accountType === "friends" ? "Friends"
+    : "Couple";
+  const displayName =
+    couple.accountType === "business"
+      ? (couple.business?.name || couple.duoName || couple.names[0])
+      : couple.accountType === "group"
+      ? (couple.duoName || couple.names.filter(Boolean).join(", "))
+      : couple.names.filter(Boolean).join(" & ");
   const coverSrc = (couple.photoUrl ? resolveMedia(couple.photoUrl) : undefined) ?? mediaImage("venue_1");
   const topBadge = coupleBadges[0];
 
@@ -268,7 +342,7 @@ export default function CoupleDetailScreen() {
     { value: String(galleryKeys.length),  label: "Posts" },
     { value: String(couple.interests.length), label: "Interests" },
     { value: String(couple.matchTypes.length), label: "Looking For" },
-    { value: compatScore != null ? `${compatScore}%` : "—", label: "Match" },
+    ...(isSelf ? [] : [{ value: compatScore != null ? `${compatScore}%` : "—", label: "Match" }]),
   ];
 
   return (
@@ -288,14 +362,25 @@ export default function CoupleDetailScreen() {
                 <Feather name="user-x" size={18} color="#000" />
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={s.iconBtn} onPress={handleReport} activeOpacity={0.7}>
-              <Feather name="flag" size={18} color="#000" />
-            </TouchableOpacity>
-            <TouchableOpacity style={s.iconBtn} onPress={handleBlock} activeOpacity={0.7}>
-              <Feather name="slash" size={18} color="#000" />
-            </TouchableOpacity>
+            {!isSelf && (
+              <>
+                <TouchableOpacity style={s.iconBtn} onPress={handleReport} activeOpacity={0.7}>
+                  <Feather name="flag" size={18} color="#000" />
+                </TouchableOpacity>
+                <TouchableOpacity style={s.iconBtn} onPress={handleBlock} activeOpacity={0.7}>
+                  <Feather name="slash" size={18} color="#000" />
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         </View>
+
+        {isSelf ? (
+          <View style={s.previewBanner}>
+            <Feather name="eye" size={13} color="#6C3BFF" />
+            <Text style={s.previewBannerText}>Preview — this is how visitors see your profile</Text>
+          </View>
+        ) : null}
 
         {/* ─────────── IDENTITY ROW (avatar + name/meta) ─────────── */}
         <View style={s.identityRow}>
@@ -322,10 +407,10 @@ export default function CoupleDetailScreen() {
           <View style={s.identityMeta}>
             <View style={s.nameRow}>
               <Text style={s.names} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
-                {couple.names[0]} & {couple.names[1]}
+                {displayName}
               </Text>
               <View style={[s.accountPill, { backgroundColor: "#E8631E", borderColor: "#E8631E" }]}>
-                <Text style={[s.accountPillText, { color: "#FFFFFF" }]}>Couple</Text>
+                <Text style={[s.accountPillText, { color: "#FFFFFF" }]}>{accountTypeLabel}</Text>
               </View>
               {topBadge && (
                 <Badge id={topBadge} size="md" onPress={() => setBadgeModalId(topBadge)} />
@@ -343,10 +428,14 @@ export default function CoupleDetailScreen() {
                 <Text style={[s.vibeText, { color: "#000000" }]}>{couple.location} · {couple.distance}</Text>
               </View>
             ) : null}
-            <View style={s.vibeRow}>
-              <Feather name="users" size={12} color="#FF8C42" />
-              <Text style={[s.vibeText, { color: "#000000" }]}>{couple.ages[0]} & {couple.ages[1]}</Text>
-            </View>
+            {couple.ages[0] > 0 ? (
+              <View style={s.vibeRow}>
+                <Feather name="users" size={12} color="#FF8C42" />
+                <Text style={[s.vibeText, { color: "#000000" }]}>
+                  {couple.ages[1] > 0 ? `${couple.ages[0]} & ${couple.ages[1]}` : `${couple.ages[0]}`}
+                </Text>
+              </View>
+            ) : null}
           </View>
         </View>
 
@@ -368,17 +457,19 @@ export default function CoupleDetailScreen() {
         </View>
 
         {/* ─────────── FOLLOW COUNTS ─────────── */}
-        <View style={s.followRow}>
-          <FollowCounts
-            followers={formatCount(social.followers)}
-            following={formatCount(social.following)}
-          />
-          <FollowButton
-            following={followingThem}
-            onToggle={handleToggleFollow}
-            size="sm"
-          />
-        </View>
+        {!isSelf && (
+          <View style={s.followRow}>
+            <FollowCounts
+              followers={formatCount(social.followers)}
+              following={formatCount(social.following)}
+            />
+            <FollowButton
+              following={followingThem}
+              onToggle={handleToggleFollow}
+              size="sm"
+            />
+          </View>
+        )}
 
         {/* ─────────── BADGES LINE ─────────── */}
         {coupleBadges.length > 0 && (
@@ -395,7 +486,7 @@ export default function CoupleDetailScreen() {
         )}
 
         {/* ─────────── ACTION BUTTONS ─────────── */}
-        {isMatch ? (
+        {!isSelf && (isMatch ? (
           <View style={s.actionRow}>
             <TouchableOpacity
               style={s.primaryBtn}
@@ -441,7 +532,7 @@ export default function CoupleDetailScreen() {
               <Feather name="x" size={18} color={TEXT} />
             </TouchableOpacity>
           </View>
-        )}
+        ))}
 
         <View style={s.body}>
 
@@ -457,6 +548,65 @@ export default function CoupleDetailScreen() {
                 </View>
               </View>
               <Text style={s.cardBody}>{couple.bio}</Text>
+            </View>
+          ) : null}
+
+          {/* ─────────── BUSINESS DETAILS ─────────── */}
+          {couple.accountType === "business" &&
+          (couple.business?.name || couple.business?.industry || couple.business?.description) ? (
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <View style={s.cardHeaderLeft}>
+                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: BLUE.border }]}>
+                    <Feather name="briefcase" size={13} color={BLUE.solid} />
+                  </View>
+                  <Text style={s.cardTitle}>Business</Text>
+                </View>
+              </View>
+              <View style={{ gap: 12 }}>
+                {couple.business?.name ? (
+                  <View style={s.detailRow}>
+                    <Text style={s.detailLabel}>Name</Text>
+                    <Text style={s.detailValue}>{couple.business.name}</Text>
+                  </View>
+                ) : null}
+                {couple.business?.industry ? (
+                  <View style={s.detailRow}>
+                    <Text style={s.detailLabel}>Industry</Text>
+                    <Text style={s.detailValue}>{couple.business.industry}</Text>
+                  </View>
+                ) : null}
+              </View>
+              {couple.business?.description ? (
+                <Text style={[s.cardBody, { marginTop: 12 }]}>{couple.business.description}</Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          {/* ─────────── MEMBERS (groups) ─────────── */}
+          {couple.accountType === "group" && couple.groupMembers && couple.groupMembers.length > 0 ? (
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <View style={s.cardHeaderLeft}>
+                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: PURPLE.border }]}>
+                    <Feather name="users" size={13} color={PURPLE.solid} />
+                  </View>
+                  <Text style={s.cardTitle}>Members</Text>
+                </View>
+                <View style={s.countPill}>
+                  <Text style={s.countPillText}>{couple.groupMembers.length}</Text>
+                </View>
+              </View>
+              <View style={s.chipsWrap}>
+                {couple.groupMembers.map((m, i) => {
+                  const acc = accentAt(i);
+                  return (
+                    <View key={`mem-${m}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: acc.border }]}>
+                      <Text style={[s.chipText, { color: "#000000" }]}>{m}</Text>
+                    </View>
+                  );
+                })}
+              </View>
             </View>
           ) : null}
 
@@ -643,7 +793,7 @@ export default function CoupleDetailScreen() {
                 </View>
               </View>
               <View style={s.matchGrid}>
-                {couple.matchTypes.map((type, i) => {
+                {couple.matchTypes.map((type: string, i: number) => {
                   const m = MATCH_META[type] ?? { icon: "star", label: type, color: "#6C3BFF" };
                   const acc = accentAt(i);
                   return (
@@ -661,6 +811,60 @@ export default function CoupleDetailScreen() {
               </View>
             </View>
           )}
+
+          {/* ─────────── MATCHING INTERESTS ─────────── */}
+          {couple.matchingInterests && couple.matchingInterests.length > 0 ? (
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <View style={s.cardHeaderLeft}>
+                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: PURPLE.border }]}>
+                    <Feather name="heart" size={13} color={PURPLE.solid} />
+                  </View>
+                  <Text style={s.cardTitle}>Hoping to Share</Text>
+                </View>
+                <View style={s.countPill}>
+                  <Text style={s.countPillText}>{couple.matchingInterests.length}</Text>
+                </View>
+              </View>
+              <View style={s.chipsWrap}>
+                {couple.matchingInterests.map((interest, i) => {
+                  const acc = accentAt(i);
+                  return (
+                    <View key={`mi-${interest}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: acc.border }]}>
+                      <Text style={[s.chipText, { color: "#000000" }]}>{interest}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
+          {/* ─────────── AVAILABILITY ─────────── */}
+          {couple.availability && couple.availability.length > 0 ? (
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <View style={s.cardHeaderLeft}>
+                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: ORANGE.border }]}>
+                    <Feather name="calendar" size={13} color={ORANGE.solid} />
+                  </View>
+                  <Text style={s.cardTitle}>When We're Free</Text>
+                </View>
+                <View style={s.countPill}>
+                  <Text style={s.countPillText}>{couple.availability.length}</Text>
+                </View>
+              </View>
+              <View style={s.chipsWrap}>
+                {couple.availability.map((slot, i) => {
+                  const acc = accentAt(i);
+                  return (
+                    <View key={`av-${slot}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: acc.border }]}>
+                      <Text style={[s.chipText, { color: "#000000" }]}>{slot}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
 
         </View>
 
@@ -800,6 +1004,8 @@ const s = StyleSheet.create({
   avatarPhoto: { width: "100%", height: "100%", resizeMode: "cover" },
   avatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
   avatarInitials: { fontSize: 30, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  previewBanner: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 16, marginBottom: 4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: "rgba(108,59,255,0.08)", borderWidth: 1, borderColor: "rgba(108,59,255,0.18)" },
+  previewBannerText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#6C3BFF" },
 
   identityMeta: { flex: 1, gap: 6 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },

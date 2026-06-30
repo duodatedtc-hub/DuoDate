@@ -34,8 +34,14 @@ export interface Couple {
   kids?: string;
   faith?: string;
   duoAnswers?: string[];
-  /** Business accounts: external links (website, socials, shops) shown to visitors. */
-  business?: { links?: BusinessLink[] };
+  /** Group accounts: names of all members shown to visitors. */
+  groupMembers?: string[];
+  /** Interests this duo specifically hopes to share with matches. */
+  matchingInterests?: string[];
+  /** Weekly availability slots (e.g. "Sunday Brunch") shown to visitors. */
+  availability?: string[];
+  /** Business accounts: public details + external links (registration number is never shown). */
+  business?: { name?: string; industry?: string; description?: string; links?: BusinessLink[] };
 }
 
 export interface Experience {
