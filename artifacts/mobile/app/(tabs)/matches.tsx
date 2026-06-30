@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import { notify } from "@/utils/dialog";
 import type { CircleCategory } from "@/context/AppContext";
-import { MOCK_COUPLES, type Couple } from "@/data/mockData";
+import { type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { useColors } from "@/hooks/useColors";
 
@@ -83,8 +83,8 @@ export default function SocialScreen() {
 
 function MatchesView({ colors }: { colors: ReturnType<typeof useColors> }) {
   const router = useRouter();
-  const { matches } = useApp();
-  const matchedCouples = MOCK_COUPLES.filter((c) => matches.includes(c.id));
+  const { matches, couples } = useApp();
+  const matchedCouples = couples.filter((c) => matches.includes(c.id));
 
   return (
     <FlatList
@@ -162,8 +162,8 @@ function CirclesView({
   circleTab: CircleCategory;
   onTabChange: (t: CircleCategory) => void;
 }) {
-  const { matches, circles, addToCircle, removeFromCircle } = useApp();
-  const matchedCouples = MOCK_COUPLES.filter((c) => matches.includes(c.id));
+  const { matches, couples, circles, addToCircle, removeFromCircle } = useApp();
+  const matchedCouples = couples.filter((c) => matches.includes(c.id));
   const activeCircle = CIRCLE_TABS.find((t) => t.key === circleTab)!;
   const circleMembers = circles[circleTab] ?? [];
 
@@ -227,7 +227,7 @@ function CirclesView({
             <Text style={[styles.circleSubheading, { color: colors.foreground }]}>
               In Your Circle ({circleMembers.length})
             </Text>
-            {MOCK_COUPLES.filter((c) => circleMembers.includes(c.id)).map((couple) => (
+            {couples.filter((c) => circleMembers.includes(c.id)).map((couple) => (
               <CircleCoupleRow
                 key={couple.id}
                 couple={couple}

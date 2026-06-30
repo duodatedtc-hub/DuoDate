@@ -28,7 +28,7 @@ import StoryViewer from "@/components/StoryViewer";
 import MyStoryViewer from "@/components/MyStoryViewer";
 import PostComments from "@/components/PostComments";
 import { useApp, STORY_TTL_MS, type UserPost, type PostMention } from "@/context/AppContext";
-import { MOCK_COUPLES, type Couple } from "@/data/mockData";
+import { type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
@@ -66,7 +66,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, userPosts, addUserPost, removeUserPost, addPhoto, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
@@ -121,7 +121,7 @@ export default function FeedScreen() {
   const myName = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
 
   // Couples the user has matched with — taggable via @ in a caption.
-  const matchedCouples = MOCK_COUPLES.filter((c) => matches.includes(c.id));
+  const matchedCouples = couples.filter((c) => matches.includes(c.id));
   const coupleName = (c: Couple) => `${c.names[0]} & ${c.names[1]}`;
 
   // Detect an active "@…" token immediately before the caret.
@@ -411,7 +411,7 @@ export default function FeedScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={ss.storiesContent}
           >
-            {MOCK_COUPLES.filter((c) => !blocked.includes(c.id)).map((couple) => (
+            {couples.filter((c) => !blocked.includes(c.id)).map((couple) => (
               <StoryRing
                 key={couple.id}
                 couple={couple}

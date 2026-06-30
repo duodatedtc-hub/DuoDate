@@ -101,7 +101,7 @@ const SETTINGS_ROWS = [
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const {
-    profile, matches, photos, photoCaptions, addPhoto, removePhoto, updateProfile,
+    profile, matches, couples, photos, photoCaptions, addPhoto, removePhoto, updateProfile,
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
     bookings, setTravelMode, setMatchingInterests, businessPosts,
@@ -148,8 +148,8 @@ export default function ProfileScreen() {
   const postCount = photos.length;
   const vibeCount = matches.length;
   const vibedCouples = matches
-    .map((mid) => MOCK_COUPLES.find((c) => c.id === mid))
-    .filter((c): c is (typeof MOCK_COUPLES)[number] => Boolean(c));
+    .map((mid) => couples.find((c) => c.id === mid))
+    .filter((c): c is (typeof couples)[number] => Boolean(c));
 
   // Badges: highest achievement for the header.
   const topBadge = highestAchievement(earnedBadgeIds);
@@ -159,8 +159,8 @@ export default function ProfileScreen() {
 
   // Follower couples (only revealed to Premium; free users see a gated count).
   const followerCouples = followerIds
-    .map((fid) => MOCK_COUPLES.find((c) => c.id === fid))
-    .filter((c): c is (typeof MOCK_COUPLES)[number] => Boolean(c));
+    .map((fid) => couples.find((c) => c.id === fid))
+    .filter((c): c is (typeof couples)[number] => Boolean(c));
 
   const openCouple = (cid: string) => {
     setVibesVisible(false);
@@ -249,11 +249,18 @@ export default function ProfileScreen() {
     ...(profile.groupMembers ?? []),
   ].map((n) => n?.trim()).filter(Boolean) as string[];
   const memberNames =
-    profile.accountType === "group" && allMemberNames.length > 2
+    allMemberNames.length === 0
+      ? ""
+      : allMemberNames.length === 1
+      ? allMemberNames[0]
+      : profile.accountType === "group" && allMemberNames.length > 2
       ? allMemberNames.slice(0, -1).join(", ") + " & " + allMemberNames[allMemberNames.length - 1]
-      : `${profile.name1} & ${profile.name2}`;
+      : allMemberNames.join(" & ");
   const hasAccountName = !!profile.accountName?.trim();
   const accountTitle = hasAccountName ? profile.accountName!.trim() : memberNames;
+  // Show the couple/owner names beneath the title whenever they differ from it
+  // (e.g. a business account whose title is the business name).
+  const showMemberNames = !!memberNames && memberNames !== accountTitle;
 
   async function addFromSource(source: "camera" | "library") {
     setMediaLoading(true);
@@ -482,7 +489,7 @@ export default function ProfileScreen() {
                 <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
               )}
             </View>
-            {hasAccountName && (
+            {showMemberNames && (
               <Text
                 style={[s.memberNames, profile.accountType === "business" && s.textCenter]}
                 numberOfLines={profile.accountType === "group" ? 2 : 1}

@@ -23,7 +23,6 @@ import VibePickerSheet from "@/components/VibePickerSheet";
 import FollowButton, { FollowCounts } from "@/components/FollowButton";
 import Badge from "@/components/Badge";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
-import { MOCK_COUPLES } from "@/data/mockData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { coupleSocial, formatCount } from "@/data/followData";
 import { CARD_STATUS_BADGES } from "@/data/badgeData";
@@ -56,7 +55,7 @@ export default function CoupleDetailScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
-    profile, matches, liked, likeCouple, passCouple, unmatch,
+    profile, matches, liked, likeCouple, passCouple, unmatch, couples,
     isPremium, remaining, promptUpgrade,
     isFollowing, followCouple, unfollowCouple, sendVibe, blockCouple, reportCouple,
     hasVibed, removeVibe,
@@ -84,7 +83,7 @@ export default function CoupleDetailScreen() {
     "Other",
   ];
 
-  const couple = MOCK_COUPLES.find((c) => c.id === id);
+  const couple = couples.find((c) => c.id === id);
   const isMatch = matches.includes(id ?? "");
   const isLiked = liked.includes(id ?? "");
 
@@ -95,7 +94,7 @@ export default function CoupleDetailScreen() {
   const galleryKeys = React.useMemo(() => {
     if (!couple) return [] as string[];
     const venues = ["venue_1", "venue_2", "venue_3", "venue_4", "venue_5"];
-    const idx = MOCK_COUPLES.findIndex((c) => c.id === couple.id);
+    const idx = couples.findIndex((c) => c.id === couple.id);
     const start = (idx >= 0 ? idx : 0) % venues.length;
     const rotated = [...venues.slice(start), ...venues.slice(0, start)];
     return [couple.photoUrl, ...rotated].filter(Boolean) as string[];
@@ -106,7 +105,7 @@ export default function CoupleDetailScreen() {
   // Deterministic, per-couple status badges (other duos — never "earned" dates).
   const coupleBadges = React.useMemo(() => {
     if (!couple) return [] as string[];
-    const idx = MOCK_COUPLES.findIndex((c) => c.id === couple.id);
+    const idx = couples.findIndex((c) => c.id === couple.id);
     const i = idx >= 0 ? idx : 0;
     const ids: string[] = [];
     if (couple.verified) ids.push("trusted");

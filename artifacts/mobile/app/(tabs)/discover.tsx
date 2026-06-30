@@ -20,7 +20,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BackgroundDecor from "@/components/BackgroundDecor";
 import CoupleCard from "@/components/CoupleCard";
 import { useApp } from "@/context/AppContext";
-import { MOCK_COUPLES } from "@/data/mockData";
 import { coupleImage } from "@/data/imageAssets";
 import {
   distanceMiles,
@@ -70,6 +69,7 @@ export default function DiscoverScreen() {
     unfollowCouple,
     blocked,
     sendVibe,
+    couples,
   } = useApp();
   const location = useLocation();
   const notif = useNotifications();
@@ -81,13 +81,13 @@ export default function DiscoverScreen() {
   const matchAnim = useRef(new Animated.Value(0)).current;
 
   const couplesWithDistance = useMemo(() => {
-    return MOCK_COUPLES.map((c) => {
+    return couples.map((c) => {
       const gpsDistance = location.coords
         ? distanceMiles(location.coords.lat, location.coords.lng, c.lat, c.lng)
         : null;
       return { ...c, gpsDistance };
     });
-  }, [location.coords]);
+  }, [couples, location.coords]);
 
   const remainingCouples = useMemo(() => {
     let list = couplesWithDistance.filter(
@@ -106,10 +106,10 @@ export default function DiscoverScreen() {
 
   // Couples that have "liked you" (demo: not yet in your liked/passed list)
   const whoLikedYou = useMemo(() => {
-    return MOCK_COUPLES.filter(
+    return couples.filter(
       (c) => !liked.includes(c.id) && !passed.includes(c.id) && !blocked.includes(c.id)
     ).slice(0, 6);
-  }, [liked, passed, blocked]);
+  }, [couples, liked, passed, blocked]);
 
   function handleToggleFollow(coupleId: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -137,10 +137,10 @@ export default function DiscoverScreen() {
     return true;
   }
 
-  function handleLike(coupleId: string) {
+  async function handleLike(coupleId: string) {
     if (outOfSwipes() || outOfLikes()) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const isMatch = likeCouple(coupleId);
+    const isMatch = await likeCouple(coupleId);
     if (isMatch) showMatchModal(coupleId);
   }
 
@@ -219,7 +219,7 @@ export default function DiscoverScreen() {
   }
 
   const topPad   = Platform.OS === "web" ? 18 : insets.top;
-  const matchCouple = MOCK_COUPLES.find((c) => c.id === matchModalCouple);
+  const matchCouple = couples.find((c) => c.id === matchModalCouple);
   const topCards = remainingCouples.slice(0, 3);
   const nearbyCount = remainingCouples.length;
 

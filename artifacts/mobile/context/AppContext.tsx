@@ -1,9 +1,26 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAuth } from "@clerk/expo";
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createFollow,
+  createLike,
+  createPass,
+  deleteFollow,
+  getFeed,
+  getInteractions,
+  getMatches,
+  getMe,
+  putProfile,
+  setAuthTokenGetter,
+  type Profile as ApiProfile,
+  type ProfileInput,
+} from "@workspace/api-client-react";
 import {
   INITIAL_CONVERSATIONS,
   INITIAL_MATCHES,
+  MOCK_COUPLES,
   MessageItem,
+  type Couple,
 } from "@/data/mockData";
 import { hashPassword } from "@/utils/auth";
 import type { BusinessLink } from "@/constants/businessLinks";
@@ -246,6 +263,7 @@ interface AppContextType {
   liked: string[];
   passed: string[];
   matches: string[];
+  couples: Couple[];
   conversations: Record<string, MessageItem[]>;
   streakDays: number;
   circles: Circles;
@@ -268,7 +286,7 @@ interface AppContextType {
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
   saveCredentials: (entries: { email: string; password: string }[]) => Promise<void>;
   updateProfile: (partial: Partial<MyProfile>) => void;
-  likeCouple: (id: string) => boolean;
+  likeCouple: (id: string) => Promise<boolean>;
   passCouple: (id: string) => void;
   sendMessage: (coupleId: string, text: string) => void;
   unmatch: (coupleId: string) => void;
@@ -331,14 +349,105 @@ interface AppContextType {
 
 const EMPTY_CIRCLES: Circles = { social: [], business: [], activity: [] };
 
+// ── Server ⇄ client model converters ──────────────────────────────────
+// The API returns array-based Profiles; the mobile app uses tuple-based
+// Couple cards and a flatter MyProfile. These keep the two in sync.
+function apiToCouple(p: ApiProfile): Couple {
+  return {
+    id: p.id,
+    names: [p.names[0] ?? "", p.names[1] ?? ""],
+    ages: [p.ages[0] ?? 0, p.ages[1] ?? 0],
+    location: p.location ?? "",
+    distance: p.distance ?? "",
+    bio: p.bio ?? "",
+    interests: p.interests ?? [],
+    vibe: p.vibe ?? "",
+    verified: p.verified,
+    coupleLevel: p.coupleLevel,
+    gradientColors: [p.gradientColors[0] ?? "#6C3BFF", p.gradientColors[1] ?? "#4A90E2"],
+    matchTypes: (p.matchTypes ?? []) as Couple["matchTypes"],
+    streakDays: p.streakDays,
+    lat: p.lat ?? 0,
+    lng: p.lng ?? 0,
+    photoUrl: p.photoUrl ?? undefined,
+    accountType: (p.accountType as AccountType) ?? "couple",
+  };
+}
+
+function apiToMyProfile(p: ApiProfile): MyProfile {
+  return {
+    name1: p.names[0] ?? "",
+    name2: p.names[1] ?? "",
+    accountName: p.accountName ?? undefined,
+    groupMembers: p.groupMembers ?? [],
+    about: p.about ?? undefined,
+    profilePhoto: p.photoUrl ?? undefined,
+    coverPhoto: p.coverPhoto ?? undefined,
+    interests: p.interests ?? [],
+    vibe: p.vibe ?? "",
+    matchTypes: p.matchTypes ?? [],
+    matchingInterests: p.matchingInterests ?? [],
+    location: p.location ?? undefined,
+    business: p.business
+      ? {
+          name: p.business.name,
+          description: p.business.description,
+          industry: p.business.industry,
+          website: p.business.website ?? undefined,
+          logo: p.business.logo ?? undefined,
+          verified: p.business.verified,
+        }
+      : undefined,
+    coupleLevel: p.coupleLevel,
+    accountType: p.accountType as AccountType,
+    availability: p.availability ?? [],
+  };
+}
+
+function myProfileToInput(data: Omit<MyProfile, "coupleLevel"> | MyProfile): ProfileInput {
+  return {
+    accountType: data.accountType,
+    name1: data.name1,
+    name2: data.name2 || undefined,
+    accountName: data.accountName,
+    groupMembers: data.groupMembers,
+    about: data.about,
+    vibe: data.vibe,
+    interests: data.interests,
+    matchTypes: data.matchTypes,
+    matchingInterests: data.matchingInterests,
+    availability: data.availability,
+    location: data.location,
+    profilePhoto: data.profilePhoto,
+    coverPhoto: data.coverPhoto,
+    business: data.business
+      ? {
+          name: data.business.name,
+          description: data.business.description,
+          industry: data.business.industry,
+          website: data.business.website,
+          logo: data.business.logo,
+        }
+      : undefined,
+  };
+}
+
 const AppContext = createContext<AppContextType | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const { isLoaded: authLoaded, isSignedIn, getToken } = useAuth();
   const [profile, setProfile] = useState<MyProfile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // The app is "loading" until BOTH the local (device) load and the Clerk auth
+  // resolution (incl. server hydration when signed in) have settled. Gating on
+  // both avoids an onboarding-redirect race before the server profile arrives.
+  const [localLoaded, setLocalLoaded] = useState(false);
+  const [authResolved, setAuthResolved] = useState(false);
+  const isLoading = !(localLoaded && authResolved);
   const [liked, setLiked] = useState<string[]>([]);
   const [passed, setPassed] = useState<string[]>([]);
-  const [matches, setMatches] = useState<string[]>(INITIAL_MATCHES);
+  const [matches, setMatches] = useState<string[]>([]);
+  // Discovery directory — server feed + matches, falling back to mock couples.
+  const [couples, setCouples] = useState<Couple[]>(MOCK_COUPLES);
   const [conversations, setConversations] = useState<Record<string, MessageItem[]>>(
     INITIAL_CONVERSATIONS
   );
@@ -381,15 +490,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   async function loadData() {
     try {
       const [
-        profileStr, likedStr, passedStr, matchesStr,
         conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr, photosStr,
         photoCaptionsStr,
         circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr, myStoryStr, postCommentsStr,
       ] = await Promise.all([
-        AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
-        AsyncStorage.getItem(STORAGE_KEYS.LIKED),
-        AsyncStorage.getItem(STORAGE_KEYS.PASSED),
-        AsyncStorage.getItem(STORAGE_KEYS.MATCHES),
         AsyncStorage.getItem(STORAGE_KEYS.CONVERSATIONS),
         AsyncStorage.getItem(STORAGE_KEYS.STREAK),
         AsyncStorage.getItem(STORAGE_KEYS.LAST_OPEN),
@@ -405,23 +509,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.POST_COMMENTS),
       ]);
 
-      if (profileStr) {
-        try {
-          const parsed = JSON.parse(profileStr);
-          if (parsed && parsed.accountName == null && parsed.groupName != null) {
-            parsed.accountName = parsed.groupName;
-          }
-          delete parsed?.groupName;
-          setProfile({ accountType: "couple", availability: [], ...parsed });
-        } catch {
-          // A corrupted profile blob must not soft-brick the app or silently
-          // wipe the session — clear just this key and continue loading.
-          await AsyncStorage.removeItem(STORAGE_KEYS.PROFILE);
-        }
-      }
-      if (likedStr) setLiked(JSON.parse(likedStr));
-      if (passedStr) setPassed(JSON.parse(passedStr));
-      if (matchesStr) setMatches(JSON.parse(matchesStr));
+      // profile, liked, passed, matches and following are server-owned now and
+      // are hydrated separately from the backend via the auth effect below.
       if (conversationsStr) setConversations(JSON.parse(conversationsStr));
       if (circlesStr) setCircles(JSON.parse(circlesStr));
       if (bookingsStr) setBookings(JSON.parse(bookingsStr));
@@ -446,16 +535,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       if (postCommentsStr) setPostComments(JSON.parse(postCommentsStr));
 
-      const [followingStr, sentVibesStr, receivedVibesStr, earnedBadgesStr, blockedStr, removedFollowersStr] =
+      const [sentVibesStr, receivedVibesStr, earnedBadgesStr, blockedStr, removedFollowersStr] =
         await Promise.all([
-          AsyncStorage.getItem(STORAGE_KEYS.FOLLOWING),
           AsyncStorage.getItem(STORAGE_KEYS.SENT_VIBES),
           AsyncStorage.getItem(STORAGE_KEYS.RECEIVED_VIBES),
           AsyncStorage.getItem(STORAGE_KEYS.EARNED_BADGES),
           AsyncStorage.getItem(STORAGE_KEYS.BLOCKED),
           AsyncStorage.getItem(STORAGE_KEYS.REMOVED_FOLLOWERS),
         ]);
-      if (followingStr) setFollowing(JSON.parse(followingStr));
       if (sentVibesStr) setSentVibes(JSON.parse(sentVibesStr));
       if (receivedVibesStr) {
         setReceivedVibes(JSON.parse(receivedVibesStr));
@@ -519,24 +606,88 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await AsyncStorage.setItem(STORAGE_KEYS.LAST_OPEN, today);
     } catch (_) {
     } finally {
-      setIsLoading(false);
+      setLocalLoaded(true);
     }
   }
+
+  // Pull server-owned state (profile, interactions, discovery feed, matches)
+  // for the signed-in user, falling back to the mock directory on failure.
+  async function hydrateFromServer() {
+    try {
+      const me = await getMe();
+      if (me.hasProfile && me.profile) {
+        const mp = apiToMyProfile(me.profile);
+        setProfile(mp);
+        AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(mp));
+      } else {
+        setProfile(null);
+      }
+      const [inter, feed, matchList] = await Promise.all([
+        getInteractions(),
+        getFeed(),
+        getMatches(),
+      ]);
+      setLiked(inter.liked);
+      setPassed(inter.passed);
+      setMatches(inter.matchedIds);
+      setFollowing(inter.following);
+      const serverCouples = [...feed.couples, ...matchList.couples].map(apiToCouple);
+      const seen = new Set(serverCouples.map((c) => c.id));
+      setCouples([...serverCouples, ...MOCK_COUPLES.filter((c) => !seen.has(c.id))]);
+    } catch (_) {
+      // Keep the mock directory as a fallback so the app stays usable offline.
+    }
+  }
+
+  // Register the Clerk bearer-token getter for the generated API client, and
+  // hydrate (or clear) server-owned state as the auth session resolves.
+  useEffect(() => {
+    setAuthTokenGetter(() => getToken());
+    return () => setAuthTokenGetter(null);
+  }, [getToken]);
+
+  useEffect(() => {
+    if (!authLoaded) return;
+    let cancelled = false;
+    (async () => {
+      if (isSignedIn) {
+        await hydrateFromServer();
+      } else {
+        setProfile(null);
+        setLiked([]);
+        setPassed([]);
+        setMatches([]);
+        setFollowing([]);
+        setCouples(MOCK_COUPLES);
+      }
+      if (!cancelled) setAuthResolved(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoaded, isSignedIn]);
 
   async function setupProfile(data: Omit<MyProfile, "coupleLevel">) {
     const fullProfile: MyProfile = { ...data, coupleLevel: 1 };
     setProfile(fullProfile);
-    setMatches(INITIAL_MATCHES);
     setConversations(INITIAL_CONVERSATIONS);
     setCircles(EMPTY_CIRCLES);
     setBookings(MOCK_BOOKINGS);
     await Promise.all([
       AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(fullProfile)),
-      AsyncStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(INITIAL_MATCHES)),
       AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(INITIAL_CONVERSATIONS)),
       AsyncStorage.setItem(STORAGE_KEYS.CIRCLES, JSON.stringify(EMPTY_CIRCLES)),
       AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(MOCK_BOOKINGS)),
     ]);
+    // Persist the profile to the backend, then re-hydrate so the server-issued
+    // profile (ids, derived fields, feed) becomes the source of truth.
+    try {
+      await putProfile(myProfileToInput(data));
+      await hydrateFromServer();
+    } catch (_) {
+      // Network failure: keep the local profile so onboarding still completes.
+    }
   }
 
   async function saveCredentials(entries: { email: string; password: string }[]) {
@@ -554,6 +705,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!prev) return prev;
       const updated = { ...prev, ...partial };
       AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
+      // Fire-and-forget sync to the backend; local state stays authoritative
+      // for the UI so edits feel instant even on a slow connection.
+      putProfile(myProfileToInput(updated)).catch(() => {});
       return updated;
     });
   }
@@ -598,17 +752,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setUpgradePrompt(null);
   }
 
-  function likeCouple(id: string): boolean {
+  async function likeCouple(id: string): Promise<boolean> {
     const newLiked = [...liked, id];
     setLiked(newLiked);
-    AsyncStorage.setItem(STORAGE_KEYS.LIKED, JSON.stringify(newLiked));
+    bumpUsage((u) => ({ ...u, swipes: u.swipes + 1, likes: u.likes + 1 }));
 
-    const isMatch = Math.random() < 0.75;
+    // The server decides whether a like produces a match (mutual like).
+    let isMatch = false;
+    try {
+      const res = await createLike({ toId: id });
+      isMatch = res.matched;
+    } catch (_) {
+      // Offline fallback: keep the demo's match feel without a backend round-trip.
+      isMatch = Math.random() < 0.75;
+    }
+
     if (isMatch && !matches.includes(id)) {
-      const newMatches = [...matches, id];
-      setMatches(newMatches);
-      AsyncStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(newMatches));
-
+      setMatches([...matches, id]);
       if (!conversations[id]) {
         const icebreaker: MessageItem = {
           id: Date.now().toString(),
@@ -621,15 +781,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(newConversations));
       }
     }
-    bumpUsage((u) => ({ ...u, swipes: u.swipes + 1, likes: u.likes + 1 }));
     return isMatch;
   }
 
   function passCouple(id: string) {
-    const newPassed = [...passed, id];
-    setPassed(newPassed);
-    AsyncStorage.setItem(STORAGE_KEYS.PASSED, JSON.stringify(newPassed));
+    setPassed([...passed, id]);
     bumpUsage((u) => ({ ...u, swipes: u.swipes + 1 }));
+    createPass({ toId: id }).catch(() => {});
   }
 
   function sendMessage(coupleId: string, text: string) {
@@ -874,18 +1032,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function followCouple(coupleId: string) {
     setFollowing((prev) => {
       if (prev.includes(coupleId)) return prev;
-      const updated = [...prev, coupleId];
-      AsyncStorage.setItem(STORAGE_KEYS.FOLLOWING, JSON.stringify(updated));
-      return updated;
+      return [...prev, coupleId];
     });
+    createFollow({ toId: coupleId }).catch(() => {});
   }
 
   function unfollowCouple(coupleId: string) {
-    setFollowing((prev) => {
-      const updated = prev.filter((id) => id !== coupleId);
-      AsyncStorage.setItem(STORAGE_KEYS.FOLLOWING, JSON.stringify(updated));
-      return updated;
-    });
+    setFollowing((prev) => prev.filter((id) => id !== coupleId));
+    deleteFollow(coupleId).catch(() => {});
   }
 
   function removeFollower(coupleId: string) {
@@ -1145,6 +1299,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         liked,
         passed,
         matches,
+        couples,
         conversations,
         streakDays,
         circles,
