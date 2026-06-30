@@ -690,10 +690,10 @@ export default function ProfileScreen() {
         </TouchableOpacity>
         <TouchableOpacity
           style={s.iconActionBtn}
-          onPress={() => router.push("/(tabs)/circles" as any)}
+          onPress={() => handleSetting("Account Chat")}
           activeOpacity={0.7}
         >
-          <Feather name="users" size={16} color={TEXT} />
+          <Feather name="message-circle" size={16} color={TEXT} />
         </TouchableOpacity>
       </View>
 
