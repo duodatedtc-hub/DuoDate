@@ -673,14 +673,16 @@ export default function CoupleDetailScreen() {
           )}
 
           {(() => {
-            const isDuoType =
-              couple.accountType === "couple" || couple.accountType === "friends";
-            if (!isDuoType) return null;
+            const showRelationship =
+              couple.accountType === "couple" ||
+              couple.accountType === "friends" ||
+              couple.accountType === "business";
+            if (!showRelationship) return null;
             const my = togetherMonthYearLabel(couple.togetherSince);
             const dur = togetherDurationLabel(couple.togetherSince);
             const togetherValue = my ? (dur ? `${my} · ${dur}` : my) : null;
             const togetherLabel =
-              couple.accountType === "couple" ? "Together" : "Duos";
+              couple.accountType === "friends" ? "Duos" : "Together";
             const rows: Array<{ label: string; value: string }> = [];
             if (couple.relationshipStatus)
               rows.push({ label: "Relationship", value: couple.relationshipStatus });

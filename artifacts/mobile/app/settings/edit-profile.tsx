@@ -145,8 +145,11 @@ export default function EditProfileScreen() {
   const isGroup = profile.accountType === "group";
   const isCouple = profile.accountType === "couple";
   const isDuoType = profile.accountType === "couple" || profile.accountType === "friends";
+  // Business reps can also describe their relationship & family, like a couple.
+  const isCoupleLike = isCouple || isBusiness;
+  const showRelationship = isDuoType || isBusiness;
   const showAccountName = profile.accountType !== "business";
-  const showTogether = isCouple
+  const showTogether = isCoupleLike
     ? relationshipStatus === "Partners" || relationshipStatus === "Married"
     : isDuoType;
 
@@ -251,9 +254,9 @@ export default function EditProfileScreen() {
       about: aboutUs.trim() || undefined,
       dateBudget: dateBudget || undefined,
       showDateBudget,
-      ...(isDuoType
+      ...(showRelationship
         ? {
-            relationshipStatus: isCouple ? relationshipStatus || undefined : undefined,
+            relationshipStatus: isCoupleLike ? relationshipStatus || undefined : undefined,
             togetherSince: togetherSince || undefined,
             kids: kids || undefined,
             faith: faith || undefined,
@@ -563,10 +566,10 @@ export default function EditProfileScreen() {
           </View>
           </CollapsibleSection>
 
-          {/* Relationship, family & faith — duo accounts */}
-          {isDuoType && (
+          {/* Relationship, family & faith — duo & business accounts */}
+          {showRelationship && (
             <CollapsibleSection title="Relationship & family" subtitle="Status, children and faith">
-              {isCouple && (
+              {isCoupleLike && (
                 <>
                   <Text style={s.label}>Relationship status</Text>
                   <View style={s.wrap}>
@@ -597,7 +600,7 @@ export default function EditProfileScreen() {
               {showTogether && (
                 <>
                   <Text style={s.label}>
-                    {isCouple ? "Together for" : "How long have you been Duos for?"}
+                    {isCoupleLike ? "Together for" : "How long have you been Duos for?"}
                   </Text>
                   <MonthYearPicker value={togetherSince} onChange={setTogetherSince} />
                 </>

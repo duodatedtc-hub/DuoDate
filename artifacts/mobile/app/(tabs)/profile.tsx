@@ -790,14 +790,16 @@ export default function ProfileScreen() {
         )}
 
         {(() => {
-          const isDuoType =
-            profile.accountType === "couple" || profile.accountType === "friends";
-          if (!isDuoType) return null;
+          const showRelationship =
+            profile.accountType === "couple" ||
+            profile.accountType === "friends" ||
+            profile.accountType === "business";
+          if (!showRelationship) return null;
           const my = togetherMonthYearLabel(profile.togetherSince);
           const dur = togetherDurationLabel(profile.togetherSince);
           const togetherValue = my ? (dur ? `${my} · ${dur}` : my) : null;
           const togetherLabel =
-            profile.accountType === "couple" ? "Together" : "Duos";
+            profile.accountType === "friends" ? "Duos" : "Together";
           const rows: Array<{ label: string; value: string }> = [];
           if (profile.relationshipStatus)
             rows.push({ label: "Relationship", value: profile.relationshipStatus });
