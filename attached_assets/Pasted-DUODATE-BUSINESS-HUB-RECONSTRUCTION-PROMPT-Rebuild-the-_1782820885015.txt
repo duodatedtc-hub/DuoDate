@@ -1,0 +1,158 @@
+DUODATE BUSINESS HUB RECONSTRUCTION PROMPT
+Rebuild the DuoDate Business Hub into a premium networking platform designed specifically for verified entrepreneur couples, duo businesses, and business partners.
+Keep the existing DuoDate branding, colour theme, and overall app style. Do not change other app features.
+The Business Hub should feel like a combination of a professional business network, social feed, and collaboration platform.
+Business Hub Access
+Create a dedicated Business Hub page accessible from profiles with the Business Badge.
+Rules:
+All users with premium can view the Business Hub
+Only verified Business Badge accounts can:
+Post
+Connect
+Collaborate
+Network
+Business Showcase Profiles
+Upgrade business profiles into full business pages.
+Include:
+Business name
+Business owners/duo members
+Business description
+Industry/category
+Location
+Website/social links
+Products/services
+Portfolio gallery
+Business story (“How we started”)
+Reviews
+Verification badge
+Actions:
+Follow
+Connect
+Message
+Save
+Business Feed
+Create a dedicated business feed.
+Verified businesses can share:
+Business updates
+Launches
+Achievements
+Behind-the-scenes content
+Products/services
+Advice
+Collaboration announcements
+Post options:
+Images
+Videos
+Text updates
+Product showcases
+Polls
+Actions:
+Like
+Comment
+Share
+Save
+Message
+Entrepreneur Duo Stories
+Add a section called:
+“Duo Business Stories”
+Verified businesses can share:
+Their journey
+How they started
+Challenges overcome
+Lessons learned
+Business milestones
+Make this a storytelling/community feature to inspire other entrepreneurs.
+Business Circles
+Create industry-based networking groups.
+Examples:
+Food & Hospitality
+Fashion
+Fitness
+Technology
+Creators
+Property
+Automotive
+Finance
+Beauty
+Features:
+Join circles
+View members
+Post within circles
+Network
+Share advice
+Find opportunities
+Collaboration Marketplace
+Create a section:
+“Collaborations”
+Verified businesses can post opportunities:
+Examples:
+Looking for photographer
+Need marketing support
+Seeking suppliers
+Venue partnership
+Brand collaboration
+Joint event opportunities
+Other verified businesses can:
+Respond
+Express interest
+Message
+Include filters:
+Industry
+Location
+Type of collaboration
+Business Matching
+Add business discovery matching.
+Create a business version of DuoDate discovery.
+Businesses can discover based on:
+Industry
+Location
+Business interests
+Goals
+Collaboration type
+Actions:
+➡ Interested
+⬅ Skip
+When both businesses connect:
+Create:
+“Business Match”
+Allow messaging.
+Business Deals (Future Ready)
+Add section for:
+“DuoDate Deals”
+Verified businesses can create offers:
+Discounts
+Promotions
+Member offers
+Visible to DuoDate users.
+Business Messaging
+Upgrade business conversations.
+Include:
+Direct messages
+Collaboration requests
+Product/service sharing
+Portfolio sharing
+Keep existing chat safety systems active.
+Business Analytics (Premium Ready)
+Prepare structure for future premium business features:
+Analytics:
+Profile views
+Post engagement
+Connection requests
+Leads generated
+Database Updates
+Add/update:
+business_profiles
+business_posts
+business_stories
+business_circles
+business_collaborations
+business_matches
+business_deals
+business_reviews
+Final Goal
+Transform Business Hub into:
+“The place where DuoDate entrepreneurs connect, collaborate, grow, and support each other.”
+It should feel like:
+LinkedIn + Instagram + networking events
+built specifically for DuoDate’s mission:
+Connect. Socialise. Experience. Together.
