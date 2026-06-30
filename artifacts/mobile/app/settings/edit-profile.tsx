@@ -1,10 +1,12 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -19,6 +21,8 @@ import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { CAREERS } from "@/constants/careers";
+import { isImageUri } from "@/utils/businessUi";
+import { persistMedia } from "@/utils/media";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import {
   LINK_PLATFORMS,
@@ -83,9 +87,16 @@ export default function EditProfileScreen() {
     Array.from({ length: DUO_QUESTION_COUNT }, (_, i) => profile?.duoAnswers?.[i] ?? ""),
   );
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
+  const [matchingInterests, setMatchingInterests] = useState<string[]>(profile?.matchingInterests ?? []);
   const [careers, setCareers] = useState<string[]>(profile?.careers ?? []);
   const [matchTypes, setMatchTypes] = useState<string[]>(profile?.matchTypes ?? []);
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
+  const [location, setLocation] = useState(profile?.location ?? "");
+  const [bizName, setBizName] = useState(profile?.business?.name ?? "");
+  const [bizIndustry, setBizIndustry] = useState(profile?.business?.industry ?? "");
+  const [bizDescription, setBizDescription] = useState(profile?.business?.description ?? "");
+  const [bizRegNumber, setBizRegNumber] = useState(profile?.business?.registrationNumber ?? "");
+  const [bizLogo, setBizLogo] = useState<string | null>(profile?.business?.logo ?? null);
   const [bizLinks, setBizLinks] = useState<BusinessLink[]>(profile?.business?.links ?? []);
   const [linkType, setLinkType] = useState<BusinessLinkType>("website");
   const [linkUrl, setLinkUrl] = useState("");
@@ -112,6 +123,19 @@ export default function EditProfileScreen() {
     setBizLinks(bizLinks.filter((_, i) => i !== index));
     Haptics.selectionAsync();
   }
+  async function pickLogo() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      setBizLogo(persistMedia(result.assets[0].uri));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  }
   const accountNameLabel =
     profile.accountType === "group" ? "Group Name (optional)" :
     profile.accountType === "friends" ? "Duo Name (optional)" :
@@ -128,10 +152,12 @@ export default function EditProfileScreen() {
 
   function handleSave() {
     if (!profile) return;
-    if (!name1.trim() || (!isBusiness && !name2.trim())) {
+    if (!name1.trim() || !name2.trim()) {
       Alert.alert(
-        isBusiness ? "Name required" : "Names required",
-        isBusiness ? "Please enter your name before saving." : "Please enter both names before saving.",
+        isBusiness ? "Representatives required" : "Names required",
+        isBusiness
+          ? "Please enter both representatives' names before saving."
+          : "Please enter both names before saving.",
       );
       return;
     }
@@ -173,13 +199,21 @@ export default function EditProfileScreen() {
         : { duoAnswers: duoAnswers.map((a) => a.trim().slice(0, DUO_MAX_ANSWER)) }),
       vibe: vibes.join(" · "),
       interests,
+      matchingInterests,
       careers,
       matchTypes,
       availability,
+      location: location.trim() || undefined,
       ...(isBusiness && profile.business
         ? {
             business: {
               ...profile.business,
+              name: bizName.trim() || profile.business.name,
+              industry: bizIndustry.trim(),
+              description: bizDescription.trim(),
+              registrationNumber: bizRegNumber.trim() || undefined,
+              logo: bizLogo ?? undefined,
+              location: location.trim() || undefined,
               links: bizLinks.length ? bizLinks : undefined,
               // Keep the legacy single website field in sync with the links list.
               website: bizLinks.find((l) => l.type === "website")?.url || undefined,
@@ -214,24 +248,24 @@ export default function EditProfileScreen() {
           )}
 
           {/* Names */}
-          <Text style={s.label}>{isBusiness ? "Your name" : "Your names"}</Text>
+          <Text style={s.label}>{isBusiness ? "Your representatives" : "Your names"}</Text>
           <View style={s.nameStack}>
             <TextInput
               style={s.input}
               value={name1}
               onChangeText={setName1}
-              placeholder="First name"
+              placeholder={isBusiness ? "First representative's name" : "First name"}
               placeholderTextColor="rgba(0,0,0,0.35)"
             />
-            {!isBusiness && (
-              <TextInput
-                style={s.input}
-                value={name2}
-                onChangeText={setName2}
-                placeholder={isGroup ? "Second member's name" : "Partner's name"}
-                placeholderTextColor="rgba(0,0,0,0.35)"
-              />
-            )}
+            <TextInput
+              style={s.input}
+              value={name2}
+              onChangeText={setName2}
+              placeholder={
+                isBusiness ? "Second representative's name" : isGroup ? "Second member's name" : "Partner's name"
+              }
+              placeholderTextColor="rgba(0,0,0,0.35)"
+            />
             {isGroup && groupMembers.map((m, i) => (
               <View key={`gm-${i}`} style={s.memberRow}>
                 <TextInput
@@ -270,9 +304,73 @@ export default function EditProfileScreen() {
             )}
           </View>
 
-          {/* Business links */}
+          {/* Business details */}
           {isBusiness && (
             <>
+              <Text style={s.label}>Business logo</Text>
+              <View style={s.logoRow}>
+                <TouchableOpacity style={s.logoPicker} onPress={pickLogo} activeOpacity={0.85}>
+                  {bizLogo && isImageUri(bizLogo) ? (
+                    <Image source={{ uri: bizLogo }} style={s.logoPreview} />
+                  ) : bizLogo ? (
+                    <Text style={s.logoEmoji}>{bizLogo}</Text>
+                  ) : (
+                    <Feather name="camera" size={22} color="#6C3BFF" />
+                  )}
+                </TouchableOpacity>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.logoHint}>Tap to upload your business logo.</Text>
+                  {bizLogo ? (
+                    <TouchableOpacity onPress={() => { Haptics.selectionAsync(); setBizLogo(null); }}>
+                      <Text style={s.logoRemove}>Remove logo</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </View>
+
+              <Text style={s.label}>Business name</Text>
+              <TextInput
+                style={s.input}
+                value={bizName}
+                onChangeText={setBizName}
+                placeholder="e.g. The Clapham Grand"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                autoCapitalize="words"
+              />
+
+              <Text style={s.label}>Industry</Text>
+              <TextInput
+                style={s.input}
+                value={bizIndustry}
+                onChangeText={setBizIndustry}
+                placeholder="e.g. Hospitality, Events, Wellness"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                autoCapitalize="words"
+              />
+
+              <Text style={s.label}>Business description</Text>
+              <TextInput
+                style={[s.input, s.aboutInput]}
+                value={bizDescription}
+                onChangeText={setBizDescription}
+                placeholder="What does your business offer couples and groups?"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                multiline
+                maxLength={200}
+                textAlignVertical="top"
+              />
+              <Text style={s.aboutCounter}>{bizDescription.length}/200</Text>
+
+              <Text style={s.label}>Registration number (optional)</Text>
+              <TextInput
+                style={s.input}
+                value={bizRegNumber}
+                onChangeText={setBizRegNumber}
+                placeholder="Company registration number"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                autoCapitalize="characters"
+              />
+
               <Text style={s.label}>Business links</Text>
               <Text style={s.linksHint}>Add your website, Instagram, LinkedIn, Amazon, Etsy and more so couples can find you.</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.linkChips}>
@@ -572,6 +670,39 @@ export default function EditProfileScreen() {
             })}
           </View>
 
+          {/* Matching interests */}
+          <Text style={s.label}>
+            Looking to match on <Text style={s.labelCount}>({matchingInterests.length})</Text>
+          </Text>
+          <Text style={s.qaHint}>Interests you most want to share with the couples you meet.</Text>
+          <View style={s.wrap}>
+            {ALL_INTERESTS.map((interest) => {
+              const sel = matchingInterests.includes(interest);
+              return (
+                <TouchableOpacity
+                  key={`mi-${interest}`}
+                  style={[s.chip, sel && s.chipActive]}
+                  onPress={() => toggle(matchingInterests, setMatchingInterests, interest)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[s.chipText, sel && { color: "#fff" }]}>{interest}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Location */}
+          <Text style={s.label}>Location</Text>
+          <Text style={s.qaHint}>Your neighbourhood or area, shown on your profile.</Text>
+          <TextInput
+            style={s.input}
+            value={location}
+            onChangeText={setLocation}
+            placeholder="e.g. Clapham, South London"
+            placeholderTextColor="rgba(0,0,0,0.35)"
+            autoCapitalize="words"
+          />
+
           {/* Careers */}
           <Text style={s.label}>Careers <Text style={s.labelCount}>({careers.length})</Text></Text>
           <Text style={s.qaHint}>What do you do? Pick any that fit — shown on your profile.</Text>
@@ -645,6 +776,22 @@ const s = StyleSheet.create({
   qaHint: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 4, marginBottom: 4 },
   qaItem: { marginTop: 12 },
   qaQuestion: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000", marginBottom: 7 },
+  logoRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 4 },
+  logoPicker: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: "#F4F4F7",
+    borderWidth: 1,
+    borderColor: "rgba(108,59,255,0.34)",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  logoPreview: { width: 84, height: 84, borderRadius: 42 },
+  logoEmoji: { fontSize: 38 },
+  logoHint: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
+  logoRemove: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#FF3B30", marginTop: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 14,

@@ -347,7 +347,7 @@ export default function OnboardingScreen() {
       const isGroup = accountType === "group";
       const careerMembers = [
         { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), show: true, i: 0 },
-        { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), show: accountType !== "business", i: 1 },
+        { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), show: true, i: 1 },
         { name: name3.trim(), show: isGroup && name3.trim() !== "", i: 2 },
         { name: name4.trim(), show: isGroup && name4.trim() !== "", i: 3 },
         { name: name5.trim(), show: isGroup && name5.trim() !== "", i: 4 },
@@ -383,7 +383,7 @@ export default function OnboardingScreen() {
     const isGroupAcc = accountType === "group";
     const careerNames = [
       { name: name1.trim(), show: true, i: 0 },
-      { name: name2.trim(), show: accountType !== "business", i: 1 },
+      { name: name2.trim(), show: true, i: 1 },
       { name: name3.trim(), show: isGroupAcc && name3.trim() !== "", i: 2 },
       { name: name4.trim(), show: isGroupAcc && name4.trim() !== "", i: 3 },
       { name: name5.trim(), show: isGroupAcc && name5.trim() !== "", i: 4 },
@@ -1869,7 +1869,7 @@ function StepCareer({ accountType, name1, name2, name3, name4, name5, careerSel,
   const isGroup = accountType === "group";
   const members = [
     { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), i: 0, show: true },
-    { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), i: 1, show: accountType !== "business" },
+    { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), i: 1, show: true },
     { name: name3.trim(), i: 2, show: isGroup && name3.trim() !== "" },
     { name: name4.trim(), i: 3, show: isGroup && name4.trim() !== "" },
     { name: name5.trim(), i: 4, show: isGroup && name5.trim() !== "" },
