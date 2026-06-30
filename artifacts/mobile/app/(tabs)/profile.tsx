@@ -21,6 +21,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/LocalAuthContext";
 import { MOCK_COUPLES, ALL_INTERESTS } from "@/data/mockData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { captureMedia, pickMedia } from "@/utils/media";
@@ -114,6 +115,7 @@ export default function ProfileScreen() {
     bookings, setTravelMode, setMatchingInterests, businessPosts,
   } = useApp();
   const router = useRouter();
+  const { signOut } = useAuth();
   const [mediaLoading, setMediaLoading] = useState(false);
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const [vibesVisible, setVibesVisible] = useState(false);
@@ -451,6 +453,22 @@ export default function ProfileScreen() {
       onConfirm: async () => {
         await AsyncStorage.clear();
         router.replace("/onboarding");
+      },
+    });
+  }
+
+  function handleSignOut() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    confirmDialog({
+      title: "Sign Out",
+      message: "You'll need to sign back in to access your account.",
+      confirmText: "Sign Out",
+      destructive: true,
+      onConfirm: async () => {
+        // Clearing the auth session flips isSignedIn → false; the root layout
+        // guard then redirects to the sign-in screen. Local profile/data stay
+        // in AsyncStorage so signing back in restores the account.
+        await signOut();
       },
     });
   }
@@ -1084,6 +1102,12 @@ export default function ProfileScreen() {
             <Text style={s.premiumNote}>Cancel anytime · No commitment</Text>
           </View>
         </View>
+
+        {/* Sign out */}
+        <TouchableOpacity style={s.resetBtn} onPress={handleSignOut} activeOpacity={0.7}>
+          <Feather name="log-out" size={12} color={FAINT} />
+          <Text style={s.resetText}>Sign Out</Text>
+        </TouchableOpacity>
 
         {/* Reset */}
         <TouchableOpacity style={s.resetBtn} onPress={handleReset} activeOpacity={0.7}>

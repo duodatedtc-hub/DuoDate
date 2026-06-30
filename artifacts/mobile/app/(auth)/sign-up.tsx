@@ -1,4 +1,3 @@
-import { useSignUp } from "@clerk/expo";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, useRouter } from "expo-router";
@@ -15,53 +14,49 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/LocalAuthContext";
+import { passwordIssue } from "@/utils/auth";
 
 export default function SignUpScreen() {
-  const { signUp } = useSignUp();
+  const { saveCredentials, isEmailRegistered, isPasswordRegistered } = useApp();
+  const { signIn } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { signInWithGoogle, loading: googleLoading } = useGoogleAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [pendingVerification, setPendingVerification] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSignUp() {
     if (submitting) return;
     setError(null);
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmedEmail)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    const pwIssue = passwordIssue(password);
+    if (pwIssue) {
+      setError(pwIssue);
+      return;
+    }
     setSubmitting(true);
     try {
-      const { error: pwError } = await signUp.password({ emailAddress: email.trim(), password });
-      if (pwError) {
-        setError("Could not create account.");
+      if (await isEmailRegistered(trimmedEmail)) {
+        setError("That email is already in use.");
         return;
       }
-      await signUp.verifications.sendEmailCode();
-      setPendingVerification(true);
-    } catch (err: any) {
-      setError(err?.errors?.[0]?.message ?? "Could not create account.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleVerify() {
-    if (submitting) return;
-    setError(null);
-    setSubmitting(true);
-    try {
-      await signUp.verifications.verifyEmailCode({ code: code.trim() });
-      if (signUp.status === "complete") {
-        await signUp.finalize({ navigate: () => router.replace("/") });
-      } else {
-        setError("Verification incomplete. Try again.");
+      if (await isPasswordRegistered(password)) {
+        setError("That password is already in use. Please choose another.");
+        return;
       }
-    } catch (err: any) {
-      setError(err?.errors?.[0]?.message ?? "Invalid code. Try again.");
+      await saveCredentials([{ email: trimmedEmail, password }]);
+      await signIn(trimmedEmail);
+      router.replace("/");
+    } catch (_) {
+      setError("Could not create account.");
     } finally {
       setSubmitting(false);
     }
@@ -87,120 +82,55 @@ export default function SignUpScreen() {
               <Feather name="heart" size={26} color="#fff" />
             </LinearGradient>
             <Text style={ss.brand}>DuoDate</Text>
-            <Text style={ss.tagline}>
-              {pendingVerification
-                ? "Check your email for a verification code."
-                : "Create your account to get started."}
-            </Text>
+            <Text style={ss.tagline}>Create your account to get started.</Text>
           </View>
 
-          {!pendingVerification ? (
-            <View style={ss.form}>
-              <Text style={ss.label}>Email</Text>
-              <TextInput
-                style={ss.input}
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
-                placeholderTextColor="rgba(0,0,0,0.3)"
-                autoCapitalize="none"
-                keyboardType="email-address"
-                autoComplete="email"
-              />
+          <View style={ss.form}>
+            <Text style={ss.label}>Email</Text>
+            <TextInput
+              style={ss.input}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              placeholderTextColor="rgba(0,0,0,0.3)"
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+            />
 
-              <Text style={ss.label}>Password</Text>
-              <TextInput
-                style={ss.input}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="At least 8 characters"
-                placeholderTextColor="rgba(0,0,0,0.3)"
-                secureTextEntry
-                autoComplete="password-new"
-              />
+            <Text style={ss.label}>Password</Text>
+            <TextInput
+              style={ss.input}
+              value={password}
+              onChangeText={setPassword}
+              placeholder="At least 8 characters"
+              placeholderTextColor="rgba(0,0,0,0.3)"
+              secureTextEntry
+              autoComplete="password-new"
+            />
 
-              {error && <Text style={ss.error}>{error}</Text>}
+            {error && <Text style={ss.error}>{error}</Text>}
 
-              <View nativeID="clerk-captcha" />
-
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={handleSignUp}
-                disabled={submitting}
-                style={ss.primaryBtn}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handleSignUp}
+              disabled={submitting}
+              style={ss.primaryBtn}
+            >
+              <LinearGradient
+                colors={["#6C3BFF", "#4A90E2"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={ss.primaryGrad}
               >
-                <LinearGradient
-                  colors={["#6C3BFF", "#4A90E2"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={ss.primaryGrad}
-                >
-                  {submitting ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={ss.primaryText}>Create Account</Text>
-                  )}
-                </LinearGradient>
-              </TouchableOpacity>
-
-              <View style={ss.dividerRow}>
-                <View style={ss.divider} />
-                <Text style={ss.dividerText}>or</Text>
-                <View style={ss.divider} />
-              </View>
-
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={signInWithGoogle}
-                disabled={googleLoading}
-                style={ss.googleBtn}
-              >
-                {googleLoading ? (
-                  <ActivityIndicator color="#6C3BFF" />
+                {submitting ? (
+                  <ActivityIndicator color="#fff" />
                 ) : (
-                  <>
-                    <Feather name="chrome" size={18} color="#000" />
-                    <Text style={ss.googleText}>Continue with Google</Text>
-                  </>
+                  <Text style={ss.primaryText}>Create Account</Text>
                 )}
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View style={ss.form}>
-              <Text style={ss.label}>Verification code</Text>
-              <TextInput
-                style={ss.input}
-                value={code}
-                onChangeText={setCode}
-                placeholder="123456"
-                placeholderTextColor="rgba(0,0,0,0.3)"
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-              />
-
-              {error && <Text style={ss.error}>{error}</Text>}
-
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={handleVerify}
-                disabled={submitting}
-                style={ss.primaryBtn}
-              >
-                <LinearGradient
-                  colors={["#6C3BFF", "#4A90E2"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={ss.primaryGrad}
-                >
-                  {submitting ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={ss.primaryText}>Verify Email</Text>
-                  )}
-                </LinearGradient>
-              </TouchableOpacity>
-            </View>
-          )}
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
 
           <View style={ss.footer}>
             <Text style={ss.footerText}>Already have an account?</Text>
@@ -271,25 +201,6 @@ const ss = StyleSheet.create({
   primaryBtn: { marginTop: 24, borderRadius: 14, overflow: "hidden" },
   primaryGrad: { paddingVertical: 16, alignItems: "center", justifyContent: "center" },
   primaryText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" },
-  dividerRow: { flexDirection: "row", alignItems: "center", marginVertical: 22 },
-  divider: { flex: 1, height: 1, backgroundColor: "rgba(0,0,0,0.08)" },
-  dividerText: {
-    marginHorizontal: 12,
-    color: "rgba(0,0,0,0.4)",
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-  },
-  googleBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.12)",
-    borderRadius: 14,
-    paddingVertical: 15,
-  },
-  googleText: { fontSize: 15, color: "#000", fontFamily: "Inter_600SemiBold" },
   footer: {
     flexDirection: "row",
     justifyContent: "center",

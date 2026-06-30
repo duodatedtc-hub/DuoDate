@@ -6,6 +6,7 @@ import React, { useRef, useState } from "react";
 import {
   Alert,
   FlatList,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -15,7 +16,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
 import { useApp } from "@/context/AppContext";
@@ -117,7 +117,11 @@ export default function CircleRoomScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={s.container} behavior="padding" keyboardVerticalOffset={0}>
+    <KeyboardAvoidingView
+      style={s.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={0}
+    >
       {/* Header */}
       <View
         style={[s.header, { paddingTop: Platform.OS === "web" ? 60 : insets.top + 6 }]}

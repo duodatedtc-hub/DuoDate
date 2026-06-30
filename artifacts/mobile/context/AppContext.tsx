@@ -1,5 +1,4 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useAuth } from "@clerk/expo";
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   createFollow,
@@ -22,7 +21,8 @@ import {
   MessageItem,
   type Couple,
 } from "@/data/mockData";
-import { hashPassword, passwordFingerprint, type StoredCredential } from "@/utils/auth";
+import { hashPassword, passwordFingerprint, verifyPassword, type StoredCredential } from "@/utils/auth";
+import { useAuth } from "@/context/LocalAuthContext";
 import type { BusinessLink } from "@/constants/businessLinks";
 import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
 import {
@@ -340,6 +340,7 @@ interface AppContextType {
   saveCredentials: (entries: { email: string; password: string }[]) => Promise<void>;
   isEmailRegistered: (email: string) => Promise<boolean>;
   isPasswordRegistered: (password: string) => Promise<boolean>;
+  verifyCredentials: (email: string, password: string) => Promise<boolean>;
   updateProfile: (partial: Partial<MyProfile>) => void;
   likeCouple: (id: string) => Promise<boolean>;
   passCouple: (id: string) => void;
@@ -560,7 +561,7 @@ const AppContext = createContext<AppContextType | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const { isLoaded: authLoaded, isSignedIn, getToken } = useAuth();
   const [profile, setProfile] = useState<MyProfile | null>(null);
-  // The app is "loading" until BOTH the local (device) load and the Clerk auth
+  // The app is "loading" until BOTH the local (device) load and the auth
   // resolution (incl. server hydration when signed in) have settled. Gating on
   // both avoids an onboarding-redirect race before the server profile arrives.
   const [localLoaded, setLocalLoaded] = useState(false);
@@ -809,8 +810,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // Register the Clerk bearer-token getter for the generated API client, and
-  // hydrate (or clear) server-owned state as the auth session resolves.
+  // The app is frontend-only with no backend session, so the API client has no
+  // bearer token to send. Keep the getter registered (returning null) so any
+  // authenticated server calls fail gracefully and fall back to local state.
   useEffect(() => {
     setAuthTokenGetter(() => getToken());
     return () => setAuthTokenGetter(null);
@@ -819,8 +821,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!authLoaded) return;
     let cancelled = false;
+    // Re-gate routing on every auth transition so navigation can't act on a
+    // stale (null) profile before this effect restores or clears it.
+    setAuthResolved(false);
     (async () => {
       if (isSignedIn) {
+        // Restore the locally-persisted profile first so routing has it even
+        // when the backend is unreachable. Auth is frontend-only and sends no
+        // bearer token, so server hydration is best-effort and only refines
+        // the local profile; it must never be the sole source of it.
+        try {
+          const profileStr = await AsyncStorage.getItem(STORAGE_KEYS.PROFILE);
+          if (!cancelled && profileStr) setProfile(JSON.parse(profileStr));
+        } catch (_) {
+          // Ignore a corrupt local profile; hydrateFromServer may still recover.
+        }
         await hydrateFromServer();
       } else {
         setProfile(null);
@@ -889,6 +904,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!raw) return false;
     const record = JSON.parse(raw) as Record<string, unknown>;
     return Object.prototype.hasOwnProperty.call(record, email.trim().toLowerCase());
+  }
+
+  // Validate an email + password against the stored credential registry. Used by
+  // the local sign-in screen (frontend-only auth, no backend session).
+  async function verifyCredentials(email: string, password: string): Promise<boolean> {
+    if (!email.trim() || !password) return false;
+    const raw = await AsyncStorage.getItem(STORAGE_KEYS.CREDENTIALS);
+    if (!raw) return false;
+    const record = JSON.parse(raw) as Record<string, StoredCredential>;
+    const credential = record[email.trim().toLowerCase()];
+    if (!credential) return false;
+    return verifyPassword(password, credential);
   }
 
   // True if this exact password is already in use by another account/member.
@@ -1761,6 +1788,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         saveCredentials,
         isEmailRegistered,
         isPasswordRegistered,
+        verifyCredentials,
         updateProfile,
         likeCouple,
         passCouple,

@@ -5,21 +5,19 @@ import {
   Inter_700Bold,
   useFonts,
 } from "@expo-google-fonts/inter";
-import { ClerkLoaded, ClerkProvider, useAuth } from "@clerk/expo";
-import { tokenCache } from "@clerk/expo/token-cache";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setBaseUrl } from "@workspace/api-client-react";
 import { Stack, usePathname, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
 import { AppProvider, useApp } from "@/context/AppContext";
+import { LocalAuthProvider, useAuth } from "@/context/LocalAuthContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,9 +26,6 @@ const apiDomain = process.env.EXPO_PUBLIC_DOMAIN;
 if (apiDomain) {
   setBaseUrl(`https://${apiDomain}`);
 }
-
-const clerkPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
-const clerkProxyUrl = process.env.EXPO_PUBLIC_CLERK_PROXY_URL || undefined;
 
 const queryClient = new QueryClient();
 
@@ -44,7 +39,7 @@ function RootLayoutNav() {
   const showBadge = !!pendingBadge && !pathname.startsWith("/onboarding");
 
   useEffect(() => {
-    // Wait for both Clerk and the local/server hydration to settle.
+    // Wait for both the auth session and the local/server hydration to settle.
     if (!authLoaded || isLoading) return;
     const inAuthGroup = segments[0] === "(auth)";
 
@@ -131,23 +126,15 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        <ClerkProvider
-          publishableKey={clerkPublishableKey}
-          tokenCache={tokenCache}
-          {...(clerkProxyUrl ? { proxyUrl: clerkProxyUrl } : {})}
-        >
-          <ClerkLoaded>
-            <QueryClientProvider client={queryClient}>
-              <AppProvider>
-                <GestureHandlerRootView style={{ flex: 1 }}>
-                  <KeyboardProvider>
-                    <RootLayoutNav />
-                  </KeyboardProvider>
-                </GestureHandlerRootView>
-              </AppProvider>
-            </QueryClientProvider>
-          </ClerkLoaded>
-        </ClerkProvider>
+        <LocalAuthProvider>
+          <QueryClientProvider client={queryClient}>
+            <AppProvider>
+              <GestureHandlerRootView style={{ flex: 1 }}>
+                <RootLayoutNav />
+              </GestureHandlerRootView>
+            </AppProvider>
+          </QueryClientProvider>
+        </LocalAuthProvider>
       </ErrorBoundary>
     </SafeAreaProvider>
   );

@@ -1,4 +1,3 @@
-import { useSignIn } from "@clerk/expo";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, useRouter } from "expo-router";
@@ -15,13 +14,14 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/LocalAuthContext";
 
 export default function SignInScreen() {
-  const { signIn } = useSignIn();
+  const { verifyCredentials } = useApp();
+  const { signIn } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { signInWithGoogle, loading: googleLoading } = useGoogleAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,23 +31,21 @@ export default function SignInScreen() {
   async function handleSignIn() {
     if (submitting) return;
     setError(null);
+    if (!email.trim() || !password) {
+      setError("Enter your email and password.");
+      return;
+    }
     setSubmitting(true);
     try {
-      const { error: pwError } = await signIn.password({
-        identifier: email.trim(),
-        password,
-      });
-      if (pwError) {
+      const ok = await verifyCredentials(email, password);
+      if (!ok) {
         setError("Could not sign in. Check your details.");
         return;
       }
-      if (signIn.status === "complete") {
-        await signIn.finalize({ navigate: () => router.replace("/") });
-      } else {
-        setError("Additional steps required to sign in.");
-      }
-    } catch (err: any) {
-      setError(err?.errors?.[0]?.message ?? "Could not sign in. Check your details.");
+      await signIn(email);
+      router.replace("/");
+    } catch (_) {
+      setError("Could not sign in. Check your details.");
     } finally {
       setSubmitting(false);
     }
@@ -121,28 +119,6 @@ export default function SignInScreen() {
                 )}
               </LinearGradient>
             </TouchableOpacity>
-
-            <View style={ss.dividerRow}>
-              <View style={ss.divider} />
-              <Text style={ss.dividerText}>or</Text>
-              <View style={ss.divider} />
-            </View>
-
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={signInWithGoogle}
-              disabled={googleLoading}
-              style={ss.googleBtn}
-            >
-              {googleLoading ? (
-                <ActivityIndicator color="#6C3BFF" />
-              ) : (
-                <>
-                  <Feather name="chrome" size={18} color="#000" />
-                  <Text style={ss.googleText}>Continue with Google</Text>
-                </>
-              )}
-            </TouchableOpacity>
           </View>
 
           <View style={ss.footer}>
@@ -212,25 +188,6 @@ const ss = StyleSheet.create({
   primaryBtn: { marginTop: 24, borderRadius: 14, overflow: "hidden" },
   primaryGrad: { paddingVertical: 16, alignItems: "center", justifyContent: "center" },
   primaryText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" },
-  dividerRow: { flexDirection: "row", alignItems: "center", marginVertical: 22 },
-  divider: { flex: 1, height: 1, backgroundColor: "rgba(0,0,0,0.08)" },
-  dividerText: {
-    marginHorizontal: 12,
-    color: "rgba(0,0,0,0.4)",
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-  },
-  googleBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.12)",
-    borderRadius: 14,
-    paddingVertical: 15,
-  },
-  googleText: { fontSize: 15, color: "#000", fontFamily: "Inter_600SemiBold" },
   footer: {
     flexDirection: "row",
     justifyContent: "center",

@@ -1,5 +1,6 @@
-import { useAuth } from "@clerk/expo";
 import { Redirect, Stack } from "expo-router";
+
+import { useAuth } from "@/context/LocalAuthContext";
 
 export default function AuthLayout() {
   const { isSignedIn } = useAuth();
