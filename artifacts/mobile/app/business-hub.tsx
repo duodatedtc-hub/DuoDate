@@ -167,9 +167,6 @@ export default function BusinessHubScreen() {
           >
             <View style={s.heroGlow} pointerEvents="none" />
             <View style={s.heroGlow2} pointerEvents="none" />
-            <View style={s.heroGridV} pointerEvents="none" />
-            <View style={s.heroGridV2} pointerEvents="none" />
-            <View style={s.heroGridH} pointerEvents="none" />
 
             <View style={s.heroTopRow}>
               <View style={s.heroBadge}>
@@ -213,7 +210,7 @@ export default function BusinessHubScreen() {
               {isBusiness ? "Your dashboard" : "Community at a glance"}
             </Text>
             {isBusiness && pending > 0 ? (
-              <View style={[s.metricsBadge, { backgroundColor: c.primary + "12", borderColor: "#000000"}]}>
+              <View style={[s.metricsBadge, { backgroundColor: c.primary + "12", borderColor: "rgba(0,0,0,0.08)"}]}>
                 <Feather name="clock" size={11} color={c.primary} />
                 <Text style={[s.metricsBadgeText, { color: c.primary }]}>{pending} pending</Text>
               </View>
@@ -221,7 +218,7 @@ export default function BusinessHubScreen() {
           </View>
           <View style={s.metricsGrid}>
             {metricTiles.map((m) => (
-              <View key={m.label} style={[s.metricTile, { backgroundColor: c.card, borderColor: "#000000"}]}>
+              <View key={m.label} style={[s.metricTile, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}>
                 <View style={s.metricTopRow}>
                   <View style={[s.metricIcon, { backgroundColor: m.color + "14" }]}>
                     <Feather name={m.icon} size={16} color={m.color} />
@@ -248,7 +245,7 @@ export default function BusinessHubScreen() {
           {navItems.map((n) => (
             <TouchableOpacity
               key={n.key}
-              style={[s.navCard, { backgroundColor: c.card, borderColor: "#000000"}]}
+              style={[s.navCard, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}
               activeOpacity={0.85}
               onPress={() => go(n.route)}
             >
@@ -270,7 +267,7 @@ export default function BusinessHubScreen() {
 
         {!isBusiness ? (
           <View style={s.section}>
-            <View style={[s.gateNote, { backgroundColor: c.primary + "0A", borderColor: "#000000"}]}>
+            <View style={[s.gateNote, { backgroundColor: c.primary + "0A", borderColor: "rgba(0,0,0,0.08)"}]}>
               <Feather name="info" size={16} color={c.primary} />
               <Text style={[s.gateNoteText, { color: c.mutedForeground }]}>
                 Browse and chat freely. Connecting and matching need a business account; posting needs Premium.
@@ -281,7 +278,7 @@ export default function BusinessHubScreen() {
 
         {showVerifyCta ? (
           <View style={s.section}>
-            <View style={[s.verifyCard, { backgroundColor: c.card, borderColor: "#000000"}]}>
+            <View style={[s.verifyCard, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}>
               <View style={[s.verifyIcon, { backgroundColor: c.primary + "14" }]}>
                 <Feather name="star" size={20} color={c.primary} />
               </View>
@@ -315,7 +312,7 @@ export default function BusinessHubScreen() {
           {MOCK_BUSINESSES.map((biz) => (
             <TouchableOpacity
               key={biz.id}
-              style={[s.bizCard, { backgroundColor: c.card, borderColor: "#000000"}]}
+              style={[s.bizCard, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}
               activeOpacity={0.85}
               onPress={() => openBusiness(biz.id)}
             >
@@ -375,7 +372,7 @@ const s = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#000000",
+    borderBottomColor: "rgba(0,0,0,0.08)",
   },
   backBtn: {
     width: 38,
@@ -383,23 +380,23 @@ const s = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: "#F4F4F7",
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: "rgba(0,0,0,0.08)",
     alignItems: "center",
     justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },
 
-  heroWrap: { paddingHorizontal: 20, paddingTop: 16 },
+  heroWrap: { paddingHorizontal: 20, paddingTop: 12 },
   hero: {
-    borderRadius: 24,
-    padding: 22,
+    borderRadius: 20,
+    padding: 18,
     overflow: "hidden",
     shadowColor: "#15101F",
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
   heroGlow: {
     position: "absolute", top: -60, right: -50, width: 200, height: 200,
@@ -412,78 +409,75 @@ const s = StyleSheet.create({
   heroBadge: {
     flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start",
     paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "#000000",
+    backgroundColor: "rgba(255,255,255,0.08)", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   heroBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.88)", letterSpacing: 1.2 },
-  heroTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
+  heroTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
   heroLive: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "#000000",
+    backgroundColor: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
   heroLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#248B3E" },
   heroLiveText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.8)", letterSpacing: 0.3 },
-  heroBrandRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 },
+  heroBrandRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
   heroLogo: {
-    width: 46, height: 46, borderRadius: 13, alignItems: "center", justifyContent: "center", overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "#000000",
+    width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.10)", borderWidth: 1, borderColor: "rgba(0,0,0,0.08)",
   },
-  heroLogoImg: { width: 46, height: 46, borderRadius: 13 },
+  heroLogoImg: { width: 42, height: 42, borderRadius: 12 },
   heroLogoEmoji: { fontSize: 24 },
   heroGreeting: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "rgba(201,182,255,0.92)", letterSpacing: 0.2 },
   heroBrandName: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.2, marginTop: 1 },
-  heroGridV: { position: "absolute", top: 0, bottom: 0, left: "33%", width: 1, backgroundColor: "rgba(255,255,255,0.045)" },
-  heroGridV2: { position: "absolute", top: 0, bottom: 0, left: "66%", width: 1, backgroundColor: "rgba(255,255,255,0.045)" },
-  heroGridH: { position: "absolute", left: 0, right: 0, top: "52%", height: 1, backgroundColor: "rgba(255,255,255,0.045)" },
-  heroTitle: { fontSize: 23, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.4, lineHeight: 30 },
-  heroSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.66)", lineHeight: 20, marginTop: 9 },
+  heroTitle: { fontSize: 18.5, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.3, lineHeight: 25 },
+  heroSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.66)", lineHeight: 18, marginTop: 7 },
 
-  section: { paddingHorizontal: 20, paddingTop: 20 },
+  section: { paddingHorizontal: 20, paddingTop: 16 },
   sectionHeaderRow: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 20, paddingTop: 24, paddingBottom: 12,
+    paddingHorizontal: 20, paddingTop: 18, paddingBottom: 10,
   },
   sectionHeadLeft: { flexDirection: "row", alignItems: "center", gap: 9 },
-  sectionIcon: { width: 28, height: 28, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  sectionHeader: { fontSize: 17, fontFamily: "Inter_600SemiBold" },
+  sectionIcon: { width: 26, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  sectionHeader: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
   sectionCount: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
 
-  metricsWrap: { paddingHorizontal: 20, paddingTop: 18 },
-  metricsHeadRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  metricsWrap: { paddingHorizontal: 20, paddingTop: 14 },
+  metricsHeadRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   metricsTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
   metricsBadge: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1 },
   metricsBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  metricsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  metricsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   metricTile: {
-    flexBasis: "47%", flexGrow: 1, borderRadius: 16, borderWidth: 1, padding: 14, gap: 8,
-    shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2,
+    flexBasis: "47%", flexGrow: 1, borderRadius: 14, borderWidth: 1, padding: 12, gap: 6,
+    shadowColor: "#15101F", shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
   metricTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  metricIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  metricAccentBar: { width: 26, height: 4, borderRadius: 2 },
-  metricValue: { fontSize: 22, fontFamily: "Inter_600SemiBold", letterSpacing: -0.5 },
-  metricLabel: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  metricIcon: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  metricAccentBar: { width: 22, height: 3, borderRadius: 2 },
+  metricValue: { fontSize: 20, fontFamily: "Inter_600SemiBold", letterSpacing: -0.4 },
+  metricLabel: { fontSize: 11.5, fontFamily: "Inter_500Medium" },
 
-  navGrid: { paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  navGrid: { paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", gap: 10 },
   navCard: {
-    flexBasis: "47%", flexGrow: 1, borderRadius: 18, borderWidth: 1, padding: 16, gap: 7,
-    shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+    flexBasis: "47%", flexGrow: 1, borderRadius: 14, borderWidth: 1, padding: 13, gap: 5,
+    shadowColor: "#15101F", shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
   navTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  navIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  navBadge: { minWidth: 24, paddingHorizontal: 8, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  navBadgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  navTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginTop: 2 },
-  navSub: { fontSize: 12.5, fontFamily: "Inter_400Regular" },
+  navIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  navBadge: { minWidth: 22, paddingHorizontal: 7, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  navBadgeText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold" },
+  navTitle: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", marginTop: 2 },
+  navSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
 
-  gateNote: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: 16, borderWidth: 1 },
+  gateNote: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, borderWidth: 1 },
   gateNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 19 },
 
   verifyCard: {
-    borderRadius: 20, borderWidth: 1, padding: 18, gap: 10,
-    shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+    borderRadius: 16, borderWidth: 1, padding: 16, gap: 9,
+    shadowColor: "#15101F", shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
-  verifyIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  verifyIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   verifyTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
   verifyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", lineHeight: 20 },
   verifyBtn: {
@@ -492,13 +486,13 @@ const s = StyleSheet.create({
   },
   verifyBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
-  rail: { paddingHorizontal: 20, gap: 14, paddingBottom: 4 },
+  rail: { paddingHorizontal: 20, gap: 12, paddingBottom: 4 },
   bizCard: {
-    width: 220, borderRadius: 20, borderWidth: 1, padding: 16, gap: 5,
-    shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 3,
+    width: 200, borderRadius: 16, borderWidth: 1, padding: 14, gap: 4,
+    shadowColor: "#15101F", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2,
   },
-  bizLogo: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", marginBottom: 6, alignSelf: "center" },
-  bizLogoEmoji: { fontSize: 26 },
+  bizLogo: { width: 44, height: 44, borderRadius: 13, alignItems: "center", justifyContent: "center", marginBottom: 6, alignSelf: "center" },
+  bizLogoEmoji: { fontSize: 24 },
   bizNameRow: { flexDirection: "row", alignItems: "center", gap: 5, justifyContent: "center" },
   bizName: { flexShrink: 1, fontSize: 15, fontFamily: "Inter_600SemiBold" },
   bizOwners: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 4, textAlign: "center" },
