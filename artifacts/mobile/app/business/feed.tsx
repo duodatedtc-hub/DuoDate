@@ -453,14 +453,14 @@ export default function BusinessFeedScreen() {
 
                 {image ? (
                   <View style={s.postImagePreviewWrap}>
-                    <Image source={{ uri: image }} style={s.postImagePreview} />
+                    <Image source={{ uri: image }} style={s.postImagePreview} resizeMode="contain" />
                     <TouchableOpacity style={s.postImageRemove} onPress={() => { Haptics.selectionAsync(); setImage(null); }} activeOpacity={0.85}>
                       <Feather name="x" size={16} color="#fff" />
                     </TouchableOpacity>
                   </View>
                 ) : video ? (
                   <View style={s.postImagePreviewWrap}>
-                    <MediaView uri={video} kind="video" style={s.postImagePreview} paused />
+                    <MediaView uri={video} kind="video" style={s.postImagePreview} contentFit="contain" paused />
                     <View style={s.videoBadge}>
                       <Feather name="video" size={12} color="#fff" />
                       <Text style={s.videoBadgeText}>Video</Text>
@@ -544,14 +544,14 @@ export default function BusinessFeedScreen() {
               <View key={post.id} style={[s.postCard, { backgroundColor: c.card, borderColor: "#000000"}]}>
                 {isImageUri(post.video) ? (
                   <View style={s.postImageBanner}>
-                    <MediaView uri={post.video!} kind="video" style={s.postImageBannerImg} />
+                    <MediaView uri={post.video!} kind="video" style={s.postImageBannerImg} contentFit="contain" />
                     <View style={s.postTypeTagFloat}>
                       <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
                     </View>
                   </View>
                 ) : isImageUri(post.image) ? (
                   <View style={s.postImageBanner}>
-                    <Image source={{ uri: post.image }} style={s.postImageBannerImg} />
+                    <Image source={{ uri: post.image }} style={s.postImageBannerImg} resizeMode="contain" />
                     <View style={s.postTypeTagFloat}>
                       <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
                     </View>
@@ -791,7 +791,7 @@ const s = StyleSheet.create({
   destRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   destPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1 },
   destPillText: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  postImagePreviewWrap: { position: "relative", borderRadius: 12, overflow: "hidden" },
+  postImagePreviewWrap: { position: "relative", borderRadius: 12, overflow: "hidden", backgroundColor: "#000000" },
   postImagePreview: { width: "100%", height: 180 },
   postImageRemove: { position: "absolute", top: 8, right: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   videoBadge: { position: "absolute", top: 8, left: 8, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.55)" },
@@ -811,7 +811,7 @@ const s = StyleSheet.create({
     shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 3,
   },
   postBanner: { height: 90, justifyContent: "flex-start", alignItems: "flex-start", padding: 16 },
-  postImageBanner: { width: "100%", height: 200, position: "relative" },
+  postImageBanner: { width: "100%", height: 200, position: "relative", backgroundColor: "#000000" },
   postImageBannerImg: { width: "100%", height: "100%" },
   postTypeTagFloat: { position: "absolute", top: 12, left: 12, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
   postTypeTag: { backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },

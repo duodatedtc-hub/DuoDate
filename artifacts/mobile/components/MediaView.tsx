@@ -24,10 +24,12 @@ interface MediaViewProps {
   onEnd?: () => void;
   /** Scale image to its natural aspect ratio (Instagram-style) instead of a fixed crop. */
   scale?: boolean;
+  /** How media fills its box. "cover" crops to fill; "contain" shows the whole frame. Defaults to "cover". */
+  contentFit?: "cover" | "contain";
 }
 
 export default function MediaView({
-  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false,
+  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false, contentFit = "cover",
 }: MediaViewProps) {
   if (kind === "video") {
     return (
@@ -39,19 +41,20 @@ export default function MediaView({
         paused={paused}
         controls={controls}
         onEnd={onEnd}
+        contentFit={contentFit}
       />
     );
   }
-  return <ImageTile uri={uri} style={style} scale={scale} />;
+  return <ImageTile uri={uri} style={style} scale={scale} contentFit={contentFit} />;
 }
 
-function ImageTile({ uri, style, scale }: { uri: string; style?: StyleProp<ViewStyle>; scale: boolean }) {
+function ImageTile({ uri, style, scale, contentFit }: { uri: string; style?: StyleProp<ViewStyle>; scale: boolean; contentFit: "cover" | "contain" }) {
   const [ratio, setRatio] = useState<number | null>(null);
   return (
     <Image
       source={{ uri }}
       style={[styles.media, style as any, scale && ratio ? { aspectRatio: ratio } : null]}
-      contentFit="cover"
+      contentFit={contentFit}
       transition={150}
       onLoad={
         scale
@@ -67,7 +70,7 @@ function ImageTile({ uri, style, scale }: { uri: string; style?: StyleProp<ViewS
 }
 
 function VideoTile({
-  uri, style, autoPlay, loop, paused, controls, onEnd,
+  uri, style, autoPlay, loop, paused, controls, onEnd, contentFit,
 }: {
   uri: string;
   style?: StyleProp<ViewStyle>;
@@ -76,6 +79,7 @@ function VideoTile({
   paused: boolean;
   controls: boolean;
   onEnd?: () => void;
+  contentFit: "cover" | "contain";
 }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = loop;
@@ -99,7 +103,7 @@ function VideoTile({
       <VideoView
         player={player}
         style={StyleSheet.absoluteFill}
-        contentFit="cover"
+        contentFit={contentFit}
         nativeControls={controls}
         allowsFullscreen={controls}
       />

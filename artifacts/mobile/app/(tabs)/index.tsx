@@ -83,6 +83,7 @@ export default function FeedScreen() {
   const [destination, setDestination] = useState<PostDestination>("feed");
   const [selWidth, setSelWidth] = useState(0);
   const destScrollRef = useRef<ScrollView>(null);
+  const composerScrollRef = useRef<ScrollView>(null);
   const sheetY = useRef(new Animated.Value(0)).current;
   const sheetPan = useRef(
     PanResponder.create({
@@ -553,6 +554,7 @@ export default function FeedScreen() {
             </View>
 
             <ScrollView
+              ref={composerScrollRef}
               style={ss.composerScroll}
               contentContainerStyle={ss.composerScrollContent}
               showsVerticalScrollIndicator={false}
@@ -560,7 +562,7 @@ export default function FeedScreen() {
               bounces={false}
             >
             {draftMedia && (
-              <MediaView uri={draftMedia.uri} kind={draftMedia.kind} style={ss.previewMedia} autoPlay />
+              <MediaView uri={draftMedia.uri} kind={draftMedia.kind} style={ss.previewMedia} autoPlay scale contentFit="contain" />
             )}
 
             {/* ── Swipeable destination selector ── */}
@@ -631,6 +633,7 @@ export default function FeedScreen() {
                   onChangeText={setDraftCaption}
                   selection={captionSel}
                   onSelectionChange={(e) => setCaptionSel(e.nativeEvent.selection)}
+                  onFocus={() => setTimeout(() => composerScrollRef.current?.scrollToEnd({ animated: true }), 150)}
                   multiline
                   maxLength={400}
                 />
@@ -821,7 +824,7 @@ function UserPostCard({
         activeOpacity={0.95}
         onPress={() => onOpenMedia({ source: { uri: post.media.uri }, kind: post.media.kind })}
       >
-        <MediaView uri={post.media.uri} kind={post.media.kind} style={ss.userPostMedia} />
+        <MediaView uri={post.media.uri} kind={post.media.kind} style={ss.userPostMedia} scale contentFit="contain" />
       </TouchableOpacity>
 
       <View style={ss.postActions}>

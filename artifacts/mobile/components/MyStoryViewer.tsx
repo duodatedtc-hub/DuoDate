@@ -139,6 +139,7 @@ export default function MyStoryViewer({ segments, authorName, visible, onClose, 
             uri={current.media.uri}
             kind={current.media.kind}
             style={styles.media}
+            contentFit="contain"
             autoPlay
             loop={false}
             paused={paused}
