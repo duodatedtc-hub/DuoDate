@@ -20,7 +20,7 @@ import {
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
-import { CAREERS } from "@/constants/careers";
+import { CAREERS, CAREER_OTHER, CAREER_PREFER_NOT, CAREER_OTHER_MAX } from "@/constants/careers";
 import { isImageUri } from "@/utils/businessUi";
 import { persistMedia } from "@/utils/media";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
@@ -118,7 +118,13 @@ export default function EditProfileScreen() {
   );
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
   const [matchingInterests, setMatchingInterests] = useState<string[]>(profile?.matchingInterests ?? []);
-  const [careers, setCareers] = useState<string[]>(profile?.careers ?? []);
+  const initialCareers = profile?.careers ?? [];
+  const [careerSel, setCareerSel] = useState<string[]>(
+    initialCareers.map((c) => (CAREERS.includes(c) ? c : CAREER_OTHER)),
+  );
+  const [careerOther, setCareerOther] = useState<string[]>(
+    initialCareers.map((c) => (CAREERS.includes(c) ? "" : c)),
+  );
   const [matchTypes, setMatchTypes] = useState<string[]>(profile?.matchTypes ?? []);
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
   const [location, setLocation] = useState(profile?.location ?? "");
@@ -141,6 +147,33 @@ export default function EditProfileScreen() {
   const showTogether = isCouple
     ? relationshipStatus === "Partners" || relationshipStatus === "Married"
     : isDuoType;
+
+  const memberNoun = isGroup ? "Member" : isBusiness ? "Representative" : "Person";
+  const careerMembers = [
+    { name: name1.trim() || `${memberNoun} 1`, i: 0 },
+    { name: name2.trim() || `${memberNoun} 2`, i: 1 },
+    ...(isGroup
+      ? groupMembers.map((m, idx) => ({ name: m.trim() || `Member ${idx + 3}`, i: idx + 2 }))
+      : []),
+  ];
+
+  function selectCareer(i: number, value: string) {
+    Haptics.selectionAsync();
+    setCareerSel((cur) => {
+      const next = [...cur];
+      while (next.length <= i) next.push("");
+      next[i] = next[i] === value ? "" : value;
+      return next;
+    });
+  }
+  function setCareerOtherText(i: number, value: string) {
+    setCareerOther((cur) => {
+      const next = [...cur];
+      while (next.length <= i) next.push("");
+      next[i] = value.slice(0, CAREER_OTHER_MAX);
+      return next;
+    });
+  }
 
   function addLink() {
     const url = linkUrl.trim();
@@ -230,7 +263,13 @@ export default function EditProfileScreen() {
       vibe: vibes.join(" · "),
       interests,
       matchingInterests,
-      careers,
+      careers: careerMembers
+        .map((m) =>
+          careerSel[m.i] === CAREER_OTHER
+            ? (careerOther[m.i] ?? "").trim()
+            : (careerSel[m.i] ?? ""),
+        )
+        .filter((c) => c && c !== CAREER_PREFER_NOT),
       matchTypes,
       availability,
       location: location.trim() || undefined,
@@ -744,24 +783,51 @@ export default function EditProfileScreen() {
             autoCapitalize="words"
           />
 
-          {/* Careers */}
-          <Text style={s.label}>Careers <Text style={s.labelCount}>({careers.length})</Text></Text>
-          <Text style={s.qaHint}>What do you do? Pick any that fit — shown on your profile.</Text>
-          <View style={s.wrap}>
-            {CAREERS.map((career) => {
-              const sel = careers.includes(career);
-              return (
-                <TouchableOpacity
-                  key={career}
-                  style={[s.chip, sel && s.chipActive]}
-                  onPress={() => toggle(careers, setCareers, career)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[s.chipText, sel && { color: "#fff" }]}>{career}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          {/* Careers — one per person */}
+          <Text style={s.label}>Careers</Text>
+          <Text style={s.qaHint}>
+            {careerMembers.length > 1
+              ? "Let others know what each of you does. Pick the closest match, add your own, or keep it private."
+              : "Let others know what you do. Pick the closest match, add your own, or keep it private."}
+          </Text>
+          {careerMembers.map((m) => {
+            const sel = careerSel[m.i] ?? "";
+            return (
+              <View key={m.i} style={s.careerMember}>
+                <Text style={s.careerMemberLabel}>{m.name}'s career</Text>
+                <View style={s.wrap}>
+                  {[...CAREERS, CAREER_OTHER, CAREER_PREFER_NOT].map((career) => {
+                    const active = sel === career;
+                    return (
+                      <TouchableOpacity
+                        key={career}
+                        style={[s.chip, active && s.chipActive]}
+                        onPress={() => selectCareer(m.i, career)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[s.chipText, active && { color: "#fff" }]}>{career}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                {sel === CAREER_OTHER && (
+                  <View style={s.careerOtherWrap}>
+                    <TextInput
+                      style={s.input}
+                      placeholder="Type a career"
+                      placeholderTextColor="rgba(0,0,0,0.4)"
+                      value={careerOther[m.i] ?? ""}
+                      onChangeText={(t) => setCareerOtherText(m.i, t)}
+                      maxLength={CAREER_OTHER_MAX}
+                      autoCapitalize="words"
+                      returnKeyType="done"
+                    />
+                    <Text style={s.aboutCounter}>{(careerOther[m.i] ?? "").length}/{CAREER_OTHER_MAX}</Text>
+                  </View>
+                )}
+              </View>
+            );
+          })}
 
           {/* Availability */}
           <Text style={s.label}>When you're free <Text style={s.labelCount}>({availability.length})</Text></Text>
@@ -801,6 +867,9 @@ const s = StyleSheet.create({
   labelCount: { color: "rgba(0,0,0,0.5)", fontFamily: "Inter_500Medium" },
   row: { flexDirection: "row", gap: 10 },
   nameStack: { gap: 10 },
+  careerMember: { marginTop: 14 },
+  careerMemberLabel: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.7)", marginBottom: 8 },
+  careerOtherWrap: { gap: 6, marginTop: 10 },
   section: {
     borderWidth: 1,
     borderColor: "rgba(0,0,0,0.08)",

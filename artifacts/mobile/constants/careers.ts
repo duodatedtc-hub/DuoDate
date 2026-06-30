@@ -38,5 +38,10 @@ export const CAREERS: string[] = [
   "Travel & Tourism",
   "Wellness & Coaching",
   "Writing & Journalism",
-  "Other",
 ];
+
+// Sentinel options appended after the preset list. "Other" reveals a free-text
+// box; "Prefer not to say" stores nothing for that person.
+export const CAREER_OTHER = "Other";
+export const CAREER_PREFER_NOT = "Prefer not to say";
+export const CAREER_OTHER_MAX = 30;
