@@ -18,6 +18,12 @@ import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
+import {
+  LINK_PLATFORMS,
+  linkMeta,
+  type BusinessLink,
+  type BusinessLinkType,
+} from "@/constants/businessLinks";
 
 const MATCH_OPTIONS = [
   { id: "double-date", label: "Double Dates", icon: "coffee", color: "#FF8C42" },
@@ -47,10 +53,26 @@ export default function EditProfileScreen() {
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
   const [matchTypes, setMatchTypes] = useState<string[]>(profile?.matchTypes ?? []);
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
+  const [bizLinks, setBizLinks] = useState<BusinessLink[]>(profile?.business?.links ?? []);
+  const [linkType, setLinkType] = useState<BusinessLinkType>("website");
+  const [linkUrl, setLinkUrl] = useState("");
 
   if (!profile) return null;
 
+  const isBusiness = profile.accountType === "business";
   const showAccountName = profile.accountType !== "business";
+
+  function addLink() {
+    const url = linkUrl.trim();
+    if (!url) return;
+    setBizLinks([...bizLinks, { type: linkType, url }]);
+    setLinkUrl("");
+    Haptics.selectionAsync();
+  }
+  function removeLink(index: number) {
+    setBizLinks(bizLinks.filter((_, i) => i !== index));
+    Haptics.selectionAsync();
+  }
   const accountNameLabel =
     profile.accountType === "group" ? "Group Name (optional)" :
     profile.accountType === "friends" ? "Duo Name (optional)" :
@@ -66,8 +88,12 @@ export default function EditProfileScreen() {
   }
 
   function handleSave() {
-    if (!name1.trim() || !name2.trim()) {
-      Alert.alert("Names required", "Please enter both names before saving.");
+    if (!profile) return;
+    if (!name1.trim() || (!isBusiness && !name2.trim())) {
+      Alert.alert(
+        isBusiness ? "Name required" : "Names required",
+        isBusiness ? "Please enter your name before saving." : "Please enter both names before saving.",
+      );
       return;
     }
     if (showAccountName && accountName.trim() && isAccountNameTaken(accountName, profile?.accountName)) {
@@ -95,6 +121,16 @@ export default function EditProfileScreen() {
       interests,
       matchTypes,
       availability,
+      ...(isBusiness && profile.business
+        ? {
+            business: {
+              ...profile.business,
+              links: bizLinks.length ? bizLinks : undefined,
+              // Keep the legacy single website field in sync with the links list.
+              website: bizLinks.find((l) => l.type === "website")?.url || undefined,
+            },
+          }
+        : {}),
     });
     router.back();
   }
@@ -140,6 +176,70 @@ export default function EditProfileScreen() {
               placeholderTextColor="rgba(0,0,0,0.35)"
             />
           </View>
+
+          {/* Business links */}
+          {isBusiness && (
+            <>
+              <Text style={s.label}>Business links</Text>
+              <Text style={s.linksHint}>Add your website, Instagram, LinkedIn, Amazon, Etsy and more so couples can find you.</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.linkChips}>
+                {LINK_PLATFORMS.map((p) => {
+                  const active = linkType === p.type;
+                  return (
+                    <TouchableOpacity
+                      key={p.type}
+                      style={[s.linkChip, active && s.linkChipActive]}
+                      onPress={() => { setLinkType(p.type); Haptics.selectionAsync(); }}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name={p.icon as any} size={13} color={active ? "#FFFFFF" : "#6C3BFF"} />
+                      <Text style={[s.linkChipText, active && s.linkChipTextActive]}>{p.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+              <View style={s.linkInputRow}>
+                <TextInput
+                  style={[s.input, s.linkInput]}
+                  placeholder={linkMeta(linkType).placeholder}
+                  placeholderTextColor="rgba(0,0,0,0.4)"
+                  value={linkUrl}
+                  onChangeText={setLinkUrl}
+                  autoCapitalize="none"
+                  keyboardType="url"
+                  onSubmitEditing={addLink}
+                  returnKeyType="done"
+                />
+                <TouchableOpacity
+                  style={[s.linkAddBtn, !linkUrl.trim() && s.linkAddBtnDisabled]}
+                  onPress={addLink}
+                  disabled={!linkUrl.trim()}
+                  activeOpacity={0.85}
+                >
+                  <Feather name="plus" size={20} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+              {bizLinks.length > 0 && (
+                <View style={s.linkList}>
+                  {bizLinks.map((l, i) => {
+                    const meta = linkMeta(l.type);
+                    return (
+                      <View key={`${l.type}-${i}`} style={s.linkRow}>
+                        <Feather name={meta.icon as any} size={15} color="#6C3BFF" />
+                        <View style={s.linkRowText}>
+                          <Text style={s.linkRowLabel}>{meta.label}</Text>
+                          <Text style={s.linkRowUrl} numberOfLines={1}>{l.url.replace(/^https?:\/\//, "")}</Text>
+                        </View>
+                        <TouchableOpacity onPress={() => removeLink(i)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                          <Feather name="x" size={18} color="rgba(0,0,0,0.4)" />
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+            </>
+          )}
 
           {/* Vibe */}
           <Text style={s.label}>Your vibe</Text>
@@ -284,6 +384,35 @@ const s = StyleSheet.create({
   },
   matchIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   matchLabel: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  linksHint: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)", marginTop: -2 },
+  linkChips: { gap: 8, paddingVertical: 4 },
+  linkChip: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
+    backgroundColor: "#D3C4F2",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.34)",
+  },
+  linkChipActive: { backgroundColor: "#6C3BFF", borderColor: "#6C3BFF" },
+  linkChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#6C3BFF" },
+  linkChipTextActive: { color: "#FFFFFF" },
+  linkInputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  linkInput: { flex: 1 },
+  linkAddBtn: {
+    width: 48, height: 48, borderRadius: 14,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "#6C3BFF",
+  },
+  linkAddBtnDisabled: { backgroundColor: "rgba(108,59,255,0.4)" },
+  linkList: { gap: 8, marginTop: 4 },
+  linkRow: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    paddingHorizontal: 12, paddingVertical: 11, borderRadius: 12,
+    backgroundColor: "#F4F0FF",
+    borderWidth: 1, borderColor: "rgba(108,59,255,0.18)",
+  },
+  linkRowText: { flex: 1 },
+  linkRowLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  linkRowUrl: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
   saveBtn: { marginTop: 24, borderRadius: 14, overflow: "hidden" },
   saveBtnSolid: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, backgroundColor: "#6C3BFF" },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },

@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 
 export default function SignUpScreen() {
-  const { signUp, setActive, isLoaded } = useSignUp();
+  const { signUp } = useSignUp();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { signInWithGoogle, loading: googleLoading } = useGoogleAuth();
@@ -31,12 +31,16 @@ export default function SignUpScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSignUp() {
-    if (!isLoaded || submitting) return;
+    if (submitting) return;
     setError(null);
     setSubmitting(true);
     try {
-      await signUp.create({ emailAddress: email.trim(), password });
-      await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+      const { error: pwError } = await signUp.password({ emailAddress: email.trim(), password });
+      if (pwError) {
+        setError("Could not create account.");
+        return;
+      }
+      await signUp.verifications.sendEmailCode();
       setPendingVerification(true);
     } catch (err: any) {
       setError(err?.errors?.[0]?.message ?? "Could not create account.");
@@ -46,14 +50,13 @@ export default function SignUpScreen() {
   }
 
   async function handleVerify() {
-    if (!isLoaded || submitting) return;
+    if (submitting) return;
     setError(null);
     setSubmitting(true);
     try {
-      const attempt = await signUp.attemptEmailAddressVerification({ code: code.trim() });
-      if (attempt.status === "complete") {
-        await setActive({ session: attempt.createdSessionId });
-        router.replace("/");
+      await signUp.verifications.verifyEmailCode({ code: code.trim() });
+      if (signUp.status === "complete") {
+        await signUp.finalize({ navigate: () => router.replace("/") });
       } else {
         setError("Verification incomplete. Try again.");
       }

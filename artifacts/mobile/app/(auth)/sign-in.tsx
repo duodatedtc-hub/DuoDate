@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 
 export default function SignInScreen() {
-  const { signIn, setActive, isLoaded } = useSignIn();
+  const { signIn } = useSignIn();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { signInWithGoogle, loading: googleLoading } = useGoogleAuth();
@@ -29,17 +29,20 @@ export default function SignInScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSignIn() {
-    if (!isLoaded || submitting) return;
+    if (submitting) return;
     setError(null);
     setSubmitting(true);
     try {
-      const attempt = await signIn.create({
+      const { error: pwError } = await signIn.password({
         identifier: email.trim(),
         password,
       });
-      if (attempt.status === "complete") {
-        await setActive({ session: attempt.createdSessionId });
-        router.replace("/");
+      if (pwError) {
+        setError("Could not sign in. Check your details.");
+        return;
+      }
+      if (signIn.status === "complete") {
+        await signIn.finalize({ navigate: () => router.replace("/") });
       } else {
         setError("Additional steps required to sign in.");
       }
