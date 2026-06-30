@@ -11,7 +11,6 @@ import {
   Modal,
   Platform,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -333,11 +332,6 @@ export default function BusinessFeedScreen() {
     closeCompose();
   }
 
-  async function handleShare(post: BusinessPost) {
-    try {
-      await Share.share({ message: `${post.title}\n\n${post.body}\n\nvia DuoDate Business Hub` });
-    } catch (_) {}
-  }
 
   function openComments(postId: string) {
     Haptics.selectionAsync();
@@ -858,10 +852,6 @@ export default function BusinessFeedScreen() {
                     <TouchableOpacity style={s.actionBtn} onPress={() => openComments(post.id)}>
                       <Feather name="message-circle" size={17} color={c.mutedForeground} />
                       <Text style={[s.actionText, { color: c.mutedForeground }]}>{commentCount}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={s.actionBtn} onPress={() => handleShare(post)}>
-                      <Feather name="share-2" size={17} color={c.mutedForeground} />
-                      <Text style={[s.actionText, { color: c.mutedForeground }]}>{post.shares ?? 0}</Text>
                     </TouchableOpacity>
                     {post.businessId !== "me" ? (
                       <TouchableOpacity style={s.actionBtn} onPress={() => handleMessageBusiness(post)}>

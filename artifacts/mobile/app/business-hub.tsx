@@ -342,9 +342,42 @@ export default function BusinessHubScreen() {
             </View>
             <Text style={[s.sectionHeader, { color: c.foreground }]}>Businesses on DuoDate</Text>
           </View>
-          <Text style={[s.sectionCount, { color: c.mutedForeground }]}>{MOCK_BUSINESSES.length}</Text>
+          <Text style={[s.sectionCount, { color: c.mutedForeground }]}>{MOCK_BUSINESSES.length + (isBusiness ? 1 : 0)}</Text>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail}>
+          {isBusiness ? (
+            <TouchableOpacity
+              key="me"
+              style={s.bizStory}
+              activeOpacity={0.88}
+              onPress={() => { Haptics.selectionAsync(); router.push("/(tabs)/profile" as any); }}
+            >
+              <LinearGradient
+                colors={["#9B6BFF", "#4C29B3"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
+              <LinearGradient
+                colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.55)"]}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={s.bizStoryTop}>
+                <View style={s.bizYouPill}>
+                  <Text style={s.bizYouPillText}>You</Text>
+                </View>
+              </View>
+              <View style={s.bizStoryBottom}>
+                {isImageUri(profile?.business?.logo) ? (
+                  <Image source={{ uri: profile?.business?.logo }} style={s.bizStoryLogoImg} />
+                ) : (
+                  <Text style={s.bizStoryEmoji}>{profile?.business?.logo || "💼"}</Text>
+                )}
+                <Text style={s.bizStoryName} numberOfLines={2}>{businessName || "Your business"}</Text>
+                <Text style={s.bizStoryMeta} numberOfLines={1}>{profile?.business?.industry || "Your business"}</Text>
+              </View>
+            </TouchableOpacity>
+          ) : null}
           {MOCK_BUSINESSES.map((biz) => (
             <TouchableOpacity
               key={biz.id}
@@ -528,6 +561,14 @@ const s = StyleSheet.create({
   },
   bizStoryBottom: {},
   bizStoryEmoji: { fontSize: 26, marginBottom: 4 },
+  bizStoryLogoImg: { width: 34, height: 34, borderRadius: 10, marginBottom: 6 },
+  bizYouPill: {
+    backgroundColor: "rgba(255,255,255,0.22)",
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  bizYouPillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: 0.2 },
   bizStoryName: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2, lineHeight: 17 },
   bizStoryMeta: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.82)", marginTop: 1 },
 });
