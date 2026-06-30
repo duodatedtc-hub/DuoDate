@@ -111,7 +111,7 @@ export const DUO_QUESTION_COUNT = 5;
 export const DUO_MAX_ANSWER = 50;
 
 const DUO_QUESTIONS_BASE = [
-  "How long have you been a duo?",
+  "What is your goal as a duo?",
   "How did you two first meet?",
   "What’s something you’ve learned from each other?",
   "What’s your “we can’t believe we did that” story?",
