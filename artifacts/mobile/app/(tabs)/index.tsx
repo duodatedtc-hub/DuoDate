@@ -346,14 +346,14 @@ export default function FeedScreen() {
             <Text style={ss.wordmarkText}>DuoDate</Text>
           </View>
           <View style={ss.headerActions}>
-            {(isPremium || profile?.accountType === "business") && (
+            {isPremium && profile?.accountType !== "business" && (
               <TouchableOpacity
                 style={ss.bizHubBtn}
                 activeOpacity={0.85}
                 onPress={() => router.push("/business-hub" as any)}
               >
-                <Feather name="briefcase" size={14} color="#fff" />
-                <Text style={ss.bizHubBtnText}>View Business Hub</Text>
+                <Feather name="briefcase" size={12} color="#fff" />
+                <Text style={ss.bizHubBtnText}>Business Hub</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity
@@ -1060,11 +1060,11 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "#FFFFFF",
   },
   bizHubBtn: {
-    flexDirection: "row", alignItems: "center", gap: 6,
-    height: 38, paddingHorizontal: 14, borderRadius: 19,
+    flexDirection: "row", alignItems: "center", gap: 4,
+    height: 30, paddingHorizontal: 10, borderRadius: 15,
     backgroundColor: "#6C3BFF",
   },
-  bizHubBtnText: { color: "#fff", fontSize: 13, fontWeight: "600" },
+  bizHubBtnText: { color: "#fff", fontSize: 11, fontWeight: "600" },
 
   // Stories
   storiesSection: { paddingVertical: 12, backgroundColor: "#FFFFFF" },
