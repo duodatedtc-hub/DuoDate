@@ -199,7 +199,7 @@ export default function BusinessHubScreen() {
                 </View>
               </View>
             ) : null}
-            <Text style={s.heroTitle}>Where couple-run brands and partners grow together.</Text>
+            <Text style={s.heroTitle}>Where Couple-run brands and Co-Founders grow together.</Text>
             <Text style={s.heroSub}>
               Post, collaborate, match and share offers with a curated community across South London.
             </Text>
