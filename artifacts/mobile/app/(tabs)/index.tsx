@@ -346,16 +346,6 @@ export default function FeedScreen() {
             <Text style={ss.wordmarkText}>DuoDate</Text>
           </View>
           <View style={ss.headerActions}>
-            {isPremium && profile?.accountType !== "business" && (
-              <TouchableOpacity
-                style={ss.bizHubBtn}
-                activeOpacity={0.85}
-                onPress={() => router.push("/business-hub" as any)}
-              >
-                <Feather name="briefcase" size={12} color="#fff" />
-                <Text style={ss.bizHubBtnText}>Business Hub</Text>
-              </TouchableOpacity>
-            )}
             <TouchableOpacity
               style={[ss.headerBtn, { backgroundColor: "#fff", borderColor: "#000" }]}
               activeOpacity={0.8}
@@ -365,11 +355,12 @@ export default function FeedScreen() {
               <View style={ss.notifDot} />
             </TouchableOpacity>
             <TouchableOpacity
-              style={[ss.headerBtn, { backgroundColor: "#fff", borderColor: "#000" }]}
-              activeOpacity={0.8}
-              onPress={() => router.push("/(tabs)/messages" as any)}
+              style={ss.bizHubBtn}
+              activeOpacity={0.85}
+              onPress={() => router.push("/business-hub" as any)}
             >
-              <Feather name="send" size={18} color="#000" />
+              <Feather name="briefcase" size={13} color="#fff" />
+              <Text style={ss.bizHubBtnText} numberOfLines={1}>View Business Hub</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -1060,11 +1051,11 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "#FFFFFF",
   },
   bizHubBtn: {
-    flexDirection: "row", alignItems: "center", gap: 4,
-    height: 30, paddingHorizontal: 10, borderRadius: 15,
-    backgroundColor: "#6C3BFF",
+    flexDirection: "row", alignItems: "center", gap: 5,
+    height: 38, paddingHorizontal: 13, borderRadius: 19,
+    backgroundColor: "#4A90E2",
   },
-  bizHubBtnText: { color: "#fff", fontSize: 11, fontWeight: "600" },
+  bizHubBtnText: { color: "#fff", fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
   // Stories
   storiesSection: { paddingVertical: 12, backgroundColor: "#FFFFFF" },
