@@ -68,6 +68,10 @@ export interface ProfileInput {
   careers?: string[];
   dateBudget?: string;
   showDateBudget?: boolean;
+  relationshipStatus?: string;
+  togetherSince?: string;
+  kids?: string;
+  faith?: string;
   location?: string;
   lat?: number | null;
   lng?: number | null;
@@ -103,6 +107,10 @@ export interface Profile {
   careers: string[];
   dateBudget?: string | null;
   showDateBudget: boolean;
+  relationshipStatus?: string | null;
+  togetherSince?: string | null;
+  kids?: string | null;
+  faith?: string | null;
   location: string;
   distance: string;
   lat?: number | null;

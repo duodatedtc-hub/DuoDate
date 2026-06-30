@@ -248,6 +248,10 @@ export interface MyProfile {
   careers?: string[];
   dateBudget?: string;
   showDateBudget?: boolean;
+  relationshipStatus?: string;
+  togetherSince?: string;
+  kids?: string;
+  faith?: string;
   profilePhoto?: string;
   coverPhoto?: string;
   interests: string[];
@@ -389,6 +393,10 @@ function apiToCouple(p: ApiProfile): Couple {
     accountType: (p.accountType as AccountType) ?? "couple",
     careers: p.careers ?? [],
     dateBudget: p.showDateBudget ? (p.dateBudget ?? undefined) : undefined,
+    relationshipStatus: p.relationshipStatus ?? undefined,
+    togetherSince: p.togetherSince ?? undefined,
+    kids: p.kids ?? undefined,
+    faith: p.faith ?? undefined,
   };
 }
 
@@ -402,6 +410,10 @@ function apiToMyProfile(p: ApiProfile): MyProfile {
     careers: p.careers ?? [],
     dateBudget: p.dateBudget ?? undefined,
     showDateBudget: p.showDateBudget ?? false,
+    relationshipStatus: p.relationshipStatus ?? undefined,
+    togetherSince: p.togetherSince ?? undefined,
+    kids: p.kids ?? undefined,
+    faith: p.faith ?? undefined,
     profilePhoto: p.photoUrl ?? undefined,
     coverPhoto: p.coverPhoto ?? undefined,
     interests: p.interests ?? [],
@@ -436,6 +448,10 @@ function myProfileToInput(data: Omit<MyProfile, "coupleLevel"> | MyProfile): Pro
     careers: data.careers,
     dateBudget: data.dateBudget,
     showDateBudget: data.showDateBudget,
+    relationshipStatus: data.relationshipStatus,
+    togetherSince: data.togetherSince,
+    kids: data.kids,
+    faith: data.faith,
     vibe: data.vibe,
     interests: data.interests,
     matchTypes: data.matchTypes,

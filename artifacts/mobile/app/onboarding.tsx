@@ -25,6 +25,8 @@ import { isValidPassword, passwordIssue, suggestPasswordVariations } from "@/uti
 import { persistMedia } from "@/utils/media";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import BackgroundDecor from "@/components/BackgroundDecor";
+import MonthYearPicker from "@/components/MonthYearPicker";
+import { FAITHS, KIDS_OPTIONS, RELATIONSHIP_STATUSES } from "@/constants/profileDetails";
 
 const TOTAL_STEPS = 14;
 
@@ -132,8 +134,15 @@ export default function OnboardingScreen() {
   const [selectedMatchingInterests, setSelectedMatchingInterests] = useState<string[]>([]);
   const [careerSel, setCareerSel] = useState<string[]>(["", "", "", "", ""]);
   const [careerOther, setCareerOther] = useState<string[]>(["", "", "", "", ""]);
+  const [relationshipStatus, setRelationshipStatus] = useState("");
+  const [togetherSince, setTogetherSince] = useState("");
+  const [kids, setKids] = useState("");
+  const [faith, setFaith] = useState("");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+
+  const isDuoType = accountType === "couple" || accountType === "friends";
+  const totalSteps = isDuoType ? TOTAL_STEPS + 1 : TOTAL_STEPS;
 
   const memberInputs = [
     { name: name1, email: email1, password: password1 },
@@ -359,7 +368,7 @@ export default function OnboardingScreen() {
   }
 
   function advanceStep() {
-    if (step < TOTAL_STEPS) {
+    if (step < totalSteps) {
       setStep((s) => s + 1);
     } else {
       handleFinish();
@@ -396,6 +405,11 @@ export default function OnboardingScreen() {
         : undefined,
       about: aboutUs.trim() || undefined,
       careers: resolvedCareers.length ? resolvedCareers : undefined,
+      relationshipStatus:
+        accountType === "couple" ? relationshipStatus || undefined : undefined,
+      togetherSince: isDuoType ? togetherSince || undefined : undefined,
+      kids: isDuoType ? kids || undefined : undefined,
+      faith: isDuoType ? faith || undefined : undefined,
       profilePhoto: profilePhoto ?? undefined,
       interests: selectedInterests,
       vibe: selectedVibes.join(" · "),
@@ -472,7 +486,7 @@ export default function OnboardingScreen() {
 
   const stepLabels = [
     "Account", "Names", "Emails", "Security", "Age", "Location", "Photo",
-    "Interests", "Matching", "Vibe", "Goals", "Availability", "About", "Career"
+    "Interests", "Matching", "Vibe", "Goals", "Availability", "About", "Career", "Details"
   ];
 
   return (
@@ -528,7 +542,7 @@ export default function OnboardingScreen() {
             </TouchableOpacity>
           )}
           <View style={styles.progressContainer}>
-            {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+            {Array.from({ length: totalSteps }, (_, i) => (
               <View
                 key={i}
                 style={[
@@ -711,14 +725,38 @@ export default function OnboardingScreen() {
               }
             />
           )}
+          {step === 15 && isDuoType && (
+            <StepDetails
+              accountType={accountType}
+              relationshipStatus={relationshipStatus}
+              togetherSince={togetherSince}
+              kids={kids}
+              faith={faith}
+              onRelationship={(v) => {
+                Haptics.selectionAsync();
+                const next = v === relationshipStatus ? "" : v;
+                setRelationshipStatus(next);
+                if (next !== "Partners" && next !== "Married") setTogetherSince("");
+              }}
+              onTogether={setTogetherSince}
+              onKids={(v) => {
+                Haptics.selectionAsync();
+                setKids((cur) => (cur === v ? "" : v));
+              }}
+              onFaith={(v) => {
+                Haptics.selectionAsync();
+                setFaith((cur) => (cur === v ? "" : v));
+              }}
+            />
+          )}
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
           <TouchableOpacity style={styles.nextButton} onPress={goNext} activeOpacity={0.85}>
             <Text style={styles.nextText}>
-              {step === TOTAL_STEPS ? "Let's Go" : "Continue"}
+              {step === totalSteps ? "Let's Go" : "Continue"}
             </Text>
-            <Feather name={step === TOTAL_STEPS ? "check" : "arrow-right"} size={18} color="#FFFFFF" />
+            <Feather name={step === totalSteps ? "check" : "arrow-right"} size={18} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
       </View>
@@ -1889,6 +1927,120 @@ function StepCareer({ accountType, name1, name2, name3, name4, name5, careerSel,
 const careerStyles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   otherWrap: { gap: 6, marginTop: 4 },
+});
+
+function DetailChip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      style={[step.chip, active && step.chipActive]}
+      onPress={onPress}
+      activeOpacity={0.8}
+    >
+      <Text style={[step.chipText, active && step.chipTextActive]}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+function StepDetails({
+  accountType,
+  relationshipStatus,
+  togetherSince,
+  kids,
+  faith,
+  onRelationship,
+  onTogether,
+  onKids,
+  onFaith,
+}: {
+  accountType: AccountType;
+  relationshipStatus: string;
+  togetherSince: string;
+  kids: string;
+  faith: string;
+  onRelationship: (v: string) => void;
+  onTogether: (v: string) => void;
+  onKids: (v: string) => void;
+  onFaith: (v: string) => void;
+}) {
+  const isCouple = accountType === "couple";
+  const showTogether = isCouple
+    ? relationshipStatus === "Partners" || relationshipStatus === "Married"
+    : true;
+  const togetherLabel = isCouple
+    ? "Together for"
+    : "How long have you been Duos for?";
+
+  return (
+    <View style={step.container}>
+      <Text style={step.title}>A little more about you</Text>
+      <Text style={step.subtitle}>
+        Share as much or as little as you like — every question is optional.
+      </Text>
+
+      {isCouple && (
+        <View style={step.inputGroup}>
+          <Text style={step.inputLabel}>Relationship status</Text>
+          <View style={detailStyles.grid}>
+            {RELATIONSHIP_STATUSES.map((opt) => (
+              <DetailChip
+                key={opt}
+                label={opt}
+                active={relationshipStatus === opt}
+                onPress={() => onRelationship(opt)}
+              />
+            ))}
+          </View>
+        </View>
+      )}
+
+      {showTogether && (
+        <View style={step.inputGroup}>
+          <Text style={step.inputLabel}>{togetherLabel}</Text>
+          <MonthYearPicker value={togetherSince} onChange={onTogether} />
+        </View>
+      )}
+
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>Children</Text>
+        <View style={detailStyles.grid}>
+          {KIDS_OPTIONS.map((opt) => (
+            <DetailChip
+              key={opt}
+              label={opt}
+              active={kids === opt}
+              onPress={() => onKids(opt)}
+            />
+          ))}
+        </View>
+      </View>
+
+      <View style={step.inputGroup}>
+        <Text style={step.inputLabel}>Faith</Text>
+        <View style={detailStyles.grid}>
+          {FAITHS.map((opt) => (
+            <DetailChip
+              key={opt}
+              label={opt}
+              active={faith === opt}
+              onPress={() => onFaith(opt)}
+            />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const detailStyles = StyleSheet.create({
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
 });
 
 function StepGoals({ colors, accountType, selected, onToggle }: {

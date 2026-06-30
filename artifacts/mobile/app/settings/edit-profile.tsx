@@ -25,6 +25,8 @@ import {
   type BusinessLink,
   type BusinessLinkType,
 } from "@/constants/businessLinks";
+import MonthYearPicker from "@/components/MonthYearPicker";
+import { FAITHS, KIDS_OPTIONS, RELATIONSHIP_STATUSES } from "@/constants/profileDetails";
 
 const MATCH_OPTIONS = [
   { id: "double-date", label: "Double Dates", icon: "coffee", color: "#FF8C42" },
@@ -65,6 +67,10 @@ export default function EditProfileScreen() {
   const [aboutUs, setAboutUs] = useState(profile?.about ?? "");
   const [dateBudget, setDateBudget] = useState(profile?.dateBudget ?? "");
   const [showDateBudget, setShowDateBudget] = useState(profile?.showDateBudget ?? false);
+  const [relationshipStatus, setRelationshipStatus] = useState(profile?.relationshipStatus ?? "");
+  const [togetherSince, setTogetherSince] = useState(profile?.togetherSince ?? "");
+  const [kids, setKids] = useState(profile?.kids ?? "");
+  const [faith, setFaith] = useState(profile?.faith ?? "");
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
   const [matchTypes, setMatchTypes] = useState<string[]>(profile?.matchTypes ?? []);
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
@@ -76,7 +82,12 @@ export default function EditProfileScreen() {
 
   const isBusiness = profile.accountType === "business";
   const isGroup = profile.accountType === "group";
+  const isCouple = profile.accountType === "couple";
+  const isDuoType = profile.accountType === "couple" || profile.accountType === "friends";
   const showAccountName = profile.accountType !== "business";
+  const showTogether = isCouple
+    ? relationshipStatus === "Partners" || relationshipStatus === "Married"
+    : isDuoType;
 
   function addLink() {
     const url = linkUrl.trim();
@@ -137,6 +148,14 @@ export default function EditProfileScreen() {
       about: aboutUs.trim() || undefined,
       dateBudget: dateBudget || undefined,
       showDateBudget,
+      ...(isDuoType
+        ? {
+            relationshipStatus: isCouple ? relationshipStatus || undefined : undefined,
+            togetherSince: togetherSince || undefined,
+            kids: kids || undefined,
+            faith: faith || undefined,
+          }
+        : {}),
       vibe: vibes.join(" · "),
       interests,
       matchTypes,
@@ -351,6 +370,88 @@ export default function EditProfileScreen() {
               thumbColor="#FFFFFF"
             />
           </View>
+
+          {/* Relationship, family & faith — duo accounts */}
+          {isDuoType && (
+            <>
+              {isCouple && (
+                <>
+                  <Text style={s.label}>Relationship status</Text>
+                  <View style={s.wrap}>
+                    {RELATIONSHIP_STATUSES.map((opt) => {
+                      const sel = relationshipStatus === opt;
+                      return (
+                        <TouchableOpacity
+                          key={opt}
+                          style={[s.vibeChip, sel && s.vibeChipActive]}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setRelationshipStatus((cur) => {
+                              const next = cur === opt ? "" : opt;
+                              if (next !== "Partners" && next !== "Married") setTogetherSince("");
+                              return next;
+                            });
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={[s.vibeChipText, sel && { color: "#fff" }]}>{opt}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </>
+              )}
+
+              {showTogether && (
+                <>
+                  <Text style={s.label}>
+                    {isCouple ? "Together for" : "How long have you been Duos for?"}
+                  </Text>
+                  <MonthYearPicker value={togetherSince} onChange={setTogetherSince} />
+                </>
+              )}
+
+              <Text style={s.label}>Children</Text>
+              <View style={s.wrap}>
+                {KIDS_OPTIONS.map((opt) => {
+                  const sel = kids === opt;
+                  return (
+                    <TouchableOpacity
+                      key={opt}
+                      style={[s.vibeChip, sel && s.vibeChipActive]}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setKids((cur) => (cur === opt ? "" : opt));
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[s.vibeChipText, sel && { color: "#fff" }]}>{opt}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <Text style={s.label}>Faith</Text>
+              <View style={s.wrap}>
+                {FAITHS.map((opt) => {
+                  const sel = faith === opt;
+                  return (
+                    <TouchableOpacity
+                      key={opt}
+                      style={[s.vibeChip, sel && s.vibeChipActive]}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        setFaith((cur) => (cur === opt ? "" : opt));
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[s.vibeChipText, sel && { color: "#fff" }]}>{opt}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          )}
 
           {/* Vibe */}
           <Text style={s.label}>Your vibe</Text>

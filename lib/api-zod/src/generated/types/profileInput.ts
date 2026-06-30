@@ -25,6 +25,10 @@ export interface ProfileInput {
   careers?: string[];
   dateBudget?: string;
   showDateBudget?: boolean;
+  relationshipStatus?: string;
+  togetherSince?: string;
+  kids?: string;
+  faith?: string;
   location?: string;
   lat?: number | null;
   lng?: number | null;

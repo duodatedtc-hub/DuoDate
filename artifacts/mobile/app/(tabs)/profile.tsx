@@ -34,6 +34,10 @@ import { formatCount } from "@/data/followData";
 import { ACCENTS, PURPLE, BLUE, ORANGE, GREEN, PINK, accentAt } from "@/constants/accents";
 import { accountColor } from "@/constants/accountColors";
 import { linkMeta } from "@/constants/businessLinks";
+import {
+  togetherDurationLabel,
+  togetherMonthYearLabel,
+} from "@/constants/profileDetails";
 
 
 async function openLink(raw?: string) {
@@ -732,6 +736,44 @@ export default function ProfileScreen() {
           </View>
         )}
 
+        {(() => {
+          const isDuoType =
+            profile.accountType === "couple" || profile.accountType === "friends";
+          if (!isDuoType) return null;
+          const my = togetherMonthYearLabel(profile.togetherSince);
+          const dur = togetherDurationLabel(profile.togetherSince);
+          const togetherValue = my ? (dur ? `${my} · ${dur}` : my) : null;
+          const togetherLabel =
+            profile.accountType === "couple" ? "Together" : "Duos";
+          const rows: Array<{ label: string; value: string }> = [];
+          if (profile.relationshipStatus)
+            rows.push({ label: "Relationship", value: profile.relationshipStatus });
+          if (togetherValue) rows.push({ label: togetherLabel, value: togetherValue });
+          if (profile.kids) rows.push({ label: "Children", value: profile.kids });
+          if (profile.faith) rows.push({ label: "Faith", value: profile.faith });
+          if (rows.length === 0) return null;
+          return (
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <View style={s.cardHeaderLeft}>
+                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: PURPLE.border }]}>
+                    <Feather name="heart" size={13} color={PURPLE.solid} />
+                  </View>
+                  <Text style={s.cardTitle}>Relationship & Family</Text>
+                </View>
+              </View>
+              <View style={{ gap: 12 }}>
+                {rows.map((r) => (
+                  <View key={r.label} style={s.detailRow}>
+                    <Text style={s.detailLabel}>{r.label}</Text>
+                    <Text style={s.detailValue}>{r.value}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          );
+        })()}
+
         {profile.dateBudget ? (
           <View style={[s.card, s.cardCompact]}>
             <View style={[s.cardHeader, { marginBottom: 2 }]}>
@@ -1408,6 +1450,9 @@ const s = StyleSheet.create({
   countPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "rgba(108,59,255,0.20)" },
   budgetValue: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: TEXT },
   budgetNote: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: 2 },
+  detailRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
+  detailLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
+  detailValue: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT, flexShrink: 1, textAlign: "right" },
   countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
   divider: { height: 1, backgroundColor: "rgba(108,59,255,0.34)", marginVertical: 2 },
   cardBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", lineHeight: 21 },

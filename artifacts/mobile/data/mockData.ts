@@ -18,6 +18,10 @@ export interface Couple {
   accountType?: "couple" | "friends" | "group" | "business";
   careers?: string[];
   dateBudget?: string;
+  relationshipStatus?: string;
+  togetherSince?: string;
+  kids?: string;
+  faith?: string;
 }
 
 export interface Experience {

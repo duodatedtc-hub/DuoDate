@@ -337,6 +337,14 @@ components:
           type: string
         showDateBudget:
           type: boolean
+        relationshipStatus:
+          type: string
+        togetherSince:
+          type: string
+        kids:
+          type: string
+        faith:
+          type: string
         location:
           type: string
         lat:
@@ -413,6 +421,18 @@ components:
           nullable: true
         showDateBudget:
           type: boolean
+        relationshipStatus:
+          type: string
+          nullable: true
+        togetherSince:
+          type: string
+          nullable: true
+        kids:
+          type: string
+          nullable: true
+        faith:
+          type: string
+          nullable: true
         location:
           type: string
         distance:
