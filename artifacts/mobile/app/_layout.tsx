@@ -15,6 +15,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import UpgradePrompt from "@/components/UpgradePrompt";
+import ProfileReminder from "@/components/ProfileReminder";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
 import { AppProvider, useApp } from "@/context/AppContext";
 import { LocalAuthProvider, useAuth } from "@/context/LocalAuthContext";
@@ -103,6 +104,8 @@ function RootLayoutNav() {
         earnedDate={showBadge ? earnedBadges[pendingBadge!.id] ?? null : null}
         onClose={dismissBadgePrompt}
       />
+
+      <ProfileReminder />
     </>
   );
 }
