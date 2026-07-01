@@ -84,6 +84,7 @@ export default function ChatScreen() {
 
   const couple = MOCK_COUPLES.find((c) => c.id === id);
   const business = couple ? undefined : getBusiness(id ?? "");
+  const recipientIsBusiness = !!business;
   const messages: MessageItem[] = conversations[id ?? ""] ?? [];
   const realMessages = messages.filter((m) => m.senderId !== "system");
 
@@ -121,7 +122,7 @@ export default function ChatScreen() {
   }
 
   function handleSendCollab() {
-    if (!id) return;
+    if (!id || !isVerifiedBusiness || !recipientIsBusiness) return;
     const note = collabNote.trim();
     const text = note || `I'd love to explore a ${collabType.toLowerCase()} collaboration with you.`;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -313,14 +314,16 @@ export default function ChatScreen() {
 
       {isVerifiedBusiness && (
         <View style={[styles.quickBar, { borderTopColor: "#000000", backgroundColor: colors.background }]}>
-          <TouchableOpacity
-            style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: "#000000"}]}
-            onPress={() => openComposer("collab")}
-            activeOpacity={0.85}
-          >
-            <Feather name="git-merge" size={14} color={colors.primary} />
-            <Text style={[styles.quickChipText, { color: colors.primary }]}>Collab request</Text>
-          </TouchableOpacity>
+          {recipientIsBusiness && (
+            <TouchableOpacity
+              style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: "#000000"}]}
+              onPress={() => openComposer("collab")}
+              activeOpacity={0.85}
+            >
+              <Feather name="git-merge" size={14} color={colors.primary} />
+              <Text style={[styles.quickChipText, { color: colors.primary }]}>Collab request</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: "#000000"}]}
             onPress={() => openComposer("product")}

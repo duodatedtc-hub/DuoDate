@@ -27,6 +27,7 @@
 - [Account/house chat](account-house-chat.md) — frontend-only AsyncStorage private chat for shared-account holders; "speaking as" member selector; reset in setupProfile
 - [Credential uniqueness](credential-uniqueness.md) — emails+passwords reserved across all accounts via accumulated CREDENTIALS + salt-free PASSWORD_FPS; reuse→suggest variations; saveCredentials must accumulate not overwrite
 - [Duo detail fields](duo-detail-fields.md) — relationship/together(YYYY-MM)/kids/faith for couple+friends only, PUBLIC; optional pickers need explicit Clear for every account type, not just gated ones
+- [Chat collab vs product gating](chat-collab-product-gating.md) — collab requests are business→business only; product share is business→all users; gate chip AND handler
 - [Our Story Q&A](our-story-qa.md) — fixed 5-Q duoAnswers[] below About; duo→group word-swap; enforce 50-char in spec+client; reminder effect must dep on hydrated profile + ref-guard
 - [KeyboardAvoidingView under new arch](keyboard-avoiding-newarch.md) — newArchEnabled→edge-to-edge disables Android adjustResize; chat input screens need behavior="padding" on BOTH platforms, not undefined
 - [Account deletion & auth model](account-deletion-auth-model.md) — delete = AsyncStorage.clear()+signOut() then LET the guard route to sign-in (don't manually push onboarding); reset keeps session; wrap in try/finally
