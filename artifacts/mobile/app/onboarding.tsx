@@ -1322,7 +1322,7 @@ function EmailField({ label, value, onChange, returnKeyType }: {
             size={13}
             color={isValidEmail(value) ? "#248B3E" : "#B3622E"}
           />
-          <Text style={[step.emailValidText, { color: isValidEmail(value) ? "#248B3E" : "#B3622E" }]}>
+          <Text style={[step.emailValidText, { color: "#000000" }]}>
             {isValidEmail(value) ? "Valid email" : "Enter a valid email"}
           </Text>
         </View>
@@ -1428,7 +1428,7 @@ function PasswordField({ label, value, onChange, returnKeyType }: {
             size={13}
             color={ok ? "#248B3E" : "#B3622E"}
           />
-          <Text style={[step.emailValidText, { color: ok ? "#248B3E" : "#B3622E" }]}>
+          <Text style={[step.emailValidText, { color: "#000000" }]}>
             {ok ? "Strong password" : issue}
           </Text>
         </View>
@@ -1564,7 +1564,7 @@ function StepAgeVerification({ accountType, name1, name2, name3, name4, name5, d
                   size={13}
                   color={adult ? "#248B3E" : "#B32922"}
                 />
-                <Text style={[step.emailValidText, { color: adult ? "#248B3E" : "#B32922" }]}>
+                <Text style={[step.emailValidText, { color: "#000000" }]}>
                   {adult ? "18+ Verified ✓" : "Must be 18 or older"}
                 </Text>
               </View>
@@ -2153,8 +2153,8 @@ function StepAvailability({ selected, onToggle }: {
 
 const step = StyleSheet.create({
   container: { gap: 22 },
-  title: { fontSize: 25, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.6 },
-  subtitle: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 22 },
+  title: { fontSize: 25, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.6 },
+  subtitle: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 22 },
 
   // Account type
   accountTypeGrid: { gap: 14 },
@@ -2171,11 +2171,11 @@ const step = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 4,
     borderWidth: 1, borderColor: "#000000",
   },
-  feeBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#15101F" },
-  accountTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
-  accountTitleActive: { color: "#15101F" },
-  accountDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19 },
-  accountDescActive: { color: "rgba(21,16,31,0.56)" },
+  feeBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  accountTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.3 },
+  accountTitleActive: { color: "#000000" },
+  accountDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 19 },
+  accountDescActive: { color: "#000000" },
   accountCheck: {
     position: "absolute", top: 16, right: 16,
     width: 24, height: 24, borderRadius: 12,
@@ -2186,19 +2186,19 @@ const step = StyleSheet.create({
     backgroundColor: "#FFFFFF", borderRadius: 14, padding: 14,
     borderWidth: 1, borderColor: "#000000",
   },
-  groupInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19, flex: 1 },
+  groupInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 19, flex: 1 },
 
   // Names
   inputGroup: { gap: 8 },
-  inputLabel: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "rgba(76,41,179,0.75)", letterSpacing: 0.5, textTransform: "uppercase" },
+  inputLabel: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: 0.5, textTransform: "uppercase" },
   input: {
     backgroundColor: "#FFFFFF", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 15,
-    fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
+    fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000",
     borderWidth: 1, borderColor: "#000000",
   },
   aboutInput: { minHeight: 130, paddingTop: 14, lineHeight: 21 },
-  aboutCounter: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.4)", alignSelf: "flex-end" },
+  aboutCounter: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#000000", alignSelf: "flex-end" },
   passwordRow: {
     flexDirection: "row", alignItems: "center",
     backgroundColor: "#FFFFFF", borderRadius: 14,
@@ -2207,14 +2207,14 @@ const step = StyleSheet.create({
   },
   passwordInput: {
     flex: 1, paddingHorizontal: 16, paddingVertical: 15,
-    fontSize: 15, fontFamily: "Inter_400Regular", color: "#15101F",
+    fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000",
   },
   passwordToggle: { padding: 4 },
   groupMemberNote: {
     flexDirection: "row", gap: 8, alignItems: "center",
     backgroundColor: "#FFFFFF", borderRadius: 10, padding: 10,
   },
-  groupMemberNoteText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", flex: 1 },
+  groupMemberNoteText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#000000", flex: 1 },
 
   // Emails
   emailInfoCard: {
@@ -2222,7 +2222,7 @@ const step = StyleSheet.create({
     backgroundColor: "rgba(36,139,62,0.07)", borderRadius: 14, padding: 14,
     borderWidth: 1, borderColor: "#000000",
   },
-  emailInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19, flex: 1 },
+  emailInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 19, flex: 1 },
   emailValid: { flexDirection: "row", alignItems: "center", gap: 6 },
   emailValidText: { fontSize: 12, fontFamily: "Inter_500Medium" },
 
@@ -2233,20 +2233,20 @@ const step = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 5,
     borderWidth: 1, borderColor: "#000000"
   },
-  ageBadgeText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  ageBadgeText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
   ageNotice: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
     backgroundColor: "rgba(76,41,179,0.06)", borderRadius: 14, padding: 14,
     borderWidth: 1, borderColor: "#000000",
   },
-  ageNoticeText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19, flex: 1 },
+  ageNoticeText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 19, flex: 1 },
   bothVerifiedCard: {
     flexDirection: "row", gap: 10, alignItems: "center",
     backgroundColor: "rgba(36,139,62,0.07)", borderRadius: 14, padding: 14,
     borderWidth: 1, borderColor: "#000000",
   },
-  bothVerifiedEmoji: { fontSize: 18, color: "#248B3E", fontFamily: "Inter_600SemiBold" },
-  bothVerifiedText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  bothVerifiedEmoji: { fontSize: 18, color: "#000000", fontFamily: "Inter_600SemiBold" },
+  bothVerifiedText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
 
   // Profile photo
   photoUploadArea: { alignItems: "center", gap: 14 },
@@ -2266,13 +2266,13 @@ const step = StyleSheet.create({
     borderWidth: 1, borderColor: "#000000", borderRadius: 70,
     backgroundColor: "#FFFFFF", borderStyle: "dashed",
   },
-  photoPlaceholderText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#15101F", textAlign: "center" },
-  photoPlaceholderSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", textAlign: "center" },
+  photoPlaceholderText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000", textAlign: "center" },
+  photoPlaceholderSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: "#000000", textAlign: "center" },
   photoSuccessRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  photoSuccessText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#15101F" },
+  photoSuccessText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
   photoWhyCard: { backgroundColor: "#FFFFFF", borderRadius: 16, padding: 16, gap: 10, borderWidth: 1, borderColor: "#000000"},
   photoWhyRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  photoWhyText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", flex: 1 },
+  photoWhyText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", flex: 1 },
 
   // Interests
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -2281,11 +2281,11 @@ const step = StyleSheet.create({
     backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#000000",
   },
   chipActive: { backgroundColor: "rgba(76,41,179,0.18)", borderColor: "#4C29B3", borderWidth: 2 },
-  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
-  chipTextActive: { color: "#4C29B3" },
+  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
+  chipTextActive: { color: "#000000" },
 
   // Vibe
-  vibeCount: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#15101F", marginBottom: 10 },
+  vibeCount: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000", marginBottom: 10 },
   vibeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   vibeCard: {
     width: "47%", backgroundColor: "#FFFFFF", borderRadius: 16,
@@ -2294,8 +2294,8 @@ const step = StyleSheet.create({
     shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
   vibeCardActive: { backgroundColor: "rgba(76,41,179,0.14)", borderColor: "#4C29B3", borderWidth: 2 },
-  vibeLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.56)", textAlign: "center" },
-  vibeLabelActive: { color: "#4C29B3" },
+  vibeLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000", textAlign: "center" },
+  vibeLabelActive: { color: "#000000" },
 
   // Goals
   goalRow: {
@@ -2307,10 +2307,10 @@ const step = StyleSheet.create({
   goalRowActive: { backgroundColor: "rgba(76,41,179,0.14)", borderColor: "#4C29B3", borderWidth: 2 },
   goalIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#000000"},
   goalIconActive: { backgroundColor: "rgba(76,41,179,0.2)", borderColor: "#4C29B3", borderWidth: 2 },
-  goalLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
-  goalLabelActive: { color: "#15101F" },
-  goalDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 2 },
-  goalDescActive: { color: "rgba(21,16,31,0.56)" },
+  goalLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  goalLabelActive: { color: "#000000" },
+  goalDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", marginTop: 2 },
+  goalDescActive: { color: "#000000" },
 
   // Availability
   availabilityGrid: { gap: 8 },
@@ -2320,14 +2320,14 @@ const step = StyleSheet.create({
     borderWidth: 1, borderColor: "#000000",
   },
   availSlotActive: { backgroundColor: "rgba(76,41,179,0.14)", borderColor: "#4C29B3", borderWidth: 2 },
-  availText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
-  availTextActive: { color: "#15101F" },
+  availText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "#000000" },
+  availTextActive: { color: "#000000" },
   availSummary: {
     flexDirection: "row", alignItems: "center", gap: 6,
     backgroundColor: "#FFFFFF", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
     borderWidth: 1, borderColor: "#000000"
   },
-  availSummaryText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)" },
+  availSummaryText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000" },
 });
 
 const styles = StyleSheet.create({
@@ -2350,7 +2350,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 4,
     borderWidth: 1, borderColor: "#000000"
   },
-  stepLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#4C29B3", textTransform: "uppercase", letterSpacing: 0.5 },
+  stepLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000", textTransform: "uppercase", letterSpacing: 0.5 },
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20 },
   footer: { paddingHorizontal: 20, paddingTop: 12, gap: 8, backgroundColor: "#FFFFFF" },
@@ -2358,17 +2358,17 @@ const styles = StyleSheet.create({
     backgroundColor: "#4C29B3", borderRadius: 14, paddingVertical: 14,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
   },
-  nextText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
+  nextText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
   skipLink: { alignItems: "center", paddingVertical: 6 },
-  skipText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
+  skipText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000" },
 
   // Category gate
   gateBadge: {
     width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(76,41,179,0.08)", borderWidth: 1, borderColor: "#000000", marginBottom: 16,
   },
-  gateTitle: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#15101F", letterSpacing: -0.6 },
-  gateSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 22, marginTop: 8, marginBottom: 24 },
+  gateTitle: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#000000", letterSpacing: -0.6 },
+  gateSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 22, marginTop: 8, marginBottom: 24 },
   gateGrid: { gap: 14 },
   gateCard: {
     backgroundColor: "#FFFFFF", borderRadius: 20, padding: 20, gap: 10,
@@ -2378,8 +2378,8 @@ const styles = StyleSheet.create({
   gateIconWrap: {
     width: 46, height: 46, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 1,
   },
-  gateCardTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
-  gateCardDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", lineHeight: 19 },
+  gateCardTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.3 },
+  gateCardDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 19 },
   gateCardArrow: { position: "absolute", top: 20, right: 20 },
 
   // Business onboarding
@@ -2387,9 +2387,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4,
     borderWidth: 1, borderColor: "#000000",
   },
-  bizLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#4C29B3", textTransform: "uppercase", letterSpacing: 0.5 },
+  bizLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000", textTransform: "uppercase", letterSpacing: 0.5 },
   bizTextArea: { minHeight: 88, paddingTop: 12, textAlignVertical: "top" },
-  bizLinksHint: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", lineHeight: 18, marginTop: -4, marginBottom: 10 },
+  bizLinksHint: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 18, marginTop: -4, marginBottom: 10 },
   bizLinkChips: { gap: 8, paddingVertical: 2, paddingRight: 8 },
   bizLinkChip: {
     flexDirection: "row", alignItems: "center", gap: 6,
@@ -2397,8 +2397,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#000000",
   },
   bizLinkChipActive: { backgroundColor: "#4C29B3", borderColor: "#000000"},
-  bizLinkChipText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
-  bizLinkChipTextActive: { color: "#FFFFFF" },
+  bizLinkChipText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  bizLinkChipTextActive: { color: "#000000" },
   bizLinkInputRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 },
   bizLinkInput: { flex: 1 },
   bizLinkAddBtn: {
@@ -2413,14 +2413,14 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: "#000000",
   },
   bizLinkRowText: { flex: 1 },
-  bizLinkRowLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
-  bizLinkRowUrl: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.7)" },
+  bizLinkRowLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  bizLinkRowUrl: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
   bizVerifyNote: {
     flexDirection: "row", gap: 10, alignItems: "flex-start",
     backgroundColor: "#FFF4EC", borderRadius: 14, padding: 14,
     borderWidth: 1, borderColor: "#000000",
   },
-  bizVerifyNoteText: { flex: 1, fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.62)", lineHeight: 18 },
+  bizVerifyNoteText: { flex: 1, fontSize: 12.5, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 18 },
   bizNextButton: { backgroundColor: "#4C29B3" },
   bizLogoArea: { alignItems: "center", marginTop: 4 },
   bizLogoPicker: {
@@ -2431,7 +2431,7 @@ const styles = StyleSheet.create({
     overflow: "hidden", position: "relative",
   },
   bizLogoPlaceholder: { alignItems: "center", justifyContent: "center", gap: 6 },
-  bizLogoPickerText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
+  bizLogoPickerText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
   bizLogoPreview: { width: 140, height: 140, borderRadius: 70 },
   bizLogoEditBadge: {
     position: "absolute", bottom: 8, right: 8,
