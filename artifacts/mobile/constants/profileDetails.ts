@@ -40,6 +40,42 @@ export const FAITHS = [
   PREFER_NOT,
 ];
 
+// Faith is multi-select and stored as a comma-joined string so the existing
+// single-value data (and API spec) stay valid. Duo/couple accounts may pick up
+// to 2 faiths; group accounts up to 5.
+export function faithMax(accountType?: string): number {
+  return accountType === "group" ? 5 : 2;
+}
+
+export function parseFaiths(value?: string | null): string[] {
+  if (!value) return [];
+  return value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function joinFaiths(list: string[]): string {
+  return list.join(", ");
+}
+
+// Toggles a faith option within the stored comma-joined string, honouring the
+// per-account cap. When already at the cap, adding a new option is a no-op.
+export function toggleFaith(
+  current: string | undefined,
+  opt: string,
+  max: number,
+): string {
+  const list = parseFaiths(current);
+  const idx = list.indexOf(opt);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+  } else if (list.length < max) {
+    list.push(opt);
+  }
+  return joinFaiths(list);
+}
+
 export const MONTHS = [
   "January",
   "February",

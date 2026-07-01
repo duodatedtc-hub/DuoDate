@@ -1,14 +1,18 @@
 ---
 name: Duo personal detail fields
-description: relationshipStatus/togetherSince/kids/faith for couple+friends accounts — storage format, gating, and clear-affordance rule
+description: relationshipStatus/togetherSince/kids/faith gating by account type — storage format, faith multi-select caps, clear-affordance rule
 ---
 
-Duo-only ("couple" + "friends") personal detail fields: `relationshipStatus`, `togetherSince`, `kids`, `faith`. Group/business excluded everywhere (onboarding step, edit-profile section, both profile display cards).
+Personal detail fields: `relationshipStatus`, `togetherSince`, `kids`, `faith`. Gating is PER-FIELD by account type, NOT a single "duo-only" block — do not assume group is excluded from all four.
 
 **Decisions:**
+- `relationshipStatus`: couple-only (business too in edit-profile as "couple-like").
+- `togetherSince`: couple(Partners/Married) + friends; NOT group. Gate save payloads on the same `showTogether` used for display so a stale value can't persist when the picker is hidden.
+- `kids` + `faith`: couple + friends + GROUP (business excluded). Group reaches these via `showDetails = isDuoType || isGroupType` (onboarding step-15 gate + totalSteps) and `showRelationship` incl. group (edit-profile). Group sees ONLY children + faith (no relationship/together).
+- `faith` is MULTI-SELECT stored as a comma-joined STRING (kept a string to avoid OpenAPI/codegen/AsyncStorage migration; legacy single values still valid). Caps: couple/friends up to 2, group up to 5. Helpers in `constants/profileDetails.ts`: `faithMax(accountType)`, `parseFaiths(str)→string[]`, `joinFaiths(list)→str`, `toggleFaith(cur,opt,max)` (no-op at cap, allows deselect). Public display renders the joined string directly.
 - All four are PUBLIC (no `includePrivate` gating) — they render on `couple/[id]` for everyone, unlike date budget.
-- `togetherSince` is stored as `"YYYY-MM"` (1-based month). All parse/format/option helpers live in `constants/profileDetails.ts` (parseTogether/makeTogether/togetherMonthYearLabel/togetherDurationLabel). KIDS_OPTIONS store display-ready labels ("2 kids") so no formatting needed at display sites.
-- `relationshipStatus` is couple-only. "Together for" picker shows when couple is Partners/Married, OR always for friends. Friends label reads "How long have you been Duos for?".
+- `togetherSince` is stored as `"YYYY-MM"` (1-based month). Parse/format/option helpers in `constants/profileDetails.ts` (parseTogether/makeTogether/togetherMonthYearLabel/togetherDurationLabel). KIDS_OPTIONS store display-ready labels ("2 kids").
+- "Together for" picker shows when couple is Partners/Married, OR always for friends. Friends label reads "How long have you been Duos for?".
 
 **Why:** togetherSince is optional, but couples clear it implicitly when they leave Partners/Married. Friends have no relationship toggle, so the `MonthYearPicker` itself must carry a "Clear" affordance (onChange("")) — otherwise a friends duo can never unset a once-picked date.
 

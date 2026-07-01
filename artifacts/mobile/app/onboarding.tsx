@@ -26,7 +26,7 @@ import { isValidPassword, passwordIssue, suggestPasswordVariations } from "@/uti
 import { persistMedia } from "@/utils/media";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import MonthYearPicker from "@/components/MonthYearPicker";
-import { FAITHS, KIDS_OPTIONS, RELATIONSHIP_STATUSES } from "@/constants/profileDetails";
+import { FAITHS, KIDS_OPTIONS, RELATIONSHIP_STATUSES, faithMax, parseFaiths, toggleFaith } from "@/constants/profileDetails";
 
 const TOTAL_STEPS = 14;
 
@@ -173,7 +173,9 @@ export default function OnboardingScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const isDuoType = accountType === "couple" || accountType === "friends";
-  const totalSteps = isDuoType ? TOTAL_STEPS + 1 : TOTAL_STEPS;
+  const isGroupType = accountType === "group";
+  const showDetails = isDuoType || isGroupType;
+  const totalSteps = showDetails ? TOTAL_STEPS + 1 : TOTAL_STEPS;
 
   const memberInputs = [
     { name: name1, email: email1, password: password1 },
@@ -439,8 +441,8 @@ export default function OnboardingScreen() {
       relationshipStatus:
         accountType === "couple" ? relationshipStatus || undefined : undefined,
       togetherSince: isDuoType ? togetherSince || undefined : undefined,
-      kids: isDuoType ? kids || undefined : undefined,
-      faith: isDuoType ? faith || undefined : undefined,
+      kids: showDetails ? kids || undefined : undefined,
+      faith: showDetails ? faith || undefined : undefined,
       profilePhoto: profilePhoto ?? undefined,
       interests: selectedInterests,
       vibe: selectedVibes.join(" · "),
@@ -755,7 +757,7 @@ export default function OnboardingScreen() {
               }
             />
           )}
-          {step === 15 && isDuoType && (
+          {step === 15 && showDetails && (
             <StepDetails
               accountType={accountType}
               relationshipStatus={relationshipStatus}
@@ -775,7 +777,7 @@ export default function OnboardingScreen() {
               }}
               onFaith={(v) => {
                 Haptics.selectionAsync();
-                setFaith((cur) => (cur === v ? "" : v));
+                setFaith((cur) => toggleFaith(cur, v, faithMax(accountType)));
               }}
             />
           )}
@@ -2001,7 +2003,7 @@ function StepDetails({
   const isCouple = accountType === "couple";
   const showTogether = isCouple
     ? relationshipStatus === "Partners" || relationshipStatus === "Married"
-    : true;
+    : accountType !== "group";
   const togetherLabel = isCouple
     ? "Together for"
     : "How long have you been Duos for?";
@@ -2051,13 +2053,13 @@ function StepDetails({
       </View>
 
       <View style={step.inputGroup}>
-        <Text style={step.inputLabel}>Faith</Text>
+        <Text style={step.inputLabel}>Faith (up to {faithMax(accountType)})</Text>
         <View style={detailStyles.grid}>
           {FAITHS.map((opt) => (
             <DetailChip
               key={opt}
               label={opt}
-              active={faith === opt}
+              active={parseFaiths(faith).includes(opt)}
               onPress={() => onFaith(opt)}
             />
           ))}

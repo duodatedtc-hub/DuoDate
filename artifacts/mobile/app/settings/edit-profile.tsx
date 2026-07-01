@@ -36,8 +36,11 @@ import {
   DUO_QUESTION_COUNT,
   duoQuestions,
   FAITHS,
+  faithMax,
   KIDS_OPTIONS,
+  parseFaiths,
   RELATIONSHIP_STATUSES,
+  toggleFaith,
 } from "@/constants/profileDetails";
 
 const MATCH_OPTIONS = [
@@ -147,7 +150,7 @@ export default function EditProfileScreen() {
   const isDuoType = profile.accountType === "couple" || profile.accountType === "friends";
   // Business reps can also describe their relationship & family, like a couple.
   const isCoupleLike = isCouple || isBusiness;
-  const showRelationship = isDuoType || isBusiness;
+  const showRelationship = isDuoType || isBusiness || isGroup;
   const showAccountName = profile.accountType !== "business";
   const showTogether = isCoupleLike
     ? relationshipStatus === "Partners" || relationshipStatus === "Married"
@@ -257,7 +260,7 @@ export default function EditProfileScreen() {
       ...(showRelationship
         ? {
             relationshipStatus: isCoupleLike ? relationshipStatus || undefined : undefined,
-            togetherSince: togetherSince || undefined,
+            togetherSince: showTogether ? togetherSince || undefined : undefined,
             kids: kids || undefined,
             faith: faith || undefined,
           }
@@ -626,17 +629,17 @@ export default function EditProfileScreen() {
                 })}
               </View>
 
-              <Text style={s.label}>Faith</Text>
+              <Text style={s.label}>Faith (up to {faithMax(profile.accountType)})</Text>
               <View style={s.wrap}>
                 {FAITHS.map((opt) => {
-                  const sel = faith === opt;
+                  const sel = parseFaiths(faith).includes(opt);
                   return (
                     <TouchableOpacity
                       key={opt}
                       style={[s.vibeChip, sel && s.vibeChipActive]}
                       onPress={() => {
                         Haptics.selectionAsync();
-                        setFaith((cur) => (cur === opt ? "" : opt));
+                        setFaith((cur) => toggleFaith(cur, opt, faithMax(profile.accountType)));
                       }}
                       activeOpacity={0.8}
                     >
