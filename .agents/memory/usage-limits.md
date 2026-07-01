@@ -18,4 +18,6 @@ DuoDate gates free-tier actions through a single usage system in `context/AppCon
 
 **Why guard at every call site:** there is no last-line enforcement inside the mutators, so ANY new screen that calls `likeCouple/passCouple/addStorySegment/addUserPost/addPhoto` must add its own guard or it silently bypasses the cap. Known guarded call sites: `app/(tabs)/discover.tsx`, `app/(tabs)/index.tsx`, `app/(tabs)/profile.tsx`, `app/couple/[id].tsx` (this one was an early miss — couple-detail like/pass bypassed Discover caps).
 
+**Multi-select bypass vector:** when a call site adds MULTIPLE items in one action (multi-image picker → looped `addStorySegment`/`addPhoto`), a single `remaining.X <= 0` guard is NOT enough — it only blocks when already at zero, so N items still get added. CLAMP the picked list to `remaining.X` before the loop (`items.slice(0, remaining.X)`) and surface a "trimmed" alert. Applies wherever `pickMediaMulti` feeds a loop.
+
 **Upgrade prompt:** global, non-blocking modal `components/UpgradePrompt.tsx`, driven by `upgradePrompt` state + `promptUpgrade`/`dismissUpgrade` in context, rendered once in `RootLayoutNav` (`app/_layout.tsx`) so `useRouter` works for the "See Premium" → `/premium` push. Pricing/payment untouched.

@@ -61,6 +61,32 @@ export async function captureMedia(): Promise<PickedMedia | null> {
   return { uri: persistMedia(asset.uri), kind: toKind(asset) };
 }
 
+/**
+ * Pick one or more photos/videos from the library in a single trip.
+ * Returns every selected asset (persisted). Empty array if cancelled.
+ */
+export async function pickMediaMulti(limit = 10): Promise<PickedMedia[]> {
+  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) {
+    Alert.alert(
+      "Library access needed",
+      "Enable photo library access for DuoDate in your device settings to share photos and videos.",
+    );
+    return [];
+  }
+
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images", "videos"],
+    quality: 0.8,
+    videoMaxDuration: 60,
+    allowsMultipleSelection: true,
+    selectionLimit: limit,
+  });
+
+  if (result.canceled || !result.assets?.length) return [];
+  return result.assets.map((asset) => ({ uri: persistMedia(asset.uri), kind: toKind(asset) }));
+}
+
 /** Pick an existing photo or video from the library. */
 export async function pickMedia(): Promise<PickedMedia | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();

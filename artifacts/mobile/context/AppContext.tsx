@@ -73,7 +73,10 @@ export interface PostMention {
 export interface UserPost {
   id: string;
   caption: string;
+  /** First media item; retained for backward compatibility with legacy posts. */
   media: { uri: string; kind: "image" | "video" };
+  /** Full ordered media list. Falls back to [media] for legacy single-item posts. */
+  mediaItems?: { uri: string; kind: "image" | "video" }[];
   mentions?: PostMention[];
   timestamp: string;
 }
@@ -364,7 +367,7 @@ interface AppContextType {
   sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
   joinCircle: (circleId: string) => void;
   leaveCircle: (circleId: string) => void;
-  addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" }; mentions?: PostMention[] }) => void;
+  addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" }; mediaItems?: { uri: string; kind: "image" | "video" }[]; mentions?: PostMention[] }) => void;
   removeUserPost: (id: string) => void;
   addStorySegment: (media: { uri: string; kind: "image" | "video" }, caption?: string) => void;
   removeStorySegment: (id: string) => void;
@@ -394,6 +397,7 @@ interface AppContextType {
     body: string;
     image?: string;
     video?: string;
+    mediaItems?: { uri: string; kind: "image" | "video" }[];
     onProfile?: boolean;
     product?: BusinessProductShowcase;
     poll?: BusinessPollOption[];
@@ -409,6 +413,7 @@ interface AppContextType {
       body: string;
       image?: string;
       video?: string;
+      mediaItems?: { uri: string; kind: "image" | "video" }[];
       onProfile?: boolean;
       product?: BusinessProductShowcase;
       poll?: BusinessPollOption[];
@@ -1266,11 +1271,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_ROOMS, JSON.stringify(updatedRooms));
   }
 
-  function addUserPost(post: { caption: string; media: { uri: string; kind: "image" | "video" }; mentions?: PostMention[] }) {
+  function addUserPost(post: { caption: string; media: { uri: string; kind: "image" | "video" }; mediaItems?: { uri: string; kind: "image" | "video" }[]; mentions?: PostMention[] }) {
+    const items = post.mediaItems && post.mediaItems.length ? post.mediaItems : [post.media];
     const newPost: UserPost = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       caption: post.caption,
-      media: post.media,
+      media: items[0],
+      mediaItems: items.length > 1 ? items : undefined,
       mentions: post.mentions && post.mentions.length ? post.mentions : undefined,
       timestamp: new Date().toISOString(),
     };
@@ -1406,6 +1413,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     body: string;
     image?: string;
     video?: string;
+    mediaItems?: { uri: string; kind: "image" | "video" }[];
     onProfile?: boolean;
     product?: BusinessProductShowcase;
     poll?: BusinessPollOption[];
@@ -1422,6 +1430,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       body: input.body,
       image: input.image,
       video: input.video,
+      mediaItems: input.mediaItems && input.mediaItems.length ? input.mediaItems : undefined,
       gradient: ["#4C29B3", "#34659E"],
       timestamp: new Date().toISOString(),
       likes: 0,
@@ -1449,6 +1458,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       body: string;
       image?: string;
       video?: string;
+      mediaItems?: { uri: string; kind: "image" | "video" }[];
       onProfile?: boolean;
       product?: BusinessProductShowcase;
       poll?: BusinessPollOption[];
@@ -1468,6 +1478,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               body: input.body,
               image: input.image,
               video: input.video,
+              mediaItems: input.mediaItems && input.mediaItems.length ? input.mediaItems : undefined,
               product: input.product,
               poll: input.poll,
               offer: input.offer,

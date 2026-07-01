@@ -21,8 +21,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useApp } from "@/context/AppContext";
 import MediaView from "@/components/MediaView";
+import MediaCarousel from "@/components/MediaCarousel";
 import { BIZ, isImageUri, openWebsite, timeAgo } from "@/utils/businessUi";
-import { persistMedia } from "@/utils/media";
+import { persistMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
 import {
   COLLAB_TYPES,
   POST_TYPE_LABEL,
@@ -78,8 +79,7 @@ export default function BusinessFeedScreen() {
   const [postType, setPostType] = useState<BusinessPostType>("update");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [image, setImage] = useState<string | null>(null);
-  const [video, setVideo] = useState<string | null>(null);
+  const [postMedia, setPostMedia] = useState<PickedMedia[]>([]);
   const [productName, setProductName] = useState("");
   const [productPrice, setProductPrice] = useState("");
   const [productUrl, setProductUrl] = useState("");
@@ -163,8 +163,15 @@ export default function BusinessFeedScreen() {
     setPostType(post.type);
     setTitle(post.title);
     setBody(post.body);
-    setImage(post.image ?? null);
-    setVideo(post.video ?? null);
+    setPostMedia(
+      post.mediaItems?.length
+        ? post.mediaItems
+        : post.video
+          ? [{ uri: post.video, kind: "video" }]
+          : post.image
+            ? [{ uri: post.image, kind: "image" }]
+            : [],
+    );
     setProductName(post.product?.name ?? "");
     setProductPrice(post.product?.price ?? "");
     setProductUrl(post.product?.url ?? "");
@@ -213,8 +220,7 @@ export default function BusinessFeedScreen() {
     setPostType("update");
     setTitle("");
     setBody("");
-    setImage(null);
-    setVideo(null);
+    setPostMedia([]);
     setProductName("");
     setProductPrice("");
     setProductUrl("");
@@ -267,17 +273,24 @@ export default function BusinessFeedScreen() {
           Alert.alert("Camera access needed", "Enable camera access for DuoDate in your device settings to take a photo.");
           return;
         }
+        const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 });
+        if (!result.canceled && result.assets[0]?.uri) {
+          setPostMedia((prev) => [...prev, { uri: persistMedia(result.assets[0].uri), kind: "image" }]);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+        return;
       }
-      const result =
-        source === "camera"
-          ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 })
-          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.8 });
-      if (!result.canceled && result.assets[0]?.uri) {
-        setImage(persistMedia(result.assets[0].uri));
-        setVideo(null);
+      const picked = await pickMediaMulti();
+      if (picked.length) {
+        setPostMedia((prev) => [...prev, ...picked]);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
     } catch (_) {}
+  }
+
+  function removePostMediaAt(index: number) {
+    Haptics.selectionAsync();
+    setPostMedia((prev) => prev.filter((_, i) => i !== index));
   }
 
   function handleAddPostImage() {
@@ -298,8 +311,7 @@ export default function BusinessFeedScreen() {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], quality: 0.8 });
       if (!result.canceled && result.assets[0]?.uri) {
-        setVideo(persistMedia(result.assets[0].uri));
-        setImage(null);
+        setPostMedia((prev) => [...prev, { uri: persistMedia(result.assets[0].uri), kind: "video" }]);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
     } catch (_) {}
@@ -331,7 +343,7 @@ export default function BusinessFeedScreen() {
       );
       return;
     }
-    if ((destinations.feed || destinations.story) && !image && !video) {
+    if ((destinations.feed || destinations.story) && !postMedia.length) {
       Alert.alert("Add media", "Sharing to your Community Feed or Live Story needs a photo or video. Add one, or turn those options off.");
       return;
     }
@@ -379,13 +391,19 @@ export default function BusinessFeedScreen() {
         .map((label, i) => ({ id: `o${i + 1}`, label, votes: 0 }));
     }
 
+    const mediaItems = postMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
+    const firstMedia = mediaItems[0];
+    const imageField = firstMedia?.kind === "image" ? firstMedia.uri : undefined;
+    const videoField = firstMedia?.kind === "video" ? firstMedia.uri : undefined;
+
     if (editingId) {
       updateBusinessPost(editingId, {
         type: postType,
         title: title.trim(),
         body: body.trim(),
-        image: image ?? undefined,
-        video: video ?? undefined,
+        image: imageField,
+        video: videoField,
+        mediaItems,
         onProfile: destinations.profile,
         product,
         poll,
@@ -402,8 +420,9 @@ export default function BusinessFeedScreen() {
       type: postType,
       title: title.trim(),
       body: body.trim(),
-      image: image ?? undefined,
-      video: video ?? undefined,
+      image: imageField,
+      video: videoField,
+      mediaItems,
       onProfile: destinations.profile,
       product,
       poll,
@@ -411,16 +430,17 @@ export default function BusinessFeedScreen() {
       collab,
       swap,
     });
-    const sharedMedia: { uri: string; kind: "image" | "video" } | null = video
-      ? { uri: video, kind: "video" }
-      : image
-        ? { uri: image, kind: "image" }
-        : null;
+    const sharedMedia: { uri: string; kind: "image" | "video" } | null = firstMedia ?? null;
     if (destinations.feed && sharedMedia) {
-      addUserPost({ caption: [title.trim(), body.trim()].filter(Boolean).join("\n\n"), media: sharedMedia });
+      addUserPost({
+        caption: [title.trim(), body.trim()].filter(Boolean).join("\n\n"),
+        media: sharedMedia,
+        mediaItems: mediaItems.length > 1 ? mediaItems : undefined,
+      });
     }
     if (destinations.story && sharedMedia) {
-      addStorySegment(sharedMedia);
+      // Share every selected item as its own story segment.
+      mediaItems.forEach((m) => addStorySegment(m));
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     closeCompose();
@@ -729,36 +749,38 @@ export default function BusinessFeedScreen() {
                   </View>
                 ) : null}
 
-                {image ? (
-                  <View style={s.postImagePreviewWrap}>
-                    <MediaView uri={image} kind="image" style={s.postImagePreview} scale contentFit="contain" />
-                    <TouchableOpacity style={s.postImageRemove} onPress={() => { Haptics.selectionAsync(); setImage(null); }} activeOpacity={0.85}>
-                      <Feather name="x" size={16} color="#fff" />
-                    </TouchableOpacity>
-                  </View>
-                ) : video ? (
-                  <View style={s.postImagePreviewWrap}>
-                    <MediaView uri={video} kind="video" style={s.postImagePreview} contentFit="contain" paused />
-                    <View style={s.videoBadge}>
-                      <Feather name="video" size={12} color="#fff" />
-                      <Text style={s.videoBadgeText}>Video</Text>
-                    </View>
-                    <TouchableOpacity style={s.postImageRemove} onPress={() => { Haptics.selectionAsync(); setVideo(null); }} activeOpacity={0.85}>
-                      <Feather name="x" size={16} color="#fff" />
-                    </TouchableOpacity>
-                  </View>
-                ) : (
-                  <View style={s.rowGap}>
-                    <TouchableOpacity style={[s.addPhotoBtn, { flex: 1, borderColor: "#000000", backgroundColor: c.muted }]} onPress={handleAddPostImage} activeOpacity={0.85}>
-                      <Feather name="image" size={18} color={c.primary} />
-                      <Text style={[s.addPhotoText, { color: c.mutedForeground }]}>Photo</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[s.addPhotoBtn, { flex: 1, borderColor: "#000000", backgroundColor: c.muted }]} onPress={handleAddPostVideo} activeOpacity={0.85}>
-                      <Feather name="video" size={18} color={c.primary} />
-                      <Text style={[s.addPhotoText, { color: c.mutedForeground }]}>Video</Text>
-                    </TouchableOpacity>
-                  </View>
+                {postMedia.length > 0 && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={s.postMediaStrip}
+                    contentContainerStyle={s.postMediaStripContent}
+                  >
+                    {postMedia.map((m, i) => (
+                      <View key={m.uri + i} style={s.postMediaThumbWrap}>
+                        <MediaView uri={m.uri} kind={m.kind} style={s.postMediaThumb} contentFit="cover" controls={false} paused />
+                        <TouchableOpacity style={s.postMediaThumbRemove} onPress={() => removePostMediaAt(i)} hitSlop={8} activeOpacity={0.85}>
+                          <Feather name="x" size={13} color="#fff" />
+                        </TouchableOpacity>
+                        {m.kind === "video" && (
+                          <View style={s.postMediaThumbVideo}>
+                            <Feather name="play" size={11} color="#fff" />
+                          </View>
+                        )}
+                      </View>
+                    ))}
+                  </ScrollView>
                 )}
+                <View style={s.rowGap}>
+                  <TouchableOpacity style={[s.addPhotoBtn, { flex: 1, borderColor: "#000000", backgroundColor: c.muted }]} onPress={handleAddPostImage} activeOpacity={0.85}>
+                    <Feather name="image" size={18} color={c.primary} />
+                    <Text style={[s.addPhotoText, { color: c.mutedForeground }]}>{postMedia.length ? "Add photos" : "Photo"}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[s.addPhotoBtn, { flex: 1, borderColor: "#000000", backgroundColor: c.muted }]} onPress={handleAddPostVideo} activeOpacity={0.85}>
+                    <Feather name="video" size={18} color={c.primary} />
+                    <Text style={[s.addPhotoText, { color: c.mutedForeground }]}>Video</Text>
+                  </TouchableOpacity>
+                </View>
 
                 <Text style={[s.shareLabel, { color: c.foreground }]}>Also share to</Text>
                 <View style={s.destRow}>
@@ -820,7 +842,14 @@ export default function BusinessFeedScreen() {
             const pollTotal = post.poll?.reduce((sum, o) => sum + o.votes, 0) ?? 0;
             return (
               <View key={post.id} style={[s.postCard, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}>
-                {isImageUri(post.video) ? (
+                {post.mediaItems && post.mediaItems.length > 1 ? (
+                  <View style={s.postImageBanner}>
+                    <MediaCarousel items={post.mediaItems} style={s.postImageBannerImg} />
+                    <View style={s.postTypeTagFloat}>
+                      <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
+                    </View>
+                  </View>
+                ) : isImageUri(post.video) ? (
                   <View style={s.postImageBanner}>
                     <MediaView uri={post.video!} kind="video" style={s.postImageBannerImg} contentFit="contain" />
                     <View style={s.postTypeTagFloat}>
@@ -1173,9 +1202,12 @@ const s = StyleSheet.create({
   destRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   destPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1 },
   destPillText: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  postImagePreviewWrap: { position: "relative", borderRadius: 12, overflow: "hidden", backgroundColor: "#ECE7F6" },
-  postImagePreview: { width: "100%", aspectRatio: 3 / 4, borderRadius: 12 },
-  postImageRemove: { position: "absolute", top: 8, right: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  postMediaStrip: { marginBottom: 4 },
+  postMediaStripContent: { gap: 10, paddingRight: 4 },
+  postMediaThumbWrap: { position: "relative", width: 104, height: 130 },
+  postMediaThumb: { width: 104, height: 130, borderRadius: 12, aspectRatio: undefined },
+  postMediaThumbRemove: { position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.6)", alignItems: "center", justifyContent: "center" },
+  postMediaThumbVideo: { position: "absolute", bottom: 6, left: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   videoBadge: { position: "absolute", top: 8, left: 8, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.55)" },
   videoBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
   composeActions: { flexDirection: "row", gap: 12, marginTop: 4 },

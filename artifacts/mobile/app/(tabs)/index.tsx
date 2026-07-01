@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Animated,
   FlatList,
   Image,
@@ -22,6 +23,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BackgroundDecor from "@/components/BackgroundDecor";
 import MediaView from "@/components/MediaView";
+import MediaCarousel from "@/components/MediaCarousel";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
 import StoryRing from "@/components/StoryRing";
 import StoryViewer from "@/components/StoryViewer";
@@ -33,7 +35,7 @@ import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
 import { accentAt, BLUE, ORANGE } from "@/constants/accents";
-import { captureMedia, pickMedia, type PickedMedia } from "@/utils/media";
+import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
 import { confirmDialog } from "@/utils/dialog";
 
 type FeedItem =
@@ -76,7 +78,7 @@ export default function FeedScreen() {
   const [postSaves, setPostSaves] = useState<Set<string>>(new Set());
 
   const [composerOpen, setComposerOpen] = useState(false);
-  const [draftMedia, setDraftMedia] = useState<PickedMedia | null>(null);
+  const [draftMedia, setDraftMedia] = useState<PickedMedia[]>([]);
   const [draftCaption, setDraftCaption] = useState("");
   const [draftMentions, setDraftMentions] = useState<PostMention[]>([]);
   const [captionSel, setCaptionSel] = useState({ start: 0, end: 0 });
@@ -187,14 +189,17 @@ export default function FeedScreen() {
 
   async function startCapture() {
     const media = await captureMedia();
-    if (media) {
-      setDraftMedia(media);
-      setDraftCaption("");
-      setDraftMentions([]);
-      setCaptionSel({ start: 0, end: 0 });
-      setDestination("feed");
-      setComposerOpen(true);
+    if (!media) return;
+    if (composerOpen) {
+      setDraftMedia((prev) => [...prev, media]);
+      return;
     }
+    setDraftMedia([media]);
+    setDraftCaption("");
+    setDraftMentions([]);
+    setCaptionSel({ start: 0, end: 0 });
+    setDestination("feed");
+    setComposerOpen(true);
   }
 
   function outOfStories(): boolean {
@@ -235,19 +240,26 @@ export default function FeedScreen() {
   }
 
   async function startPick() {
-    const media = await pickMedia();
-    if (media) {
-      setDraftMedia(media);
-      setDraftCaption("");
-      setDraftMentions([]);
-      setCaptionSel({ start: 0, end: 0 });
-      setDestination("feed");
-      setComposerOpen(true);
+    const items = await pickMediaMulti();
+    if (!items.length) return;
+    if (composerOpen) {
+      setDraftMedia((prev) => [...prev, ...items]);
+      return;
     }
+    setDraftMedia(items);
+    setDraftCaption("");
+    setDraftMentions([]);
+    setCaptionSel({ start: 0, end: 0 });
+    setDestination("feed");
+    setComposerOpen(true);
+  }
+
+  function removeDraftMediaAt(index: number) {
+    setDraftMedia((prev) => prev.filter((_, i) => i !== index));
   }
 
   function publishPost() {
-    if (!draftMedia) return;
+    if (!draftMedia.length) return;
     if (destination === "story" && outOfStories()) return;
     if (destination === "feed" && !isPremium && remaining.posts <= 0) {
       promptUpgrade({
@@ -266,21 +278,38 @@ export default function FeedScreen() {
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const media = { uri: draftMedia.uri, kind: draftMedia.kind };
+    let items = draftMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
     if (destination === "story") {
-      addStorySegment(media, draftCaption.trim() || undefined);
+      // Free members can only add up to their remaining story quota per publish.
+      if (!isPremium && items.length > remaining.stories) {
+        items = items.slice(0, remaining.stories);
+        Alert.alert(
+          "Story limit reached",
+          `Only ${remaining.stories} more ${remaining.stories === 1 ? "story" : "stories"} can be shared today on the free plan. The rest weren't added.`,
+        );
+      }
+      // Stories stay one segment per tap; add each selected item as its own.
+      items.forEach((m, i) => addStorySegment(m, i === 0 ? draftCaption.trim() || undefined : undefined));
     } else if (destination === "profile") {
-      addPhoto(draftMedia.uri, draftCaption.trim() || undefined);
+      // Free profiles cap total photos; only add up to the remaining slots.
+      if (!isPremium && items.length > remaining.photos) {
+        items = items.slice(0, remaining.photos);
+        Alert.alert(
+          "Gallery is full",
+          `Only ${remaining.photos} more ${remaining.photos === 1 ? "photo" : "photos"} fit on the free plan. The rest weren't added.`,
+        );
+      }
+      items.forEach((m, i) => addPhoto(m.uri, i === 0 ? draftCaption.trim() || undefined : undefined));
     } else {
       const caption = draftCaption.trim();
       // Only keep mentions whose "@Name" token is still present (boundary-aware).
       const mentions = draftMentions.filter((m) =>
         new RegExp(`(?:^|\\s)${escapeRegExp("@" + m.name)}(?=$|\\s)`).test(caption),
       );
-      addUserPost({ caption, media, mentions });
+      addUserPost({ caption, media: items[0], mediaItems: items, mentions });
     }
     setComposerOpen(false);
-    setDraftMedia(null);
+    setDraftMedia([]);
     setDraftCaption("");
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
@@ -288,7 +317,7 @@ export default function FeedScreen() {
 
   function cancelPost() {
     setComposerOpen(false);
-    setDraftMedia(null);
+    setDraftMedia([]);
     setDraftCaption("");
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
@@ -561,8 +590,35 @@ export default function FeedScreen() {
               keyboardShouldPersistTaps="handled"
               bounces={false}
             >
-            {draftMedia && (
-              <MediaView uri={draftMedia.uri} kind={draftMedia.kind} style={ss.previewMedia} autoPlay scale contentFit="contain" />
+            {draftMedia.length === 1 && (
+              <MediaView uri={draftMedia[0].uri} kind={draftMedia[0].kind} style={ss.previewMedia} autoPlay scale contentFit="contain" />
+            )}
+            {draftMedia.length > 1 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={ss.previewStrip}
+                contentContainerStyle={ss.previewStripContent}
+              >
+                {draftMedia.map((m, i) => (
+                  <View key={m.uri + i} style={ss.previewThumbWrap}>
+                    <MediaView uri={m.uri} kind={m.kind} style={ss.previewThumb} contentFit="cover" controls={false} paused />
+                    <TouchableOpacity
+                      style={ss.previewThumbRemove}
+                      onPress={() => removeDraftMediaAt(i)}
+                      hitSlop={8}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name="x" size={13} color="#fff" />
+                    </TouchableOpacity>
+                    {m.kind === "video" && (
+                      <View style={ss.previewThumbVideo}>
+                        <Feather name="play" size={11} color="#fff" />
+                      </View>
+                    )}
+                  </View>
+                ))}
+              </ScrollView>
             )}
 
             {/* ── Swipeable destination selector ── */}
@@ -680,19 +736,19 @@ export default function FeedScreen() {
             <View style={ss.modalActionsRow}>
               <TouchableOpacity style={ss.modalActionBtn} onPress={startCapture} activeOpacity={0.8}>
                 <Feather name="camera" size={16} color="#000" />
-                <Text style={ss.modalActionText}>Retake</Text>
+                <Text style={ss.modalActionText}>Camera</Text>
               </TouchableOpacity>
               <TouchableOpacity style={ss.modalActionBtn} onPress={startPick} activeOpacity={0.8}>
                 <Feather name="image" size={16} color="#000" />
-                <Text style={ss.modalActionText}>Library</Text>
+                <Text style={ss.modalActionText}>Add photos</Text>
               </TouchableOpacity>
             </View>
             </ScrollView>
 
             <TouchableOpacity
-              style={[ss.publishBtn, !draftMedia && { opacity: 0.4 }]}
+              style={[ss.publishBtn, !draftMedia.length && { opacity: 0.4 }]}
               onPress={publishPost}
-              disabled={!draftMedia}
+              disabled={!draftMedia.length}
               activeOpacity={0.85}
             >
               <Feather
@@ -820,12 +876,16 @@ function UserPostCard({
         </Text>
       )}
 
-      <TouchableOpacity
-        activeOpacity={0.95}
-        onPress={() => onOpenMedia({ source: { uri: post.media.uri }, kind: post.media.kind })}
-      >
-        <MediaView uri={post.media.uri} kind={post.media.kind} style={ss.userPostMedia} scale contentFit="contain" />
-      </TouchableOpacity>
+      <MediaCarousel
+        items={post.mediaItems?.length ? post.mediaItems : [post.media]}
+        style={ss.userPostMedia}
+        singleScale
+        onPressItem={(i) => {
+          const list = post.mediaItems?.length ? post.mediaItems : [post.media];
+          const m = list[i] ?? post.media;
+          onOpenMedia({ source: { uri: m.uri }, kind: m.kind });
+        }}
+      />
 
       <View style={ss.postActions}>
         <TouchableOpacity style={ss.actionBtn} onPress={onLike} activeOpacity={0.7}>
@@ -1193,6 +1253,12 @@ const ss = StyleSheet.create({
   modalCancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "#000000" },
   modalShare: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
   previewMedia: { width: "100%", aspectRatio: 3 / 4, borderRadius: 16, marginBottom: 16 },
+  previewStrip: { marginBottom: 16 },
+  previewStripContent: { gap: 10, paddingRight: 4 },
+  previewThumbWrap: { position: "relative", width: 104, height: 130 },
+  previewThumb: { width: 104, height: 130, borderRadius: 12, aspectRatio: undefined },
+  previewThumbRemove: { position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.6)", alignItems: "center", justifyContent: "center" },
+  previewThumbVideo: { position: "absolute", bottom: 6, left: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   captionInput: {
     backgroundColor: "#fff", borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14, minHeight: 80,

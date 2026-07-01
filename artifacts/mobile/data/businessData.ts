@@ -48,6 +48,8 @@ export interface BusinessPost {
   image?: string;
   /** Optional video URI (mutually exclusive with a static image banner). */
   video?: string;
+  /** Full ordered media list (photos/videos). Falls back to image/video for legacy posts. */
+  mediaItems?: { uri: string; kind: "image" | "video" }[];
   gradient: [string, string];
   timestamp: string;
   likes: number;

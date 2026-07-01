@@ -24,7 +24,7 @@ import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/LocalAuthContext";
 import { MOCK_COUPLES, ALL_INTERESTS } from "@/data/mockData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
-import { captureMedia, pickMedia } from "@/utils/media";
+import { captureMedia, pickMedia, pickMediaMulti } from "@/utils/media";
 import { confirmDialog } from "@/utils/dialog";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
 import Badge from "@/components/Badge";
@@ -308,7 +308,22 @@ export default function ProfileScreen() {
   async function addFromSource(source: "camera" | "library") {
     setMediaLoading(true);
     try {
-      const media = source === "camera" ? await captureMedia() : await pickMedia();
+      if (source === "library") {
+        let items = await pickMediaMulti();
+        if (items.length) {
+          if (!isPremium && items.length > remaining.photos) {
+            items = items.slice(0, remaining.photos);
+            Alert.alert(
+              "Gallery is full",
+              `Only ${remaining.photos} more ${remaining.photos === 1 ? "photo" : "photos"} fit on the free plan. The rest weren't added.`,
+            );
+          }
+          items.forEach((m) => addPhoto(m.uri));
+          if (items.length) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+        return;
+      }
+      const media = await captureMedia();
       if (media) {
         addPhoto(media.uri);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
