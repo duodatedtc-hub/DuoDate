@@ -164,6 +164,35 @@ export default function BusinessHubScreen() {
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
 
+  if (!isBusiness) {
+    return (
+      <View style={[s.container, { backgroundColor: c.background }]}>
+        <View style={[s.header, { paddingTop: topPad + 8 }]}>
+          <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
+            <Feather name="arrow-left" size={20} color="#000000" />
+          </TouchableOpacity>
+          <View style={{ flex: 1 }}>
+            <Text style={s.headerTitle} numberOfLines={1}>DuoDate Business Hub</Text>
+            <Text style={s.headerSub} numberOfLines={1}>Your networking platform</Text>
+          </View>
+        </View>
+        <View style={s.lockedWrap}>
+          <View style={s.lockedIcon}>
+            <Feather name="lock" size={28} color={c.primary} />
+          </View>
+          <Text style={s.lockedTitle}>Business accounts only</Text>
+          <Text style={s.lockedBody}>
+            The Business Hub is available to business account holders. You can still discover business
+            updates shared through stories, posts, and profiles across DuoDate.
+          </Text>
+          <TouchableOpacity style={s.lockedBtn} onPress={() => router.back()} activeOpacity={0.85}>
+            <Text style={s.lockedBtnText}>Go back</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[s.container, { backgroundColor: c.background }]}>
       <View style={[s.header, { paddingTop: topPad + 8 }]}>
@@ -444,6 +473,32 @@ const s = StyleSheet.create({
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },
+
+  lockedWrap: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 36, gap: 14 },
+  lockedIcon: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: "rgba(76,41,179,0.08)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lockedTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3, textAlign: "center" },
+  lockedBody: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(21,16,31,0.6)",
+    textAlign: "center",
+    lineHeight: 21,
+  },
+  lockedBtn: {
+    marginTop: 6,
+    backgroundColor: "#4C29B3",
+    paddingHorizontal: 28,
+    paddingVertical: 13,
+    borderRadius: 14,
+  },
+  lockedBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
 
   heroWrap: { paddingHorizontal: 20, paddingTop: 12 },
   hero: {

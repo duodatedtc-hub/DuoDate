@@ -12,14 +12,13 @@ The Business Hub is a dashboard launcher (`app/business-hub.tsx`) that navigates
 
 # Gating model (critical — four tiers: view/chat/connect/post)
 
-**Rule:** capabilities are FOUR tiers (see `business-hub-gating.md` for the full table):
-- VIEW + CHAT → everyone, NO gate.
-- CONNECT (requestBusinessConnection / swipeBusiness / toggleCollabInterest) → any business account (`isBusiness = accountType === "business"`).
+**Rule:** the HUB LAUNCHER itself (`app/business-hub.tsx`) is now BUSINESS-ONLY to view — `isBusiness = accountType === "business"`. Non-business gets an early-return locked screen ("Business accounts only") and the feed header "View Business Hub" button is hidden for them (`app/(tabs)/index.tsx`, gated on `isBusinessAccount`). Non-business users still consume business content via stories/posts/profiles (those pathways are NOT the hub and stay open). Within the hub (business users only), capabilities are tiered (see `business-hub-gating.md`):
+- CONNECT (requestBusinessConnection / swipeBusiness / toggleCollabInterest) → any business account.
 - POST (addBusinessPost / addCollabOpportunity / createBusinessDeal) → business + premium (`isVerifiedBusiness = isBusiness && isPremium`).
-- Analytics → `isBusiness`. Like/comment/save/vote/claim stay OPEN.
+- Analytics → `isBusiness`. Like/comment/save/vote/claim on business content stay OPEN to everyone.
 Both flags are derived in AppContext and exported; enforce in BOTH the UI affordance AND the handler.
-- **Why:** the hub is a discovery+chat surface everyone should use; business accounts transact (connect/match), and premium is the paywall for *publishing* content only. Replaced earlier over-gated models (premium-to-view, then premium-for-all-writes) that killed networking for free business accounts. `upgradeToPremium()` is the reachable path; hub shows an "Upgrade to Premium" CTA for non-premium business accounts.
-- **How to apply:** do NOT render `<BusinessLockedScreen>` as a view gate (removed from hub/feed/marketplace/matching/deals; analytics keeps it but on `isBusiness`). CHAT handlers must not gate and must not hard-require a connection (`requestBusinessConnection` is a no-op for non-business). CONNECT call sites blocked → `Alert.alert("Business accounts only", ...)`; POST call sites blocked → `Alert.alert("Premium businesses only", "... Upgrade to Premium in the Business Hub.")`. Handlers early-return on the matching flag as defense-in-depth. Matching shows the deck to everyone, gates swipe/connect on `isBusiness`, non-blocking upsell banner for non-business.
+- **Why:** product decision — the hub is a business-networking surface, so only business accounts should reach it; non-business discovery of businesses happens through normal feed/story/profile content, not the hub. Premium remains the paywall for *publishing* hub content only. `upgradeToPremium()` shows an "Upgrade to Premium" CTA for non-premium business accounts.
+- **How to apply:** hub launcher `business-hub.tsx` has `if (!isBusiness) return <locked screen>` before its main render; the now-dead `!isBusiness` branches below it are harmless leftovers. Keep the feed button wrapped in `{isBusinessAccount && (...)}`. Sub-routes (`app/business/*`) are only reachable from the hub, so they inherit the gate in practice; CONNECT call sites blocked → `Alert.alert("Business accounts only", ...)`; POST call sites blocked → `Alert.alert("Premium businesses only", "... Upgrade to Premium in the Business Hub.")`.
 
 # Shared-store invariant for AppContext interface
 

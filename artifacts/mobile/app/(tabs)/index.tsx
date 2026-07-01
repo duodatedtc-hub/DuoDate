@@ -122,6 +122,7 @@ export default function FeedScreen() {
   const topPad = Platform.OS === "web" ? 18 : insets.top;
 
   const myName = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
+  const isBusinessAccount = profile?.accountType === "business";
 
   // Couples the user has matched with — taggable via @ in a caption.
   const matchedCouples = couples.filter((c) => matches.includes(c.id));
@@ -384,14 +385,16 @@ export default function FeedScreen() {
               <Feather name="bell" size={18} color="#000" />
               <View style={ss.notifDot} />
             </TouchableOpacity>
-            <TouchableOpacity
-              style={ss.bizHubBtn}
-              activeOpacity={0.85}
-              onPress={() => router.push("/business-hub" as any)}
-            >
-              <Feather name="briefcase" size={13} color="#fff" />
-              <Text style={ss.bizHubBtnText} numberOfLines={1}>View Business Hub</Text>
-            </TouchableOpacity>
+            {isBusinessAccount && (
+              <TouchableOpacity
+                style={ss.bizHubBtn}
+                activeOpacity={0.85}
+                onPress={() => router.push("/business-hub" as any)}
+              >
+                <Feather name="briefcase" size={13} color="#fff" />
+                <Text style={ss.bizHubBtnText} numberOfLines={1}>View Business Hub</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </View>
