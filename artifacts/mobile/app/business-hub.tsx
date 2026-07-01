@@ -358,6 +358,9 @@ export default function BusinessHubScreen() {
                 end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
               />
+              {isImageUri(profile?.business?.logo) ? (
+                <Image source={{ uri: profile?.business?.logo }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              ) : null}
               <LinearGradient
                 colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.55)"]}
                 style={StyleSheet.absoluteFill}
@@ -368,9 +371,7 @@ export default function BusinessHubScreen() {
                 </View>
               </View>
               <View style={s.bizStoryBottom}>
-                {isImageUri(profile?.business?.logo) ? (
-                  <Image source={{ uri: profile?.business?.logo }} style={s.bizStoryLogoImg} resizeMode="contain" />
-                ) : (
+                {isImageUri(profile?.business?.logo) ? null : (
                   <Text style={s.bizStoryEmoji}>{profile?.business?.logo || "💼"}</Text>
                 )}
                 <Text style={s.bizStoryName} numberOfLines={2}>{businessName || "Your business"}</Text>
