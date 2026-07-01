@@ -452,6 +452,32 @@ export default function ProfileScreen() {
     }
   }
 
+  function handleVerifyBusiness() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    confirmDialog({
+      title: "Verify your business",
+      message:
+        "Business accounts unlock the Business Hub, networking, matching and a verified badge. A one-time £25 verification fee applies. Continue?",
+      confirmText: "Verify — £25",
+      onConfirm: () => {
+        const fallbackName = `${profile?.name1 ?? ""}${profile?.name2 ? ` & ${profile.name2}` : ""}`.trim();
+        const name = profile?.business?.name || profile?.accountName || fallbackName || "My Business";
+        updateProfile({
+          accountType: "business",
+          business: {
+            name,
+            description: profile?.business?.description ?? "",
+            industry: profile?.business?.industry ?? "",
+            links: profile?.business?.links,
+            logo: profile?.business?.logo,
+            verified: true,
+          },
+        });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      },
+    });
+  }
+
   async function handleShare() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
@@ -1109,6 +1135,24 @@ export default function ProfileScreen() {
           ))}
         </View>
 
+        {/* ─────────── VERIFY BUSINESS (non-business accounts) ─────────── */}
+        {profile.accountType !== "business" && (
+          <TouchableOpacity
+            style={s.verifyBizBtn}
+            activeOpacity={0.85}
+            onPress={handleVerifyBusiness}
+          >
+            <View style={s.verifyBizIcon}>
+              <Feather name="briefcase" size={15} color="#fff" />
+            </View>
+            <View style={s.verifyBizText}>
+              <Text style={s.verifyBizTitle}>Verify Business</Text>
+              <Text style={s.verifyBizSub}>Turn your profile into a business account</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={FAINT} />
+          </TouchableOpacity>
+        )}
+
         {/* ─────────── PREMIUM BANNER ─────────── */}
         <View style={s.premiumWrap}>
           <View style={s.premiumCard}>
@@ -1605,6 +1649,28 @@ const s = StyleSheet.create({
 
   // ── Section card ──
   card: { borderRadius: 16, backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000", padding: 13, gap: 9 },
+  verifyBizBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderRadius: 16,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#000000",
+    padding: 13,
+    marginTop: 14,
+  },
+  verifyBizIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#1D4ED8",
+  },
+  verifyBizText: { flex: 1 },
+  verifyBizTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
+  verifyBizSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
   cardCompact: { padding: 10, gap: 6 },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 9, flex: 1 },
