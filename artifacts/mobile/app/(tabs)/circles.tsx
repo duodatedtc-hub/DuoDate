@@ -1,7 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import BackgroundDecor from "@/components/BackgroundDecor";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -85,7 +84,6 @@ export default function CirclesScreen() {
 
   return (
     <View style={ss.screen}>
-      <BackgroundDecor variant="default" />
       {/* Header */}
       <View style={[ss.header, { paddingTop: topPad }]}>
         <View style={ss.headerInner}>

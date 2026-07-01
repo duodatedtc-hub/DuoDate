@@ -21,7 +21,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import BackgroundDecor from "@/components/BackgroundDecor";
 import MediaView from "@/components/MediaView";
 import MediaCarousel from "@/components/MediaCarousel";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
@@ -472,7 +471,6 @@ export default function FeedScreen() {
 
   return (
     <View style={[ss.container, { backgroundColor: "#FFFFFF" }]}>
-      <BackgroundDecor variant="default" />
       <FlatList
         data={feedItems}
         keyExtractor={(item) => item.kind + ":" + item.post.id}
