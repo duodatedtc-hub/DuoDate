@@ -30,7 +30,8 @@ import BadgeDetailModal from "@/components/BadgeDetailModal";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { coupleSocial, formatCount } from "@/data/followData";
 import { CARD_STATUS_BADGES } from "@/data/badgeData";
-import { PURPLE, BLUE, ORANGE, accentAt } from "@/constants/accents";
+import { PURPLE, BLUE, ORANGE, PINK, accentAt } from "@/constants/accents";
+import { accountColor } from "@/constants/accountColors";
 import {
   togetherDurationLabel,
   togetherMonthYearLabel,
@@ -212,17 +213,29 @@ export default function CoupleDetailScreen() {
   const initials =
     (couple.names[0]?.[0]?.toUpperCase() ?? "") +
     (couple.names[1]?.[0]?.toUpperCase() ?? "");
-  const accountTypeLabel =
-    couple.accountType === "group" ? "Group"
+  const accountLabel =
+    couple.accountType === "friends" ? "Friends"
+    : couple.accountType === "group" ? "Group"
     : couple.accountType === "business" ? "Business"
-    : couple.accountType === "friends" ? "Friends"
     : "Couple";
-  const displayName =
-    couple.accountType === "business"
-      ? (couple.business?.name || couple.duoName || couple.names[0])
-      : couple.accountType === "group"
-      ? (couple.duoName || couple.names.filter(Boolean).join(", "))
-      : couple.names.filter(Boolean).join(" & ");
+  const accountPillColor =
+    couple.accountType === "business" ? "#1D4ED8" : accountColor(couple.accountType);
+  const allMemberNames = [
+    couple.names[0],
+    couple.names[1],
+    ...(couple.groupMembers ?? []),
+  ].map((n) => n?.trim()).filter(Boolean) as string[];
+  const memberNames =
+    allMemberNames.length === 0
+      ? ""
+      : allMemberNames.length === 1
+      ? allMemberNames[0]
+      : couple.accountType === "group" && allMemberNames.length > 2
+      ? allMemberNames.slice(0, -1).join(", ") + " & " + allMemberNames[allMemberNames.length - 1]
+      : allMemberNames.join(" & ");
+  const hasAccountName = !!couple.duoName?.trim();
+  const accountTitle = hasAccountName ? couple.duoName!.trim() : memberNames;
+  const showMemberNames = !!memberNames && memberNames !== accountTitle;
   const coverSrc = (couple.photoUrl ? resolveMedia(couple.photoUrl) : undefined) ?? mediaImage("venue_1");
   const topBadge = coupleBadges[0];
 
@@ -408,15 +421,23 @@ export default function CoupleDetailScreen() {
           <View style={s.identityMeta}>
             <View style={s.nameRow}>
               <Text style={s.names} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
-                {displayName}
+                {accountTitle}
               </Text>
-              <View style={[s.accountPill, { backgroundColor: "#E8631E", borderColor: "#000000"}]}>
-                <Text style={[s.accountPillText, { color: "#FFFFFF" }]}>{accountTypeLabel}</Text>
+              <View style={[s.accountPill, { backgroundColor: accountPillColor, borderColor: "#000000"}]}>
+                <Text style={[s.accountPillText, { color: "#FFFFFF" }]}>{accountLabel}</Text>
               </View>
               {topBadge && (
                 <Badge id={topBadge} size="md" onPress={() => setBadgeModalId(topBadge)} />
               )}
             </View>
+            {showMemberNames && (
+              <Text
+                style={s.memberNames}
+                numberOfLines={couple.accountType === "group" ? 2 : 1}
+              >
+                {memberNames}
+              </Text>
+            )}
             {couple.vibe ? (
               <View style={s.vibeRow}>
                 <Feather name="star" size={12} color="#4C29B3" />
@@ -439,6 +460,27 @@ export default function CoupleDetailScreen() {
             ) : null}
           </View>
         </View>
+
+        {/* ─────────── BUSINESS LINKS ─────────── */}
+        {couple.accountType === "business" && couple.business?.links && couple.business.links.length > 0 && (
+          <View style={s.bizLinksWrap}>
+            {couple.business.links.map((l, i) => {
+              const meta = linkMeta(l.type);
+              return (
+                <TouchableOpacity
+                  key={`${l.type}-${i}`}
+                  style={s.bizLinkPill}
+                  onPress={() => { Haptics.selectionAsync(); openLink(l.url); }}
+                  activeOpacity={0.85}
+                >
+                  <Feather name={meta.icon as any} size={13} color="#4C29B3" />
+                  <Text style={s.bizLinkPillText} numberOfLines={1}>{l.url.replace(/^https?:\/\//, "")}</Text>
+                  <Feather name="external-link" size={12} color="#4C29B3" />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
 
         {/* ─────────── STATS: Posts · Interests · Looking For · Match ─────────── */}
         <View style={s.statsRow}>
@@ -584,70 +626,32 @@ export default function CoupleDetailScreen() {
             </View>
           ) : null}
 
-          {/* ─────────── MEMBERS (groups) ─────────── */}
-          {couple.accountType === "group" && couple.groupMembers && couple.groupMembers.length > 0 ? (
+          {/* ─────────── INTERESTS ─────────── */}
+          {couple.interests.length > 0 && (
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
                   <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
-                    <Feather name="users" size={13} color={PURPLE.solid} />
+                    <Feather name="tag" size={13} color={BLUE.solid} />
                   </View>
-                  <Text style={s.cardTitle}>Members</Text>
+                  <Text style={s.cardTitle}>Our Interests</Text>
                 </View>
                 <View style={s.countPill}>
-                  <Text style={s.countPillText}>{couple.groupMembers.length}</Text>
+                  <Text style={s.countPillText}>{couple.interests.length}</Text>
                 </View>
               </View>
               <View style={s.chipsWrap}>
-                {couple.groupMembers.map((m, i) => {
+                {couple.interests.map((interest, i) => {
                   const acc = accentAt(i);
                   return (
-                    <View key={`mem-${m}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
-                      <Text style={[s.chipText, { color: "#000000" }]}>{m}</Text>
+                    <View key={interest} style={[s.chip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
+                      <Text style={[s.chipText, { color: "#000000" }]}>{interest}</Text>
                     </View>
                   );
                 })}
               </View>
             </View>
-          ) : null}
-
-          {/* ─────────── BUSINESS LINKS ─────────── */}
-          {couple.accountType === "business" &&
-            couple.business?.links &&
-            couple.business.links.length > 0 && (
-              <View style={s.card}>
-                <View style={s.cardHeader}>
-                  <View style={s.cardHeaderLeft}>
-                    <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
-                      <Feather name="link" size={13} color={BLUE.solid} />
-                    </View>
-                    <Text style={s.cardTitle}>Links</Text>
-                  </View>
-                </View>
-                <View style={s.bizLinksWrap}>
-                  {couple.business.links.map((l, i) => {
-                    const meta = linkMeta(l.type);
-                    return (
-                      <TouchableOpacity
-                        key={`${l.type}-${i}`}
-                        style={s.bizLinkPill}
-                        onPress={() => { Haptics.selectionAsync(); openLink(l.url); }}
-                        activeOpacity={0.85}
-                      >
-                        <Feather name={meta.icon as any} size={13} color="#4C29B3" />
-                        <Text style={s.bizLinkPillText} numberOfLines={1}>
-                          {l.url.replace(/^https?:\/\//, "")}
-                        </Text>
-                        <Feather name="external-link" size={12} color="#4C29B3" />
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-            )}
-
-          {/* ─────────── OUR STORY ─────────── */}
-          <DuoStoryCard answers={couple.duoAnswers} accountType={couple.accountType} />
+          )}
 
           {/* ─────────── CAREERS ─────────── */}
           {couple.careers && couple.careers.length > 0 && (
@@ -658,6 +662,9 @@ export default function CoupleDetailScreen() {
                     <Feather name="briefcase" size={13} color={BLUE.solid} />
                   </View>
                   <Text style={s.cardTitle}>Careers</Text>
+                </View>
+                <View style={s.countPill}>
+                  <Text style={s.countPillText}>{couple.careers.length}</Text>
                 </View>
               </View>
               <View style={s.chipsWrap}>
@@ -673,6 +680,7 @@ export default function CoupleDetailScreen() {
             </View>
           )}
 
+          {/* ─────────── RELATIONSHIP & FAMILY ─────────── */}
           {(() => {
             const showRelationship =
               couple.accountType === "couple" ||
@@ -713,6 +721,10 @@ export default function CoupleDetailScreen() {
             );
           })()}
 
+          {/* ─────────── OUR STORY ─────────── */}
+          <DuoStoryCard answers={couple.duoAnswers} accountType={couple.accountType} />
+
+          {/* ─────────── DATE BUDGET ─────────── */}
           {couple.dateBudget ? (
             <View style={[s.card, s.cardCompact]}>
               <View style={[s.cardHeader, { marginBottom: 2 }]}>
@@ -726,63 +738,6 @@ export default function CoupleDetailScreen() {
               <Text style={s.budgetValue}>{couple.dateBudget}</Text>
             </View>
           ) : null}
-
-          {/* ─────────── WHY YOU'D GET ALONG ─────────── */}
-          {insights.length > 0 && (
-            <View style={s.card}>
-              <View style={s.cardHeader}>
-                <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
-                    <Feather name="zap" size={13} color={PURPLE.solid} />
-                  </View>
-                  <Text style={s.cardTitle}>Why You'd Get Along</Text>
-                </View>
-              </View>
-              <View style={s.insightsList}>
-                {insights.map((insight, i) => (
-                  <View key={i} style={s.insightRow}>
-                    <View style={[s.insightIcon, { backgroundColor: insight.highlight ? compatColor + "18" : "rgba(76,41,179,0.10)" }]}>
-                      <Feather
-                        name={insight.icon as any}
-                        size={13}
-                        color={insight.highlight ? compatColor : "rgba(0,0,0,0.35)"}
-                      />
-                    </View>
-                    <Text style={[s.insightText, { color: insight.highlight ? "#000000" : "rgba(0,0,0,0.56)", fontFamily: insight.highlight ? "Inter_500Medium" : "Inter_400Regular" }]}>
-                      {insight.text}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          )}
-
-          {/* ─────────── INTERESTS ─────────── */}
-          {couple.interests.length > 0 && (
-            <View style={s.card}>
-              <View style={s.cardHeader}>
-                <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
-                    <Feather name="tag" size={13} color={BLUE.solid} />
-                  </View>
-                  <Text style={s.cardTitle}>Interests</Text>
-                </View>
-                <View style={s.countPill}>
-                  <Text style={s.countPillText}>{couple.interests.length}</Text>
-                </View>
-              </View>
-              <View style={s.chipsWrap}>
-                {couple.interests.map((interest, i) => {
-                  const acc = accentAt(i);
-                  return (
-                    <View key={interest} style={[s.chip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
-                      <Text style={[s.chipText, { color: "#000000" }]}>{interest}</Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          )}
 
           {/* ─────────── LOOKING FOR ─────────── */}
           {couple.matchTypes.length > 0 && (
@@ -815,56 +770,96 @@ export default function CoupleDetailScreen() {
             </View>
           )}
 
-          {/* ─────────── MATCHING INTERESTS ─────────── */}
-          {couple.matchingInterests && couple.matchingInterests.length > 0 ? (
+          {/* ─────────── WHY YOU'D GET ALONG (visitor-only) ─────────── */}
+          {insights.length > 0 && (
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
                   <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
-                    <Feather name="heart" size={13} color={PURPLE.solid} />
+                    <Feather name="zap" size={13} color={PURPLE.solid} />
                   </View>
-                  <Text style={s.cardTitle}>Hoping to Share</Text>
-                </View>
-                <View style={s.countPill}>
-                  <Text style={s.countPillText}>{couple.matchingInterests.length}</Text>
+                  <Text style={s.cardTitle}>Why You'd Get Along</Text>
                 </View>
               </View>
-              <View style={s.chipsWrap}>
-                {couple.matchingInterests.map((interest, i) => {
-                  const acc = accentAt(i);
-                  return (
-                    <View key={`mi-${interest}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
-                      <Text style={[s.chipText, { color: "#000000" }]}>{interest}</Text>
+              <View style={s.insightsList}>
+                {insights.map((insight, i) => (
+                  <View key={i} style={s.insightRow}>
+                    <View style={[s.insightIcon, { backgroundColor: insight.highlight ? compatColor + "18" : "rgba(76,41,179,0.10)" }]}>
+                      <Feather
+                        name={insight.icon as any}
+                        size={13}
+                        color={insight.highlight ? compatColor : "rgba(0,0,0,0.35)"}
+                      />
                     </View>
-                  );
-                })}
+                    <Text style={[s.insightText, { color: insight.highlight ? "#000000" : "rgba(0,0,0,0.56)", fontFamily: insight.highlight ? "Inter_500Medium" : "Inter_400Regular" }]}>
+                      {insight.text}
+                    </Text>
+                  </View>
+                ))}
               </View>
+            </View>
+          )}
+
+          {/* ─────────── CONNECTION PREFERENCES ─────────── */}
+          {couple.location || (couple.matchingInterests && couple.matchingInterests.length > 0) ? (
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <View style={s.cardHeaderLeft}>
+                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                    <Feather name="sliders" size={13} color={PINK.solid} />
+                  </View>
+                  <Text style={s.cardTitle}>Connection Preferences</Text>
+                </View>
+              </View>
+              {couple.location ? (
+                <View style={s.prefRow}>
+                  <Feather name="map-pin" size={13} color={MUTED} />
+                  <Text style={s.prefLabel}>Area:</Text>
+                  <Text style={s.prefValue}>{couple.location}</Text>
+                </View>
+              ) : null}
+              {couple.matchingInterests && couple.matchingInterests.length > 0 ? (
+                <View>
+                  <View style={s.prefRow}>
+                    <Feather name="users" size={13} color={MUTED} />
+                    <Text style={s.prefLabel}>Who they want to connect with</Text>
+                  </View>
+                  <View style={[s.chipsWrap, { marginTop: 8 }]}>
+                    {couple.matchingInterests.map((interest, i) => {
+                      const acc = accentAt(i);
+                      return (
+                        <View key={`mi-${interest}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
+                          <Text style={[s.chipText, { color: "#000000" }]}>{interest}</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
             </View>
           ) : null}
 
           {/* ─────────── AVAILABILITY ─────────── */}
           {couple.availability && couple.availability.length > 0 ? (
-            <View style={s.card}>
+            <View style={[s.card, s.cardCompact]}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
                   <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
-                    <Feather name="calendar" size={13} color={ORANGE.solid} />
+                    <Feather name="clock" size={13} color={BLUE.solid} />
                   </View>
                   <Text style={s.cardTitle}>When We're Free</Text>
                 </View>
-                <View style={s.countPill}>
-                  <Text style={s.countPillText}>{couple.availability.length}</Text>
+                <View style={[s.countPill, { backgroundColor: "#fff" }]}>
+                  <Text style={[s.countPillText, { color: "#000000" }]}>{couple.availability.length}</Text>
                 </View>
               </View>
               <View style={s.chipsWrap}>
-                {couple.availability.map((slot, i) => {
-                  const acc = accentAt(i);
-                  return (
-                    <View key={`av-${slot}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
-                      <Text style={[s.chipText, { color: "#000000" }]}>{slot}</Text>
-                    </View>
-                  );
-                })}
+                {couple.availability.map((slot, i) => (
+                  <View key={`av-${slot}-${i}`} style={[s.availChip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
+                    <Feather name="calendar" size={10} color={accentAt(i).solid} />
+                    <Text style={s.availChipText}>{slot}</Text>
+                  </View>
+                ))}
               </View>
             </View>
           ) : null}
@@ -1016,6 +1011,7 @@ const s = StyleSheet.create({
   identityMeta: { flex: 1, gap: 6 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   names: { flexShrink: 1, fontSize: 19, fontFamily: "Inter_600SemiBold", color: TEXT, letterSpacing: -0.3 },
+  memberNames: { fontSize: 13, fontFamily: "Inter_700Bold", color: TEXT, marginTop: -2 },
   accountPill: { backgroundColor: "#fff", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: "#000000"},
   accountPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: MUTED },
   vibeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
@@ -1090,6 +1086,11 @@ const s = StyleSheet.create({
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"},
   chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  prefRow: { flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" },
+  prefLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: MUTED },
+  prefValue: { fontSize: 13, fontFamily: "Inter_500Medium", color: TEXT },
+  availChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, borderWidth: 1, borderColor: "#000000", backgroundColor: "#fff" },
+  availChipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
   bizLinksWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   bizLinkPill: {
     flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%",
