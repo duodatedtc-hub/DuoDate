@@ -65,7 +65,7 @@ export interface MessageItem {
   senderId: "me" | string;
   timestamp: string;
   /** Business messaging upgrade — structured business attachments. */
-  kind?: "collab-request" | "product-share";
+  kind?: "collab-request" | "product-share" | "product-request";
   meta?: {
     collabType?: string;
     productName?: string;

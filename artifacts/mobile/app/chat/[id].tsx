@@ -70,23 +70,32 @@ export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { conversations, sendMessage, isVerifiedBusiness } = useApp();
+  const { conversations, sendMessage, isVerifiedBusiness, profile } = useApp();
   const [inputText, setInputText] = useState("");
   const flatListRef = useRef<FlatList>(null);
 
   // Business messaging: structured collab-request / product-share composers.
-  const [composer, setComposer] = useState<null | "collab" | "product">(null);
+  const [composer, setComposer] = useState<null | "collab" | "product" | "request">(null);
   const [collabType, setCollabType] = useState<CollabType>("Cross-promotion");
   const [collabNote, setCollabNote] = useState("");
   const [prodName, setProdName] = useState("");
   const [prodPrice, setProdPrice] = useState("");
   const [prodUrl, setProdUrl] = useState("");
+  const [reqText, setReqText] = useState("");
 
   const couple = MOCK_COUPLES.find((c) => c.id === id);
   const business = couple ? undefined : getBusiness(id ?? "");
   const recipientIsBusiness = !!business;
   const messages: MessageItem[] = conversations[id ?? ""] ?? [];
   const realMessages = messages.filter((m) => m.senderId !== "system");
+  // A regular user can request a product from a business; that request activates
+  // the business's "Share product" action in this conversation.
+  const hasProductRequest = messages.some((m) => m.kind === "product-request");
+  const isBusinessAccount = profile?.accountType === "business";
+  const showCollab = isVerifiedBusiness && recipientIsBusiness;
+  const showShareProduct = isVerifiedBusiness && (recipientIsBusiness || hasProductRequest);
+  const showRequestProduct = !isBusinessAccount && recipientIsBusiness;
+  const showQuickBar = showCollab || showShareProduct || showRequestProduct;
 
   // Safety: warn (never block) when a draft contains personal details or
   // inappropriate language. The warning is dismissible and resets whenever the
@@ -111,13 +120,14 @@ export default function ChatScreen() {
     sendMessage(id, text);
   }
 
-  function openComposer(kind: "collab" | "product") {
+  function openComposer(kind: "collab" | "product" | "request") {
     Haptics.selectionAsync();
     setCollabType("Cross-promotion");
     setCollabNote("");
     setProdName("");
     setProdPrice("");
     setProdUrl("");
+    setReqText("");
     setComposer(kind);
   }
 
@@ -131,7 +141,7 @@ export default function ChatScreen() {
   }
 
   function handleSendProduct() {
-    if (!id || !prodName.trim()) return;
+    if (!id || !prodName.trim() || !showShareProduct) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     sendMessage(id, `Check out ${prodName.trim()}`, {
       kind: "product-share",
@@ -140,6 +150,18 @@ export default function ChatScreen() {
         price: prodPrice.trim() || undefined,
         url: prodUrl.trim() || undefined,
       },
+    });
+    setComposer(null);
+  }
+
+  function handleSendRequest() {
+    if (!id || !showRequestProduct) return;
+    const item = reqText.trim();
+    const text = item ? `I'd like to request: ${item}` : "I'd like to request a product.";
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    sendMessage(id, text, {
+      kind: "product-request",
+      meta: { productName: item || undefined },
     });
     setComposer(null);
   }
@@ -270,6 +292,15 @@ export default function ChatScreen() {
                     </Text>
                   </View>
                 )}
+                {item.kind === "product-request" && (
+                  <View style={styles.attachHead}>
+                    <Feather name="shopping-cart" size={13} color={colors.primary} />
+                    <Text style={[styles.attachHeadText, { color: colors.primary }]} numberOfLines={1}>
+                      Product request
+                      {item.meta?.productName ? ` · ${item.meta.productName}` : ""}
+                    </Text>
+                  </View>
+                )}
                 <Text style={styles.bubbleText}>{item.text}</Text>
                 {item.kind === "product-share" && item.meta?.url ? (
                   <TouchableOpacity
@@ -312,9 +343,9 @@ export default function ChatScreen() {
         </View>
       )}
 
-      {isVerifiedBusiness && (
+      {showQuickBar && (
         <View style={[styles.quickBar, { borderTopColor: "#000000", backgroundColor: colors.background }]}>
-          {recipientIsBusiness && (
+          {showCollab && (
             <TouchableOpacity
               style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: "#000000"}]}
               onPress={() => openComposer("collab")}
@@ -324,14 +355,26 @@ export default function ChatScreen() {
               <Text style={[styles.quickChipText, { color: colors.primary }]}>Collab request</Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity
-            style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: "#000000"}]}
-            onPress={() => openComposer("product")}
-            activeOpacity={0.85}
-          >
-            <Feather name="shopping-bag" size={14} color={colors.primary} />
-            <Text style={[styles.quickChipText, { color: colors.primary }]}>Share product</Text>
-          </TouchableOpacity>
+          {showShareProduct && (
+            <TouchableOpacity
+              style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: "#000000"}]}
+              onPress={() => openComposer("product")}
+              activeOpacity={0.85}
+            >
+              <Feather name="shopping-bag" size={14} color={colors.primary} />
+              <Text style={[styles.quickChipText, { color: colors.primary }]}>Share product</Text>
+            </TouchableOpacity>
+          )}
+          {showRequestProduct && (
+            <TouchableOpacity
+              style={[styles.quickChip, { backgroundColor: colors.primary + "12", borderColor: "#000000"}]}
+              onPress={() => openComposer("request")}
+              activeOpacity={0.85}
+            >
+              <Feather name="shopping-cart" size={14} color={colors.primary} />
+              <Text style={[styles.quickChipText, { color: colors.primary }]}>Request product</Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
@@ -375,7 +418,11 @@ export default function ChatScreen() {
             <View style={styles.composerHandle} />
             <View style={styles.composerHeadRow}>
               <Text style={[styles.composerTitle, { color: colors.foreground }]}>
-                {composer === "collab" ? "Send collab request" : "Share a product"}
+                {composer === "collab"
+                  ? "Send collab request"
+                  : composer === "request"
+                    ? "Request a product"
+                    : "Share a product"}
               </Text>
               <TouchableOpacity onPress={() => setComposer(null)}>
                 <Feather name="x" size={22} color={colors.mutedForeground} />
@@ -409,6 +456,22 @@ export default function ChatScreen() {
                   maxLength={300}
                 />
                 <TouchableOpacity style={[styles.composerSend, { backgroundColor: colors.primary }]} onPress={handleSendCollab} activeOpacity={0.9}>
+                  <Feather name="send" size={16} color="#fff" />
+                  <Text style={styles.composerSendText}>Send request</Text>
+                </TouchableOpacity>
+              </View>
+            ) : composer === "request" ? (
+              <View style={{ gap: 12 }}>
+                <TextInput
+                  style={[styles.composerInput, styles.composerInputMulti, { backgroundColor: colors.muted, color: colors.foreground, borderColor: "#000000"}]}
+                  placeholder="What product are you looking for? (optional)"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={reqText}
+                  onChangeText={setReqText}
+                  multiline
+                  maxLength={200}
+                />
+                <TouchableOpacity style={[styles.composerSend, { backgroundColor: colors.primary }]} onPress={handleSendRequest} activeOpacity={0.9}>
                   <Feather name="send" size={16} color="#fff" />
                   <Text style={styles.composerSendText}>Send request</Text>
                 </TouchableOpacity>
