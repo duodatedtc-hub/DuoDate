@@ -191,7 +191,7 @@ export default function BusinessHubScreen() {
             <View style={s.heroGlow} pointerEvents="none" />
             <View style={s.heroLogo}>
               {isBusiness && isImageUri(profile?.business?.logo) ? (
-                <Image source={{ uri: profile?.business?.logo }} style={s.heroLogoImg} />
+                <Image source={{ uri: profile?.business?.logo }} style={s.heroLogoImg} resizeMode="contain" />
               ) : (
                 <Text style={s.heroLogoEmoji}>{(isBusiness && profile?.business?.logo) || "💼"}</Text>
               )}
@@ -369,7 +369,7 @@ export default function BusinessHubScreen() {
               </View>
               <View style={s.bizStoryBottom}>
                 {isImageUri(profile?.business?.logo) ? (
-                  <Image source={{ uri: profile?.business?.logo }} style={s.bizStoryLogoImg} />
+                  <Image source={{ uri: profile?.business?.logo }} style={s.bizStoryLogoImg} resizeMode="contain" />
                 ) : (
                   <Text style={s.bizStoryEmoji}>{profile?.business?.logo || "💼"}</Text>
                 )}

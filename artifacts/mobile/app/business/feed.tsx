@@ -594,7 +594,7 @@ export default function BusinessFeedScreen() {
 
                 {image ? (
                   <View style={s.postImagePreviewWrap}>
-                    <Image source={{ uri: image }} style={s.postImagePreview} resizeMode="contain" />
+                    <MediaView uri={image} kind="image" style={s.postImagePreview} scale contentFit="contain" />
                     <TouchableOpacity style={s.postImageRemove} onPress={() => { Haptics.selectionAsync(); setImage(null); }} activeOpacity={0.85}>
                       <Feather name="x" size={16} color="#fff" />
                     </TouchableOpacity>
@@ -692,7 +692,7 @@ export default function BusinessFeedScreen() {
                   </View>
                 ) : isImageUri(post.image) ? (
                   <View style={s.postImageBanner}>
-                    <Image source={{ uri: post.image }} style={s.postImageBannerImg} resizeMode="contain" />
+                    <MediaView uri={post.image!} kind="image" style={s.postImageBannerImg} scale contentFit="contain" />
                     <View style={s.postTypeTagFloat}>
                       <Text style={s.postTypeTagText}>{POST_TYPE_LABEL[post.type]}</Text>
                     </View>
@@ -710,7 +710,7 @@ export default function BusinessFeedScreen() {
                     <TouchableOpacity style={s.postBizTap} activeOpacity={0.7} onPress={() => openBusiness(post.businessId)}>
                       <View style={[s.postBizLogo, { backgroundColor: c.muted }]}>
                         {biz.logoImage ? (
-                          <Image source={{ uri: biz.logoImage }} style={s.postBizLogoImg} />
+                          <Image source={{ uri: biz.logoImage }} style={s.postBizLogoImg} resizeMode="contain" />
                         ) : (
                           <Text style={s.postBizLogoEmoji}>{biz.logoEmoji}</Text>
                         )}
@@ -993,8 +993,8 @@ const s = StyleSheet.create({
   destRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   destPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1 },
   destPillText: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  postImagePreviewWrap: { position: "relative", borderRadius: 12, overflow: "hidden", backgroundColor: "#000000" },
-  postImagePreview: { width: "100%", height: 180 },
+  postImagePreviewWrap: { position: "relative", borderRadius: 12, overflow: "hidden", backgroundColor: "#ECE7F6" },
+  postImagePreview: { width: "100%", aspectRatio: 3 / 4, borderRadius: 12 },
   postImageRemove: { position: "absolute", top: 8, right: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   videoBadge: { position: "absolute", top: 8, left: 8, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: "rgba(0,0,0,0.55)" },
   videoBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
@@ -1013,8 +1013,8 @@ const s = StyleSheet.create({
     shadowColor: "#15101F", shadowOpacity: 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 3,
   },
   postBanner: { height: 90, justifyContent: "flex-start", alignItems: "flex-start", padding: 16 },
-  postImageBanner: { width: "100%", height: 200, position: "relative", backgroundColor: "#000000" },
-  postImageBannerImg: { width: "100%", height: "100%" },
+  postImageBanner: { width: "100%", position: "relative", backgroundColor: "#ECE7F6" },
+  postImageBannerImg: { width: "100%", aspectRatio: 3 / 4, borderRadius: 0 },
   postTypeTagFloat: { position: "absolute", top: 12, left: 12, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
   postTypeTag: { backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
   postTypeTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#15101F" },
@@ -1023,7 +1023,7 @@ const s = StyleSheet.create({
   postBizTap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   postBizLogo: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   postBizLogoEmoji: { fontSize: 20 },
-  postBizLogoImg: { width: 40, height: 40, borderRadius: 12 },
+  postBizLogoImg: { width: 40, height: 40, borderRadius: 12, resizeMode: "contain" },
   postBizNameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   postBizName: { flexShrink: 1, fontSize: 15, fontFamily: "Inter_600SemiBold" },
   postBizMeta: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 1 },

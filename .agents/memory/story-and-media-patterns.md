@@ -80,3 +80,7 @@ description: Conventions for the user's own 24h "story", ephemeral filtering, an
 - **Why:** a tall 4:5 full-width preview pushed Cancel/Publish off-screen → users literally could not exit the modal.
 - Pattern: `KeyboardAvoidingView` (behavior `padding` iOS / `height` Android) wraps the sheet; `modalSheet maxHeight: "92%"`; grab-handle+header (with Cancel) PINNED at top; preview/selector/caption/actions live in an inner `ScrollView` (`flexGrow:0, flexShrink:1` so it yields space — RN default flexShrink is 0); Publish button PINNED below the ScrollView. Preview shrunk from `aspectRatio:4/5` to fixed `height:220`.
 - Keep swipe-down-to-dismiss panHandlers on the pinned grab zone only (not the scroll body) to avoid gesture conflict.
+
+# Fit-to-scale media (MediaView scale)
+
+To display uploaded media without letterboxing/cropping, render through `MediaView` with `scale contentFit="contain"` and give the style a placeholder `aspectRatio` (3/4) + `width:"100%"` — `scale` overrides the ratio from the image's natural dimensions (clamped 0.8..1.91) on load. Containers must NOT set a fixed height. **Constraint:** `scale` only works for images; `VideoTile` has no intrinsic-dimension measurement, so video stays at the placeholder aspectRatio with `contain` (whole frame, possible bars). Logos use react-native `Image` `resizeMode="contain"` so non-square uploads aren't cropped. Mirrors the main feed (app/(tabs)/index.tsx) pattern.
