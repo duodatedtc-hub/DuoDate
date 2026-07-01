@@ -1191,7 +1191,7 @@ const s = StyleSheet.create({
   switchThumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" },
 
   input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: "Inter_400Regular" },
-  inputExample: { fontSize: 13 },
+  inputExample: { fontSize: 12 },
   inputMulti: { minHeight: 90, textAlignVertical: "top" },
   rowGap: { flexDirection: "row", gap: 10, alignItems: "center" },
   pollRemove: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
