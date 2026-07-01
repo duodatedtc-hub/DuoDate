@@ -17,11 +17,22 @@ import { useApp, type HouseMessage } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
 // A small, stable palette so each account holder gets a consistent bubble/avatar
-// colour derived from their position in the member list.
-const MEMBER_COLORS = ["#4C29B3", "#34659E", "#B3622E", "#E85D9E", "#1E7F50", "#9B59B6"];
+// colour derived from their position in the member list: orange, purple, blue, white.
+const MEMBER_COLORS = ["#FF8C42", "#6C3BFF", "#4A90E2", "#FFFFFF"];
 
 function initialOf(name: string) {
   return name.trim().charAt(0).toUpperCase() || "?";
+}
+
+// Pick a readable text colour for a given bubble background (dark text on light
+// backgrounds like white/orange, white text on the deeper purple/blue).
+function textOn(bg: string) {
+  const hex = bg.replace("#", "");
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+  return luminance > 150 ? "#0B141A" : "#FFFFFF";
 }
 
 export default function HouseChatScreen() {
@@ -130,7 +141,9 @@ export default function HouseChatScreen() {
             <View style={[styles.msgRow, isMe ? styles.msgRowMe : styles.msgRowThem]}>
               {!isMe && (
                 <View style={[styles.msgAvatar, { backgroundColor: senderColor }]}>
-                  <Text style={styles.msgAvatarText}>{initialOf(item.senderName)}</Text>
+                  <Text style={[styles.msgAvatarText, { color: textOn(senderColor) }]}>
+                    {initialOf(item.senderName)}
+                  </Text>
                 </View>
               )}
               <View style={{ maxWidth: "75%", gap: 3 }}>
@@ -143,17 +156,8 @@ export default function HouseChatScreen() {
                 >
                   {item.senderName}
                 </Text>
-                <View
-                  style={[
-                    styles.bubble,
-                    isMe
-                      ? { backgroundColor: colors.primary }
-                      : { backgroundColor: colors.card },
-                  ]}
-                >
-                  <Text
-                    style={[styles.bubbleText, { color: isMe ? "#fff" : colors.foreground }]}
-                  >
+                <View style={[styles.bubble, { backgroundColor: senderColor }]}>
+                  <Text style={[styles.bubbleText, { color: textOn(senderColor) }]}>
                     {item.text}
                   </Text>
                 </View>
@@ -200,13 +204,13 @@ export default function HouseChatScreen() {
                   <View
                     style={[
                       styles.senderChipDot,
-                      { backgroundColor: active ? "#fff" : c },
+                      { backgroundColor: active ? textOn(c) : c },
                     ]}
                   />
                   <Text
                     style={[
                       styles.senderChipText,
-                      { color: active ? "#fff" : colors.foreground },
+                      { color: active ? textOn(c) : colors.foreground },
                     ]}
                     numberOfLines={1}
                   >
@@ -289,7 +293,13 @@ const styles = StyleSheet.create({
   },
   msgAvatarText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
   msgSender: { fontSize: 11, fontFamily: "Inter_600SemiBold", paddingHorizontal: 4 },
-  bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
+  bubble: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#000000",
+  },
   bubbleText: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 21 },
   timestamp: { fontSize: 11, fontFamily: "Inter_400Regular", paddingHorizontal: 4 },
   emptyState: { alignItems: "center", paddingTop: 24, paddingBottom: 16, gap: 10 },
@@ -327,7 +337,13 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
   },
-  senderChipDot: { width: 8, height: 8, borderRadius: 4 },
+  senderChipDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#000000",
+  },
   senderChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold", maxWidth: 120 },
   inputContainer: {
     flexDirection: "row",

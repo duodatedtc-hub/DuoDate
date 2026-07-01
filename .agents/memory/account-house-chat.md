@@ -12,3 +12,5 @@ description: Private in-app group chat for holders of one shared DuoDate account
 - UI uses an inverted FlatList with an empty state, consistent with the existing chat screens.
 
 **Why frontend-only:** matches the app's existing chat model (mock/AsyncStorage); no backend contract needed for shared-account messaging in the current build.
+
+**Per-sender bubble colors:** each member's bubble/avatar color rotates by member index from `MEMBER_COLORS = [orange #FF8C42, purple #6C3BFF, blue #4A90E2, white #FFFFFF]` (brand palette). The bubble background is the sender's color for ALL messages (not isMe-based). White is a valid member color, and the theme background/card are both pure `#FFFFFF`, so any surface tinted with a member color (bubble, avatar, sender-chip dot) MUST carry a black border to stay visible, and foreground text/initials MUST be picked via a luminance helper (`textOn`) — never hardcode `#fff`, or the white-assigned member becomes invisible.
