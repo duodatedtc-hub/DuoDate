@@ -7,6 +7,7 @@ import {
   Alert,
   Dimensions,
   Image,
+  KeyboardAvoidingView,
   Linking,
   Modal,
   Platform,
@@ -916,7 +917,10 @@ export default function CoupleDetailScreen() {
 
       {/* ── Report modal ── */}
       <Modal visible={reportVisible} transparent animationType="slide">
-        <View style={s.modalOverlay}>
+        <KeyboardAvoidingView
+          style={s.modalOverlay}
+          behavior="padding"
+        >
           <TouchableOpacity style={s.modalBackdrop} onPress={() => setReportVisible(false)} />
           <View style={[s.reportSheet, { paddingBottom: insets.bottom + 16 }]}>
             <View style={s.sheetHandle} />
@@ -976,7 +980,7 @@ export default function CoupleDetailScreen() {
               </>
             )}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />

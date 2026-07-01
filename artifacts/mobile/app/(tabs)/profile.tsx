@@ -6,6 +6,7 @@ import {
   Alert,
   Dimensions,
   Image,
+  KeyboardAvoidingView,
   Linking,
   Modal,
   Platform,
@@ -1325,7 +1326,10 @@ export default function ProfileScreen() {
         animationType="slide"
         onRequestClose={() => setTravelVisible(false)}
       >
-        <View style={s.vibesOverlay}>
+        <KeyboardAvoidingView
+          style={s.vibesOverlay}
+          behavior="padding"
+        >
           <TouchableOpacity style={s.vibesBackdrop} onPress={() => setTravelVisible(false)} activeOpacity={1} />
           <View style={s.vibesSheet}>
             <View style={s.vibesHandle} />
@@ -1371,7 +1375,7 @@ export default function ProfileScreen() {
               </View>
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Connection Preferences editor */}
@@ -1381,7 +1385,10 @@ export default function ProfileScreen() {
         animationType="slide"
         onRequestClose={() => setPrefsVisible(false)}
       >
-        <View style={s.vibesOverlay}>
+        <KeyboardAvoidingView
+          style={s.vibesOverlay}
+          behavior="padding"
+        >
           <TouchableOpacity style={s.vibesBackdrop} onPress={() => setPrefsVisible(false)} activeOpacity={1} />
           <View style={s.vibesSheet}>
             <View style={s.vibesHandle} />
@@ -1419,7 +1426,7 @@ export default function ProfileScreen() {
               </View>
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal
