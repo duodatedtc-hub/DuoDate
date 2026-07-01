@@ -25,7 +25,6 @@ import { useColors } from "@/hooks/useColors";
 import { isValidPassword, passwordIssue, suggestPasswordVariations } from "@/utils/auth";
 import { persistMedia } from "@/utils/media";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
-import BackgroundDecor from "@/components/BackgroundDecor";
 import MonthYearPicker from "@/components/MonthYearPicker";
 import { FAITHS, KIDS_OPTIONS, RELATIONSHIP_STATUSES } from "@/constants/profileDetails";
 
@@ -559,7 +558,6 @@ export default function OnboardingScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={[styles.container, { paddingTop: topPad }]}>
-        <BackgroundDecor variant="default" />
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => {
             if (accountType === "business" && step === 2) { setBusinessVerified(false); return; }
@@ -821,7 +819,6 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
   ];
   return (
     <View style={[styles.container, { paddingTop: topPad }]}>
-      <BackgroundDecor variant="default" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
@@ -934,7 +931,6 @@ function BusinessVerification({
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={[styles.container, { paddingTop: topPad }]}>
-        <BackgroundDecor variant="warm" />
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={bizBack}>
             <Feather name="arrow-left" size={20} color="#15101F" />
