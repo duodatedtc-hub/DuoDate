@@ -2371,7 +2371,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#4C29B3", borderRadius: 14, paddingVertical: 14,
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
   },
-  nextText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  nextText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
   skipLink: { alignItems: "center", paddingVertical: 6 },
   skipText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000" },
 
