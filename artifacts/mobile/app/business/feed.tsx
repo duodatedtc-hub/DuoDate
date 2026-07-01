@@ -33,7 +33,7 @@ import {
   type BusinessPostType,
 } from "@/data/businessData";
 
-const POST_TYPES: BusinessPostType[] = ["update", "product", "service", "offer", "collab", "story"];
+const POST_TYPES: BusinessPostType[] = ["update", "product", "service", "offer", "collab", "swap", "story"];
 
 interface PostBusinessInfo {
   name: string;
@@ -87,6 +87,9 @@ export default function BusinessFeedScreen() {
   const [offerValidUntil, setOfferValidUntil] = useState("");
   const [collabType, setCollabType] = useState<string>("");
   const [collabBudget, setCollabBudget] = useState("");
+  const [swapOffering, setSwapOffering] = useState("");
+  const [swapSeeking, setSwapSeeking] = useState("");
+  const [swapTerms, setSwapTerms] = useState("");
   const [pollEnabled, setPollEnabled] = useState(false);
   const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
   const [destinations, setDestinations] = useState({ profile: false, feed: false, story: false });
@@ -169,6 +172,9 @@ export default function BusinessFeedScreen() {
     setOfferValidUntil(post.offer?.validUntil ?? "");
     setCollabType(post.collab?.collabType ?? "");
     setCollabBudget(post.collab?.budget ?? "");
+    setSwapOffering(post.swap?.offering ?? "");
+    setSwapSeeking(post.swap?.seeking ?? "");
+    setSwapTerms(post.swap?.terms ?? "");
     setPollEnabled(!!post.poll?.length);
     setPollOptions(post.poll?.length ? post.poll.map((o) => o.label) : ["", ""]);
     setDestinations({ profile: !!post.onProfile, feed: false, story: false });
@@ -216,6 +222,9 @@ export default function BusinessFeedScreen() {
     setOfferValidUntil("");
     setCollabType("");
     setCollabBudget("");
+    setSwapOffering("");
+    setSwapSeeking("");
+    setSwapTerms("");
     setPollEnabled(false);
     setPollOptions(["", ""]);
     setDestinations({ profile: false, feed: false, story: false });
@@ -237,6 +246,11 @@ export default function BusinessFeedScreen() {
     if (t !== "collab") {
       setCollabType("");
       setCollabBudget("");
+    }
+    if (t !== "swap") {
+      setSwapOffering("");
+      setSwapSeeking("");
+      setSwapTerms("");
     }
   }
 
@@ -303,6 +317,7 @@ export default function BusinessFeedScreen() {
   const canSubmit = (() => {
     if (!title.trim() || !body.trim()) return false;
     if (postType === "product") return !!productName.trim();
+    if (postType === "swap") return !!swapOffering.trim() && !!swapSeeking.trim();
     if (pollEnabled) return pollOptions.filter((o) => o.trim()).length >= 2;
     return true;
   })();
@@ -325,6 +340,7 @@ export default function BusinessFeedScreen() {
     let poll: BusinessPollOption[] | undefined;
     let offer: { code?: string; validUntil?: string } | undefined;
     let collab: { lookingFor: string; budget?: string; collabType?: string } | undefined;
+    let swap: { offering: string; seeking: string; terms?: string } | undefined;
 
     if (postType === "product" || postType === "service") {
       const name = productName.trim() || title.trim();
@@ -348,6 +364,12 @@ export default function BusinessFeedScreen() {
         budget: collabBudget.trim() || undefined,
         collabType: collabType || undefined,
       };
+    } else if (postType === "swap") {
+      swap = {
+        offering: swapOffering.trim(),
+        seeking: swapSeeking.trim(),
+        terms: swapTerms.trim() || undefined,
+      };
     }
 
     if (pollEnabled) {
@@ -369,6 +391,7 @@ export default function BusinessFeedScreen() {
         poll,
         offer,
         collab,
+        swap,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       closeCompose();
@@ -386,6 +409,7 @@ export default function BusinessFeedScreen() {
       poll,
       offer,
       collab,
+      swap,
     });
     const sharedMedia: { uri: string; kind: "image" | "video" } | null = video
       ? { uri: video, kind: "video" }
@@ -496,6 +520,7 @@ export default function BusinessFeedScreen() {
                     : postType === "story" ? "Story title"
                     : postType === "product" ? "Product headline"
                     : postType === "service" ? "Service headline"
+                    : postType === "swap" ? "Swap headline (e.g. Photos for social content)"
                     : "Title"
                   }
                   placeholderTextColor={c.mutedForeground}
@@ -510,6 +535,7 @@ export default function BusinessFeedScreen() {
                       postType === "collab" ? "Tell duos about the collaboration…"
                       : postType === "offer" ? "Describe the offer and how to redeem it…"
                       : postType === "story" ? "Share your journey…"
+                      : postType === "swap" ? "Describe the swap and why it's a fair trade…"
                       : "What would you like to share?"
                     }
                     placeholderTextColor={c.mutedForeground}
@@ -608,6 +634,45 @@ export default function BusinessFeedScreen() {
                       value={collabBudget}
                       onChangeText={setCollabBudget}
                       maxLength={30}
+                    />
+                  </View>
+                ) : null}
+
+                {/* Service swap details */}
+                {postType === "swap" ? (
+                  <View style={[s.fieldGroup, { borderColor: "#000000", backgroundColor: c.muted }]}>
+                    <Text style={[s.fieldGroupLabel, { color: c.foreground }]}>Swap details</Text>
+                    <View style={s.swapFieldRow}>
+                      <Feather name="arrow-up-circle" size={14} color={c.green} />
+                      <Text style={[s.swapFieldTag, { color: c.green }]}>You give</Text>
+                    </View>
+                    <TextInput
+                      style={[s.input, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
+                      placeholder="Service you're offering (e.g. 2hr photo session)"
+                      placeholderTextColor={c.mutedForeground}
+                      value={swapOffering}
+                      onChangeText={setSwapOffering}
+                      maxLength={80}
+                    />
+                    <View style={s.swapFieldRow}>
+                      <Feather name="arrow-down-circle" size={14} color={c.primary} />
+                      <Text style={[s.swapFieldTag, { color: c.primary }]}>You want</Text>
+                    </View>
+                    <TextInput
+                      style={[s.input, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
+                      placeholder="Service you want in return (e.g. a month of content)"
+                      placeholderTextColor={c.mutedForeground}
+                      value={swapSeeking}
+                      onChangeText={setSwapSeeking}
+                      maxLength={80}
+                    />
+                    <TextInput
+                      style={[s.input, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
+                      placeholder="Terms (optional, e.g. flexible timing)"
+                      placeholderTextColor={c.mutedForeground}
+                      value={swapTerms}
+                      onChangeText={setSwapTerms}
+                      maxLength={50}
                     />
                   </View>
                 ) : null}
@@ -884,6 +949,37 @@ export default function BusinessFeedScreen() {
                     </View>
                   ) : null}
 
+                  {/* Service swap */}
+                  {post.swap ? (
+                    <View style={[s.collabCard, { backgroundColor: c.muted, borderColor: "rgba(0,0,0,0.08)"}]}>
+                      <View style={s.collabHeaderRow}>
+                        <Feather name="repeat" size={15} color={c.primary} />
+                        <Text style={[s.collabHeading, { color: c.foreground }]}>Service swap</Text>
+                      </View>
+                      <View style={s.swapLegRow}>
+                        <View style={[s.swapLegIcon, { backgroundColor: c.green + "16" }]}>
+                          <Feather name="arrow-up-right" size={13} color={c.green} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[s.swapLegLabel, { color: c.mutedForeground }]}>They give</Text>
+                          <Text style={[s.swapLegText, { color: c.foreground }]}>{post.swap.offering}</Text>
+                        </View>
+                      </View>
+                      <View style={s.swapLegRow}>
+                        <View style={[s.swapLegIcon, { backgroundColor: c.primary + "14" }]}>
+                          <Feather name="arrow-down-left" size={13} color={c.primary} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[s.swapLegLabel, { color: c.mutedForeground }]}>They want</Text>
+                          <Text style={[s.swapLegText, { color: c.foreground }]}>{post.swap.seeking}</Text>
+                        </View>
+                      </View>
+                      {post.swap.terms ? (
+                        <Text style={[s.swapTermsText, { color: c.mutedForeground }]}>{post.swap.terms}</Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+
                   {/* Poll */}
                   {post.poll ? (
                     <View style={{ gap: 8, marginTop: 2 }}>
@@ -1136,6 +1232,13 @@ const s = StyleSheet.create({
   collabMetaRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 2 },
   collabTag: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
   collabTagText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  swapFieldRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
+  swapFieldTag: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  swapLegRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  swapLegIcon: { width: 26, height: 26, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  swapLegLabel: { fontSize: 11, fontFamily: "Inter_500Medium" },
+  swapLegText: { fontSize: 14, fontFamily: "Inter_500Medium", lineHeight: 19 },
+  swapTermsText: { fontSize: 12.5, fontFamily: "Inter_400Regular", fontStyle: "italic", marginTop: 2 },
 
   pollRow: { borderRadius: 12, borderWidth: 1, overflow: "hidden" },
   pollFill: { position: "absolute", top: 0, bottom: 0, left: 0 },

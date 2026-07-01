@@ -7,6 +7,7 @@ export type BusinessPostType =
   | "service"
   | "offer"
   | "collab"
+  | "swap"
   | "story";
 
 export interface BusinessCard {
@@ -60,6 +61,8 @@ export interface BusinessPost {
   offer?: { code?: string; validUntil?: string };
   /** Collaboration variant — what the business is looking for (Marketplace). */
   collab?: { lookingFor: string; budget?: string; collabType?: string };
+  /** Service swap variant — barter: a service offered in exchange for another. */
+  swap?: { offering: string; seeking: string; terms?: string };
   /** When true, this ad is also featured in its own section near the top of the owner's profile. */
   onProfile?: boolean;
 }
@@ -287,6 +290,23 @@ MOCK_BUSINESS_POSTS.push(
       { id: "o3", label: "Candlelit supper club", votes: 39 },
     ],
   },
+  {
+    id: "bp7",
+    businessId: "b3",
+    type: "swap",
+    title: "Photos for social content 🔁",
+    body: "Barter idea for a fellow duo — we'll shoot your brand, you keep our socials looking sharp. Fair trade, no invoices.",
+    gradient: ["#34659E", "#36D1A0"],
+    timestamp: hoursAgo(12),
+    likes: 29,
+    comments: 6,
+    shares: 3,
+    swap: {
+      offering: "A 2hr brand photo session + 25 edits",
+      seeking: "One month of social content & scheduling",
+      terms: "Flexible timing, South London",
+    },
+  },
 );
 
 export const MOCK_COLLABS: CollabOpportunity[] = [
@@ -404,6 +424,7 @@ export const POST_TYPE_LABEL: Record<BusinessPostType, string> = {
   service: "Service",
   offer: "Offer",
   collab: "Collaboration",
+  swap: "Service Swap",
   story: "Success Story",
 };
 
@@ -414,5 +435,6 @@ export const POST_TYPE_META: Record<BusinessPostType, { label: string; icon: str
   service: { label: "Service", icon: "briefcase", hint: "Promote a bookable service" },
   offer: { label: "Offer", icon: "tag", hint: "A deal with a code & expiry" },
   collab: { label: "Collab", icon: "git-merge", hint: "Find a partner duo to work with" },
+  swap: { label: "Swap", icon: "repeat", hint: "Trade a service for another (barter)" },
   story: { label: "Story", icon: "book-open", hint: "Tell your founder story" },
 };

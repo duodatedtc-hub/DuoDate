@@ -399,6 +399,7 @@ interface AppContextType {
     poll?: BusinessPollOption[];
     offer?: { code?: string; validUntil?: string };
     collab?: { lookingFor: string; budget?: string; collabType?: string };
+    swap?: { offering: string; seeking: string; terms?: string };
   }) => void;
   updateBusinessPost: (
     postId: string,
@@ -413,6 +414,7 @@ interface AppContextType {
       poll?: BusinessPollOption[];
       offer?: { code?: string; validUntil?: string };
       collab?: { lookingFor: string; budget?: string; collabType?: string };
+      swap?: { offering: string; seeking: string; terms?: string };
     },
   ) => void;
   deleteBusinessPost: (postId: string) => void;
@@ -1409,6 +1411,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     poll?: BusinessPollOption[];
     offer?: { code?: string; validUntil?: string };
     collab?: { lookingFor: string; budget?: string; collabType?: string };
+    swap?: { offering: string; seeking: string; terms?: string };
   }) {
     if (!isVerifiedBusiness) return;
     const post: BusinessPost = {
@@ -1428,6 +1431,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       poll: input.poll,
       offer: input.offer,
       collab: input.collab,
+      swap: input.swap,
       onProfile: input.onProfile,
     };
     setBusinessPosts((prev) => {
@@ -1450,6 +1454,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       poll?: BusinessPollOption[];
       offer?: { code?: string; validUntil?: string };
       collab?: { lookingFor: string; budget?: string; collabType?: string };
+      swap?: { offering: string; seeking: string; terms?: string };
     },
   ) {
     if (!isVerifiedBusiness) return;
@@ -1467,6 +1472,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               poll: input.poll,
               offer: input.offer,
               collab: input.collab,
+              swap: input.swap,
               onProfile: input.onProfile,
             }
           : p,
