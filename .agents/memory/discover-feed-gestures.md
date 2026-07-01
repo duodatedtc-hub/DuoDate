@@ -14,6 +14,17 @@ FeedCard owns a horizontal PanResponder for right=Vibe(like) / left=Pass.
 - `onMoveShouldSetPanResponder` only claims when the drag is clearly horizontal:
   `|dx| > 14 && |dx| > |dy| * 1.4`. Loosen this and vertical paging stutters; tighten it
   and horizontal swipes feel dead.
+- `onPanResponderTerminationRequest` must MIRROR the claim: refuse termination while the
+  drag stays horizontal, but return true once it turns clearly vertical
+  (`|dy| > |dx| * 1.4`). Hard-coding `() => false` makes curved drags feel "stuck" (FlatList
+  can never reclaim); always-true reintroduces sticky swipes.
+- Release should honor VELOCITY, not just distance: a quick flick (`|vx| > 0.35`,
+  horizontal-dominant) registers a like/pass even under `SWIPE_THRESHOLD`, else short
+  decisive swipes feel dead.
+- The card's PanResponder is created ONCE via `useRef`, so it FREEZES the first render's
+  `onLike/onPass` (stale daily-limit gating). Un-memoizing `renderItem` only refreshes the
+  rail buttons; the swipe gesture needs a `handlersRef` updated every render to call fresh
+  handlers.
 **Why:** the parent FlatList needs vertical drags; the card needs horizontal ones. The
 responder must arbitrate by direction, not steal everything.
 

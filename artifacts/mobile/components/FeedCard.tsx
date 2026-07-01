@@ -53,6 +53,13 @@ export default function FeedCard({
   const pan = useRef(new Animated.ValueXY()).current;
   const [mediaIndex, setMediaIndex] = useState(0);
 
+  // The PanResponder below is created once (useRef), so it would otherwise
+  // capture the first render's onLike/onPass — firing stale daily-limit gating
+  // on every swipe. Keep the callbacks fresh via a ref updated each render.
+  const handlersRef = useRef({ onLike, onPass });
+  handlersRef.current.onLike = onLike;
+  handlersRef.current.onPass = onPass;
+
   // Resolve media list: explicit media → fall back to single photo → gradient.
   const media: FeedMedia[] = useMemo(() => {
     if (couple.media && couple.media.length > 0) return couple.media;
@@ -84,6 +91,34 @@ export default function FeedCard({
     extrapolate: "clamp",
   });
 
+  // Spring the card back to center (drag released without a decision, or the
+  // gesture got interrupted) — snappy but not bouncy.
+  const settleToCenter = () => {
+    Animated.spring(pan, {
+      toValue: { x: 0, y: 0 },
+      useNativeDriver: true,
+      friction: 7,
+      tension: 70,
+    }).start();
+  };
+
+  // Fling the card off-screen, then fire the decision. Faster flicks fling out
+  // quicker (clamped) so decisive swipes feel instant without ever looking rushed.
+  const flingOff = (dir: "like" | "pass", velocity: number) => {
+    const toX = dir === "like" ? SCREEN_WIDTH + 120 : -SCREEN_WIDTH - 120;
+    const speed = Math.min(Math.abs(velocity), 3);
+    const duration = Math.max(150, 260 - speed * 40);
+    Animated.timing(pan, {
+      toValue: { x: toX, y: 0 },
+      duration,
+      useNativeDriver: true,
+    }).start(() => {
+      pan.setValue({ x: 0, y: 0 });
+      if (dir === "like") handlersRef.current.onLike();
+      else handlersRef.current.onPass();
+    });
+  };
+
   const panResponder = useRef(
     PanResponder.create({
       // Never claim on simple taps — let media tap-zones / buttons handle those.
@@ -91,36 +126,28 @@ export default function FeedCard({
       // Only claim clearly-horizontal drags so the vertical feed keeps paging.
       onMoveShouldSetPanResponder: (_e, g) =>
         Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
+      // Once we own a horizontal drag, keep it — that was the main source of
+      // "sticky" swipes. But if the drag turns clearly vertical (curved gesture),
+      // release it back so the parent FlatList can resume paging.
+      onPanResponderTerminationRequest: (_e, g) =>
+        Math.abs(g.dy) > Math.abs(g.dx) * 1.4,
       onPanResponderMove: (_e, g) => {
-        pan.setValue({ x: g.dx, y: g.dy * 0.15 });
+        pan.setValue({ x: g.dx, y: g.dy * 0.12 });
       },
       onPanResponderRelease: (_e, g) => {
-        if (g.dx > SWIPE_THRESHOLD) {
-          Animated.timing(pan, {
-            toValue: { x: SCREEN_WIDTH + 120, y: 0 },
-            duration: 240,
-            useNativeDriver: true,
-          }).start(() => {
-            pan.setValue({ x: 0, y: 0 });
-            onLike();
-          });
-        } else if (g.dx < -SWIPE_THRESHOLD) {
-          Animated.timing(pan, {
-            toValue: { x: -SCREEN_WIDTH - 120, y: 0 },
-            duration: 240,
-            useNativeDriver: true,
-          }).start(() => {
-            pan.setValue({ x: 0, y: 0 });
-            onPass();
-          });
+        // A quick horizontal flick counts even below the distance threshold, so
+        // short decisive swipes register immediately instead of springing back.
+        const flick = Math.abs(g.vx) > 0.35 && Math.abs(g.vx) > Math.abs(g.vy);
+        if (g.dx > SWIPE_THRESHOLD || (flick && g.vx > 0)) {
+          flingOff("like", g.vx);
+        } else if (g.dx < -SWIPE_THRESHOLD || (flick && g.vx < 0)) {
+          flingOff("pass", g.vx);
         } else {
-          Animated.spring(pan, {
-            toValue: { x: 0, y: 0 },
-            useNativeDriver: true,
-            friction: 6,
-          }).start();
+          settleToCenter();
         }
       },
+      // If the gesture is interrupted, animate back instead of freezing.
+      onPanResponderTerminate: () => settleToCenter(),
     })
   ).current;
 
