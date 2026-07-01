@@ -33,3 +33,9 @@ Both flags are derived in AppContext and exported; enforce in BOTH the UI afford
 # Cross-screen compose entry
 
 Hub home ("/business-hub") has a "Create a post" CTA below the hero that routes to `/business/feed?compose=1`. Feed reads `compose` via `useLocalSearchParams` and auto-opens the composer ONCE through a `useRef` guard, gated on `isVerifiedBusiness`. Hub card backgrounds use static `require("@/assets/images/hub_*.png")` per NavItem (never `{uri}` for bundled assets).
+
+# Editing/deleting own business posts
+
+**Rule:** owners edit/delete only their own posts (`businessId === "me"`) via `updateBusinessPost`/`deleteBusinessPost` in AppContext. Edit reuses the compose modal (`editingId` state) and must SKIP the create-only cross-post side effects (`addUserPost`/`addStorySegment`). Delete must also purge every postId-keyed collection or orphans accumulate.
+- **Why:** likes/saves/comments/pollVotes are stored in separate AsyncStorage maps keyed by postId; filtering only `businessPosts` on delete leaves stale keys forever.
+- **How to apply:** on `deleteBusinessPost`, clean `likedBusinessPosts`, `savedBusinessPosts`, `businessComments[postId]`, `businessPollVotes[postId]` (each with its own AsyncStorage persist). Update is gated on `isVerifiedBusiness`; delete is intentionally NOT gated (owners can remove old posts after losing verification).

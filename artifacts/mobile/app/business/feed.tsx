@@ -53,6 +53,8 @@ export default function BusinessFeedScreen() {
     profile,
     businessPosts,
     addBusinessPost,
+    updateBusinessPost,
+    deleteBusinessPost,
     addUserPost,
     addStorySegment,
     likedBusinessPosts,
@@ -72,6 +74,7 @@ export default function BusinessFeedScreen() {
   const canPost = isVerifiedBusiness;
 
   const [composeOpen, setComposeOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [postType, setPostType] = useState<BusinessPostType>("update");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -151,7 +154,56 @@ export default function BusinessFeedScreen() {
     setComposeOpen(true);
   }
 
+  function handleEditPost(post: BusinessPost) {
+    Haptics.selectionAsync();
+    setEditingId(post.id);
+    setPostType(post.type);
+    setTitle(post.title);
+    setBody(post.body);
+    setImage(post.image ?? null);
+    setVideo(post.video ?? null);
+    setProductName(post.product?.name ?? "");
+    setProductPrice(post.product?.price ?? "");
+    setProductUrl(post.product?.url ?? "");
+    setOfferCode(post.offer?.code ?? "");
+    setOfferValidUntil(post.offer?.validUntil ?? "");
+    setCollabType(post.collab?.collabType ?? "");
+    setCollabBudget(post.collab?.budget ?? "");
+    setPollEnabled(!!post.poll?.length);
+    setPollOptions(post.poll?.length ? post.poll.map((o) => o.label) : ["", ""]);
+    setDestinations({ profile: !!post.onProfile, feed: false, story: false });
+    setComposeOpen(true);
+  }
+
+  function confirmDeletePost(post: BusinessPost) {
+    Alert.alert(
+      "Delete post?",
+      "This removes the post from the Business Hub feed. This can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            deleteBusinessPost(post.id);
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          },
+        },
+      ],
+    );
+  }
+
+  function handlePostMenu(post: BusinessPost) {
+    Haptics.selectionAsync();
+    Alert.alert("Manage post", post.title || undefined, [
+      { text: "Edit post", onPress: () => handleEditPost(post) },
+      { text: "Delete post", style: "destructive", onPress: () => confirmDeletePost(post) },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  }
+
   function resetCompose() {
+    setEditingId(null);
     setPostType("update");
     setTitle("");
     setBody("");
@@ -305,6 +357,24 @@ export default function BusinessFeedScreen() {
         .map((label, i) => ({ id: `o${i + 1}`, label, votes: 0 }));
     }
 
+    if (editingId) {
+      updateBusinessPost(editingId, {
+        type: postType,
+        title: title.trim(),
+        body: body.trim(),
+        image: image ?? undefined,
+        video: video ?? undefined,
+        onProfile: destinations.profile,
+        product,
+        poll,
+        offer,
+        collab,
+      });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      closeCompose();
+      return;
+    }
+
     addBusinessPost({
       type: postType,
       title: title.trim(),
@@ -381,8 +451,10 @@ export default function BusinessFeedScreen() {
               <View style={[s.composeCard, { backgroundColor: c.card, borderColor: "#000000"}]}>
                 <View style={s.composeHeader}>
                   <View style={{ flex: 1 }}>
-                    <Text style={[s.composeTitle, { color: c.foreground }]}>Create a post</Text>
-                    <Text style={[s.composeSubtitle, { color: c.mutedForeground }]}>Share to the Business Hub feed</Text>
+                    <Text style={[s.composeTitle, { color: c.foreground }]}>{editingId ? "Edit post" : "Create a post"}</Text>
+                    <Text style={[s.composeSubtitle, { color: c.mutedForeground }]}>
+                      {editingId ? "Update your Business Hub post" : "Share to the Business Hub feed"}
+                    </Text>
                   </View>
                   <TouchableOpacity style={[s.composeClose, { borderColor: "#000000"}]} onPress={closeCompose} activeOpacity={0.8}>
                     <Feather name="x" size={18} color={c.mutedForeground} />
@@ -654,7 +726,7 @@ export default function BusinessFeedScreen() {
                     onPress={handleSubmitPost}
                     disabled={!canSubmit}
                   >
-                    <Text style={[s.postBtnText, { color: canSubmit ? "#fff" : c.mutedForeground }]}>Post</Text>
+                    <Text style={[s.postBtnText, { color: canSubmit ? "#fff" : c.mutedForeground }]}>{editingId ? "Save changes" : "Post"}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -725,7 +797,19 @@ export default function BusinessFeedScreen() {
                         </Text>
                       </View>
                     </TouchableOpacity>
-                    <Text style={[s.postTime, { color: c.mutedForeground }]}>{timeAgo(post.timestamp)}</Text>
+                    <View style={s.postHeaderRight}>
+                      <Text style={[s.postTime, { color: c.mutedForeground }]}>{timeAgo(post.timestamp)}</Text>
+                      {post.businessId === "me" ? (
+                        <TouchableOpacity
+                          style={s.postMenuBtn}
+                          onPress={() => handlePostMenu(post)}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          activeOpacity={0.7}
+                        >
+                          <Feather name="more-horizontal" size={18} color={c.mutedForeground} />
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
                   </View>
 
                   <Text style={[s.postTitle, { color: c.foreground }]}>{post.title}</Text>
@@ -1020,6 +1104,8 @@ const s = StyleSheet.create({
   postTypeTagText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   postBody: { padding: 18, gap: 12 },
   postBizRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  postHeaderRight: { flexDirection: "row", alignItems: "center", gap: 8 },
+  postMenuBtn: { padding: 2 },
   postBizTap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
   postBizLogo: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   postBizLogoEmoji: { fontSize: 20 },

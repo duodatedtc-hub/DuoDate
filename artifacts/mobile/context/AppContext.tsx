@@ -400,6 +400,22 @@ interface AppContextType {
     offer?: { code?: string; validUntil?: string };
     collab?: { lookingFor: string; budget?: string; collabType?: string };
   }) => void;
+  updateBusinessPost: (
+    postId: string,
+    input: {
+      type: BusinessPostType;
+      title: string;
+      body: string;
+      image?: string;
+      video?: string;
+      onProfile?: boolean;
+      product?: BusinessProductShowcase;
+      poll?: BusinessPollOption[];
+      offer?: { code?: string; validUntil?: string };
+      collab?: { lookingFor: string; budget?: string; collabType?: string };
+    },
+  ) => void;
+  deleteBusinessPost: (postId: string) => void;
   likedBusinessPosts: string[];
   toggleBusinessLike: (postId: string) => void;
   savedBusinessPosts: string[];
@@ -1421,6 +1437,80 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  function updateBusinessPost(
+    postId: string,
+    input: {
+      type: BusinessPostType;
+      title: string;
+      body: string;
+      image?: string;
+      video?: string;
+      onProfile?: boolean;
+      product?: BusinessProductShowcase;
+      poll?: BusinessPollOption[];
+      offer?: { code?: string; validUntil?: string };
+      collab?: { lookingFor: string; budget?: string; collabType?: string };
+    },
+  ) {
+    if (!isVerifiedBusiness) return;
+    setBusinessPosts((prev) => {
+      const updated = prev.map((p) =>
+        p.id === postId && p.businessId === "me"
+          ? {
+              ...p,
+              type: input.type,
+              title: input.title,
+              body: input.body,
+              image: input.image,
+              video: input.video,
+              product: input.product,
+              poll: input.poll,
+              offer: input.offer,
+              collab: input.collab,
+              onProfile: input.onProfile,
+            }
+          : p,
+      );
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_POSTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function deleteBusinessPost(postId: string) {
+    setBusinessPosts((prev) => {
+      const target = prev.find((p) => p.id === postId && p.businessId === "me");
+      if (!target) return prev;
+      const updated = prev.filter((p) => p.id !== postId);
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_POSTS, JSON.stringify(updated));
+      return updated;
+    });
+    // Clean up any local state keyed to this post so we don't leave orphans.
+    setLikedBusinessPosts((prev) => {
+      if (!prev.includes(postId)) return prev;
+      const updated = prev.filter((id) => id !== postId);
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_LIKES, JSON.stringify(updated));
+      return updated;
+    });
+    setSavedBusinessPosts((prev) => {
+      if (!prev.includes(postId)) return prev;
+      const updated = prev.filter((id) => id !== postId);
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_SAVES, JSON.stringify(updated));
+      return updated;
+    });
+    setBusinessComments((prev) => {
+      if (!(postId in prev)) return prev;
+      const { [postId]: _removed, ...rest } = prev;
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_COMMENTS, JSON.stringify(rest));
+      return rest;
+    });
+    setBusinessPollVotes((prev) => {
+      if (!(postId in prev)) return prev;
+      const { [postId]: _removed, ...rest } = prev;
+      AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_POLL_VOTES, JSON.stringify(rest));
+      return rest;
+    });
+  }
+
   // Poll voting is an interaction (like likes/comments) — not gated on account
   // type. One vote per post; the bump is reflected on the post's option count.
   function voteBusinessPoll(postId: string, optionId: string) {
@@ -1842,6 +1932,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateBusinessProfile,
         businessPosts,
         addBusinessPost,
+        updateBusinessPost,
+        deleteBusinessPost,
         likedBusinessPosts,
         toggleBusinessLike,
         savedBusinessPosts,
