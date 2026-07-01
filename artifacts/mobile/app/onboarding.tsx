@@ -941,7 +941,7 @@ function BusinessVerification({
                 key={i}
                 style={[
                   styles.progressDot,
-                  { backgroundColor: i + 1 <= bizStep ? "#B3622E" : "rgba(179,98,46,0.2)" },
+                  { backgroundColor: i + 1 <= bizStep ? "#4C29B3" : "rgba(76,41,179,0.34)" },
                   i + 1 === bizStep && styles.progressDotActive,
                 ]}
               />
@@ -2385,7 +2385,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF1E8", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4,
     borderWidth: 1, borderColor: "#000000",
   },
-  bizLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#C25A12", textTransform: "uppercase", letterSpacing: 0.5 },
+  bizLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#4C29B3", textTransform: "uppercase", letterSpacing: 0.5 },
   bizTextArea: { minHeight: 88, paddingTop: 12, textAlignVertical: "top" },
   bizLinksHint: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", lineHeight: 18, marginTop: -4, marginBottom: 10 },
   bizLinkChips: { gap: 8, paddingVertical: 2, paddingRight: 8 },
@@ -2419,7 +2419,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: "#000000",
   },
   bizVerifyNoteText: { flex: 1, fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.62)", lineHeight: 18 },
-  bizNextButton: { backgroundColor: "#B3622E" },
+  bizNextButton: { backgroundColor: "#4C29B3" },
   bizLogoArea: { alignItems: "center", marginTop: 4 },
   bizLogoPicker: {
     width: 140, height: 140, borderRadius: 70,
