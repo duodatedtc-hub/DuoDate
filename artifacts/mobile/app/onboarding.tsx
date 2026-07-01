@@ -2161,7 +2161,7 @@ const step = StyleSheet.create({
     borderWidth: 1, borderColor: "#000000", position: "relative",
     shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 2,
   },
-  accountCardActive: { backgroundColor: "#FBFAFF", borderColor: "#000000"},
+  accountCardActive: { backgroundColor: "#EFE8FF", borderColor: "#4C29B3", borderWidth: 2 },
   accountCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   accountEmoji: { fontSize: 36 },
   feeBadge: {
@@ -2278,7 +2278,7 @@ const step = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10,
     backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#000000",
   },
-  chipActive: { backgroundColor: "rgba(76,41,179,0.1)", borderColor: "#000000"},
+  chipActive: { backgroundColor: "rgba(76,41,179,0.18)", borderColor: "#4C29B3", borderWidth: 2 },
   chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
   chipTextActive: { color: "#4C29B3" },
 
@@ -2291,7 +2291,7 @@ const step = StyleSheet.create({
     borderWidth: 1, borderColor: "#000000",
     shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
-  vibeCardActive: { backgroundColor: "rgba(76,41,179,0.06)", borderColor: "#000000"},
+  vibeCardActive: { backgroundColor: "rgba(76,41,179,0.14)", borderColor: "#4C29B3", borderWidth: 2 },
   vibeLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(21,16,31,0.56)", textAlign: "center" },
   vibeLabelActive: { color: "#4C29B3" },
 
@@ -2302,9 +2302,9 @@ const step = StyleSheet.create({
     borderWidth: 1, borderColor: "#000000",
     shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1,
   },
-  goalRowActive: { backgroundColor: "rgba(76,41,179,0.06)", borderColor: "#000000"},
+  goalRowActive: { backgroundColor: "rgba(76,41,179,0.14)", borderColor: "#4C29B3", borderWidth: 2 },
   goalIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#000000"},
-  goalIconActive: { backgroundColor: "rgba(76,41,179,0.1)", borderColor: "#000000"},
+  goalIconActive: { backgroundColor: "rgba(76,41,179,0.2)", borderColor: "#4C29B3", borderWidth: 2 },
   goalLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#15101F" },
   goalLabelActive: { color: "#15101F" },
   goalDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.56)", marginTop: 2 },
@@ -2317,7 +2317,7 @@ const step = StyleSheet.create({
     borderRadius: 14, backgroundColor: "#FFFFFF",
     borderWidth: 1, borderColor: "#000000",
   },
-  availSlotActive: { backgroundColor: "rgba(76,41,179,0.06)", borderColor: "#000000"},
+  availSlotActive: { backgroundColor: "rgba(76,41,179,0.14)", borderColor: "#4C29B3", borderWidth: 2 },
   availText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(21,16,31,0.56)" },
   availTextActive: { color: "#15101F" },
   availSummary: {
