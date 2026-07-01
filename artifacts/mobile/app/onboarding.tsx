@@ -2382,7 +2382,7 @@ const styles = StyleSheet.create({
 
   // Business onboarding
   bizLabelWrap: {
-    backgroundColor: "#FFF1E8", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4,
+    backgroundColor: "#FFFFFF", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4,
     borderWidth: 1, borderColor: "#000000",
   },
   bizLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#4C29B3", textTransform: "uppercase", letterSpacing: 0.5 },
@@ -2424,7 +2424,7 @@ const styles = StyleSheet.create({
   bizLogoPicker: {
     width: 140, height: 140, borderRadius: 70,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#FFF4EC",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1, borderColor: "#000000", borderStyle: "dashed",
     overflow: "hidden", position: "relative",
   },
