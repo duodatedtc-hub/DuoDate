@@ -24,7 +24,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/LocalAuthContext";
 import { MOCK_COUPLES, ALL_INTERESTS } from "@/data/mockData";
-import { coupleImage, mediaImage } from "@/data/imageAssets";
+import { coupleImage } from "@/data/imageAssets";
 import { captureMedia, pickMedia, pickMediaMulti } from "@/utils/media";
 import { confirmDialog } from "@/utils/dialog";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
@@ -166,23 +166,13 @@ export default function ProfileScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const placeholderAvatar = coupleImage("couple_1")!;
-  const placeholderUploads = ["venue_1", "venue_2", "venue_3", "couple_1", "venue_4", "venue_5"];
-  const gridItems =
-    photos.length > 0
-      ? photos.map((uri) => ({
-          key: uri,
-          source: { uri },
-          video: isVideoUri(uri),
-          real: true,
-          caption: photoCaptions[uri],
-        }))
-      : placeholderUploads.map((k) => ({
-          key: k,
-          source: k.startsWith("couple_") ? coupleImage(k)! : mediaImage(k)!,
-          video: false,
-          real: false,
-          caption: undefined as string | undefined,
-        }));
+  const gridItems = photos.map((uri) => ({
+    key: uri,
+    source: { uri },
+    video: isVideoUri(uri),
+    real: true,
+    caption: photoCaptions[uri],
+  }));
 
   if (!profile) return null;
 
@@ -1077,29 +1067,46 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
 
-      <View style={s.mediaGrid}>
-        {gridItems.map((item, i) => (
-          <TouchableOpacity
-            key={item.key + i}
-            style={s.mediaSlot}
-            onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption })}
-            onLongPress={item.real ? () => handleLongPressMedia(item.key) : undefined}
-            delayLongPress={400}
-            activeOpacity={0.85}
-          >
-            <Image source={item.source} style={s.mediaImage} />
-            {item.video && (
-              <View style={s.videoOverlay}>
-                <View style={s.playBtn}><Feather name="play" size={12} color="#fff" /></View>
-              </View>
-            )}
-          </TouchableOpacity>
-        ))}
-        <TouchableOpacity style={s.mediaSlotAdd} onPress={handleAddMedia} activeOpacity={0.7}>
-          <Feather name={mediaLoading ? "loader" : "plus"} size={22} color="#4C29B3" />
-          <Text style={s.mediaAddText}>{mediaLoading ? "Loading…" : "Add"}</Text>
+      {gridItems.length === 0 ? (
+        <TouchableOpacity
+          style={s.mediaEmpty}
+          onPress={handleAddMedia}
+          activeOpacity={0.85}
+          disabled={mediaLoading}
+        >
+          <View style={s.mediaEmptyIcon}>
+            <Feather name={mediaLoading ? "loader" : "image"} size={26} color="#4C29B3" />
+          </View>
+          <Text style={s.mediaEmptyTitle}>No posts yet</Text>
+          <Text style={s.mediaEmptySub}>
+            {mediaLoading ? "Loading…" : "Share your first photo or video to start your grid."}
+          </Text>
         </TouchableOpacity>
-      </View>
+      ) : (
+        <View style={s.mediaGrid}>
+          {gridItems.map((item, i) => (
+            <TouchableOpacity
+              key={item.key + i}
+              style={s.mediaSlot}
+              onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption })}
+              onLongPress={item.real ? () => handleLongPressMedia(item.key) : undefined}
+              delayLongPress={400}
+              activeOpacity={0.85}
+            >
+              <Image source={item.source} style={s.mediaImage} />
+              {item.video && (
+                <View style={s.videoOverlay}>
+                  <View style={s.playBtn}><Feather name="play" size={12} color="#fff" /></View>
+                </View>
+              )}
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity style={s.mediaSlotAdd} onPress={handleAddMedia} activeOpacity={0.7}>
+            <Feather name={mediaLoading ? "loader" : "plus"} size={22} color="#4C29B3" />
+            <Text style={s.mediaAddText}>{mediaLoading ? "Loading…" : "Add"}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <View style={s.body}>
 
@@ -1636,6 +1643,39 @@ const s = StyleSheet.create({
     backgroundColor: "#fff", alignItems: "center", justifyContent: "center", gap: 4,
   },
   mediaAddText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  mediaEmpty: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 34,
+    paddingHorizontal: 32,
+    marginHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#FAF8FF",
+  },
+  mediaEmptyIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(76,41,179,0.1)",
+    marginBottom: 12,
+  },
+  mediaEmptyTitle: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+    color: "#000000",
+    marginBottom: 4,
+  },
+  mediaEmptySub: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(0,0,0,0.5)",
+    textAlign: "center",
+    lineHeight: 18,
+  },
 
   // ── Body ──
   bodyTop: { paddingHorizontal: 20, paddingTop: 16, gap: 10 },

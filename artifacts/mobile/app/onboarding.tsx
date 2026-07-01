@@ -185,10 +185,13 @@ export default function OnboardingScreen() {
   const isDuoType = accountType === "couple" || accountType === "friends";
   const isGroupType = accountType === "group";
   const showDetails = isDuoType || isGroupType;
+  // Onboarding is kept short: only the essentials to create an account and a
+  // basic profile. The enrichment steps (vibe, matching interests, goals,
+  // careers, availability, personal details) are intentionally NOT in the flow
+  // — users fill those in afterwards via Edit Profile, and the ProfileReminder
+  // nudges them to. Their Step* components below are retained for reuse.
   const stepKeys: StepKey[] = [
-    "account", "names", "age", "location", "interests", "vibe", "matching",
-    "goals", "photo", "about", "career", "availability",
-    ...(showDetails ? (["details"] as StepKey[]) : []),
+    "account", "names", "age", "location", "interests", "photo", "about",
     "emails", "security",
   ];
   const totalSteps = stepKeys.length;

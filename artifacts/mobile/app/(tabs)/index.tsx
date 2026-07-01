@@ -519,14 +519,37 @@ export default function FeedScreen() {
             />
           )
         }
-        ListFooterComponent={
-          <View style={ss.feedFooter}>
-            <Image
-              source={require("../../assets/images/duodate-logo.jpg")}
-              style={ss.feedFooterLogo}
-              resizeMode="contain"
-            />
+        ListEmptyComponent={
+          <View style={ss.feedEmpty}>
+            <View style={[ss.feedEmptyIcon, { backgroundColor: colors.muted }]}>
+              <Feather name="users" size={30} color={colors.primary} />
+            </View>
+            <Text style={[ss.feedEmptyTitle, { color: colors.foreground }]}>
+              Your feed is quiet
+            </Text>
+            <Text style={[ss.feedEmptySub, { color: colors.mutedForeground }]}>
+              Follow couples and share your first moment to fill your feed.
+            </Text>
+            <TouchableOpacity
+              style={[ss.feedEmptyCta, { backgroundColor: colors.primary }]}
+              activeOpacity={0.9}
+              onPress={() => router.push("/discover" as any)}
+            >
+              <Feather name="compass" size={16} color="#fff" />
+              <Text style={ss.feedEmptyCtaText}>Discover couples</Text>
+            </TouchableOpacity>
           </View>
+        }
+        ListFooterComponent={
+          feedItems.length === 0 ? null : (
+            <View style={ss.feedFooter}>
+              <Image
+                source={require("../../assets/images/duodate-logo.jpg")}
+                style={ss.feedFooterLogo}
+                resizeMode="contain"
+              />
+            </View>
+          )
         }
       />
 
@@ -1419,4 +1442,36 @@ const ss = StyleSheet.create({
 
   feedFooter: { alignItems: "center", justifyContent: "center", paddingVertical: 8 },
   feedFooterLogo: { width: 64, height: 64 },
+
+  feedEmpty: { alignItems: "center", justifyContent: "center", paddingHorizontal: 40, paddingTop: 56, paddingBottom: 40 },
+  feedEmptyIcon: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 18,
+  },
+  feedEmptyTitle: {
+    fontSize: 18,
+    fontFamily: "Inter_600SemiBold",
+    letterSpacing: -0.3,
+    marginBottom: 6,
+  },
+  feedEmptySub: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 20,
+    textAlign: "center",
+    marginBottom: 22,
+  },
+  feedEmptyCta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  feedEmptyCtaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });
