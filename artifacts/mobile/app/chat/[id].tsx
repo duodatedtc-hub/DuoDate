@@ -57,7 +57,7 @@ const SAFETY_COPY: Record<Exclude<SafetyWarning, null>, string> = {
 };
 
 // WhatsApp-style chat palette
-const WALLPAPER = "#ECE5DD";
+const WALLPAPER = "#FFFFFF";
 const OUT_BUBBLE = "#D9FDD3";
 const IN_BUBBLE = "#FFFFFF";
 const BUBBLE_TEXT = "#0B141A";
@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   bubbleMe: { backgroundColor: OUT_BUBBLE, borderTopRightRadius: 2 },
-  bubbleThem: { backgroundColor: IN_BUBBLE, borderTopLeftRadius: 2 },
+  bubbleThem: { backgroundColor: IN_BUBBLE, borderTopLeftRadius: 2, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(0,0,0,0.12)" },
   bubbleText: {
     fontSize: 15,
     fontFamily: "Inter_400Regular",

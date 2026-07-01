@@ -837,7 +837,7 @@ function EmptyState({ hasFilters, onClear }: { hasFilters: boolean; onClear: () 
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0A0020" },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
 
   header: {
     position: "absolute",
