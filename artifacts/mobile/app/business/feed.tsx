@@ -540,7 +540,7 @@ export default function BusinessFeedScreen() {
                     : postType === "story" ? "Story title"
                     : postType === "product" ? "Product headline"
                     : postType === "service" ? "Service headline"
-                    : postType === "swap" ? "Swap headline (e.g. Photos for social content)"
+                    : postType === "swap" ? "Swap headline (e.g. photos for social content)"
                     : "Title"
                   }
                   placeholderTextColor={c.mutedForeground}
@@ -648,7 +648,7 @@ export default function BusinessFeedScreen() {
                       })}
                     </View>
                     <TextInput
-                      style={[s.input, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
+                      style={[s.input, s.inputExample, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
                       placeholder="Budget (optional, e.g. £300 or rev-share)"
                       placeholderTextColor={c.mutedForeground}
                       value={collabBudget}
@@ -667,7 +667,7 @@ export default function BusinessFeedScreen() {
                       <Text style={[s.swapFieldTag, { color: c.green }]}>You give</Text>
                     </View>
                     <TextInput
-                      style={[s.input, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
+                      style={[s.input, s.inputExample, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
                       placeholder="Service you're offering (e.g. 2hr photo session)"
                       placeholderTextColor={c.mutedForeground}
                       value={swapOffering}
@@ -679,7 +679,7 @@ export default function BusinessFeedScreen() {
                       <Text style={[s.swapFieldTag, { color: c.primary }]}>You want</Text>
                     </View>
                     <TextInput
-                      style={[s.input, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
+                      style={[s.input, s.inputExample, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
                       placeholder="Service you want in return (e.g. a month of content)"
                       placeholderTextColor={c.mutedForeground}
                       value={swapSeeking}
@@ -687,7 +687,7 @@ export default function BusinessFeedScreen() {
                       maxLength={80}
                     />
                     <TextInput
-                      style={[s.input, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
+                      style={[s.input, s.inputExample, { backgroundColor: c.card, color: c.foreground, borderColor: "#000000"}]}
                       placeholder="Terms (optional, e.g. flexible timing)"
                       placeholderTextColor={c.mutedForeground}
                       value={swapTerms}
@@ -1191,6 +1191,7 @@ const s = StyleSheet.create({
   switchThumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" },
 
   input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: "Inter_400Regular" },
+  inputExample: { fontSize: 13 },
   inputMulti: { minHeight: 90, textAlignVertical: "top" },
   rowGap: { flexDirection: "row", gap: 10, alignItems: "center" },
   pollRemove: { width: 44, height: 44, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
