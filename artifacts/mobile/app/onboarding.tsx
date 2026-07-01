@@ -28,7 +28,17 @@ import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import MonthYearPicker from "@/components/MonthYearPicker";
 import { FAITHS, KIDS_OPTIONS, RELATIONSHIP_STATUSES, faithMax, parseFaiths, toggleFaith } from "@/constants/profileDetails";
 
-const TOTAL_STEPS = 14;
+type StepKey =
+  | "account" | "names" | "age" | "location" | "interests" | "vibe"
+  | "matching" | "goals" | "photo" | "about" | "career" | "availability"
+  | "details" | "emails" | "security";
+
+const STEP_LABELS: Record<StepKey, string> = {
+  account: "Account", names: "Names", age: "Age", location: "Location",
+  interests: "Interests", vibe: "Vibe", matching: "Matching", goals: "Goals",
+  photo: "Photo", about: "About", career: "Career", availability: "Availability",
+  details: "Details", emails: "Emails", security: "Security",
+};
 
 const CAREERS = [
   "Software Engineer", "Doctor", "Nurse", "Teacher", "Accountant",
@@ -175,7 +185,14 @@ export default function OnboardingScreen() {
   const isDuoType = accountType === "couple" || accountType === "friends";
   const isGroupType = accountType === "group";
   const showDetails = isDuoType || isGroupType;
-  const totalSteps = showDetails ? TOTAL_STEPS + 1 : TOTAL_STEPS;
+  const stepKeys: StepKey[] = [
+    "account", "names", "age", "location", "interests", "vibe", "matching",
+    "goals", "photo", "about", "career", "availability",
+    ...(showDetails ? (["details"] as StepKey[]) : []),
+    "emails", "security",
+  ];
+  const totalSteps = stepKeys.length;
+  const currentKey: StepKey = stepKeys[step - 1] ?? "account";
 
   const memberInputs = [
     { name: name1, email: email1, password: password1 },
@@ -209,7 +226,7 @@ export default function OnboardingScreen() {
 
     const namedMembers = memberInputs.filter((m) => m.name.trim());
 
-    if (step === 2) {
+    if (currentKey === "names") {
       if (accountType === "group") {
         const orphan = memberInputs.find((m) => !m.name.trim() && (m.email.trim() !== "" || m.password !== ""));
         if (orphan) {
@@ -243,7 +260,7 @@ export default function OnboardingScreen() {
       }
     }
 
-    if (step === 3) {
+    if (currentKey === "emails") {
       if (accountType === "group") {
         for (const m of namedMembers) {
           if (!isValidEmail(m.email)) {
@@ -286,7 +303,7 @@ export default function OnboardingScreen() {
       }
     }
 
-    if (step === 4) {
+    if (currentKey === "security") {
       if (accountType === "group") {
         for (const m of namedMembers) {
           if (!isValidPassword(m.password)) {
@@ -328,7 +345,7 @@ export default function OnboardingScreen() {
       }
     }
 
-    if (step === 5) {
+    if (currentKey === "age") {
       const isGroup = accountType === "group";
       const dobMembers = [
         { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), dob: dob1, show: true },
@@ -349,7 +366,7 @@ export default function OnboardingScreen() {
       }
     }
 
-    if (step === 7 && !profilePhoto) {
+    if (currentKey === "photo" && !profilePhoto) {
       Alert.alert(
         "Profile Photo Required",
         "Profiles with photos receive significantly more engagement and create a safer community. Please add a photo to continue.",
@@ -361,22 +378,22 @@ export default function OnboardingScreen() {
       return;
     }
 
-    if (step === 8 && selectedInterests.length < 3) {
+    if (currentKey === "interests" && selectedInterests.length < 3) {
       Alert.alert("Select Interests", "Please select at least 3 interests.");
       return;
     }
 
-    if (step === 10 && selectedVibes.length === 0) {
+    if (currentKey === "vibe" && selectedVibes.length === 0) {
       Alert.alert("Choose Your Vibe", "Please select at least one vibe (up to 3) that describes you.");
       return;
     }
 
-    if (step === 13 && !aboutUs.trim()) {
+    if (currentKey === "about" && !aboutUs.trim()) {
       Alert.alert("About Us Required", "Please tell others a bit about you before continuing.");
       return;
     }
 
-    if (step === 14) {
+    if (currentKey === "career") {
       const isGroup = accountType === "group";
       const careerMembers = [
         { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), show: true, i: 0 },
@@ -517,10 +534,6 @@ export default function OnboardingScreen() {
     );
   }
 
-  const stepLabels = [
-    "Account", "Names", "Emails", "Security", "Age", "Location", "Photo",
-    "Interests", "Matching", "Vibe", "Goals", "Availability", "About", "Career", "Details"
-  ];
 
   return (
     <>
@@ -586,7 +599,7 @@ export default function OnboardingScreen() {
             ))}
           </View>
           <View style={styles.stepLabelWrap}>
-            <Text style={styles.stepLabel}>{stepLabels[step - 1]}</Text>
+            <Text style={styles.stepLabel}>{STEP_LABELS[currentKey]}</Text>
           </View>
         </View>
 
@@ -596,13 +609,13 @@ export default function OnboardingScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {step === 1 && (
+          {currentKey === "account" && (
             <StepAccountType
               selected={accountType}
               onSelect={(t) => { Haptics.selectionAsync(); setAccountType(t); }}
             />
           )}
-          {step === 2 && (
+          {currentKey === "names" && (
             <StepNames
               colors={colors}
               accountType={accountType}
@@ -620,7 +633,7 @@ export default function OnboardingScreen() {
               onName5={setName5}
             />
           )}
-          {step === 3 && (
+          {currentKey === "emails" && (
             <StepEmails
               accountType={accountType}
               name1={name1}
@@ -640,7 +653,7 @@ export default function OnboardingScreen() {
               onEmail5={setEmail5}
             />
           )}
-          {step === 4 && (
+          {currentKey === "security" && (
             <StepPasswords
               accountType={accountType}
               name1={name1}
@@ -660,7 +673,7 @@ export default function OnboardingScreen() {
               onPassword5={setPassword5}
             />
           )}
-          {step === 5 && (
+          {currentKey === "age" && (
             <StepAgeVerification
               accountType={accountType}
               name1={name1}
@@ -680,20 +693,20 @@ export default function OnboardingScreen() {
               onDob5={setDob5}
             />
           )}
-          {step === 6 && (
+          {currentKey === "location" && (
             <StepLocation
               location={location}
               onLocation={setLocation}
             />
           )}
-          {step === 7 && (
+          {currentKey === "photo" && (
             <StepProfilePhoto
               accountType={accountType}
               photo={profilePhoto}
               onPhoto={setProfilePhoto}
             />
           )}
-          {step === 8 && (
+          {currentKey === "interests" && (
             <StepInterests
               colors={colors}
               accountType={accountType}
@@ -701,14 +714,14 @@ export default function OnboardingScreen() {
               onToggle={toggleInterest}
             />
           )}
-          {step === 9 && (
+          {currentKey === "matching" && (
             <StepMatchingInterests
               accountType={accountType}
               selected={selectedMatchingInterests}
               onToggle={toggleMatchingInterest}
             />
           )}
-          {step === 10 && (
+          {currentKey === "vibe" && (
             <StepVibe
               colors={colors}
               accountType={accountType}
@@ -716,7 +729,7 @@ export default function OnboardingScreen() {
               onToggle={toggleVibe}
             />
           )}
-          {step === 11 && (
+          {currentKey === "goals" && (
             <StepGoals
               colors={colors}
               accountType={accountType}
@@ -724,13 +737,13 @@ export default function OnboardingScreen() {
               onToggle={toggleMatchType}
             />
           )}
-          {step === 12 && (
+          {currentKey === "availability" && (
             <StepAvailability
               selected={selectedAvailability}
               onToggle={toggleAvailability}
             />
           )}
-          {step === 13 && (
+          {currentKey === "about" && (
             <StepAbout
               colors={colors}
               accountType={accountType}
@@ -738,7 +751,7 @@ export default function OnboardingScreen() {
               onChange={setAboutUs}
             />
           )}
-          {step === 14 && (
+          {currentKey === "career" && (
             <StepCareer
               accountType={accountType}
               name1={name1}
@@ -757,7 +770,7 @@ export default function OnboardingScreen() {
               }
             />
           )}
-          {step === 15 && showDetails && (
+          {currentKey === "details" && (
             <StepDetails
               accountType={accountType}
               relationshipStatus={relationshipStatus}
