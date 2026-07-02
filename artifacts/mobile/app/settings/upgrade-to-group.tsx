@@ -74,7 +74,10 @@ export default function UpgradeToGroupScreen() {
 
   const trimmedNewNames = members.map((m) => m.name.trim()).filter(Boolean);
   const nameClash = !!groupName.trim() && isAccountNameTaken(groupName.trim(), existingName);
-  const canSubmit = trimmedNewNames.length >= 1 && !nameClash && !submitting;
+  const allMembersComplete = members.every(
+    (m) => !!m.name.trim() && !!m.email.trim() && !!m.password,
+  );
+  const canSubmit = trimmedNewNames.length >= 1 && allMembersComplete && !nameClash && !submitting;
 
   async function handleUpgrade() {
     if (!profile || submitting) return;
@@ -90,41 +93,40 @@ export default function UpgradeToGroupScreen() {
       return;
     }
 
-    // Validate any member who supplied login details, and reserve them.
+    // Every new member must supply a name, email and password. Validate & reserve.
     const credentialEntries: { email: string; password: string }[] = [];
     const seenEmails = new Set<string>();
     const seenPasswords = new Set<string>();
-    for (const m of members) {
+    for (let i = 0; i < members.length; i++) {
+      const m = members[i];
       const name = m.name.trim();
-      if (!name) continue;
       const email = m.email.trim();
       const password = m.password;
-      if (email || password) {
-        if (!email || !password) {
-          notify("Incomplete login", `Add both an email and password for ${name}, or leave both blank.`);
-          return;
-        }
-        const emailKey = email.toLowerCase();
-        if (seenEmails.has(emailKey)) {
-          notify("Duplicate email", `${email} is used by more than one member. Each member needs a unique email.`);
-          return;
-        }
-        if (seenPasswords.has(password)) {
-          notify("Duplicate password", `Each member needs a unique password. Please give ${name} a different one.`);
-          return;
-        }
-        if (await isEmailRegistered(email)) {
-          notify("Email already in use", `${email} is already registered to another account.`);
-          return;
-        }
-        if (await isPasswordRegistered(password)) {
-          notify("Password already in use", `${name}'s password is already taken. Please choose a different one.`);
-          return;
-        }
-        seenEmails.add(emailKey);
-        seenPasswords.add(password);
-        credentialEntries.push({ email, password });
+      const label = name || `Member ${existingNames.length + i + 1}`;
+      if (!name || !email || !password) {
+        notify("Details required", `Add a name, email and password for ${label}.`);
+        return;
       }
+      const emailKey = email.toLowerCase();
+      if (seenEmails.has(emailKey)) {
+        notify("Duplicate email", `${email} is used by more than one member. Each member needs a unique email.`);
+        return;
+      }
+      if (seenPasswords.has(password)) {
+        notify("Duplicate password", `Each member needs a unique password. Please give ${label} a different one.`);
+        return;
+      }
+      if (await isEmailRegistered(email)) {
+        notify("Email already in use", `${email} is already registered to another account.`);
+        return;
+      }
+      if (await isPasswordRegistered(password)) {
+        notify("Password already in use", `${label}'s password is already taken. Please choose a different one.`);
+        return;
+      }
+      seenEmails.add(emailKey);
+      seenPasswords.add(password);
+      credentialEntries.push({ email, password });
     }
 
     confirmDialog({
@@ -244,7 +246,7 @@ export default function UpgradeToGroupScreen() {
                 />
                 <TextInput
                   style={[s.input, s.inputSpaced]}
-                  placeholder="Email (optional — for their login)"
+                  placeholder="Email (for their login)"
                   placeholderTextColor="rgba(0,0,0,0.4)"
                   value={m.email}
                   onChangeText={(t) => setMember(m.key, { email: t })}
@@ -253,7 +255,7 @@ export default function UpgradeToGroupScreen() {
                 />
                 <TextInput
                   style={[s.input, s.inputSpaced]}
-                  placeholder="Password (optional)"
+                  placeholder="Password"
                   placeholderTextColor="rgba(0,0,0,0.4)"
                   value={m.password}
                   onChangeText={(t) => setMember(m.key, { password: t })}
