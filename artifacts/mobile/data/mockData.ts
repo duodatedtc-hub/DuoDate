@@ -41,7 +41,7 @@ export interface Couple {
   /** Weekly availability slots (e.g. "Sunday Brunch") shown to visitors. */
   availability?: string[];
   /** Business accounts: public details + external links (registration number is never shown). */
-  business?: { name?: string; industry?: string; description?: string; links?: BusinessLink[] };
+  business?: { name?: string; industry?: string; description?: string; links?: BusinessLink[]; logo?: string };
 }
 
 export interface Experience {

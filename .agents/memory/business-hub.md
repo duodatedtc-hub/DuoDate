@@ -21,7 +21,8 @@ description: How Business Hub buttons/links work and the two-image model for bus
 **Rule:** a business account has TWO independent images — the duo `profilePhoto` (people) and `business.logo` (brand). They must never be the same value.
 - **Why:** onboarding used to copy the logo into `profilePhoto` on verification, collapsing them into one. Removed so each is uploaded/edited separately.
 - **How to apply:** onboarding step 7 collects `profilePhoto`; `handleFinish` stores `business.logo` separately. profile.tsx has a business-only logo upload card (`accountType === "business"`) that does `updateProfile({ business: { ...profile.business, logo: uri } })`. Never re-add a logo→profilePhoto copy.
-- `business.logo` may be an emoji (legacy/mock) OR an image URI. Use the `isImageUri` helper (`/^(file|https?|data|content|assets-library|ph):/`) to decide between `<Image>` and `<Text>` — present in both business-hub.tsx and profile.tsx.
+- `business.logo` may be an emoji (legacy/mock) OR an image URI. Use the `isImageUri` helper (`/^(file|https?|data|content|assets-library|ph):/`) to decide between `<Image>` and `<Text>` — present in business-hub.tsx, profile.tsx, and the visitor profile couple/[id].tsx.
+- **Visitor profile mirrors the owner view for business accounts:** couple/[id].tsx renders BOTH avatars (duo `coverSrc`/`photoUrl` + `business.logo`) side-by-side and centers the identity block (same `identityRowCenter`/`avatarGroupCenter`/`identityMetaCenter`/`rowCenter`/`textCenter` styles as own profile), gated on `isBusiness`. The `Couple.business` type carries an optional `logo`, and `buildSelfCouple` must map `p.business.logo` or the `/couple/me` self-preview loses the logo. Non-business profiles stay single-avatar, left-aligned.
 
 # Ad multi-destination fan-out (compose)
 

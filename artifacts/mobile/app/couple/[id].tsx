@@ -45,6 +45,10 @@ import {
   compatTier,
 } from "@/hooks/useCompatibility";
 
+function isImageUri(value?: string): boolean {
+  return !!value && /^(file|https?|data|content|assets-library|ph):/.test(value);
+}
+
 async function openLink(raw?: string) {
   if (!raw) return;
   const url = /^https?:\/\//.test(raw) ? raw : `https://${raw}`;
@@ -143,6 +147,7 @@ function buildSelfCouple(p: MyProfile): Couple {
           industry: p.business.industry,
           description: p.business.description,
           links: p.business.links,
+          logo: p.business.logo,
         }
       : undefined,
   };
@@ -278,6 +283,7 @@ export default function CoupleDetailScreen() {
   const showMemberNames = !!memberNames && memberNames !== accountTitle;
   const coverSrc = (couple.photoUrl ? resolveMedia(couple.photoUrl) : undefined)
     ?? (isSelf ? coupleImage("couple_1") : mediaImage("venue_1"));
+  const isBusiness = couple.accountType === "business";
   const topBadge = coupleBadges[0];
 
   const compatColor =
@@ -439,30 +445,54 @@ export default function CoupleDetailScreen() {
         ) : null}
 
         {/* ─────────── IDENTITY ROW (avatar + name/meta) ─────────── */}
-        <View style={s.identityRow}>
-          <View style={s.avatarWrap}>
-            <View style={s.avatarRing}>
-              <View style={s.avatarInner}>
-                {coverSrc ? (
-                  <Image source={coverSrc} style={s.avatarPhoto} />
-                ) : (
-                  <LinearGradient
-                    colors={[couple.gradientColors[0], couple.gradientColors[1]]}
-                    style={s.avatarGrad}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                  >
-                    <Text style={s.avatarInitials}>{initials}</Text>
-                  </LinearGradient>
-                )}
+        {/* Business profiles mirror the owner's view: two side-by-side avatars
+            (duo photo + business logo), centered. */}
+        <View style={[s.identityRow, isBusiness && s.identityRowCenter]}>
+          <View style={isBusiness ? s.avatarGroupCenter : undefined}>
+            <View style={s.avatarWrap}>
+              <View style={s.avatarRing}>
+                <View style={s.avatarInner}>
+                  {coverSrc ? (
+                    <Image source={coverSrc} style={s.avatarPhoto} />
+                  ) : (
+                    <LinearGradient
+                      colors={[couple.gradientColors[0], couple.gradientColors[1]]}
+                      style={s.avatarGrad}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      <Text style={s.avatarInitials}>{initials}</Text>
+                    </LinearGradient>
+                  )}
+                </View>
               </View>
             </View>
+            {isBusiness && (
+              <View style={s.avatarWrap}>
+                <View style={s.avatarRing}>
+                  <View style={s.avatarInner}>
+                    {couple.business?.logo && isImageUri(couple.business.logo) ? (
+                      <Image source={{ uri: couple.business.logo }} style={s.avatarPhoto} />
+                    ) : (
+                      <View style={s.bizLogoEmojiWrap}>
+                        <Text style={s.bizLogoThumbEmoji}>{couple.business?.logo ?? "💼"}</Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              </View>
+            )}
           </View>
 
-          {/* NAME + META beside the avatar */}
-          <View style={s.identityMeta}>
-            <View style={s.nameRow}>
-              <Text style={s.names} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+          {/* NAME + META beside (or below, for business) the avatar */}
+          <View style={[s.identityMeta, isBusiness && s.identityMetaCenter]}>
+            <View style={[s.nameRow, isBusiness && s.rowCenter]}>
+              <Text
+                style={[s.names, isBusiness && s.textCenter]}
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
                 {accountTitle}
               </Text>
               <View style={[s.accountPill, { backgroundColor: accountPillColor, borderColor: "#000000"}]}>
@@ -474,26 +504,26 @@ export default function CoupleDetailScreen() {
             </View>
             {showMemberNames && (
               <Text
-                style={s.memberNames}
+                style={[s.memberNames, isBusiness && s.textCenter]}
                 numberOfLines={couple.accountType === "group" ? 2 : 1}
               >
                 {memberNames}
               </Text>
             )}
             {couple.vibe ? (
-              <View style={s.vibeRow}>
+              <View style={[s.vibeRow, isBusiness && s.rowCenter]}>
                 <Feather name="star" size={12} color="#4C29B3" />
                 <Text style={s.vibeText}>{couple.vibe}</Text>
               </View>
             ) : null}
             {couple.location ? (
-              <View style={s.vibeRow}>
+              <View style={[s.vibeRow, isBusiness && s.rowCenter]}>
                 <Feather name="map-pin" size={12} color="#34659E" />
                 <Text style={[s.vibeText, { color: "#000000" }]}>{couple.location} · {couple.distance}</Text>
               </View>
             ) : null}
             {couple.ages[0] > 0 ? (
-              <View style={s.vibeRow}>
+              <View style={[s.vibeRow, isBusiness && s.rowCenter]}>
                 <Feather name="users" size={12} color="#B3622E" />
                 <Text style={[s.vibeText, { color: "#000000" }]}>
                   {couple.ages[1] > 0 ? `${couple.ages[0]} & ${couple.ages[1]}` : `${couple.ages[0]}`}
@@ -1074,6 +1104,13 @@ const s = StyleSheet.create({
   previewBannerText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#4C29B3" },
 
   identityMeta: { flex: 1, gap: 6 },
+  identityMetaCenter: { alignItems: "center", flexGrow: 0, alignSelf: "stretch", marginTop: 4 },
+  identityRowCenter: { flexDirection: "column" },
+  avatarGroupCenter: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14 },
+  rowCenter: { justifyContent: "center" },
+  textCenter: { textAlign: "center" },
+  bizLogoEmojiWrap: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
+  bizLogoThumbEmoji: { fontSize: 34 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   names: { flexShrink: 1, fontSize: 19, fontFamily: "Inter_600SemiBold", color: TEXT, letterSpacing: -0.3 },
   memberNames: { fontSize: 13, fontFamily: "Inter_700Bold", color: TEXT, marginTop: -2 },
