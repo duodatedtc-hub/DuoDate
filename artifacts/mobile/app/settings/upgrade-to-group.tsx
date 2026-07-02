@@ -1,0 +1,353 @@
+import { Feather } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import React, { useMemo, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import PageHeader from "@/components/PageHeader";
+import { useApp } from "@/context/AppContext";
+import { confirmDialog, notify } from "@/utils/dialog";
+import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
+
+const UPGRADE_FEE = "£25";
+const MAX_NEW_MEMBERS = 3; // duo (2) + up to 3 = group of 5
+
+interface NewMember {
+  key: string;
+  name: string;
+  email: string;
+  password: string;
+}
+
+function blankMember(): NewMember {
+  return { key: Date.now().toString() + Math.random(), name: "", email: "", password: "" };
+}
+
+export default function UpgradeToGroupScreen() {
+  const insets = useSafeAreaInsets();
+  const { profile, updateProfile, saveCredentials, isEmailRegistered, isPasswordRegistered } = useApp();
+
+  const existingName = profile?.accountName?.trim() ?? "";
+  const [groupName, setGroupName] = useState(existingName);
+  const [members, setMembers] = useState<NewMember[]>([blankMember()]);
+  const [submitting, setSubmitting] = useState(false);
+
+  const isDuo = profile?.accountType === "friends";
+
+  const existingNames = useMemo(
+    () => [profile?.name1, profile?.name2].map((n) => n?.trim()).filter(Boolean) as string[],
+    [profile?.name1, profile?.name2],
+  );
+
+  function setMember(key: string, patch: Partial<NewMember>) {
+    setMembers((prev) => prev.map((m) => (m.key === key ? { ...m, ...patch } : m)));
+  }
+
+  function addMember() {
+    if (members.length >= MAX_NEW_MEMBERS) return;
+    Haptics.selectionAsync();
+    setMembers((prev) => [...prev, blankMember()]);
+  }
+
+  function removeMember(key: string) {
+    if (members.length <= 1) return;
+    Haptics.selectionAsync();
+    setMembers((prev) => prev.filter((m) => m.key !== key));
+  }
+
+  function applyNameSuggestion() {
+    const suggestion = suggestAccountName(groupName.trim(), existingName);
+    if (suggestion) {
+      Haptics.selectionAsync();
+      setGroupName(suggestion);
+    }
+  }
+
+  const trimmedNewNames = members.map((m) => m.name.trim()).filter(Boolean);
+  const nameClash = !!groupName.trim() && isAccountNameTaken(groupName.trim(), existingName);
+  const canSubmit = trimmedNewNames.length >= 1 && !nameClash && !submitting;
+
+  async function handleUpgrade() {
+    if (!profile || submitting) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+    // At least one new member is required to form a group (duo = 2 → group ≥ 3).
+    if (trimmedNewNames.length < 1) {
+      notify("Add a member", "Add at least one new member to form a group.");
+      return;
+    }
+    if (nameClash) {
+      notify("Group name taken", "That group name is already in use. Try the suggested one.");
+      return;
+    }
+
+    // Validate any member who supplied login details, and reserve them.
+    const credentialEntries: { email: string; password: string }[] = [];
+    const seenEmails = new Set<string>();
+    const seenPasswords = new Set<string>();
+    for (const m of members) {
+      const name = m.name.trim();
+      if (!name) continue;
+      const email = m.email.trim();
+      const password = m.password;
+      if (email || password) {
+        if (!email || !password) {
+          notify("Incomplete login", `Add both an email and password for ${name}, or leave both blank.`);
+          return;
+        }
+        const emailKey = email.toLowerCase();
+        if (seenEmails.has(emailKey)) {
+          notify("Duplicate email", `${email} is used by more than one member. Each member needs a unique email.`);
+          return;
+        }
+        if (seenPasswords.has(password)) {
+          notify("Duplicate password", `Each member needs a unique password. Please give ${name} a different one.`);
+          return;
+        }
+        if (await isEmailRegistered(email)) {
+          notify("Email already in use", `${email} is already registered to another account.`);
+          return;
+        }
+        if (await isPasswordRegistered(password)) {
+          notify("Password already in use", `${name}'s password is already taken. Please choose a different one.`);
+          return;
+        }
+        seenEmails.add(emailKey);
+        seenPasswords.add(password);
+        credentialEntries.push({ email, password });
+      }
+    }
+
+    confirmDialog({
+      title: "Upgrade to a group",
+      message:
+        `Your duo will become a group with ${existingNames.length + trimmedNewNames.length} members. ` +
+        `A one-time ${UPGRADE_FEE} upgrade fee applies, processed via your saved payment method. Continue?`,
+      confirmText: `Upgrade — ${UPGRADE_FEE}`,
+      onConfirm: async () => {
+        setSubmitting(true);
+        try {
+          if (credentialEntries.length) await saveCredentials(credentialEntries);
+          updateProfile({
+            accountType: "group",
+            groupMembers: [...(profile.groupMembers ?? []), ...trimmedNewNames],
+            accountName: groupName.trim() || profile.accountName,
+          });
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          notify("You're now a group!", "Your account has been upgraded. Welcome to group life.");
+          router.back();
+        } finally {
+          setSubmitting(false);
+        }
+      },
+    });
+  }
+
+  if (!isDuo) {
+    return (
+      <View style={s.container}>
+        <PageHeader title="Upgrade to Group" />
+        <View style={s.blocked}>
+          <View style={s.blockedIcon}>
+            <Feather name="users" size={22} color="#4C29B3" />
+          </View>
+          <Text style={s.blockedTitle}>Duo accounts only</Text>
+          <Text style={s.blockedSub}>
+            {profile?.accountType === "group"
+              ? "You're already a group account."
+              : "Only duo accounts can be upgraded to a group."}
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={s.container}>
+      <PageHeader title="Upgrade to Group" subtitle="Add members and grow your duo" />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <Text style={s.intro}>
+            Turn your duo into a group by adding new members. Groups can have up to
+            5 people in total and unlock group-wide matching and experiences.
+          </Text>
+
+          {/* Current members */}
+          <View style={s.card}>
+            <Text style={s.cardLabel}>Current members</Text>
+            <View style={s.chipRow}>
+              {existingNames.map((n) => (
+                <View key={n} style={s.chip}>
+                  <Feather name="user" size={12} color="#4C29B3" />
+                  <Text style={s.chipText}>{n}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* Group name */}
+          <View style={s.card}>
+            <Text style={s.cardLabel}>Group Name (optional)</Text>
+            <TextInput
+              style={s.input}
+              placeholder="e.g. The Powerpuff Girls, Wu Tang Clan"
+              placeholderTextColor="rgba(0,0,0,0.4)"
+              value={groupName}
+              onChangeText={setGroupName}
+              autoCapitalize="words"
+            />
+            {nameClash && (
+              <View style={s.warnRow}>
+                <Text style={s.warnText}>That name is taken.</Text>
+                <TouchableOpacity onPress={applyNameSuggestion} hitSlop={8}>
+                  <Text style={s.warnAction}>Use suggestion</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+
+          {/* New members */}
+          <View style={s.card}>
+            <View style={s.cardHeadRow}>
+              <Text style={s.cardLabel}>New members</Text>
+              <Text style={s.cardHint}>{existingNames.length + trimmedNewNames.length} / 5</Text>
+            </View>
+            {members.map((m, i) => (
+              <View key={m.key} style={[s.memberBlock, i > 0 && s.memberBlockTop]}>
+                <View style={s.memberHead}>
+                  <Text style={s.memberTitle}>Member {existingNames.length + i + 1}</Text>
+                  {members.length > 1 && (
+                    <TouchableOpacity onPress={() => removeMember(m.key)} hitSlop={8}>
+                      <Feather name="x" size={16} color="rgba(0,0,0,0.4)" />
+                    </TouchableOpacity>
+                  )}
+                </View>
+                <TextInput
+                  style={s.input}
+                  placeholder="First name"
+                  placeholderTextColor="rgba(0,0,0,0.4)"
+                  value={m.name}
+                  onChangeText={(t) => setMember(m.key, { name: t })}
+                  autoCapitalize="words"
+                />
+                <TextInput
+                  style={[s.input, s.inputSpaced]}
+                  placeholder="Email (optional — for their login)"
+                  placeholderTextColor="rgba(0,0,0,0.4)"
+                  value={m.email}
+                  onChangeText={(t) => setMember(m.key, { email: t })}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                />
+                <TextInput
+                  style={[s.input, s.inputSpaced]}
+                  placeholder="Password (optional)"
+                  placeholderTextColor="rgba(0,0,0,0.4)"
+                  value={m.password}
+                  onChangeText={(t) => setMember(m.key, { password: t })}
+                  secureTextEntry
+                />
+              </View>
+            ))}
+            {members.length < MAX_NEW_MEMBERS && (
+              <TouchableOpacity style={s.addRow} onPress={addMember} activeOpacity={0.8}>
+                <Feather name="plus" size={16} color="#4C29B3" />
+                <Text style={s.addText}>Add another member</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Payment */}
+          <View style={s.card}>
+            <View style={s.payRow}>
+              <View style={s.payIcon}>
+                <Feather name="credit-card" size={16} color="#B3622E" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.label}>Group upgrade fee</Text>
+                <Text style={s.sub}>One-time charge to your saved payment method</Text>
+              </View>
+              <Text style={s.payAmount}>{UPGRADE_FEE}</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[s.cta, !canSubmit && s.ctaDisabled]}
+            activeOpacity={0.9}
+            disabled={!canSubmit}
+            onPress={handleUpgrade}
+          >
+            <Feather name="users" size={16} color="#fff" />
+            <Text style={s.ctaText}>Upgrade to Group — {UPGRADE_FEE}</Text>
+          </TouchableOpacity>
+
+          <Text style={[s.note, { marginBottom: insets.bottom + 12 }]}>
+            Upgrading is permanent for this account. Your matches, posts and
+            circles stay with you.
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  content: { padding: 16, gap: 14 },
+  intro: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", lineHeight: 19, paddingHorizontal: 4 },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 16, borderWidth: 1, borderColor: "#000000", gap: 10 },
+  cardHeadRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  cardLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  cardHint: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.45)" },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    flexDirection: "row", alignItems: "center", gap: 5,
+    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(76,41,179,0.18)",
+    backgroundColor: "rgba(76,41,179,0.06)",
+  },
+  chipText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#000000" },
+  input: {
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.14)", borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 12, fontSize: 13,
+    fontFamily: "Inter_400Regular", color: "#000000",
+  },
+  inputSpaced: { marginTop: 8 },
+  memberBlock: { gap: 0 },
+  memberBlockTop: { marginTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(76,41,179,0.34)", paddingTop: 14 },
+  memberHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+  memberTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  addRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
+  addText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  warnRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 },
+  warnText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#B32922" },
+  warnAction: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  payRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  payIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(179,98,46,0.12)" },
+  label: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
+  payAmount: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  cta: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+    backgroundColor: "#4C29B3", borderRadius: 16, paddingVertical: 15, marginTop: 2,
+  },
+  ctaDisabled: { opacity: 0.45 },
+  ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  note: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", lineHeight: 18, paddingHorizontal: 4 },
+  blocked: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 10 },
+  blockedIcon: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(76,41,179,0.1)" },
+  blockedTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  blockedSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", textAlign: "center", lineHeight: 19 },
+});
