@@ -41,16 +41,16 @@ const STEP_LABELS: Record<StepKey, string> = {
 };
 
 const CAREERS = [
-  "Software Engineer", "Doctor", "Nurse", "Teacher", "Accountant",
-  "Lawyer", "Architect", "Designer", "Marketing Manager", "Sales Executive",
-  "Entrepreneur", "Consultant", "Financial Analyst", "Project Manager", "Product Manager",
-  "Data Scientist", "Civil Engineer", "Mechanical Engineer", "Electrician", "Plumber",
-  "Chef", "Photographer", "Artist", "Musician", "Writer",
-  "Journalist", "Pharmacist", "Dentist", "Veterinarian", "Psychologist",
-  "Social Worker", "Physiotherapist", "Personal Trainer", "Real Estate Agent", "Banker",
-  "Investor", "HR Manager", "Recruiter", "Operations Manager", "Business Analyst",
-  "UX Researcher", "Graphic Designer", "Interior Designer", "Fashion Designer", "Event Planner",
-  "Hairdresser", "Barista", "Police Officer", "Firefighter", "Student",
+  "Accountant", "Architect", "Artist", "Banker", "Barista",
+  "Business Analyst", "Chef", "Civil Engineer", "Consultant", "Data Scientist",
+  "Dentist", "Designer", "Doctor", "Electrician", "Entrepreneur",
+  "Event Planner", "Fashion Designer", "Financial Analyst", "Firefighter", "Graphic Designer",
+  "Hairdresser", "HR Manager", "Interior Designer", "Investor", "Journalist",
+  "Lawyer", "Marketing Manager", "Mechanical Engineer", "Musician", "Nurse",
+  "Operations Manager", "Personal Trainer", "Pharmacist", "Photographer", "Physiotherapist",
+  "Plumber", "Police Officer", "Product Manager", "Project Manager", "Psychologist",
+  "Real Estate Agent", "Recruiter", "Sales Executive", "Social Worker", "Software Engineer",
+  "Student", "Teacher", "UX Researcher", "Veterinarian", "Writer",
 ];
 const CAREER_OTHER = "Other";
 const CAREER_PREFER_NOT = "Prefer not to say";
