@@ -28,3 +28,18 @@ live in the `@duodate:credentials` store (never on `MyProfile`); emails are
 - Guard header rendering: business accounts have `name2 === ""` → derive `initials`
   and `displayName` with optional chaining; only render the ages row when `ages[0] > 0`
   (missing DOB yields age 0 via `ageFromDob`).
+
+## Self-preview media must be REAL, not the mock venue gallery
+
+The public profile's post grid uses a mock venue gallery (`venue_1..venue_5`) for
+other duos, but for `isSelf` it must render the owner's **actual** uploaded media
+from `AppContext.photos`/`photoCaptions` (with video detection + captions), plus a
+"No posts yet" empty state and a real post count — otherwise the preview lies.
+
+**Why:** the preview exists to show the owner exactly what visitors see; injecting
+stock venue photos for self makes it inaccurate.
+
+**How to apply:** `resolveMedia` must be URI-aware — uploaded media are `file:`/`http`
+URIs, not static asset keys, so route them to `{ uri }` (see `isMediaUri`) or they
+resolve to `undefined` and silently fall back to a venue image. The self avatar
+fallback (`coverSrc`) should be a person placeholder (`couple_1`), never `venue_1`.

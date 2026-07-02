@@ -7,6 +7,7 @@ import {
   Alert,
   Dimensions,
   Image,
+  type ImageSourcePropType,
   KeyboardAvoidingView,
   Linking,
   Modal,
@@ -86,6 +87,23 @@ function ageFromDob(dob?: string): number {
   return age > 0 ? age : 0;
 }
 
+/** A URI the OS can load directly (uploaded photo/video), vs. a static asset key. */
+function isMediaUri(value?: string): boolean {
+  return !!value && /^(file|https?|data|content|assets-library|ph):/.test(value);
+}
+
+function isVideoUri(uri: string): boolean {
+  const lower = uri.toLowerCase();
+  return lower.includes(".mp4") || lower.includes(".mov") || lower.includes(".m4v") || lower.includes("video");
+}
+
+type GalleryItem = {
+  key: string;
+  source: ImageSourcePropType | undefined;
+  video: boolean;
+  caption?: string;
+};
+
 // Build a public-profile Couple from the current user's own profile so the
 // owner can preview exactly what visitors see. Private onboarding data
 // (emails, passwords, business registration number) is intentionally excluded.
@@ -136,6 +154,7 @@ export default function CoupleDetailScreen() {
   const router = useRouter();
   const {
     profile, matches, liked, likeCouple, passCouple, unmatch, couples,
+    photos, photoCaptions,
     isPremium, remaining, promptUpgrade,
     isFollowing, followCouple, unfollowCouple, sendVibe, blockCouple, reportCouple,
     hasVibed, removeVibe,
@@ -174,16 +193,35 @@ export default function CoupleDetailScreen() {
   const tier = compatScore != null ? compatTier(compatScore) : null;
   const insights = !isSelf && profile && couple ? buildInsights(profile, couple) : [];
 
-  const galleryKeys = React.useMemo(() => {
-    if (!couple) return [] as string[];
+  const resolveMedia = React.useCallback(
+    (k: string): ImageSourcePropType | undefined =>
+      isMediaUri(k)
+        ? { uri: k }
+        : k.startsWith("couple_")
+          ? coupleImage(k)
+          : mediaImage(k),
+    [],
+  );
+  const galleryItems = React.useMemo<GalleryItem[]>(() => {
+    if (!couple) return [];
+    // Self-preview mirrors the owner's real uploaded media so the preview is
+    // accurate, rather than showing stock placeholder photos.
+    if (isSelf) {
+      return photos.map((uri) => ({
+        key: uri,
+        source: { uri },
+        video: isVideoUri(uri),
+        caption: photoCaptions[uri],
+      }));
+    }
+    // Other duos: deterministic mock venue gallery seeded by their cover photo.
     const venues = ["venue_1", "venue_2", "venue_3", "venue_4", "venue_5"];
     const idx = couples.findIndex((c) => c.id === couple.id);
     const start = (idx >= 0 ? idx : 0) % venues.length;
     const rotated = [...venues.slice(start), ...venues.slice(0, start)];
-    return [couple.photoUrl, ...rotated].filter(Boolean) as string[];
-  }, [couple]);
-  const resolveMedia = (k: string) =>
-    k.startsWith("couple_") ? coupleImage(k) : mediaImage(k);
+    const keys = [couple.photoUrl, ...rotated].filter(Boolean) as string[];
+    return keys.map((k) => ({ key: k, source: resolveMedia(k), video: false }));
+  }, [couple, isSelf, photos, photoCaptions, couples, resolveMedia]);
 
   // Deterministic, per-couple status badges (other duos — never "earned" dates).
   const coupleBadges = React.useMemo(() => {
@@ -236,7 +274,8 @@ export default function CoupleDetailScreen() {
   const hasAccountName = !!couple.duoName?.trim();
   const accountTitle = hasAccountName ? couple.duoName!.trim() : memberNames;
   const showMemberNames = !!memberNames && memberNames !== accountTitle;
-  const coverSrc = (couple.photoUrl ? resolveMedia(couple.photoUrl) : undefined) ?? mediaImage("venue_1");
+  const coverSrc = (couple.photoUrl ? resolveMedia(couple.photoUrl) : undefined)
+    ?? (isSelf ? coupleImage("couple_1") : mediaImage("venue_1"));
   const topBadge = coupleBadges[0];
 
   const compatColor =
@@ -353,7 +392,7 @@ export default function CoupleDetailScreen() {
   }
 
   const stats = [
-    { value: String(galleryKeys.length),  label: "Posts" },
+    { value: String(galleryItems.length),  label: "Posts" },
     { value: String(couple.interests.length), label: "Interests" },
     { value: String(couple.matchTypes.length), label: "Looking For" },
     ...(isSelf ? [] : [{ value: compatScore != null ? `${compatScore}%` : "—", label: "Match" }]),
@@ -873,26 +912,50 @@ export default function CoupleDetailScreen() {
             <Text style={s.gridTabText}>Posts</Text>
           </View>
           <View style={s.countPill}>
-            <Text style={s.countPillText}>{galleryKeys.length}</Text>
+            <Text style={s.countPillText}>{galleryItems.length}</Text>
           </View>
         </View>
 
-        <View style={s.mediaGrid}>
-          {galleryKeys.map((k, i) => {
-            const src = resolveMedia(k);
-            if (!src) return null;
-            return (
-              <TouchableOpacity
-                key={k + i}
-                style={s.mediaSlot}
-                onPress={() => setLightbox({ source: src, kind: "image" })}
-                activeOpacity={0.85}
-              >
-                <Image source={src} style={s.mediaImage} />
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        {isSelf && galleryItems.length === 0 ? (
+          <View style={s.mediaEmpty}>
+            <View style={s.mediaEmptyIcon}>
+              <Feather name="image" size={26} color="#4C29B3" />
+            </View>
+            <Text style={s.mediaEmptyTitle}>No posts yet</Text>
+            <Text style={s.mediaEmptySub}>
+              Photos and videos you add to your profile will appear here.
+            </Text>
+          </View>
+        ) : (
+          <View style={s.mediaGrid}>
+            {galleryItems.map((item, i) => {
+              if (!item.source) return null;
+              return (
+                <TouchableOpacity
+                  key={item.key + i}
+                  style={s.mediaSlot}
+                  onPress={() =>
+                    setLightbox({
+                      source: item.source!,
+                      kind: item.video ? "video" : "image",
+                      caption: item.caption,
+                    })
+                  }
+                  activeOpacity={0.85}
+                >
+                  <Image source={item.source} style={s.mediaImage} />
+                  {item.video && (
+                    <View style={s.videoOverlay}>
+                      <View style={s.playBtn}>
+                        <Feather name="play" size={12} color="#fff" />
+                      </View>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
 
       {/* ── SEND A VIBE SHEET ── */}
@@ -1054,6 +1117,43 @@ const s = StyleSheet.create({
   mediaGrid: { flexDirection: "row", flexWrap: "wrap", gap: MEDIA_GAP, paddingTop: 2 },
   mediaSlot: { width: MEDIA_SIZE, height: MEDIA_SIZE, overflow: "hidden", position: "relative", backgroundColor: "#ECE7F6" },
   mediaImage: { width: "100%", height: "100%", resizeMode: "cover" },
+  videoOverlay: { position: "absolute", top: 6, right: 6 },
+  playBtn: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mediaEmpty: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 34,
+    paddingHorizontal: 32,
+    marginHorizontal: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "rgba(0,0,0,0.08)",
+    backgroundColor: "#FAF8FF",
+  },
+  mediaEmptyIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(76,41,179,0.1)",
+    marginBottom: 12,
+  },
+  mediaEmptyTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000", marginBottom: 4 },
+  mediaEmptySub: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(0,0,0,0.5)",
+    textAlign: "center",
+    lineHeight: 18,
+  },
 
   // ── Body ──
   body: { paddingHorizontal: 20, paddingTop: 16, gap: 10 },
