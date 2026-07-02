@@ -21,6 +21,7 @@ const PREFS: Pref[] = [
   { key: "bookings", label: "Experience Reminders", sub: "Upcoming bookings & confirmations", icon: "calendar", color: "#B3622E" },
   { key: "circles", label: "Circle Activity", sub: "Updates from couples in your circles", icon: "users", color: "#248B3E" },
   { key: "challenges", label: "Weekly Challenges", sub: "New challenges & completions", icon: "flag", color: "#4C29B3" },
+  { key: "duoconnect", label: "Duo Connect", sub: "New private questions for your account", icon: "heart", color: "#4C29B3" },
   { key: "nearby", label: "Nearby Activity", sub: "What duos around you are up to", icon: "map-pin", color: "#E85D9E" },
   { key: "weekend", label: "Weekend Availability", sub: "Duos free the same weekend as you", icon: "calendar", color: "#248B3E" },
   { key: "recommendations", label: "Local Recommendations", sub: "New spots shared near you", icon: "star", color: "#B3622E" },
@@ -31,7 +32,7 @@ const PREFS: Pref[] = [
 const DEFAULTS: Record<string, boolean> = {
   matches: true, messages: true, bookings: true, circles: true,
   challenges: true, nearby: true, weekend: true, recommendations: true,
-  digest: true, promos: false,
+  duoconnect: true, digest: true, promos: false,
 };
 
 export default function NotificationsScreen() {

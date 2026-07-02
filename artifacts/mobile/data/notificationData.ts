@@ -7,7 +7,8 @@ export type NotificationType =
   | "challenge"
   | "weekend"
   | "recommendation"
-  | "nearby";
+  | "nearby"
+  | "duoconnect";
 
 export interface MockNotification {
   id: string;
@@ -37,6 +38,14 @@ export const MOCK_NOTIFICATIONS: MockNotification[] = [
     route: "/challenges",
   },
   { id: "n_vibe_c3", type: "vibe", coupleId: "c3", minutesAgo: 47 },
+  {
+    id: "n_duoconnect_daily",
+    type: "duoconnect",
+    minutesAgo: 55,
+    title: "A new Duo Connect question",
+    body: "A fresh question is ready — answer it together to reveal.",
+    route: "/duo-connect",
+  },
   {
     id: "n_weekend_free",
     type: "weekend",

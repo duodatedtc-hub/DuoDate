@@ -50,6 +50,7 @@ const TYPE_META: Record<
   weekend: { icon: "calendar", color: "#248B3E" },
   recommendation: { icon: "star", color: "#B3622E" },
   nearby: { icon: "map-pin", color: "#E85D9E" },
+  duoconnect: { icon: "heart", color: "#4C29B3" },
 };
 
 // Each notification row "shines" a different colour, cycling through this

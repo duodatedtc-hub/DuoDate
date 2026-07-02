@@ -36,6 +36,7 @@ import {
 } from "@/data/circleData";
 import type { SentVibe, ReceivedVibe } from "@/data/vibeData";
 import { USER_FOLLOWER_IDS } from "@/data/followData";
+import type { DuoQuestionType } from "@/data/duoConnectData";
 import {
   computeEarnedBadges,
   getBadge,
@@ -245,6 +246,7 @@ const STORAGE_KEYS = {
   MATCHES:       "@duodate:matches",
   CONVERSATIONS: "@duodate:conversations",
   HOUSE_CHAT:    "@duodate:houseChat",
+  DUO_CONNECT:   "@duodate:duoConnect",
   STREAK:        "@duodate:streak",
   LAST_OPEN:     "@duodate:lastOpen",
   CIRCLES:       "@duodate:circles",
@@ -362,6 +364,56 @@ export interface HouseMessage {
   text: string;
   senderName: string;
   timestamp: string;
+}
+
+// ── Duo Connect: private, members-only Q&A + challenges ──
+export interface DuoAnswerMedia {
+  uri: string;
+  kind: "image" | "video";
+}
+
+export interface DuoAnswer {
+  member: string;
+  type: DuoQuestionType;
+  text?: string;
+  choice?: string;
+  emojis?: string;
+  media?: DuoAnswerMedia;
+  at: string;
+}
+
+export interface DuoReaction {
+  member: string;
+  emoji: string;
+}
+
+export interface DuoComment {
+  id: string;
+  member: string;
+  text: string;
+  at: string;
+}
+
+export interface SentDuoQuestion {
+  id: string;
+  fromMember: string;
+  toMember: string; // a member name, or "everyone"
+  questionId?: string; // references the question bank
+  customPrompt?: string; // free-text prompt when not from the bank
+  type: DuoQuestionType;
+  category: string;
+  createdAt: string;
+}
+
+export interface DuoConnectState {
+  anchor: number; // rotation anchor for the shared 48h question
+  challengeAnchor: number; // rotation anchor for the weekly challenge
+  answers: Record<string, DuoAnswer[]>; // instanceId → answers (one per member)
+  reactions: Record<string, DuoReaction[]>; // instanceId → reactions
+  comments: Record<string, DuoComment[]>; // instanceId → comments
+  favourites: string[]; // favourited instanceIds
+  sent: SentDuoQuestion[]; // member-to-member sent questions
+  completedChallenges: string[]; // completed weekly challenge instanceIds
 }
 
 export interface BusinessAnalytics {
@@ -630,9 +682,41 @@ interface AppContextType {
   toggleRecommendationFollow: (id: string) => void;
   commentOnRecommendation: (id: string, text: string) => void;
   recommendationToBucketList: (id: string) => void;
+  // Duo Connect (private, members-only Q&A + challenges)
+  duoConnect: DuoConnectState;
+  answerDuoConnect: (instanceId: string, answer: DuoAnswer) => void;
+  reactDuoConnect: (instanceId: string, member: string, emoji: string) => void;
+  commentDuoConnect: (instanceId: string, member: string, text: string) => void;
+  toggleDuoFavourite: (instanceId: string) => void;
+  sendDuoQuestion: (input: {
+    fromMember: string;
+    toMember: string;
+    type: DuoQuestionType;
+    category: string;
+    questionId?: string;
+    customPrompt?: string;
+  }) => void;
+  completeWeeklyChallenge: (instanceId: string) => void;
 }
 
 const EMPTY_CIRCLES: Circles = { social: [], business: [], activity: [] };
+
+// A brand-new, empty Duo Connect state. The rotation anchors are pinned to the
+// creation time and persisted so the shared question/challenge windows stay
+// stable across app restarts.
+function freshDuoConnect(): DuoConnectState {
+  const now = Date.now();
+  return {
+    anchor: now,
+    challengeAnchor: now,
+    answers: {},
+    reactions: {},
+    comments: {},
+    favourites: [],
+    sent: [],
+    completedChallenges: [],
+  };
+}
 
 // ── Server ⇄ client model converters ──────────────────────────────────
 // The API returns array-based Profiles; the mobile app uses tuple-based
@@ -760,6 +844,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     INITIAL_CONVERSATIONS
   );
   const [houseMessages, setHouseMessages] = useState<HouseMessage[]>([]);
+  const [duoConnect, setDuoConnect] = useState<DuoConnectState>(freshDuoConnect);
   const [streakDays, setStreakDays] = useState(0);
   const [circles, setCircles] = useState<Circles>(EMPTY_CIRCLES);
   const [bookings, setBookings] = useState<Booking[]>(MOCK_BOOKINGS);
@@ -933,13 +1018,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (bizSwipesStr) setBusinessSwipes(JSON.parse(bizSwipesStr));
       if (bizMatchesStr) setBusinessMatches(JSON.parse(bizMatchesStr));
 
-      const [bucketStr, passportStr, communityStr] = await Promise.all([
+      const [bucketStr, passportStr, communityStr, duoConnectStr] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.BUCKET_LIST),
         AsyncStorage.getItem(STORAGE_KEYS.PASSPORT),
         AsyncStorage.getItem(STORAGE_KEYS.COMMUNITY),
+        AsyncStorage.getItem(STORAGE_KEYS.DUO_CONNECT),
       ]);
       if (bucketStr) setBucketList(JSON.parse(bucketStr));
       if (passportStr) setPassport(JSON.parse(passportStr));
+      if (duoConnectStr) {
+        // Merge over a fresh shape so newly-added fields are never undefined.
+        setDuoConnect({ ...freshDuoConnect(), ...JSON.parse(duoConnectStr) });
+      } else {
+        // Persist the seed once so the rotation anchors stay stable.
+        const seed = freshDuoConnect();
+        setDuoConnect(seed);
+        AsyncStorage.setItem(STORAGE_KEYS.DUO_CONNECT, JSON.stringify(seed));
+      }
       if (communityStr) {
         setCommunityQuestions(JSON.parse(communityStr));
       } else {
@@ -1130,11 +1225,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setProfile(fullProfile);
     setConversations(INITIAL_CONVERSATIONS);
     setHouseMessages([]);
+    const freshDuo = freshDuoConnect();
+    setDuoConnect(freshDuo);
     setCircles(EMPTY_CIRCLES);
     setBookings(MOCK_BOOKINGS);
     await Promise.all([
       AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(fullProfile)),
       AsyncStorage.setItem(STORAGE_KEYS.HOUSE_CHAT, JSON.stringify([])),
+      AsyncStorage.setItem(STORAGE_KEYS.DUO_CONNECT, JSON.stringify(freshDuo)),
       AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(INITIAL_CONVERSATIONS)),
       AsyncStorage.setItem(STORAGE_KEYS.CIRCLES, JSON.stringify(EMPTY_CIRCLES)),
       AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(MOCK_BOOKINGS)),
@@ -1339,6 +1437,108 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const updated = [...houseMessages, newMessage];
     setHouseMessages(updated);
     AsyncStorage.setItem(STORAGE_KEYS.HOUSE_CHAT, JSON.stringify(updated));
+  }
+
+  // ── Duo Connect mutators ──
+  // All persist synchronously inside the functional updater so rapid, back-to-
+  // back changes (e.g. several members answering in a row) never race.
+  function persistDuo(next: DuoConnectState) {
+    AsyncStorage.setItem(STORAGE_KEYS.DUO_CONNECT, JSON.stringify(next));
+    return next;
+  }
+
+  function answerDuoConnect(instanceId: string, answer: DuoAnswer) {
+    setDuoConnect((prev) => {
+      const existing = prev.answers[instanceId] ?? [];
+      // One answer per member — replace any previous answer from this member.
+      const others = existing.filter((a) => a.member !== answer.member);
+      return persistDuo({
+        ...prev,
+        answers: { ...prev.answers, [instanceId]: [...others, answer] },
+      });
+    });
+  }
+
+  function reactDuoConnect(instanceId: string, member: string, emoji: string) {
+    setDuoConnect((prev) => {
+      const existing = prev.reactions[instanceId] ?? [];
+      const mine = existing.find((r) => r.member === member);
+      // Tapping the same emoji removes it; a different one replaces it.
+      const withoutMine = existing.filter((r) => r.member !== member);
+      const next =
+        mine && mine.emoji === emoji
+          ? withoutMine
+          : [...withoutMine, { member, emoji }];
+      return persistDuo({
+        ...prev,
+        reactions: { ...prev.reactions, [instanceId]: next },
+      });
+    });
+  }
+
+  function commentDuoConnect(instanceId: string, member: string, text: string) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const comment: DuoComment = {
+      id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
+      member,
+      text: trimmed,
+      at: new Date().toISOString(),
+    };
+    setDuoConnect((prev) =>
+      persistDuo({
+        ...prev,
+        comments: {
+          ...prev.comments,
+          [instanceId]: [...(prev.comments[instanceId] ?? []), comment],
+        },
+      }),
+    );
+  }
+
+  function toggleDuoFavourite(instanceId: string) {
+    setDuoConnect((prev) => {
+      const has = prev.favourites.includes(instanceId);
+      return persistDuo({
+        ...prev,
+        favourites: has
+          ? prev.favourites.filter((id) => id !== instanceId)
+          : [...prev.favourites, instanceId],
+      });
+    });
+  }
+
+  function sendDuoQuestion(input: {
+    fromMember: string;
+    toMember: string;
+    type: DuoQuestionType;
+    category: string;
+    questionId?: string;
+    customPrompt?: string;
+  }) {
+    const sent: SentDuoQuestion = {
+      id: "sent-" + Date.now().toString() + Math.random().toString(36).slice(2, 7),
+      fromMember: input.fromMember,
+      toMember: input.toMember,
+      type: input.type,
+      category: input.category,
+      questionId: input.questionId,
+      customPrompt: input.customPrompt,
+      createdAt: new Date().toISOString(),
+    };
+    setDuoConnect((prev) =>
+      persistDuo({ ...prev, sent: [sent, ...prev.sent] }),
+    );
+  }
+
+  function completeWeeklyChallenge(instanceId: string) {
+    setDuoConnect((prev) => {
+      if (prev.completedChallenges.includes(instanceId)) return prev;
+      return persistDuo({
+        ...prev,
+        completedChallenges: [...prev.completedChallenges, instanceId],
+      });
+    });
   }
 
   function unmatch(coupleId: string) {
@@ -2759,6 +2959,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         passCouple,
         sendMessage,
         sendHouseMessage,
+        duoConnect,
+        answerDuoConnect,
+        reactDuoConnect,
+        commentDuoConnect,
+        toggleDuoFavourite,
+        sendDuoQuestion,
+        completeWeeklyChallenge,
         unmatch,
         addToCircle,
         removeFromCircle,

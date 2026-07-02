@@ -101,6 +101,7 @@ const MATCH_META: Record<string, { icon: string; label: string; color: string }>
 const SETTINGS_ROWS = [
   { icon: "edit-2",      label: "Edit Profile",    sub: "Update names, interests & vibe",  color: "#4C29B3" },
   { icon: "message-circle", label: "Account Chat", sub: "Private chat for your account holders", color: "#E85D9E" },
+  { icon: "heart",       label: "Duo Connect",     sub: "Private questions & games for your account", color: "#4C29B3" },
   { icon: "eye",         label: "Preview Profile",  sub: "See how visitors view your profile", color: "#4C29B3" },
   { icon: "layers",      label: "Discovery Display", sub: "Pick what shows on your discovery card", color: "#B3622E" },
   { icon: "check-square", label: "Bucket List",     sub: "Shared goals & adventures to tick off", color: "#4C29B3" },
@@ -440,6 +441,7 @@ export default function ProfileScreen() {
     switch (label) {
       case "Edit Profile":    router.push("/settings/edit-profile"); return;
       case "Account Chat":    router.push("/house-chat" as any); return;
+      case "Duo Connect":     router.push("/duo-connect" as any); return;
       case "Preview Profile": router.push("/couple/me" as any); return;
       case "Discovery Display": router.push("/settings/discovery-display" as any); return;
       case "Bucket List":     router.push("/bucket-list" as any); return;

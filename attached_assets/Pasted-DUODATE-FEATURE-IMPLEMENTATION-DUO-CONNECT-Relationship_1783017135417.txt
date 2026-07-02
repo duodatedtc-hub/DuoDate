@@ -1,0 +1,166 @@
+DUODATE FEATURE IMPLEMENTATION — "DUO CONNECT" (Relationship Building Questions)
+Implement a new in-app feature called Duo Connect.
+Duo Connect is a private, interactive feature designed exclusively for the members of the same DuoDate account. It helps Couples, Duos, and Groups strengthen their relationships through fun, meaningful, and thought-provoking questions and games.
+This feature is not public and is not visible to other users.
+Purpose
+Create a fun and engaging way for account members to:
+Learn more about one another
+Strengthen communication
+Laugh together
+Discover new things
+Reflect on memories
+Build stronger relationships
+The feature should encourage users to return to the app regularly and spend quality time together.
+Access
+Add a new section called:
+Duo Connect
+Accessible from:
+Profile
+Main Menu
+Home shortcuts (optional)
+Duo Connect Question
+Every two days, automatically generate a new Duo Connect question.
+Each Couple, Duo, or Group account receives one shared question every 48 hours.
+Members can answer independently before viewing each other's responses.
+Once everyone has answered:
+Reveal all answers simultaneously.
+Allow reactions and comments within the account.
+If one or more members have not yet answered, keep all responses hidden until everyone has participated.
+Send a Question
+Members can send questions directly to one another.
+Example:
+Alex sends a question to Jamie.
+Jamie receives a notification:
+"Alex has sent you a Duo Connect question."
+Jamie answers.
+Both responses are revealed together.
+Question Categories
+Include categories such as:
+❤️ Relationship
+😂 Funny
+🌍 Travel
+🍕 Food
+🎬 Entertainment
+🎵 Music
+🏡 Home
+👶 Family
+🎯 Goals
+💼 Career
+🧠 Deep Conversations
+💭 Memories
+✈ Dream Experiences
+🎲 Would You Rather
+🔥 This or That
+🎉 Random
+🧩 Personality
+🤝 Friendship
+🏆 Teamwork
+Question Types
+Support multiple formats:
+Text Response
+"What is your dream holiday?"
+Multiple Choice
+"What would you choose?"
+This or That
+Beach 🏖
+OR
+Mountains 🏔
+Ranking
+Rank favourite cuisines.
+Poll
+Vote between options.
+Emoji Reaction
+Choose only emojis.
+Photo Challenge
+"Take a photo of your favourite place."
+Video Response
+Record a short answer.
+Example Questions
+"What made you smile today?"
+"What should we do this weekend?"
+"Where should we travel next?"
+"What's one thing you appreciate about me?"
+"If we had £1 million, what would we do first?"
+"What's your favourite memory together?"
+"Who would survive longest on a deserted island?"
+"If we opened a business tomorrow, what would it be?"
+"What's one thing you've always wanted us to do?"
+"What song describes us?"
+Couples
+Relationship-focused questions.
+Examples:
+"What was your first impression of me?"
+"What's your favourite thing we do together?"
+"What date should we recreate?"
+Duos (Friends)
+Friendship-focused questions.
+Examples:
+"Which trip should we book next?"
+"Who's more competitive?"
+"What's our funniest memory?"
+Groups
+Group-focused questions.
+Examples:
+"What should our next group activity be?"
+"Who always arrives first?"
+"What's our best group memory?"
+Private Answers
+Each member answers privately.
+No one can see responses until everyone has submitted.
+Once complete:
+Display:
+Member Name
+Answer
+Reaction buttons
+Comment thread
+Duo Connect History
+Create a private timeline showing:
+Past questions
+Answers
+Photos
+Videos
+Favourite moments
+Users can:
+Search history
+Save favourites
+Revisit memories
+Weekly Relationship Challenge
+Every Monday:
+Issue one challenge.
+Examples:
+Cook dinner together.
+Watch a film.
+Visit somewhere new.
+Have a phone-free evening.
+Go for a walk.
+Complete together.
+Earn Duo Connect achievements.
+Fun Statistics
+Track:
+Questions answered
+Challenges completed
+Longest answering streak
+Favourite category
+Most active member
+Shared memories created
+Display these statistics on the Duo Connect dashboard.
+Notifications
+Notify users when:
+A new Duo Connect question is available (every two days).
+A member sends a question.
+Everyone has answered.
+A Weekly Challenge begins.
+A challenge is completed.
+Privacy
+Everything inside Duo Connect remains completely private to members of that account.
+Nothing is shared publicly unless users explicitly choose to create a Feed post or Story.
+Future Expansion
+Design the feature to support future additions such as:
+AI-generated questions based on interests
+Seasonal question packs
+Premium-exclusive question collections
+Couples counselling and communication exercises (optional)
+Business partner team-building questions
+Special event packs (Christmas, Valentine's Day, birthdays, anniversaries, holidays)
+Final Goal
+Create a polished, engaging, and private feature that gives Couples, Duos, and Groups a reason to spend quality time together inside DuoDate beyond social networking. Duo Connect should become a recurring habit, strengthen relationships, create lasting memories, and reinforce DuoDate's mission of helping people Connect. Socialise. Experience. Together.
