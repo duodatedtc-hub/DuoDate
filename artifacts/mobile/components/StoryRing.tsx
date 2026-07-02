@@ -24,7 +24,16 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
   const colors = useColors();
   const initial1 = (couple.names[0]?.[0] ?? "").toUpperCase();
   const initial2 = (couple.names[1]?.[0] ?? "").toUpperCase();
-  const displayName = isYours ? "Our Story" : couple.names[0];
+  const memberNames = couple.names[1]?.trim()
+    ? `${couple.names[0]} & ${couple.names[1]}`
+    : couple.names[0];
+  const isGroupLike =
+    couple.accountType === "group" || couple.accountType === "business";
+  const displayName = isYours
+    ? "Our Story"
+    : isGroupLike && couple.duoName?.trim()
+      ? couple.duoName.trim()
+      : memberNames;
   const ringColor = accountColor(couple.accountType);
   const borderColor = viewed ? colors.border : ringColor;
   const opacity = viewed ? 0.65 : 1;
@@ -88,7 +97,7 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
 
       <Text
         style={[ss.name, { color: viewed ? colors.mutedForeground : colors.foreground }]}
-        numberOfLines={1}
+        numberOfLines={2}
       >
         {displayName}
       </Text>
