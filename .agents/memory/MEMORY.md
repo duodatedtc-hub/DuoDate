@@ -29,6 +29,8 @@
 - [Duo detail fields](duo-detail-fields.md) — relationship/together(YYYY-MM)/kids/faith for couple+friends only, PUBLIC; optional pickers need explicit Clear for every account type, not just gated ones
 - [Chat collab vs product gating](chat-collab-product-gating.md) — collab requests are business→business only; product share is business→all users; gate chip AND handler
 - [Our Story Q&A](our-story-qa.md) — fixed 5-Q duoAnswers[] below About; duo→group word-swap; enforce 50-char in spec+client; reminder effect must dep on hydrated profile + ref-guard
+- [Bucket/Community/Passport](bucket-community-passport.md) — 3 linked frontend features; completeBucketItem auto-creates passport entry (dedup by sourceId); community persisted-on-first-load like receivedVibes
+- [setState read-back](setstate-updater-readback.md) — never read a var assigned inside a setState updater right after the call; compute from closure state first, then use for both updater + side effects
 - [Onboarding is minimal](onboarding-minimal.md) — onboarding = essentials only; enrichment (vibe/matchTypes/careers/availability/details) deferred to edit-profile; don't re-add without ask
 - [KeyboardAvoidingView under new arch](keyboard-avoiding-newarch.md) — newArchEnabled→edge-to-edge disables Android adjustResize; chat input screens need behavior="padding" on BOTH platforms, not undefined
 - [Account deletion & auth model](account-deletion-auth-model.md) — delete = AsyncStorage.clear()+signOut() then LET the guard route to sign-in (don't manually push onboarding); reset keeps session; wrap in try/finally

@@ -55,6 +55,24 @@ import {
   type CollabOpportunity,
   type CollabType,
 } from "@/data/businessData";
+import {
+  SEED_BUCKET_ITEMS,
+  SEED_PASSPORT_ENTRIES,
+  stampFor,
+  type BucketCategory,
+  type BucketListItem,
+  type BucketMedia,
+  type PassportEntry,
+  type PassportSource,
+  type Visibility,
+} from "@/data/bucketData";
+import {
+  MOCK_COMMUNITY_QUESTIONS,
+  type CommunityAuthor,
+  type CommunityCategory,
+  type CommunityQuestion,
+  type CommunityReply,
+} from "@/data/communityData";
 
 export type AccountType = "couple" | "friends" | "group" | "business";
 export type CircleCategory = "social" | "business" | "activity";
@@ -229,7 +247,15 @@ const STORAGE_KEYS = {
   BUSINESS_MATCHES: "@duodate:businessMatches",
   BUSINESS_POLL_VOTES: "@duodate:businessPollVotes",
   PREMIUM:       "@duodate:premium",
+  BUCKET_LIST:   "@duodate:bucketList",
+  PASSPORT:      "@duodate:passport",
+  COMMUNITY:     "@duodate:communityQuestions",
 };
+
+/** Local unique id — the app never uses the uuid package (breaks in Expo). */
+function nextLocalId(): string {
+  return Date.now().toString() + Math.random().toString(36).substr(2, 5);
+}
 
 export interface TravelMode {
   active: boolean;
@@ -473,6 +499,50 @@ interface AppContextType {
   earnedBadgeIds: string[];
   pendingBadge: BadgeDef | null;
   dismissBadgePrompt: () => void;
+  // Bucket List
+  bucketList: BucketListItem[];
+  addBucketItem: (input: {
+    title: string;
+    description?: string;
+    category: BucketCategory;
+    targetDate?: string;
+    location?: string;
+    visibility?: Visibility;
+  }) => void;
+  updateBucketItem: (
+    id: string,
+    patch: Partial<Pick<BucketListItem, "title" | "description" | "category" | "targetDate" | "location" | "visibility" | "notes">>,
+  ) => void;
+  deleteBucketItem: (id: string) => void;
+  toggleBucketVisibility: (id: string) => void;
+  reorderBucketItem: (id: string, direction: "up" | "down") => void;
+  completeBucketItem: (id: string, opts?: { media?: BucketMedia[]; notes?: string }) => void;
+  reopenBucketItem: (id: string) => void;
+  // DuoDate Passport
+  passport: PassportEntry[];
+  addPassportEntry: (input: {
+    name: string;
+    category: string;
+    dateCompleted?: string;
+    location?: string;
+    media?: BucketMedia[];
+    notes?: string;
+    source: PassportSource;
+    sourceId?: string;
+    emoji?: string;
+  }) => void;
+  updatePassportEntry: (id: string, patch: Partial<Pick<PassportEntry, "notes" | "hidden">>) => void;
+  togglePassportHidden: (id: string) => void;
+  removePassportEntry: (id: string) => void;
+  // Ask the Community
+  communityQuestions: CommunityQuestion[];
+  askQuestion: (input: { category: CommunityCategory; title: string; body?: string }) => void;
+  replyToQuestion: (qId: string, text: string) => void;
+  toggleQuestionLike: (qId: string) => void;
+  toggleReplyLike: (qId: string, replyId: string) => void;
+  toggleFollowQuestion: (qId: string) => void;
+  toggleSaveQuestion: (qId: string) => void;
+  reportQuestion: (qId: string) => void;
 }
 
 const EMPTY_CIRCLES: Circles = { social: [], business: [], activity: [] };
@@ -639,6 +709,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [claimedDeals, setClaimedDeals] = useState<string[]>([]);
   const [businessSwipes, setBusinessSwipes] = useState<Record<string, "interested" | "skip">>({});
   const [businessMatches, setBusinessMatches] = useState<string[]>([]);
+  const [bucketList, setBucketList] = useState<BucketListItem[]>(SEED_BUCKET_ITEMS);
+  const [passport, setPassport] = useState<PassportEntry[]>(SEED_PASSPORT_ENTRIES);
+  const [communityQuestions, setCommunityQuestions] = useState<CommunityQuestion[]>(MOCK_COMMUNITY_QUESTIONS);
 
   const [isPremium, setIsPremium] = useState(false);
 
@@ -762,6 +835,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (bizDealClaimsStr) setClaimedDeals(JSON.parse(bizDealClaimsStr));
       if (bizSwipesStr) setBusinessSwipes(JSON.parse(bizSwipesStr));
       if (bizMatchesStr) setBusinessMatches(JSON.parse(bizMatchesStr));
+
+      const [bucketStr, passportStr, communityStr] = await Promise.all([
+        AsyncStorage.getItem(STORAGE_KEYS.BUCKET_LIST),
+        AsyncStorage.getItem(STORAGE_KEYS.PASSPORT),
+        AsyncStorage.getItem(STORAGE_KEYS.COMMUNITY),
+      ]);
+      if (bucketStr) setBucketList(JSON.parse(bucketStr));
+      if (passportStr) setPassport(JSON.parse(passportStr));
+      if (communityStr) {
+        setCommunityQuestions(JSON.parse(communityStr));
+      } else {
+        // Persist the seed once so timestamps stay stable across restarts —
+        // otherwise "trending"/"recent" ordering would keep shifting.
+        setCommunityQuestions(MOCK_COMMUNITY_QUESTIONS);
+        AsyncStorage.setItem(STORAGE_KEYS.COMMUNITY, JSON.stringify(MOCK_COMMUNITY_QUESTIONS));
+      }
 
       const premiumStr = await AsyncStorage.getItem(STORAGE_KEYS.PREMIUM);
       if (premiumStr) setIsPremium(JSON.parse(premiumStr) === true);
@@ -1334,6 +1423,301 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setPostComments((prev) => {
       const updated = { ...prev, [postId]: [...(prev[postId] ?? []), comment] };
       AsyncStorage.setItem(STORAGE_KEYS.POST_COMMENTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  // ── Bucket List ────────────────────────────────────────────────────
+  function persistBucket(list: BucketListItem[]) {
+    AsyncStorage.setItem(STORAGE_KEYS.BUCKET_LIST, JSON.stringify(list));
+  }
+
+  function addBucketItem(input: {
+    title: string;
+    description?: string;
+    category: BucketCategory;
+    targetDate?: string;
+    location?: string;
+    visibility?: Visibility;
+  }) {
+    setBucketList((prev) => {
+      const item: BucketListItem = {
+        id: nextLocalId(),
+        title: input.title.trim(),
+        description: input.description?.trim() || undefined,
+        category: input.category,
+        targetDate: input.targetDate || undefined,
+        location: input.location?.trim() || undefined,
+        completed: false,
+        visibility: input.visibility ?? "public",
+        order: prev.length ? Math.max(...prev.map((b) => b.order)) + 1 : 0,
+        createdAt: new Date().toISOString(),
+      };
+      const updated = [...prev, item];
+      persistBucket(updated);
+      return updated;
+    });
+  }
+
+  function updateBucketItem(
+    id: string,
+    patch: Partial<Pick<BucketListItem, "title" | "description" | "category" | "targetDate" | "location" | "visibility" | "notes">>,
+  ) {
+    setBucketList((prev) => {
+      const updated = prev.map((b) => (b.id === id ? { ...b, ...patch } : b));
+      persistBucket(updated);
+      return updated;
+    });
+  }
+
+  function deleteBucketItem(id: string) {
+    setBucketList((prev) => {
+      const updated = prev.filter((b) => b.id !== id);
+      persistBucket(updated);
+      return updated;
+    });
+  }
+
+  function toggleBucketVisibility(id: string) {
+    setBucketList((prev) => {
+      const updated = prev.map((b) =>
+        b.id === id ? { ...b, visibility: b.visibility === "public" ? "private" : "public" } : b,
+      );
+      persistBucket(updated as BucketListItem[]);
+      return updated as BucketListItem[];
+    });
+  }
+
+  function reorderBucketItem(id: string, direction: "up" | "down") {
+    setBucketList((prev) => {
+      const active = prev.filter((b) => !b.completed).sort((a, b) => a.order - b.order);
+      const idx = active.findIndex((b) => b.id === id);
+      if (idx === -1) return prev;
+      const swapIdx = direction === "up" ? idx - 1 : idx + 1;
+      if (swapIdx < 0 || swapIdx >= active.length) return prev;
+      const a = active[idx];
+      const b = active[swapIdx];
+      const updated = prev.map((it) => {
+        if (it.id === a.id) return { ...it, order: b.order };
+        if (it.id === b.id) return { ...it, order: a.order };
+        return it;
+      });
+      persistBucket(updated);
+      return updated;
+    });
+  }
+
+  function completeBucketItem(id: string, opts?: { media?: BucketMedia[]; notes?: string }) {
+    const existing = bucketList.find((b) => b.id === id);
+    if (!existing || existing.completed) return;
+    const completed: BucketListItem = {
+      ...existing,
+      completed: true,
+      completedDate: new Date().toISOString(),
+      media: opts?.media?.length ? opts.media : existing.media,
+      notes: opts?.notes?.trim() || existing.notes,
+    };
+    setBucketList((prev) => {
+      const updated = prev.map((b) => (b.id === id ? completed : b));
+      persistBucket(updated);
+      return updated;
+    });
+    addPassportEntry({
+      name: completed.title,
+      category: completed.category,
+      dateCompleted: completed.completedDate,
+      location: completed.location,
+      media: completed.media,
+      notes: completed.notes,
+      source: "bucket",
+      sourceId: completed.id,
+    });
+  }
+
+  function reopenBucketItem(id: string) {
+    setBucketList((prev) => {
+      const updated = prev.map((b) =>
+        b.id === id ? { ...b, completed: false, completedDate: undefined } : b,
+      );
+      persistBucket(updated);
+      return updated;
+    });
+  }
+
+  // ── DuoDate Passport ───────────────────────────────────────────────
+  function persistPassport(list: PassportEntry[]) {
+    AsyncStorage.setItem(STORAGE_KEYS.PASSPORT, JSON.stringify(list));
+  }
+
+  function addPassportEntry(input: {
+    name: string;
+    category: string;
+    dateCompleted?: string;
+    location?: string;
+    media?: BucketMedia[];
+    notes?: string;
+    source: PassportSource;
+    sourceId?: string;
+    emoji?: string;
+  }) {
+    setPassport((prev) => {
+      // Never duplicate a stamp for the same linked source (e.g. a bucket item).
+      if (input.sourceId && prev.some((e) => e.sourceId === input.sourceId)) return prev;
+      const entry: PassportEntry = {
+        id: nextLocalId(),
+        name: input.name.trim(),
+        category: input.category,
+        emoji: input.emoji ?? stampFor(input.name, input.category),
+        dateCompleted: input.dateCompleted ?? new Date().toISOString(),
+        location: input.location,
+        media: input.media,
+        notes: input.notes,
+        hidden: false,
+        source: input.source,
+        sourceId: input.sourceId,
+      };
+      const updated = [entry, ...prev];
+      persistPassport(updated);
+      return updated;
+    });
+  }
+
+  function updatePassportEntry(id: string, patch: Partial<Pick<PassportEntry, "notes" | "hidden">>) {
+    setPassport((prev) => {
+      const updated = prev.map((e) => (e.id === id ? { ...e, ...patch } : e));
+      persistPassport(updated);
+      return updated;
+    });
+  }
+
+  function togglePassportHidden(id: string) {
+    setPassport((prev) => {
+      const updated = prev.map((e) => (e.id === id ? { ...e, hidden: !e.hidden } : e));
+      persistPassport(updated);
+      return updated;
+    });
+  }
+
+  function removePassportEntry(id: string) {
+    setPassport((prev) => {
+      const updated = prev.filter((e) => e.id !== id);
+      persistPassport(updated);
+      return updated;
+    });
+  }
+
+  // ── Ask the Community ──────────────────────────────────────────────
+  function persistCommunity(list: CommunityQuestion[]) {
+    AsyncStorage.setItem(STORAGE_KEYS.COMMUNITY, JSON.stringify(list));
+  }
+
+  function communityMeAuthor(): CommunityAuthor {
+    const name =
+      profile?.accountName?.trim() ||
+      (profile ? `${profile.name1}${profile.name2 ? ` & ${profile.name2}` : ""}` : "You");
+    return {
+      id: "me",
+      name,
+      accountType: profile?.accountType,
+      verified: !!(profile?.email1 && profile?.dob1),
+      business: profile?.accountType === "business",
+    };
+  }
+
+  function askQuestion(input: { category: CommunityCategory; title: string; body?: string }) {
+    setCommunityQuestions((prev) => {
+      const q: CommunityQuestion = {
+        id: nextLocalId(),
+        author: communityMeAuthor(),
+        category: input.category,
+        title: input.title.trim(),
+        body: input.body?.trim() || undefined,
+        timestamp: new Date().toISOString(),
+        lastActivity: new Date().toISOString(),
+        likes: 0,
+        likedByMe: false,
+        followedByMe: true,
+        savedByMe: false,
+        reported: false,
+        replies: [],
+      };
+      const updated = [q, ...prev];
+      persistCommunity(updated);
+      return updated;
+    });
+  }
+
+  function replyToQuestion(qId: string, text: string) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setCommunityQuestions((prev) => {
+      const updated = prev.map((q) => {
+        if (q.id !== qId) return q;
+        const reply: CommunityReply = {
+          id: nextLocalId(),
+          author: communityMeAuthor(),
+          text: trimmed,
+          timestamp: new Date().toISOString(),
+          likes: 0,
+          likedByMe: false,
+        };
+        return { ...q, lastActivity: new Date().toISOString(), replies: [...q.replies, reply] };
+      });
+      persistCommunity(updated);
+      return updated;
+    });
+  }
+
+  function toggleQuestionLike(qId: string) {
+    setCommunityQuestions((prev) => {
+      const updated = prev.map((q) =>
+        q.id === qId
+          ? { ...q, likedByMe: !q.likedByMe, likes: q.likes + (q.likedByMe ? -1 : 1) }
+          : q,
+      );
+      persistCommunity(updated);
+      return updated;
+    });
+  }
+
+  function toggleReplyLike(qId: string, replyId: string) {
+    setCommunityQuestions((prev) => {
+      const updated = prev.map((q) => {
+        if (q.id !== qId) return q;
+        return {
+          ...q,
+          replies: q.replies.map((r) =>
+            r.id === replyId
+              ? { ...r, likedByMe: !r.likedByMe, likes: r.likes + (r.likedByMe ? -1 : 1) }
+              : r,
+          ),
+        };
+      });
+      persistCommunity(updated);
+      return updated;
+    });
+  }
+
+  function toggleFollowQuestion(qId: string) {
+    setCommunityQuestions((prev) => {
+      const updated = prev.map((q) => (q.id === qId ? { ...q, followedByMe: !q.followedByMe } : q));
+      persistCommunity(updated);
+      return updated;
+    });
+  }
+
+  function toggleSaveQuestion(qId: string) {
+    setCommunityQuestions((prev) => {
+      const updated = prev.map((q) => (q.id === qId ? { ...q, savedByMe: !q.savedByMe } : q));
+      persistCommunity(updated);
+      return updated;
+    });
+  }
+
+  function reportQuestion(qId: string) {
+    setCommunityQuestions((prev) => {
+      const updated = prev.map((q) => (q.id === qId ? { ...q, reported: true } : q));
+      persistCommunity(updated);
       return updated;
     });
   }
@@ -1983,6 +2367,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         earnedBadgeIds,
         pendingBadge,
         dismissBadgePrompt,
+        bucketList,
+        addBucketItem,
+        updateBucketItem,
+        deleteBucketItem,
+        toggleBucketVisibility,
+        reorderBucketItem,
+        completeBucketItem,
+        reopenBucketItem,
+        passport,
+        addPassportEntry,
+        updatePassportEntry,
+        togglePassportHidden,
+        removePassportEntry,
+        communityQuestions,
+        askQuestion,
+        replyToQuestion,
+        toggleQuestionLike,
+        toggleReplyLike,
+        toggleFollowQuestion,
+        toggleSaveQuestion,
+        reportQuestion,
       }}
     >
       {children}

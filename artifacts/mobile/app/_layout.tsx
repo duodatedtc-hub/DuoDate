@@ -89,6 +89,10 @@ function RootLayoutNav() {
         <Stack.Screen name="settings/notifications" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="house-chat" options={{ headerShown: false, presentation: "card" }} />
+        <Stack.Screen name="bucket-list" options={{ headerShown: false, presentation: "card" }} />
+        <Stack.Screen name="passport" options={{ headerShown: false, presentation: "card" }} />
+        <Stack.Screen name="community/index" options={{ headerShown: false, presentation: "card" }} />
+        <Stack.Screen name="community/[id]" options={{ headerShown: false, presentation: "card" }} />
       </Stack>
 
       <UpgradePrompt

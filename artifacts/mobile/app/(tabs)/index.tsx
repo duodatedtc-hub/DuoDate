@@ -465,6 +465,13 @@ export default function FeedScreen() {
         <TouchableOpacity style={ss.composerIconBtn} activeOpacity={0.8} onPress={startPick}>
           <Feather name="image" size={18} color="#000" />
         </TouchableOpacity>
+        <TouchableOpacity
+          style={ss.composerIconBtn}
+          activeOpacity={0.8}
+          onPress={() => router.push("/community" as any)}
+        >
+          <Feather name="help-circle" size={18} color="#4C29B3" />
+        </TouchableOpacity>
       </View>
     </>
   );

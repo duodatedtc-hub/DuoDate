@@ -1,0 +1,373 @@
+import { Feather } from "@expo/vector-icons";
+import { Image } from "expo-image";
+import React, { useMemo, useState } from "react";
+import {
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import PageHeader from "@/components/PageHeader";
+import MediaView from "@/components/MediaView";
+import { useApp } from "@/context/AppContext";
+import type { PassportEntry } from "@/data/bucketData";
+import { confirmDialog } from "@/utils/dialog";
+
+const PURPLE = "#4C29B3";
+const BORDER = "#000000";
+
+function formatDate(iso?: string) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+const SOURCE_LABEL: Record<string, string> = {
+  bucket: "Bucket list",
+  experience: "Experience",
+  event: "Event",
+  venue: "Venue",
+};
+
+export default function PassportScreen() {
+  const insets = useSafeAreaInsets();
+  const { passport, updatePassportEntry, togglePassportHidden, removePassportEntry } = useApp();
+
+  const [showHidden, setShowHidden] = useState(false);
+  const [detail, setDetail] = useState<PassportEntry | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+
+  const visible = useMemo(
+    () =>
+      [...passport]
+        .filter((e) => showHidden || !e.hidden)
+        .sort((a, b) => (b.dateCompleted ?? "").localeCompare(a.dateCompleted ?? "")),
+    [passport, showHidden],
+  );
+
+  const totalCount = passport.length;
+  const categoryCount = new Set(passport.map((e) => e.category)).size;
+  const placeCount = new Set(
+    passport.map((e) => (e.location ?? "").trim().toLowerCase()).filter(Boolean),
+  ).size;
+
+  function openDetail(entry: PassportEntry) {
+    setDetail(entry);
+    setNoteDraft(entry.notes ?? "");
+  }
+
+  function saveNote() {
+    if (!detail) return;
+    updatePassportEntry(detail.id, { notes: noteDraft.trim() || undefined });
+    setDetail((prev) => (prev ? { ...prev, notes: noteDraft.trim() || undefined } : prev));
+  }
+
+  function onRemove(entry: PassportEntry) {
+    confirmDialog({
+      title: "Remove stamp",
+      message: `Remove "${entry.name}" from your passport?`,
+      confirmText: "Remove",
+      destructive: true,
+      onConfirm: () => {
+        removePassportEntry(entry.id);
+        setDetail(null);
+      },
+    });
+  }
+
+  return (
+    <View style={styles.container}>
+      <PageHeader title="DuoDate Passport" subtitle={`${totalCount} ${totalCount === 1 ? "stamp" : "stamps"} collected`} />
+
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Passport cover / stats */}
+        <View style={styles.cover}>
+          <View style={styles.coverTop}>
+            <Feather name="award" size={22} color="#fff" />
+            <Text style={styles.coverTitle}>Our Adventures</Text>
+          </View>
+          <Text style={styles.coverSub}>Every experience you complete earns a stamp.</Text>
+          <View style={styles.statsRow}>
+            <View style={styles.stat}>
+              <Text style={styles.statNum}>{totalCount}</Text>
+              <Text style={styles.statLabel}>Stamps</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.stat}>
+              <Text style={styles.statNum}>{categoryCount}</Text>
+              <Text style={styles.statLabel}>Categories</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.stat}>
+              <Text style={styles.statNum}>{placeCount}</Text>
+              <Text style={styles.statLabel}>Places</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Hidden toggle */}
+        {passport.some((e) => e.hidden) ? (
+          <TouchableOpacity
+            style={styles.hiddenToggle}
+            onPress={() => setShowHidden((s) => !s)}
+            activeOpacity={0.8}
+          >
+            <Feather name={showHidden ? "eye-off" : "eye"} size={14} color={PURPLE} />
+            <Text style={styles.hiddenToggleText}>
+              {showHidden ? "Hide private stamps" : "Show private stamps"}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+
+        {/* Stamp grid */}
+        {visible.length === 0 ? (
+          <View style={styles.empty}>
+            <Feather name="map-pin" size={28} color={PURPLE} />
+            <Text style={styles.emptyTitle}>No stamps yet</Text>
+            <Text style={styles.emptyText}>
+              Complete a bucket list goal or an experience to earn your first passport stamp.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.grid}>
+            {visible.map((entry) => (
+              <TouchableOpacity
+                key={entry.id}
+                style={styles.stamp}
+                onPress={() => openDetail(entry)}
+                activeOpacity={0.85}
+              >
+                <View style={styles.stampEmojiWrap}>
+                  <Text style={styles.stampEmoji}>{entry.emoji}</Text>
+                </View>
+                <Text style={styles.stampName} numberOfLines={2}>
+                  {entry.name}
+                </Text>
+                <Text style={styles.stampDate}>{formatDate(entry.dateCompleted)}</Text>
+                {entry.hidden ? (
+                  <View style={styles.stampLock}>
+                    <Feather name="lock" size={10} color="#fff" />
+                  </View>
+                ) : null}
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Detail modal */}
+      <Modal visible={!!detail} animationType="slide" transparent onRequestClose={() => setDetail(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
+            <View style={styles.sheetHandle} />
+            {detail ? (
+              <ScrollView showsVerticalScrollIndicator={false}>
+                <View style={styles.detailHead}>
+                  <Text style={styles.detailEmoji}>{detail.emoji}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.detailName}>{detail.name}</Text>
+                    <Text style={styles.detailMeta}>
+                      {SOURCE_LABEL[detail.source] ?? detail.source} · {formatDate(detail.dateCompleted)}
+                    </Text>
+                    {detail.location ? (
+                      <Text style={styles.detailMeta}>📍 {detail.location}</Text>
+                    ) : null}
+                  </View>
+                </View>
+
+                {detail.media && detail.media.length > 0 ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, marginTop: 14 }}>
+                    {detail.media.map((m, i) => (
+                      <MediaView
+                        key={i}
+                        uri={m.uri}
+                        kind={m.kind}
+                        style={styles.detailMedia}
+                        controls
+                      />
+                    ))}
+                  </ScrollView>
+                ) : null}
+
+                <Text style={styles.inputLabel}>Notes</Text>
+                <TextInput
+                  style={[styles.input, styles.inputMultiline]}
+                  value={noteDraft}
+                  onChangeText={setNoteDraft}
+                  onBlur={saveNote}
+                  placeholder="Add a memory…"
+                  placeholderTextColor="rgba(0,0,0,0.35)"
+                  multiline
+                />
+
+                <View style={styles.switchRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.switchLabel}>Keep this stamp private</Text>
+                    <Text style={styles.switchSub}>Private stamps stay off your public passport.</Text>
+                  </View>
+                  <Switch
+                    value={detail.hidden}
+                    onValueChange={() => {
+                      togglePassportHidden(detail.id);
+                      setDetail((prev) => (prev ? { ...prev, hidden: !prev.hidden } : prev));
+                    }}
+                    trackColor={{ true: PURPLE, false: "#ccc" }}
+                  />
+                </View>
+
+                <View style={styles.sheetActions}>
+                  <TouchableOpacity style={styles.removeBtn} onPress={() => onRemove(detail)} activeOpacity={0.85}>
+                    <Feather name="trash-2" size={15} color="#B32922" />
+                    <Text style={styles.removeBtnText}>Remove</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.saveBtn}
+                    onPress={() => {
+                      saveNote();
+                      setDetail(null);
+                    }}
+                    activeOpacity={0.9}
+                  >
+                    <Text style={styles.saveBtnText}>Done</Text>
+                  </TouchableOpacity>
+                </View>
+              </ScrollView>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  cover: {
+    margin: 16,
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: PURPLE,
+  },
+  coverTop: { flexDirection: "row", alignItems: "center", gap: 10 },
+  coverTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.3 },
+  coverSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)", marginTop: 6 },
+  statsRow: { flexDirection: "row", alignItems: "center", marginTop: 18 },
+  stat: { flex: 1, alignItems: "center" },
+  statDivider: { width: 1, height: 32, backgroundColor: "rgba(255,255,255,0.25)" },
+  statNum: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#fff" },
+  statLabel: { fontSize: 11.5, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.8)", marginTop: 2 },
+  hiddenToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 4,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#F7F4FF",
+  },
+  hiddenToggleText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: PURPLE },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: 12,
+    paddingTop: 8,
+  },
+  stamp: {
+    width: "33.333%",
+    padding: 6,
+    alignItems: "center",
+  },
+  stampEmojiWrap: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 2,
+    borderColor: PURPLE,
+    borderStyle: "dashed",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F7F4FF",
+  },
+  stampEmoji: { fontSize: 34 },
+  stampName: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#000", textAlign: "center", marginTop: 8 },
+  stampDate: { fontSize: 10.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 2 },
+  stampLock: {
+    position: "absolute",
+    top: 6,
+    right: 18,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  empty: { alignItems: "center", gap: 8, paddingVertical: 40, paddingHorizontal: 40 },
+  emptyTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000" },
+  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", textAlign: "center", lineHeight: 20 },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  sheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    maxHeight: "90%",
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  sheetHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "#ddd", marginBottom: 12 },
+  detailHead: { flexDirection: "row", alignItems: "center", gap: 14 },
+  detailEmoji: { fontSize: 44 },
+  detailName: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000" },
+  detailMeta: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginTop: 2 },
+  detailMedia: { width: 220, height: 220, borderRadius: 14, borderWidth: 1, borderColor: BORDER },
+  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000", marginTop: 18, marginBottom: 6 },
+  input: {
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: Platform.OS === "ios" ? 12 : 9,
+    fontSize: 14.5,
+    fontFamily: "Inter_400Regular",
+    color: "#000",
+    backgroundColor: "#fff",
+  },
+  inputMultiline: { minHeight: 72, textAlignVertical: "top" },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 },
+  switchLabel: { fontSize: 14, fontFamily: "Inter_500Medium", color: "#000" },
+  switchSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: 2 },
+  sheetActions: { flexDirection: "row", gap: 12, marginTop: 20, marginBottom: 8 },
+  removeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#B32922",
+    backgroundColor: "#fff",
+  },
+  removeBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#B32922" },
+  saveBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: "center", backgroundColor: PURPLE },
+  saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
+});

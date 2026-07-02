@@ -1,0 +1,119 @@
+DUODATE FEATURE IMPLEMENTATION PROMPT — BUCKET LISTS, COMMUNITY Q&A & DUODATE PASSPORT
+Implement the following three features into DuoDate. These should integrate seamlessly with the existing app design, branding, user accounts, Business Hub, and future Experiences Marketplace. Do not alter any existing functionality.
+1. Duo Bucket Lists
+Create a shared Bucket List feature for Couple, Duo, and Group accounts.
+Each account should have a dedicated Bucket List section accessible from their profile.
+Users can:
+Add bucket list items
+Edit items
+Delete items
+Mark items as completed
+Reorder items
+Choose whether items are Public or Private
+Each item should include:
+Title
+Description (optional)
+Category (Travel, Food, Adventure, Entertainment, Fitness, Culture, Business, Other)
+Optional target date
+Optional location
+Completion status
+Example items:
+Visit Paris
+Go skydiving
+Double date at a rooftop restaurant
+Attend a music festival
+Complete an escape room
+When an item is completed:
+Move it into a Completed Bucket List section
+Record the completion date
+Allow users to attach photos and videos
+Optionally create a feed post or story directly from the completed experience
+Future-proof this feature so completed bucket list items can automatically link with DuoDate Experiences bookings.
+2. Ask the Community
+Create a new community feature called Ask the Community.
+This should be accessible from the Feed and Community sections.
+Users can:
+Ask questions
+Browse community questions
+Search questions
+Filter by category
+Categories:
+Restaurants
+Travel
+Relationships
+Friendships
+Activities
+Parenting
+Business
+Fitness
+Entertainment
+General
+Users can:
+Like responses
+Reply to responses
+Follow questions
+Save questions
+Share questions
+Report inappropriate content
+Display:
+User profile
+Duo/Couple/Group name
+Verification badge
+Business badge (if applicable)
+Timestamp
+Include moderation tools using the existing reporting and community guideline systems.
+Trending and recently active questions should appear near the top.
+3. DuoDate Passport
+Create a new profile feature called DuoDate Passport.
+This acts as a digital collection of experiences completed by each Couple, Duo, or Group.
+Passport entries can be earned through:
+Booking DuoDate Experiences
+Completing Bucket List items
+Attending verified events
+Visiting participating venues
+Completing future challenges
+Example Passport Stamps:
+🍷 Wine Tasting
+🍕 Pizza Night
+🎳 Bowling
+🎭 Theatre
+🏕 Camping
+🏖 Beach Day
+🎶 Festival
+🍣 Sushi Night
+🏔 Hiking
+🚲 Cycling
+🎨 Art Gallery
+🎤 Live Music
+Each completed experience creates a passport entry showing:
+Experience name
+Category
+Date completed
+Location
+Photos/videos (optional)
+Notes (optional)
+Passport should display:
+Total experiences completed
+Categories completed
+Countries visited (future)
+Cities visited (future)
+Users can:
+View their own Passport
+View public Passports of other users
+Hide individual entries through privacy settings
+Future Integration
+Build all three features so they integrate with:
+DuoDate Experiences
+Feed
+Stories
+Profiles
+Business Hub
+Notifications
+Future achievements and badges
+Performance & Design
+Match DuoDate's existing UI and branding
+Ensure smooth performance across iOS and Android
+Synchronise across all linked users on Couple, Duo, and Group accounts
+Store all data securely with privacy controls
+Allow future expansion without redesigning the feature architecture
+Final Goal: Create three engaging features that encourage users to plan together, share knowledge with the community, and build a lasting record of their real-world experiences, increasing retention and reinforcing DuoDate's mission of helping people Connect. Socialise. Experience. Together.
