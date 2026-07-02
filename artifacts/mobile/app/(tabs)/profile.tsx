@@ -665,8 +665,7 @@ export default function ProfileScreen() {
                   activeOpacity={0.85}
                 >
                   <Feather name={meta.icon as any} size={13} color="#4C29B3" />
-                  <Text style={s.bizLinkPillText} numberOfLines={1}>{l.url.replace(/^https?:\/\//, "")}</Text>
-                  <Feather name="external-link" size={12} color="#4C29B3" />
+                  <Text style={s.bizLinkPillText} numberOfLines={1}>{meta.label}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -1779,11 +1778,11 @@ const s = StyleSheet.create({
   bizHubMiniText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" },
   bizLinksWrap: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginHorizontal: 16, marginTop: 10 },
   bizLinkPill: {
-    flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%",
-    paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999,
-    backgroundColor: "#F3EEFF", borderWidth: 1, borderColor: "#000000",
+    flexDirection: "row", alignItems: "center", gap: 5,
+    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10,
+    backgroundColor: "#F3EEFF", borderWidth: 1, borderColor: "rgba(76,41,179,0.18)",
   },
-  bizLinkPillText: { flexShrink: 1, fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  bizLinkPillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
 
   // Chips
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
