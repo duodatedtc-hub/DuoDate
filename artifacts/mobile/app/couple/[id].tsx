@@ -1193,7 +1193,7 @@ const s = StyleSheet.create({
   prefValue: { fontSize: 13, fontFamily: "Inter_500Medium", color: TEXT },
   availChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, borderWidth: 1, borderColor: "#000000", backgroundColor: "#fff" },
   availChipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
-  bizLinksWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  bizLinksWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" },
   bizLinkPill: {
     flexDirection: "row", alignItems: "center", gap: 5,
     paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10,
