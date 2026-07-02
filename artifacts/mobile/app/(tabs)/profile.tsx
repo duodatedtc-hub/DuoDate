@@ -105,6 +105,10 @@ const SETTINGS_ROWS = [
   { icon: "layers",      label: "Discovery Display", sub: "Pick what shows on your discovery card", color: "#B3622E" },
   { icon: "check-square", label: "Bucket List",     sub: "Shared goals & adventures to tick off", color: "#4C29B3" },
   { icon: "award",       label: "Passport",         sub: "Collect a stamp for every experience", color: "#B3622E" },
+  { icon: "flag",        label: "Weekly Challenge", sub: "A fresh dare for you both each week", color: "#4C29B3" },
+  { icon: "map-pin",     label: "Nearby Activity",  sub: "See what duos around you are up to", color: "#E85D9E" },
+  { icon: "calendar",    label: "Who's Free",       sub: "Find duos free this weekend",     color: "#248B3E" },
+  { icon: "star",        label: "Recommendations",  sub: "Local spots loved by the community", color: "#B3622E" },
   { icon: "calendar",    label: "My Bookings",      sub: "View your experience bookings",   color: "#34659E" },
   { icon: "bell",        label: "Notifications",    sub: "Alerts, reminders & updates",     color: "#B3622E" },
   { icon: "shield",      label: "Privacy & Safety", sub: "Block list, data & visibility",   color: "#248B3E" },
@@ -440,6 +444,10 @@ export default function ProfileScreen() {
       case "Discovery Display": router.push("/settings/discovery-display" as any); return;
       case "Bucket List":     router.push("/bucket-list" as any); return;
       case "Passport":        router.push("/passport" as any); return;
+      case "Weekly Challenge": router.push("/challenges" as any); return;
+      case "Nearby Activity": router.push("/nearby" as any); return;
+      case "Who's Free":      router.push("/weekend" as any); return;
+      case "Recommendations": router.push("/recommendations" as any); return;
       case "My Bookings":     router.push("/bookings"); return;
       case "Notifications":   router.push("/settings/notifications"); return;
       case "Privacy & Safety":router.push("/legal/safety"); return;

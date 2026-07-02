@@ -20,12 +20,18 @@ const PREFS: Pref[] = [
   { key: "messages", label: "Messages", sub: "New messages from your matches", icon: "message-circle", color: "#34659E" },
   { key: "bookings", label: "Experience Reminders", sub: "Upcoming bookings & confirmations", icon: "calendar", color: "#B3622E" },
   { key: "circles", label: "Circle Activity", sub: "Updates from couples in your circles", icon: "users", color: "#248B3E" },
+  { key: "challenges", label: "Weekly Challenges", sub: "New challenges & completions", icon: "flag", color: "#4C29B3" },
+  { key: "nearby", label: "Nearby Activity", sub: "What duos around you are up to", icon: "map-pin", color: "#E85D9E" },
+  { key: "weekend", label: "Weekend Availability", sub: "Duos free the same weekend as you", icon: "calendar", color: "#248B3E" },
+  { key: "recommendations", label: "Local Recommendations", sub: "New spots shared near you", icon: "star", color: "#B3622E" },
   { key: "digest", label: "Weekly Digest", sub: "New couples & experiences near you", icon: "mail", color: "#B39600" },
   { key: "promos", label: "Promotions & Tips", sub: "Offers, news and product updates", icon: "tag", color: "#B32922" },
 ];
 
 const DEFAULTS: Record<string, boolean> = {
-  matches: true, messages: true, bookings: true, circles: true, digest: true, promos: false,
+  matches: true, messages: true, bookings: true, circles: true,
+  challenges: true, nearby: true, weekend: true, recommendations: true,
+  digest: true, promos: false,
 };
 
 export default function NotificationsScreen() {

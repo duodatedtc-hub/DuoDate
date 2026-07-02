@@ -1,0 +1,608 @@
+import { Feather } from "@expo/vector-icons";
+import { Image } from "expo-image";
+import React, { useMemo, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import PageHeader from "@/components/PageHeader";
+import { useApp } from "@/context/AppContext";
+import {
+  challengeCategoryMeta,
+  DIFFICULTY_COLORS,
+  type ChallengeCompletion,
+} from "@/data/challengeData";
+import { notify } from "@/utils/dialog";
+import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
+
+const PURPLE = "#4C29B3";
+const BORDER = "#000000";
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const hrs = Math.floor(m / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const d = Math.floor(hrs / 24);
+  return `${d}d ago`;
+}
+
+export default function ChallengesScreen() {
+  const insets = useSafeAreaInsets();
+  const {
+    weeklyChallenge,
+    challengeCompletions,
+    joinedChallenges,
+    joinChallenge,
+    leaveChallenge,
+    completeChallenge,
+    toggleChallengeLike,
+    commentOnChallenge,
+  } = useApp();
+
+  const meta = challengeCategoryMeta(weeklyChallenge.category);
+  const joined = joinedChallenges.includes(weeklyChallenge.id);
+
+  const completions = useMemo(
+    () =>
+      challengeCompletions
+        .filter((c) => c.challengeId === weeklyChallenge.id)
+        .sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
+    [challengeCompletions, weeklyChallenge.id],
+  );
+
+  // Complete modal
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [cMedia, setCMedia] = useState<PickedMedia[]>([]);
+  const [cCaption, setCCaption] = useState("");
+  const [cFeed, setCFeed] = useState(true);
+  const [cStory, setCStory] = useState(false);
+
+  // Comment modal
+  const [commentOn, setCommentOn] = useState<ChallengeCompletion | null>(null);
+  const [commentText, setCommentText] = useState("");
+
+  function openComplete() {
+    setCMedia([]);
+    setCCaption("");
+    setCFeed(true);
+    setCStory(false);
+    setCompleteOpen(true);
+  }
+
+  async function addMedia(fromCamera: boolean) {
+    if (fromCamera) {
+      const m = await captureMedia();
+      if (m) setCMedia((prev) => [...prev, m]);
+    } else {
+      const m = await pickMediaMulti(6);
+      if (m.length) setCMedia((prev) => [...prev, ...m]);
+    }
+  }
+
+  function confirmComplete() {
+    const media = cMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
+    completeChallenge(weeklyChallenge, {
+      caption: cCaption.trim() || undefined,
+      media: media.length ? media : undefined,
+      shareToFeed: cFeed,
+      shareToStory: cStory,
+    });
+    setCompleteOpen(false);
+    notify("Challenge complete! 🎉", "Added to your DuoDate Passport.");
+  }
+
+  function submitComment() {
+    if (!commentOn) return;
+    commentOnChallenge(commentOn.id, commentText);
+    setCommentText("");
+    setCommentOn(null);
+  }
+
+  return (
+    <View style={styles.container}>
+      <PageHeader title="Weekly Challenge" subtitle="A fresh dare for you both, every Monday" />
+
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Featured challenge */}
+        <View style={styles.hero}>
+          <View style={styles.heroTopRow}>
+            <View style={[styles.emojiWrap, { backgroundColor: meta.color }]}>
+              <Text style={styles.emoji}>{weeklyChallenge.emoji}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroLabel}>THIS WEEK'S CHALLENGE</Text>
+              <Text style={styles.heroTitle}>{weeklyChallenge.title}</Text>
+            </View>
+          </View>
+
+          <Text style={styles.heroDesc}>{weeklyChallenge.description}</Text>
+
+          <View style={styles.badgeRow}>
+            <View style={[styles.badge, { backgroundColor: meta.color }]}>
+              <Feather name={meta.icon} size={12} color="#fff" />
+              <Text style={styles.badgeText}>{weeklyChallenge.category}</Text>
+            </View>
+            <View style={[styles.badge, { backgroundColor: DIFFICULTY_COLORS[weeklyChallenge.difficulty] }]}>
+              <Feather name="bar-chart-2" size={12} color="#fff" />
+              <Text style={styles.badgeText}>{weeklyChallenge.difficulty}</Text>
+            </View>
+            <View style={[styles.badge, styles.badgeGhost]}>
+              <Feather name="clock" size={12} color={PURPLE} />
+              <Text style={[styles.badgeText, { color: PURPLE }]}>{weeklyChallenge.estimatedTime}</Text>
+            </View>
+          </View>
+
+          {weeklyChallenge.suggestedLocations.length > 0 ? (
+            <View style={styles.suggestBox}>
+              <Text style={styles.suggestLabel}>Where to try it</Text>
+              <View style={styles.suggestChips}>
+                {weeklyChallenge.suggestedLocations.map((loc) => (
+                  <View key={loc} style={styles.suggestChip}>
+                    <Feather name="map-pin" size={11} color="rgba(0,0,0,0.6)" />
+                    <Text style={styles.suggestChipText}>{loc}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          <View style={styles.heroActions}>
+            {joined ? (
+              <TouchableOpacity
+                style={[styles.joinBtn, styles.joinedBtn]}
+                onPress={() => leaveChallenge(weeklyChallenge.id)}
+                activeOpacity={0.85}
+              >
+                <Feather name="check" size={15} color={PURPLE} />
+                <Text style={[styles.joinBtnText, { color: PURPLE }]}>Joined</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.joinBtn}
+                onPress={() => joinChallenge(weeklyChallenge.id)}
+                activeOpacity={0.85}
+              >
+                <Feather name="plus" size={15} color="#fff" />
+                <Text style={styles.joinBtnText}>Join challenge</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={styles.completeBtn} onPress={openComplete} activeOpacity={0.9}>
+              <Feather name="camera" size={15} color="#fff" />
+              <Text style={styles.completeBtnText}>Mark complete</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Completions feed */}
+        <View style={styles.feedHeader}>
+          <Text style={styles.feedTitle}>Completed by the community</Text>
+          <Text style={styles.feedCount}>{completions.length}</Text>
+        </View>
+
+        {completions.length === 0 ? (
+          <View style={styles.empty}>
+            <Feather name="award" size={26} color={PURPLE} />
+            <Text style={styles.emptyText}>Be the first duo to complete this challenge!</Text>
+          </View>
+        ) : (
+          completions.map((c) => (
+            <View key={c.id} style={styles.card}>
+              <View style={styles.cardTop}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>{c.author.name.charAt(0)}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={styles.nameRow}>
+                    <Text style={styles.authorName} numberOfLines={1}>{c.author.name}</Text>
+                    {c.author.verified ? (
+                      <Feather name="check-circle" size={13} color={PURPLE} />
+                    ) : null}
+                  </View>
+                  <Text style={styles.timeText}>{timeAgo(c.timestamp)}</Text>
+                </View>
+              </View>
+
+              {c.caption ? <Text style={styles.caption}>{c.caption}</Text> : null}
+
+              {c.media && c.media.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8, marginTop: 10 }}
+                >
+                  {c.media.map((m, i) => (
+                    <View key={i} style={styles.thumbWrap}>
+                      <Image source={{ uri: m.uri }} style={styles.thumb} contentFit="cover" />
+                      {m.kind === "video" ? (
+                        <View style={styles.playBadge}>
+                          <Feather name="play" size={12} color="#fff" />
+                        </View>
+                      ) : null}
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : null}
+
+              <View style={styles.socialRow}>
+                <TouchableOpacity
+                  style={styles.socialBtn}
+                  onPress={() => toggleChallengeLike(c.id)}
+                  activeOpacity={0.7}
+                >
+                  <Feather
+                    name="heart"
+                    size={16}
+                    color={c.likedByMe ? "#B32922" : "rgba(0,0,0,0.55)"}
+                  />
+                  <Text style={[styles.socialText, c.likedByMe && { color: "#B32922" }]}>{c.likes}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.socialBtn}
+                  onPress={() => {
+                    setCommentText("");
+                    setCommentOn(c);
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Feather name="message-circle" size={16} color="rgba(0,0,0,0.55)" />
+                  <Text style={styles.socialText}>{c.comments.length}</Text>
+                </TouchableOpacity>
+              </View>
+
+              {c.comments.length > 0 ? (
+                <View style={styles.comments}>
+                  {c.comments.map((cm) => (
+                    <View key={cm.id} style={styles.commentRow}>
+                      <Text style={styles.commentAuthor}>{cm.author.name}</Text>
+                      <Text style={styles.commentText}>{cm.text}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ))
+        )}
+      </ScrollView>
+
+      {/* Complete modal */}
+      <Modal visible={completeOpen} animationType="slide" transparent onRequestClose={() => setCompleteOpen(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Mark complete 🎉</Text>
+            <Text style={styles.sheetSub} numberOfLines={2}>{weeklyChallenge.title}</Text>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <Text style={styles.inputLabel}>Add photos or video (optional)</Text>
+              <View style={styles.mediaBtnRow}>
+                <TouchableOpacity style={styles.mediaBtn} onPress={() => addMedia(true)} activeOpacity={0.8}>
+                  <Feather name="camera" size={15} color={PURPLE} />
+                  <Text style={styles.mediaBtnText}>Camera</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.mediaBtn} onPress={() => addMedia(false)} activeOpacity={0.8}>
+                  <Feather name="image" size={15} color={PURPLE} />
+                  <Text style={styles.mediaBtnText}>Gallery</Text>
+                </TouchableOpacity>
+              </View>
+              {cMedia.length > 0 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                  {cMedia.map((m, i) => (
+                    <View key={i} style={styles.thumbWrap}>
+                      <Image source={{ uri: m.uri }} style={styles.thumb} contentFit="cover" />
+                      <TouchableOpacity
+                        style={styles.thumbRemove}
+                        onPress={() => setCMedia((prev) => prev.filter((_, j) => j !== i))}
+                      >
+                        <Feather name="x" size={11} color="#fff" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : null}
+
+              <Text style={styles.inputLabel}>Caption (optional)</Text>
+              <TextInput
+                style={[styles.input, styles.inputMultiline]}
+                value={cCaption}
+                onChangeText={setCCaption}
+                placeholder="How did it go?"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                multiline
+              />
+
+              <View style={styles.switchRow}>
+                <Text style={[styles.switchLabel, { flex: 1 }]}>Share to feed</Text>
+                <Switch value={cFeed} onValueChange={setCFeed} trackColor={{ true: PURPLE, false: "#ccc" }} />
+              </View>
+              <View style={styles.switchRow}>
+                <Text style={[styles.switchLabel, { flex: 1 }]}>Add to our Story (24h)</Text>
+                <Switch value={cStory} onValueChange={setCStory} trackColor={{ true: PURPLE, false: "#ccc" }} />
+              </View>
+              {cMedia.length === 0 && (cFeed || cStory) ? (
+                <Text style={styles.hintText}>Add media to share to your feed or story.</Text>
+              ) : null}
+            </ScrollView>
+
+            <View style={styles.sheetActions}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setCompleteOpen(false)} activeOpacity={0.8}>
+                <Text style={styles.cancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.saveBtn} onPress={confirmComplete} activeOpacity={0.9}>
+                <Text style={styles.saveBtnText}>Complete</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Comment modal */}
+      <Modal visible={!!commentOn} animationType="slide" transparent onRequestClose={() => setCommentOn(null)}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          <View style={styles.modalBackdrop}>
+            <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
+              <View style={styles.sheetHandle} />
+              <Text style={styles.sheetTitle}>Add a comment</Text>
+              <TextInput
+                style={[styles.input, styles.inputMultiline]}
+                value={commentText}
+                onChangeText={setCommentText}
+                placeholder="Say something nice…"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                multiline
+                autoFocus
+              />
+              <View style={styles.sheetActions}>
+                <TouchableOpacity style={styles.cancelBtn} onPress={() => setCommentOn(null)} activeOpacity={0.8}>
+                  <Text style={styles.cancelBtnText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.saveBtn, !commentText.trim() && styles.saveBtnDisabled]}
+                  onPress={submitComment}
+                  disabled={!commentText.trim()}
+                  activeOpacity={0.9}
+                >
+                  <Text style={styles.saveBtnText}>Post</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  hero: {
+    margin: 16,
+    padding: 18,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#F7F4FF",
+  },
+  heroTopRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  emojiWrap: {
+    width: 54,
+    height: 54,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emoji: { fontSize: 28 },
+  heroLabel: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    color: PURPLE,
+    letterSpacing: 0.6,
+  },
+  heroTitle: { fontSize: 19, fontFamily: "Inter_700Bold", color: "#000", marginTop: 3, letterSpacing: -0.3 },
+  heroDesc: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.7)", lineHeight: 20, marginTop: 14 },
+  badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  badgeGhost: { backgroundColor: "#fff", borderWidth: 1, borderColor: BORDER },
+  badgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  suggestBox: {
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(0,0,0,0.1)",
+  },
+  suggestLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.55)", marginBottom: 8 },
+  suggestChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  suggestChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  suggestChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.7)" },
+  heroActions: { flexDirection: "row", gap: 10, marginTop: 18 },
+  joinBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: "#15101F",
+  },
+  joinedBtn: { backgroundColor: "#fff", borderWidth: 1, borderColor: PURPLE },
+  joinBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  completeBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: PURPLE,
+  },
+  completeBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  feedHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginHorizontal: 16,
+    marginTop: 10,
+    marginBottom: 8,
+  },
+  feedTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000" },
+  feedCount: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.4)" },
+  empty: { alignItems: "center", gap: 8, paddingVertical: 30, paddingHorizontal: 30 },
+  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", textAlign: "center" },
+  card: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#fff",
+  },
+  cardTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+  avatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: PURPLE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  authorName: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000" },
+  timeText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
+  caption: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.8)", lineHeight: 20, marginTop: 10 },
+  thumbWrap: { width: 84, height: 84, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: BORDER },
+  thumb: { width: "100%", height: "100%" },
+  playBadge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  thumbRemove: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(0,0,0,0.65)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  socialRow: { flexDirection: "row", gap: 18, marginTop: 14 },
+  socialBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
+  socialText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
+  comments: { marginTop: 12, gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(0,0,0,0.08)" },
+  commentRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000" },
+  commentText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.75)", flex: 1 },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  sheet: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    maxHeight: "90%",
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  sheetHandle: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#ddd",
+    marginBottom: 12,
+  },
+  sheetTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000", marginBottom: 4 },
+  sheetSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginBottom: 8 },
+  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000", marginTop: 14, marginBottom: 6 },
+  input: {
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: Platform.OS === "ios" ? 12 : 9,
+    fontSize: 14.5,
+    fontFamily: "Inter_400Regular",
+    color: "#000",
+    backgroundColor: "#fff",
+  },
+  inputMultiline: { minHeight: 72, textAlignVertical: "top", marginTop: 6 },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 },
+  switchLabel: { fontSize: 14, fontFamily: "Inter_500Medium", color: "#000" },
+  mediaBtnRow: { flexDirection: "row", gap: 10, marginBottom: 10 },
+  mediaBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#F7F4FF",
+  },
+  mediaBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: PURPLE },
+  hintText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#B3622E", marginTop: 8 },
+  sheetActions: { flexDirection: "row", gap: 12, marginTop: 16 },
+  cancelBtn: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 13,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#fff",
+  },
+  cancelBtnText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000" },
+  saveBtn: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: PURPLE,
+  },
+  saveBtnDisabled: { opacity: 0.4 },
+  saveBtnText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
+});

@@ -32,6 +32,8 @@ interface NotificationRow {
   ts: number;
   /** Free users can't see who follows/vibes them — tapping prompts upgrade. */
   locked?: boolean;
+  /** Optional in-app route to open when tapped (feature notifications). */
+  route?: string;
 }
 
 const TYPE_META: Record<
@@ -44,6 +46,10 @@ const TYPE_META: Record<
   like: { icon: "thumbs-up", color: "#4C29B3" },
   message: { icon: "message-circle", color: "#34659E" },
   system: { icon: "bell", color: "#4C29B3" },
+  challenge: { icon: "flag", color: "#4C29B3" },
+  weekend: { icon: "calendar", color: "#248B3E" },
+  recommendation: { icon: "star", color: "#B3622E" },
+  nearby: { icon: "map-pin", color: "#E85D9E" },
 };
 
 // Each notification row "shines" a different colour, cycling through this
@@ -199,12 +205,22 @@ export default function NotificationsScreen() {
             : "Upgrade to reveal who sent it.",
           ts,
         });
-      } else {
+      } else if (n.type === "system") {
         rows.push({
           id: n.id,
           type: "system",
-          title: "Welcome to DuoDate",
-          body: "Discover couples near you in South London and start vibing.",
+          title: n.title ?? "Welcome to DuoDate",
+          body: n.body ?? "Discover couples near you in South London and start vibing.",
+          ts,
+        });
+      } else {
+        // Feature notifications (challenge / weekend / recommendation / nearby)
+        rows.push({
+          id: n.id,
+          type: n.type,
+          title: n.title ?? "New on DuoDate",
+          body: n.body ?? "Tap to explore what's new.",
+          route: n.route,
           ts,
         });
       }
@@ -224,6 +240,10 @@ export default function NotificationsScreen() {
       });
       return;
     }
+    if (row.route) {
+      router.push(row.route as never);
+      return;
+    }
     if (!row.couple) return;
     if (row.type === "message") router.push(`/chat/${row.couple.id}` as never);
     else router.push(`/couple/${row.couple.id}` as never);
@@ -232,7 +252,7 @@ export default function NotificationsScreen() {
   const renderItem = ({ item, index }: { item: NotificationRow; index: number }) => {
     const meta = TYPE_META[item.type];
     const shine = SHINE_COLORS[index % SHINE_COLORS.length];
-    const tappable = !!item.couple || !!item.locked;
+    const tappable = !!item.couple || !!item.locked || !!item.route;
     return (
       <TouchableOpacity
         style={[

@@ -456,6 +456,33 @@ export default function FeedScreen() {
         </View>
       </View>
 
+      {/* ── Quick shortcuts ── */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={ss.shortcutsScroll}
+        contentContainerStyle={ss.shortcutsContent}
+      >
+        {[
+          { label: "Weekly Challenge", icon: "flag", color: "#4C29B3", route: "/challenges" },
+          { label: "Nearby", icon: "map-pin", color: "#E85D9E", route: "/nearby" },
+          { label: "Who's Free", icon: "calendar", color: "#248B3E", route: "/weekend" },
+          { label: "Recommendations", icon: "star", color: "#B3622E", route: "/recommendations" },
+        ].map((sc) => (
+          <TouchableOpacity
+            key={sc.route}
+            style={ss.shortcutChip}
+            activeOpacity={0.85}
+            onPress={() => router.push(sc.route as any)}
+          >
+            <View style={[ss.shortcutIcon, { backgroundColor: sc.color }]}>
+              <Feather name={sc.icon as any} size={15} color="#fff" />
+            </View>
+            <Text style={ss.shortcutLabel} numberOfLines={1}>{sc.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
       {/* ── Composer ── */}
       <View style={ss.composerRow}>
         <TouchableOpacity style={ss.composerPrompt} activeOpacity={0.8} onPress={startCapture}>
@@ -1247,6 +1274,19 @@ const ss = StyleSheet.create({
   followChipTextActive: { color: "#000000" },
 
   // Composer strip
+  shortcutsScroll: { marginTop: 6 },
+  shortcutsContent: { paddingHorizontal: 20, gap: 10, paddingVertical: 2 },
+  shortcutChip: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    backgroundColor: "#fff", borderRadius: 20,
+    paddingLeft: 6, paddingRight: 14, paddingVertical: 6,
+    borderWidth: 1, borderColor: "#000000",
+  },
+  shortcutIcon: {
+    width: 28, height: 28, borderRadius: 14,
+    alignItems: "center", justifyContent: "center",
+  },
+  shortcutLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000" },
   composerRow: {
     flexDirection: "row", alignItems: "center", gap: 12,
     marginHorizontal: 20, marginTop: 8, marginBottom: 16,

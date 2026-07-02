@@ -73,6 +73,39 @@ import {
   type CommunityQuestion,
   type CommunityReply,
 } from "@/data/communityData";
+import {
+  getWeeklyChallenge,
+  seedChallengeCompletions,
+  type ChallengeAuthor,
+  type ChallengeComment,
+  type ChallengeCompletion,
+  type WeeklyChallenge,
+} from "@/data/challengeData";
+import {
+  SEED_NEARBY_ACTIVITY,
+  type NearbyActivity,
+  type NearbyComment,
+  type NearbyVisibility,
+} from "@/data/nearbyData";
+import {
+  SEED_WEEKEND_AVAILABILITY,
+  currentWeekendOf,
+  isWeekendActive,
+  type AvailabilityVisibility,
+  type TimeSlot,
+  type WeekendActivity,
+  type WeekendAvailability,
+  type WeekendDay,
+} from "@/data/weekendData";
+import {
+  SEED_RECOMMENDATIONS,
+  type PriceRange,
+  type RecommendCategory,
+  type RecommendComment,
+  type RecommendTags,
+  type Recommendation,
+  type SuitableFor,
+} from "@/data/recommendData";
 
 export type AccountType = "couple" | "friends" | "group" | "business";
 export type CircleCategory = "social" | "business" | "activity";
@@ -250,6 +283,13 @@ const STORAGE_KEYS = {
   BUCKET_LIST:   "@duodate:bucketList",
   PASSPORT:      "@duodate:passport",
   COMMUNITY:     "@duodate:communityQuestions",
+  CHALLENGE_COMPLETIONS: "@duodate:challengeCompletions",
+  CHALLENGE_JOINED: "@duodate:challengeJoined",
+  NEARBY:        "@duodate:nearbyActivity",
+  NEARBY_VISIBILITY: "@duodate:nearbyVisibility",
+  WEEKEND:       "@duodate:weekendAvailability",
+  MY_WEEKEND:    "@duodate:myWeekendAvailability",
+  RECOMMENDATIONS: "@duodate:recommendations",
 };
 
 /** Local unique id — the app never uses the uuid package (breaks in Expo). */
@@ -543,6 +583,53 @@ interface AppContextType {
   toggleFollowQuestion: (qId: string) => void;
   toggleSaveQuestion: (qId: string) => void;
   reportQuestion: (qId: string) => void;
+  // Weekly Challenges
+  weeklyChallenge: WeeklyChallenge;
+  challengeCompletions: ChallengeCompletion[];
+  joinedChallenges: string[];
+  joinChallenge: (challengeId: string) => void;
+  leaveChallenge: (challengeId: string) => void;
+  completeChallenge: (
+    challenge: WeeklyChallenge,
+    opts?: { caption?: string; media?: BucketMedia[]; shareToFeed?: boolean; shareToStory?: boolean },
+  ) => void;
+  toggleChallengeLike: (completionId: string) => void;
+  commentOnChallenge: (completionId: string, text: string) => void;
+  // Nearby Activity
+  nearbyActivity: NearbyActivity[];
+  nearbyVisibility: NearbyVisibility;
+  setNearbyVisibility: (v: NearbyVisibility) => void;
+  toggleNearbyLike: (id: string) => void;
+  toggleNearbySave: (id: string) => void;
+  commentOnNearby: (id: string, text: string) => void;
+  // Who's Free This Weekend
+  weekendAvailability: WeekendAvailability[];
+  myWeekendAvailability: WeekendAvailability | null;
+  setMyAvailability: (input: {
+    days: WeekendDay[];
+    slots: TimeSlot[];
+    activities: WeekendActivity[];
+    note?: string;
+    visibility: AvailabilityVisibility;
+  }) => void;
+  clearMyAvailability: () => void;
+  // Local Recommendations
+  recommendations: Recommendation[];
+  addRecommendation: (input: {
+    venueName: string;
+    category: RecommendCategory;
+    location: string;
+    description: string;
+    media?: BucketMedia[];
+    priceRange?: PriceRange;
+    suitableFor: SuitableFor[];
+    tags?: RecommendTags;
+  }) => void;
+  toggleRecommendationLike: (id: string) => void;
+  toggleRecommendationSave: (id: string) => void;
+  toggleRecommendationFollow: (id: string) => void;
+  commentOnRecommendation: (id: string, text: string) => void;
+  recommendationToBucketList: (id: string) => void;
 }
 
 const EMPTY_CIRCLES: Circles = { social: [], business: [], activity: [] };
@@ -712,6 +799,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [bucketList, setBucketList] = useState<BucketListItem[]>(SEED_BUCKET_ITEMS);
   const [passport, setPassport] = useState<PassportEntry[]>(SEED_PASSPORT_ENTRIES);
   const [communityQuestions, setCommunityQuestions] = useState<CommunityQuestion[]>(MOCK_COMMUNITY_QUESTIONS);
+  const weeklyChallenge = useMemo(() => getWeeklyChallenge(), []);
+  const [challengeCompletions, setChallengeCompletions] = useState<ChallengeCompletion[]>(
+    seedChallengeCompletions(weeklyChallenge.id),
+  );
+  const [joinedChallenges, setJoinedChallenges] = useState<string[]>([]);
+  const [nearbyActivity, setNearbyActivity] = useState<NearbyActivity[]>(SEED_NEARBY_ACTIVITY);
+  const [nearbyVisibility, setNearbyVisibilityState] = useState<NearbyVisibility>("everyone");
+  const [weekendAvailability, setWeekendAvailability] = useState<WeekendAvailability[]>(SEED_WEEKEND_AVAILABILITY);
+  const [myWeekendAvailability, setMyWeekendAvailability] = useState<WeekendAvailability | null>(null);
+  const [recommendations, setRecommendations] = useState<Recommendation[]>(SEED_RECOMMENDATIONS);
 
   const [isPremium, setIsPremium] = useState(false);
 
@@ -850,6 +947,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // otherwise "trending"/"recent" ordering would keep shifting.
         setCommunityQuestions(MOCK_COMMUNITY_QUESTIONS);
         AsyncStorage.setItem(STORAGE_KEYS.COMMUNITY, JSON.stringify(MOCK_COMMUNITY_QUESTIONS));
+      }
+
+      const [
+        challengeCompletionsStr, challengeJoinedStr, nearbyStr, nearbyVisStr,
+        weekendStr, myWeekendStr, recommendationsStr,
+      ] = await Promise.all([
+        AsyncStorage.getItem(STORAGE_KEYS.CHALLENGE_COMPLETIONS),
+        AsyncStorage.getItem(STORAGE_KEYS.CHALLENGE_JOINED),
+        AsyncStorage.getItem(STORAGE_KEYS.NEARBY),
+        AsyncStorage.getItem(STORAGE_KEYS.NEARBY_VISIBILITY),
+        AsyncStorage.getItem(STORAGE_KEYS.WEEKEND),
+        AsyncStorage.getItem(STORAGE_KEYS.MY_WEEKEND),
+        AsyncStorage.getItem(STORAGE_KEYS.RECOMMENDATIONS),
+      ]);
+      if (challengeCompletionsStr) {
+        setChallengeCompletions(JSON.parse(challengeCompletionsStr));
+      } else {
+        const seedC = seedChallengeCompletions(weeklyChallenge.id);
+        setChallengeCompletions(seedC);
+        AsyncStorage.setItem(STORAGE_KEYS.CHALLENGE_COMPLETIONS, JSON.stringify(seedC));
+      }
+      if (challengeJoinedStr) setJoinedChallenges(JSON.parse(challengeJoinedStr));
+      if (nearbyStr) {
+        setNearbyActivity(JSON.parse(nearbyStr));
+      } else {
+        setNearbyActivity(SEED_NEARBY_ACTIVITY);
+        AsyncStorage.setItem(STORAGE_KEYS.NEARBY, JSON.stringify(SEED_NEARBY_ACTIVITY));
+      }
+      if (nearbyVisStr) setNearbyVisibilityState(JSON.parse(nearbyVisStr));
+      if (weekendStr) {
+        // Drop availabilities whose weekend has fully passed.
+        const parsed: WeekendAvailability[] = JSON.parse(weekendStr);
+        const live = parsed.filter((w) => isWeekendActive(w.weekendOf));
+        setWeekendAvailability(live);
+        if (live.length !== parsed.length) {
+          AsyncStorage.setItem(STORAGE_KEYS.WEEKEND, JSON.stringify(live));
+        }
+      } else {
+        setWeekendAvailability(SEED_WEEKEND_AVAILABILITY);
+        AsyncStorage.setItem(STORAGE_KEYS.WEEKEND, JSON.stringify(SEED_WEEKEND_AVAILABILITY));
+      }
+      if (myWeekendStr) {
+        const mine: WeekendAvailability = JSON.parse(myWeekendStr);
+        // My availability expires after its weekend too.
+        if (isWeekendActive(mine.weekendOf)) {
+          setMyWeekendAvailability(mine);
+        } else {
+          AsyncStorage.removeItem(STORAGE_KEYS.MY_WEEKEND);
+        }
+      }
+      if (recommendationsStr) {
+        setRecommendations(JSON.parse(recommendationsStr));
+      } else {
+        setRecommendations(SEED_RECOMMENDATIONS);
+        AsyncStorage.setItem(STORAGE_KEYS.RECOMMENDATIONS, JSON.stringify(SEED_RECOMMENDATIONS));
       }
 
       const premiumStr = await AsyncStorage.getItem(STORAGE_KEYS.PREMIUM);
@@ -1722,6 +1874,313 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  // ── Weekly Challenges ──────────────────────────────────────────────
+  function challengeMeAuthor(): ChallengeAuthor {
+    const name =
+      profile?.accountName?.trim() ||
+      (profile ? `${profile.name1}${profile.name2 ? ` & ${profile.name2}` : ""}` : "You");
+    return {
+      id: "me",
+      name,
+      accountType: profile?.accountType,
+      verified: !!(profile?.email1 && profile?.dob1),
+    };
+  }
+
+  function persistChallengeCompletions(list: ChallengeCompletion[]) {
+    AsyncStorage.setItem(STORAGE_KEYS.CHALLENGE_COMPLETIONS, JSON.stringify(list));
+  }
+
+  function joinChallenge(challengeId: string) {
+    setJoinedChallenges((prev) => {
+      if (prev.includes(challengeId)) return prev;
+      const updated = [...prev, challengeId];
+      AsyncStorage.setItem(STORAGE_KEYS.CHALLENGE_JOINED, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function leaveChallenge(challengeId: string) {
+    setJoinedChallenges((prev) => {
+      const updated = prev.filter((c) => c !== challengeId);
+      AsyncStorage.setItem(STORAGE_KEYS.CHALLENGE_JOINED, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function completeChallenge(
+    challenge: WeeklyChallenge,
+    opts?: { caption?: string; media?: BucketMedia[]; shareToFeed?: boolean; shareToStory?: boolean },
+  ) {
+    const media = opts?.media?.length ? opts.media : undefined;
+    const completion: ChallengeCompletion = {
+      id: nextLocalId(),
+      challengeId: challenge.id,
+      author: challengeMeAuthor(),
+      caption: opts?.caption?.trim() || undefined,
+      media,
+      timestamp: new Date().toISOString(),
+      likes: 0,
+      likedByMe: false,
+      comments: [],
+    };
+    setChallengeCompletions((prev) => {
+      const updated = [completion, ...prev];
+      persistChallengeCompletions(updated);
+      return updated;
+    });
+    // Completed challenges contribute towards the DuoDate Passport.
+    addPassportEntry({
+      name: challenge.title,
+      category: challenge.category,
+      media,
+      notes: opts?.caption?.trim() || undefined,
+      source: "event",
+      sourceId: challenge.id,
+      emoji: challenge.emoji,
+    });
+    if (media && opts?.shareToFeed) {
+      addUserPost({
+        caption: `${challenge.emoji} Weekly Challenge: ${challenge.title}${opts.caption?.trim() ? ` — ${opts.caption.trim()}` : ""}`,
+        media: media[0],
+        mediaItems: media,
+      });
+    }
+    if (media && opts?.shareToStory) {
+      addStorySegment(media[0], `Challenge done: ${challenge.title}`);
+    }
+  }
+
+  function toggleChallengeLike(completionId: string) {
+    setChallengeCompletions((prev) => {
+      const updated = prev.map((c) =>
+        c.id === completionId
+          ? { ...c, likedByMe: !c.likedByMe, likes: c.likes + (c.likedByMe ? -1 : 1) }
+          : c,
+      );
+      persistChallengeCompletions(updated);
+      return updated;
+    });
+  }
+
+  function commentOnChallenge(completionId: string, text: string) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setChallengeCompletions((prev) => {
+      const updated = prev.map((c) => {
+        if (c.id !== completionId) return c;
+        const comment: ChallengeComment = {
+          id: nextLocalId(),
+          author: challengeMeAuthor(),
+          text: trimmed,
+          timestamp: new Date().toISOString(),
+        };
+        return { ...c, comments: [...c.comments, comment] };
+      });
+      persistChallengeCompletions(updated);
+      return updated;
+    });
+  }
+
+  // ── Nearby Activity ────────────────────────────────────────────────
+  function persistNearby(list: NearbyActivity[]) {
+    AsyncStorage.setItem(STORAGE_KEYS.NEARBY, JSON.stringify(list));
+  }
+
+  function setNearbyVisibility(v: NearbyVisibility) {
+    setNearbyVisibilityState(v);
+    AsyncStorage.setItem(STORAGE_KEYS.NEARBY_VISIBILITY, JSON.stringify(v));
+  }
+
+  function toggleNearbyLike(id: string) {
+    setNearbyActivity((prev) => {
+      const updated = prev.map((a) =>
+        a.id === id ? { ...a, likedByMe: !a.likedByMe, likes: a.likes + (a.likedByMe ? -1 : 1) } : a,
+      );
+      persistNearby(updated);
+      return updated;
+    });
+  }
+
+  function toggleNearbySave(id: string) {
+    setNearbyActivity((prev) => {
+      const updated = prev.map((a) => (a.id === id ? { ...a, savedByMe: !a.savedByMe } : a));
+      persistNearby(updated);
+      return updated;
+    });
+  }
+
+  function commentOnNearby(id: string, text: string) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setNearbyActivity((prev) => {
+      const updated = prev.map((a) => {
+        if (a.id !== id) return a;
+        const comment: NearbyComment = {
+          id: nextLocalId(),
+          author: { id: "me", name: challengeMeAuthor().name, accountType: profile?.accountType },
+          text: trimmed,
+          timestamp: new Date().toISOString(),
+        };
+        return { ...a, comments: [...a.comments, comment] };
+      });
+      persistNearby(updated);
+      return updated;
+    });
+  }
+
+  // ── Who's Free This Weekend ────────────────────────────────────────
+  function persistWeekend(list: WeekendAvailability[]) {
+    AsyncStorage.setItem(STORAGE_KEYS.WEEKEND, JSON.stringify(list));
+  }
+
+  function setMyAvailability(input: {
+    days: WeekendDay[];
+    slots: TimeSlot[];
+    activities: WeekendActivity[];
+    note?: string;
+    visibility: AvailabilityVisibility;
+  }) {
+    const weekendOf = currentWeekendOf();
+    const mine: WeekendAvailability = {
+      id: myWeekendAvailability?.id ?? nextLocalId(),
+      actor: {
+        id: "me",
+        name: challengeMeAuthor().name,
+        accountType: profile?.accountType,
+        verified: !!(profile?.email1 && profile?.dob1),
+        distanceKm: 0,
+        interests: profile?.interests,
+      },
+      weekendOf,
+      days: input.days,
+      slots: input.slots,
+      activities: input.activities,
+      note: input.note?.trim() || undefined,
+      visibility: input.visibility,
+      createdAt: new Date().toISOString(),
+    };
+    setMyWeekendAvailability(mine);
+    AsyncStorage.setItem(STORAGE_KEYS.MY_WEEKEND, JSON.stringify(mine));
+  }
+
+  function clearMyAvailability() {
+    setMyWeekendAvailability(null);
+    AsyncStorage.removeItem(STORAGE_KEYS.MY_WEEKEND);
+  }
+
+  // ── Local Recommendations ──────────────────────────────────────────
+  function recommendMeAuthor(): Recommendation["author"] {
+    return {
+      id: "me",
+      name: challengeMeAuthor().name,
+      accountType: profile?.accountType,
+      verified: !!(profile?.email1 && profile?.dob1),
+      business: profile?.accountType === "business",
+    };
+  }
+
+  function persistRecommendations(list: Recommendation[]) {
+    AsyncStorage.setItem(STORAGE_KEYS.RECOMMENDATIONS, JSON.stringify(list));
+  }
+
+  function addRecommendation(input: {
+    venueName: string;
+    category: RecommendCategory;
+    location: string;
+    description: string;
+    media?: BucketMedia[];
+    priceRange?: PriceRange;
+    suitableFor: SuitableFor[];
+    tags?: RecommendTags;
+  }) {
+    setRecommendations((prev) => {
+      const isBiz = profile?.accountType === "business";
+      const rec: Recommendation = {
+        id: nextLocalId(),
+        author: recommendMeAuthor(),
+        sponsored: isBiz,
+        venueName: input.venueName.trim(),
+        category: input.category,
+        location: input.location.trim(),
+        description: input.description.trim(),
+        media: input.media?.length ? input.media : undefined,
+        priceRange: input.priceRange,
+        suitableFor: input.suitableFor,
+        tags: input.tags ?? {},
+        likes: 0,
+        likedByMe: false,
+        saves: 0,
+        savedByMe: false,
+        followingAuthor: false,
+        comments: [],
+        createdAt: new Date().toISOString(),
+      };
+      const updated = [rec, ...prev];
+      persistRecommendations(updated);
+      return updated;
+    });
+  }
+
+  function toggleRecommendationLike(id: string) {
+    setRecommendations((prev) => {
+      const updated = prev.map((r) =>
+        r.id === id ? { ...r, likedByMe: !r.likedByMe, likes: r.likes + (r.likedByMe ? -1 : 1) } : r,
+      );
+      persistRecommendations(updated);
+      return updated;
+    });
+  }
+
+  function toggleRecommendationSave(id: string) {
+    setRecommendations((prev) => {
+      const updated = prev.map((r) =>
+        r.id === id ? { ...r, savedByMe: !r.savedByMe, saves: r.saves + (r.savedByMe ? -1 : 1) } : r,
+      );
+      persistRecommendations(updated);
+      return updated;
+    });
+  }
+
+  function toggleRecommendationFollow(id: string) {
+    setRecommendations((prev) => {
+      const updated = prev.map((r) => (r.id === id ? { ...r, followingAuthor: !r.followingAuthor } : r));
+      persistRecommendations(updated);
+      return updated;
+    });
+  }
+
+  function commentOnRecommendation(id: string, text: string) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setRecommendations((prev) => {
+      const updated = prev.map((r) => {
+        if (r.id !== id) return r;
+        const comment: RecommendComment = {
+          id: nextLocalId(),
+          author: recommendMeAuthor(),
+          text: trimmed,
+          timestamp: new Date().toISOString(),
+        };
+        return { ...r, comments: [...r.comments, comment] };
+      });
+      persistRecommendations(updated);
+      return updated;
+    });
+  }
+
+  function recommendationToBucketList(id: string) {
+    const rec = recommendations.find((r) => r.id === id);
+    if (!rec) return;
+    addBucketItem({
+      title: `Visit ${rec.venueName}`,
+      description: rec.description,
+      category: "Other",
+      location: rec.location,
+      visibility: "public",
+    });
+  }
+
   // ── Follow system ──────────────────────────────────────────────────
   function isFollowing(coupleId: string): boolean {
     return following.includes(coupleId);
@@ -2388,6 +2847,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleFollowQuestion,
         toggleSaveQuestion,
         reportQuestion,
+        weeklyChallenge,
+        challengeCompletions,
+        joinedChallenges,
+        joinChallenge,
+        leaveChallenge,
+        completeChallenge,
+        toggleChallengeLike,
+        commentOnChallenge,
+        nearbyActivity,
+        nearbyVisibility,
+        setNearbyVisibility,
+        toggleNearbyLike,
+        toggleNearbySave,
+        commentOnNearby,
+        weekendAvailability,
+        myWeekendAvailability,
+        setMyAvailability,
+        clearMyAvailability,
+        recommendations,
+        addRecommendation,
+        toggleRecommendationLike,
+        toggleRecommendationSave,
+        toggleRecommendationFollow,
+        commentOnRecommendation,
+        recommendationToBucketList,
       }}
     >
       {children}

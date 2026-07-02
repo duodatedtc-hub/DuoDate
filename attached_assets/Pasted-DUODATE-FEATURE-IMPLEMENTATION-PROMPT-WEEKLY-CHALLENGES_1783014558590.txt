@@ -1,0 +1,192 @@
+DUODATE FEATURE IMPLEMENTATION PROMPT — WEEKLY CHALLENGES, NEARBY ACTIVITY, WHO'S FREE THIS WEEKEND & LOCAL RECOMMENDATIONS
+Implement the following four engagement features into DuoDate. These features should integrate seamlessly with the existing Feed, Discover, Profiles, Stories, Passport, Bucket Lists, Business Hub, and future DuoDate Experiences. Maintain the current branding, colour palette, and professional design language.
+1. Weekly Challenges
+Create a recurring Weekly Challenges feature that encourages users to get out, socialise, and complete real-world activities.
+Weekly Challenge Hub
+Add a dedicated page accessible from the Home Feed and user profiles.
+Each Monday, automatically publish a new challenge.
+Examples:
+☕ Visit a new coffee shop
+🍕 Try a restaurant you've never been to
+🎳 Go bowling
+🥾 Complete a local walk
+🎭 Attend a theatre show
+🌳 Have a picnic
+🎨 Visit a museum
+🎶 Attend a live music event
+🍣 Try a new cuisine
+🚴 Go cycling together
+Each challenge includes:
+Title
+Description
+Suggested locations
+Difficulty
+Estimated time
+Category
+Users can:
+Join Challenge
+Mark Complete
+Upload photos/videos
+Share completion to Feed or Story
+Comment on other users' completions
+Like completed challenges
+Completed challenges should automatically contribute towards:
+DuoDate Passport
+Future achievements
+Activity history
+2. Nearby Activity Feed
+Create a new personalised Nearby Activity section.
+This should show real-time activity from nearby users while respecting privacy settings.
+Examples:
+Couples recently visited restaurants
+Duos completed bowling
+Groups attended festivals
+Businesses hosted events
+Users completed Weekly Challenges
+Friends checked into experiences
+Display:
+User profile
+Duo/Couple/Group name
+Activity
+Distance (approximate)
+Time posted
+Photos/videos if shared
+Privacy options:
+Visible to everyone
+Visible to connections only
+Hidden
+Location should remain approximate and never reveal exact addresses.
+Users can:
+Like
+Comment
+Save
+Share
+Open venue
+Open profile
+Future integration:
+DuoDate Experiences
+Local business promotions
+Venue recommendations
+3. Who's Free This Weekend
+Create a weekly social planning feature called Who's Free This Weekend?
+Every Thursday morning, prompt users:
+"Are you free this weekend?"
+Options:
+Friday
+Saturday
+Sunday
+Users can choose:
+Morning
+Afternoon
+Evening
+Late Night
+Users may also select:
+Coffee
+Drinks
+Dinner
+Walk
+Sports
+Live Music
+Festival
+Family Activities
+Networking
+Gaming
+Other
+Nearby users can browse who is available based on:
+Distance
+Interests
+Availability
+Existing Vibes
+Circles
+Users can:
+Send Invite
+Suggest Activity
+Start Chat
+Save for Later
+Availability automatically expires after the selected weekend.
+Privacy options:
+Friends only
+Connections only
+Public
+Hidden
+Send reminders:
+Thursday
+Friday afternoon
+Saturday morning
+4. Local Recommendations
+Create a community-driven Local Recommendations feature.
+Users can recommend:
+Restaurants
+Cafés
+Bars
+Walks
+Attractions
+Activities
+Gyms
+Parks
+Beaches
+Hidden Gems
+Family Activities
+Business Services
+Each recommendation includes:
+Venue name
+Category
+Location
+Description
+Photos/videos
+Price range (optional)
+Suitable for:
+Couples
+Duos
+Groups
+Families
+Business Networking
+Users can:
+Save recommendations
+Like
+Comment
+Share
+Add to Bucket List
+Book through DuoDate Experiences (future integration)
+Follow the recommender
+Display community metrics:
+Most Saved
+Most Liked
+Trending
+Recently Added
+Near You
+Allow filtering by:
+Distance
+Category
+Price
+Accessibility
+Family Friendly
+Dog Friendly
+Indoor/Outdoor
+Open Now
+Business accounts can recommend their own venues through the Business Hub, but these recommendations must be clearly labelled as Sponsored or Business Recommendation where applicable to maintain transparency.
+Notifications
+Send smart notifications for:
+New Weekly Challenge
+Challenge completed by friends
+Someone nearby completed an activity
+Someone recommends a place matching your interests
+Someone nearby is free this weekend
+Invitations received
+Comments and likes on recommendations and challenge posts
+Users must be able to manage notification preferences individually.
+Performance & Future Expansion
+Build these features with scalable architecture and integrate them with:
+Feed
+Discover
+Stories
+Profiles
+Circles
+Vibes
+DuoDate Passport
+Bucket Lists
+Business Hub
+Future DuoDate Experiences
+Future achievements and badges
+All features should respect existing privacy settings, perform smoothly on iOS and Android, and encourage meaningful, real-world interactions rather than passive scrolling.
+Final Goal: Increase daily and weekly engagement by giving users ongoing reasons to return to DuoDate, discover new places, plan activities, connect with nearby people, and create shared experiences that strengthen the community and support long-term retention.
