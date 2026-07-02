@@ -235,7 +235,9 @@ export default function CoupleDetailScreen() {
     return Array.from(new Set(ids));
   }, [couple]);
 
-  const social = couple ? coupleSocial(couple.id) : { followers: 0, following: 0 };
+  const social = couple
+    ? coupleSocial(couple.id)
+    : { followers: 0, following: 0, vibes: 0, circles: 0, duodates: 0 };
   const followingThem = isFollowing(id ?? "");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -392,9 +394,10 @@ export default function CoupleDetailScreen() {
   }
 
   const stats = [
-    { value: String(galleryItems.length),  label: "Posts" },
-    { value: String(couple.interests.length), label: "Interests" },
-    { value: String(couple.matchTypes.length), label: "Looking For" },
+    { value: String(galleryItems.length), label: "Posts" },
+    { value: String(social.vibes),        label: "Vibes" },
+    { value: String(social.circles),      label: "Circles" },
+    { value: String(social.duodates),     label: "DuoDates" },
     ...(isSelf ? [] : [{ value: compatScore != null ? `${compatScore}%` : "—", label: "Match" }]),
   ];
 
@@ -520,7 +523,7 @@ export default function CoupleDetailScreen() {
           </View>
         )}
 
-        {/* ─────────── STATS: Posts · Interests · Looking For · Match ─────────── */}
+        {/* ─────────── STATS: Posts · Vibes · Circles · DuoDates · Match ─────────── */}
         <View style={s.statsRow}>
           {stats.map((stat) => (
             <View key={stat.label} style={s.statCol}>
