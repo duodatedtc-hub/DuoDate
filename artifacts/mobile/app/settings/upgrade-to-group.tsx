@@ -26,10 +26,11 @@ interface NewMember {
   name: string;
   email: string;
   password: string;
+  idVerified: boolean;
 }
 
 function blankMember(): NewMember {
-  return { key: Date.now().toString() + Math.random(), name: "", email: "", password: "" };
+  return { key: Date.now().toString() + Math.random(), name: "", email: "", password: "", idVerified: false };
 }
 
 export default function UpgradeToGroupScreen() {
@@ -64,6 +65,27 @@ export default function UpgradeToGroupScreen() {
     setMembers((prev) => prev.filter((m) => m.key !== key));
   }
 
+  function verifyMemberId(key: string) {
+    const m = members.find((x) => x.key === key);
+    if (!m) return;
+    if (m.idVerified) {
+      setMember(key, { idVerified: false });
+      return;
+    }
+    const label = m.name.trim() || "this member";
+    confirmDialog({
+      title: "Verify identity",
+      message:
+        `To join the group, ${label} must confirm their identity with a government-issued photo ID and a selfie. ` +
+        `Confirm once their ID has been checked.`,
+      confirmText: "ID verified",
+      onConfirm: () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setMember(key, { idVerified: true });
+      },
+    });
+  }
+
   function applyNameSuggestion() {
     const suggestion = suggestAccountName(groupName.trim(), existingName);
     if (suggestion) {
@@ -75,7 +97,7 @@ export default function UpgradeToGroupScreen() {
   const trimmedNewNames = members.map((m) => m.name.trim()).filter(Boolean);
   const nameClash = !!groupName.trim() && isAccountNameTaken(groupName.trim(), existingName);
   const allMembersComplete = members.every(
-    (m) => !!m.name.trim() && !!m.email.trim() && !!m.password,
+    (m) => !!m.name.trim() && !!m.email.trim() && !!m.password && m.idVerified,
   );
   const canSubmit = trimmedNewNames.length >= 1 && allMembersComplete && !nameClash && !submitting;
 
@@ -105,6 +127,10 @@ export default function UpgradeToGroupScreen() {
       const label = name || `Member ${existingNames.length + i + 1}`;
       if (!name || !email || !password) {
         notify("Details required", `Add a name, email and password for ${label}.`);
+        return;
+      }
+      if (!m.idVerified) {
+        notify("ID verification required", `${label} must complete identity verification before joining the group.`);
         return;
       }
       const emailKey = email.toLowerCase();
@@ -183,7 +209,8 @@ export default function UpgradeToGroupScreen() {
         <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Text style={s.intro}>
             Turn your duo into a group by adding new members. Groups can have up to
-            5 people in total and unlock group-wide matching and experiences.
+            5 people in total and unlock group-wide matching and experiences. Every
+            new member must verify their identity before they can join.
           </Text>
 
           {/* Current members */}
@@ -261,6 +288,21 @@ export default function UpgradeToGroupScreen() {
                   onChangeText={(t) => setMember(m.key, { password: t })}
                   secureTextEntry
                 />
+                <TouchableOpacity
+                  style={[s.verifyRow, m.idVerified && s.verifyRowDone]}
+                  activeOpacity={0.85}
+                  onPress={() => verifyMemberId(m.key)}
+                >
+                  <Feather
+                    name={m.idVerified ? "check-circle" : "shield"}
+                    size={15}
+                    color={m.idVerified ? "#1E7A4C" : "#4C29B3"}
+                  />
+                  <Text style={[s.verifyRowText, m.idVerified && s.verifyRowTextDone]}>
+                    {m.idVerified ? "Identity verified" : "Verify identity (ID required)"}
+                  </Text>
+                  {!m.idVerified && <Feather name="chevron-right" size={15} color="rgba(0,0,0,0.35)" />}
+                </TouchableOpacity>
               </View>
             ))}
             {members.length < MAX_NEW_MEMBERS && (
@@ -331,6 +373,14 @@ const s = StyleSheet.create({
   memberBlockTop: { marginTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(76,41,179,0.34)", paddingTop: 14 },
   memberHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
   memberTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  verifyRow: {
+    flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8,
+    paddingHorizontal: 12, paddingVertical: 11, borderRadius: 12,
+    borderWidth: 1, borderColor: "rgba(76,41,179,0.28)", backgroundColor: "rgba(76,41,179,0.05)",
+  },
+  verifyRowDone: { borderColor: "rgba(30,122,76,0.3)", backgroundColor: "rgba(30,122,76,0.08)" },
+  verifyRowText: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  verifyRowTextDone: { color: "#1E7A4C" },
   addRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
   addText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
   warnRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 },
