@@ -5,7 +5,7 @@
 export const PREFER_NOT = "Prefer not to say";
 
 // Relationship status — couple accounts only.
-export const RELATIONSHIP_STATUSES = ["Partners", "Married", PREFER_NOT];
+export const RELATIONSHIP_STATUSES = ["Married", "Partners", PREFER_NOT];
 
 // Family / children. Stored verbatim so displays need no extra formatting.
 export const KIDS_OPTIONS = [
@@ -25,17 +25,17 @@ export const KIDS_OPTIONS = [
 
 // Faith / religion — major faiths plus "No faith" and "Prefer not to say".
 export const FAITHS = [
-  "Christianity",
-  "Islam",
-  "Hinduism",
-  "Buddhism",
-  "Judaism",
-  "Sikhism",
-  "Jainism",
   "Bahá'í",
+  "Buddhism",
+  "Christianity",
+  "Hinduism",
+  "Islam",
+  "Jainism",
+  "Judaism",
   "Shinto",
-  "Taoism",
+  "Sikhism",
   "Spiritual",
+  "Taoism",
   "No faith",
   PREFER_NOT,
 ];

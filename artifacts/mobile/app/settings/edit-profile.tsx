@@ -45,9 +45,9 @@ import {
 
 const MATCH_OPTIONS = [
   { id: "double-date", label: "Double Dates", icon: "coffee", color: "#B3622E" },
-  { id: "social", label: "Social Fun", icon: "star", color: "#4C29B3" },
   { id: "friendship", label: "Friendship", icon: "heart", color: "#B32922" },
   { id: "networking", label: "Networking", icon: "briefcase", color: "#34659E" },
+  { id: "social", label: "Social Fun", icon: "star", color: "#4C29B3" },
 ];
 
 const DATE_BUDGETS = [

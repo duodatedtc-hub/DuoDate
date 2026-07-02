@@ -1857,10 +1857,10 @@ function StepVibe({ colors, accountType, selected, onToggle }: {
 }
 
 const GOAL_OPTIONS = [
-  { id: "social",       label: "Social Meetups",     icon: "users",     desc: "Group socials and community events" },
   { id: "double-date",  label: "Double Dates",        icon: "heart",     desc: "Dinner, drinks, and experiences for two" },
   { id: "friendship",   label: "Long-Term Friends",   icon: "smile",     desc: "Building your social circle" },
   { id: "networking",   label: "Networking",          icon: "briefcase", desc: "Professional connections and business" },
+  { id: "social",       label: "Social Meetups",     icon: "users",     desc: "Group socials and community events" },
 ];
 
 function StepAbout({ colors, accountType, value, onChange }: {

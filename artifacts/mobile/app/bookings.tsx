@@ -22,9 +22,9 @@ import {
 import { useColors } from "@/hooks/useColors";
 
 const REVIEW_TAGS = [
-  "Great atmosphere", "Amazing service", "Good value",
-  "Perfect for first meetups", "Great for networking",
-  "Ideal for socialising", "Would return", "Fun & memorable",
+  "Amazing service", "Fun & memorable", "Good value",
+  "Great atmosphere", "Great for networking", "Ideal for socialising",
+  "Perfect for first meetups", "Would return",
 ];
 
 function ReviewSheet({

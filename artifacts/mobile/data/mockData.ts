@@ -455,27 +455,27 @@ export const INITIAL_CONVERSATIONS: Record<string, MessageItem[]> = {
 };
 
 export const ALL_INTERESTS = [
-  "Food", "Travel", "Board Games", "Photography", "Wine",
-  "Fitness", "Brunch", "Business", "Yoga", "Art",
-  "Music", "Cocktails", "Cooking", "Cycling", "Running",
-  "Hiking", "Dogs", "Pubs", "Markets", "Nightlife",
-  "Film", "Coffee", "Theatre", "Tech", "Reading", "Wellness",
+  "Art", "Board Games", "Brunch", "Business", "Cocktails",
+  "Coffee", "Cooking", "Cycling", "Dogs", "Film",
+  "Fitness", "Food", "Hiking", "Markets", "Music",
+  "Nightlife", "Photography", "Pubs", "Reading", "Running",
+  "Tech", "Theatre", "Travel", "Wellness", "Wine", "Yoga",
 ];
 
 export const VIBES = [
-  { label: "Social Explorers",  icon: "compass" },
-  { label: "Power Networkers",  icon: "briefcase" },
-  { label: "Creative Souls",    icon: "feather" },
-  { label: "Weekend Warriors",  icon: "activity" },
-  { label: "Homebodies",        icon: "home" },
-  { label: "Foodies",           icon: "coffee" },
-  { label: "Night Owls",        icon: "moon" },
-  { label: "Fitness Fanatics",  icon: "zap" },
-  { label: "Culture Buffs",     icon: "book-open" },
   { label: "Adventure Seekers", icon: "map" },
   { label: "Chilled & Cosy",    icon: "cloud" },
-  { label: "Trendsetters",      icon: "star" },
-  { label: "Nature Lovers",     icon: "sun" },
+  { label: "Creative Souls",    icon: "feather" },
+  { label: "Culture Buffs",     icon: "book-open" },
+  { label: "Fitness Fanatics",  icon: "zap" },
+  { label: "Foodies",           icon: "coffee" },
   { label: "Game Night Crew",   icon: "target" },
+  { label: "Homebodies",        icon: "home" },
+  { label: "Nature Lovers",     icon: "sun" },
+  { label: "Night Owls",        icon: "moon" },
+  { label: "Power Networkers",  icon: "briefcase" },
+  { label: "Social Explorers",  icon: "compass" },
+  { label: "Trendsetters",      icon: "star" },
+  { label: "Weekend Warriors",  icon: "activity" },
 ];
 
