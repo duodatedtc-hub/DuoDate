@@ -13,7 +13,6 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -108,6 +107,7 @@ const SETTINGS_ROWS = [
   { icon: "award",       label: "Passport",         sub: "Collect a stamp for every experience", color: "#B3622E" },
   { icon: "eye",         label: "Preview Profile",  sub: "See how visitors view your profile", color: "#4C29B3" },
   { icon: "shield",      label: "Privacy & Safety", sub: "Block list, data & visibility",   color: "#248B3E" },
+  { icon: "navigation",  label: "Travel Mode",      sub: "Let duos know you're visiting another city", color: "#248B3E" },
 ];
 
 export default function ProfileScreen() {
@@ -244,14 +244,6 @@ export default function ProfileScreen() {
     setTravelVisible(false);
   }
 
-  function handleToggleTravel(value: boolean) {
-    Haptics.selectionAsync();
-    if (value) {
-      openTravelModal();
-    } else {
-      setTravelMode({ active: false });
-    }
-  }
 
   function openPrefsModal() {
     Haptics.selectionAsync();
@@ -456,6 +448,7 @@ export default function ProfileScreen() {
       case "My Bookings":     router.push("/bookings"); return;
       case "Notifications":   router.push("/settings/notifications"); return;
       case "Privacy & Safety":router.push("/legal/safety"); return;
+      case "Travel Mode":     openTravelModal(); return;
       case "Help & Support":  router.push("/help"); return;
       default:                router.push("/help");
     }
@@ -973,43 +966,6 @@ export default function ProfileScreen() {
           </View>
         )}
 
-        {/* ─────────── TRAVEL MODE ─────────── */}
-        <View style={s.card}>
-          <View style={s.cardHeader}>
-            <View style={s.cardHeaderLeft}>
-              <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
-                <Feather name="navigation" size={13} color={GREEN.solid} />
-              </View>
-              <Text style={s.cardTitle}>Travel Mode</Text>
-            </View>
-            <Switch
-              value={!!profile.travel?.active}
-              onValueChange={handleToggleTravel}
-              trackColor={{ false: "rgba(76,41,179,0.22)", true: "#4C29B3" }}
-              thumbColor="#fff"
-            />
-          </View>
-          {profile.travel?.active ? (
-            <>
-              <Text style={s.cardBody}>
-                You're visible to duos in{" "}
-                {profile.travel.city || profile.travel.country || "your destination"}
-                {profile.travel.startDate
-                  ? ` · ${profile.travel.startDate}${profile.travel.endDate ? ` – ${profile.travel.endDate}` : ""}`
-                  : ""}
-                .
-              </Text>
-              <TouchableOpacity style={s.outlineBtn} onPress={openTravelModal} activeOpacity={0.8}>
-                <Feather name="edit-2" size={13} color="#000000" />
-                <Text style={[s.outlineBtnText, { color: "#000000" }]}>Edit trip details</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <Text style={s.cardBody}>
-              Turn on travel mode to let duos know you're visiting another city.
-            </Text>
-          )}
-        </View>
 
         {/* ─────────── CONNECTION PREFERENCES ─────────── */}
         <View style={s.card}>
@@ -1503,6 +1459,20 @@ export default function ProfileScreen() {
                 <Text style={s.saveBtnText}>Save trip</Text>
               </View>
             </TouchableOpacity>
+            {profile.travel?.active && (
+              <TouchableOpacity
+                style={s.outlineBtn}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setTravelMode({ active: false });
+                  setTravelVisible(false);
+                }}
+                activeOpacity={0.8}
+              >
+                <Feather name="x" size={13} color="#000000" />
+                <Text style={[s.outlineBtnText, { color: "#000000" }]}>Turn off travel mode</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </KeyboardAvoidingView>
       </Modal>
