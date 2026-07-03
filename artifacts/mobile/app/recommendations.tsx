@@ -3,7 +3,6 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-  Dimensions,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -12,6 +11,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -36,9 +36,6 @@ const PURPLE = "#4C29B3";
 const BORDER = "#000000";
 
 const GAP = 2;
-const SCREEN_W = Dimensions.get("window").width;
-const TILE = (SCREEN_W - GAP * 2) / 3;
-const BIG = TILE * 2 + GAP;
 
 const TAG_META: { key: keyof RecommendTags; label: string; icon: React.ComponentProps<typeof Feather>["name"] }[] = [
   { key: "familyFriendly", label: "Family friendly", icon: "smile" },
@@ -64,6 +61,9 @@ function toggle<T>(arr: T[], v: T): T[] {
 export default function RecommendationsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { width: screenW } = useWindowDimensions();
+  const TILE = (screenW - GAP * 2) / 3;
+  const BIG = TILE * 2 + GAP;
   const {
     recommendations,
     addRecommendation,
@@ -336,7 +336,7 @@ export default function RecommendationsScreen() {
                     style={styles.detailHero}
                   >
                     {detail.media.map((m, i) => (
-                      <View key={i} style={styles.detailHeroItem}>
+                      <View key={i} style={[styles.detailHeroItem, { width: screenW }]}>
                         <Image source={{ uri: m.uri }} style={styles.heroImg} contentFit="cover" />
                         {m.kind === "video" ? (
                           <View style={styles.playBadge}><Feather name="play" size={14} color="#fff" /></View>
@@ -732,7 +732,7 @@ const styles = StyleSheet.create({
   detailHandleRow: { alignItems: "center", justifyContent: "center", paddingBottom: 6 },
   detailClose: { position: "absolute", right: 16, top: -2, padding: 4 },
   detailHero: { width: "100%", height: 220 },
-  detailHeroItem: { width: SCREEN_W, height: 220 },
+  detailHeroItem: { height: 220 },
 
   sponsorRow: {
     flexDirection: "row",
