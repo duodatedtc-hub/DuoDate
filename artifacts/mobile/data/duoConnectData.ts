@@ -1,9 +1,15 @@
 // Duo Connect — a private, members-only space where the holders of a single
-// DuoDate account (couple / duo / group) answer fun, meaningful questions and
-// take on weekly challenges together. Frontend-only: everything here is static
-// content; live state lives in AppContext and persists to AsyncStorage.
+// DuoDate account (couple / duo / group / business) answer fun, meaningful
+// questions and take on weekly challenges together. Frontend-only: everything
+// here is static content; live state lives in AppContext and persists to
+// AsyncStorage.
+//
+// Questions are account-type specific. Couple / friends / group accounts share
+// the universal ("all") pool plus their own audience-tagged questions. Business
+// accounts are a separate track: they see ONLY business-audience questions
+// (team / brand / growth prompts) and never the couple-flavoured universal pool.
 
-export type DuoAudience = "all" | "couple" | "friends" | "group";
+export type DuoAudience = "all" | "couple" | "friends" | "group" | "business";
 
 export type DuoQuestionType =
   | "text" // free-text response
@@ -112,6 +118,26 @@ export const DUO_QUESTION_BANK: DuoConnectQuestion[] = [
   { id: "q_arrives_first", category: "funny", type: "text", prompt: "Who always arrives first?", audience: "group" },
   { id: "q_group_memory", category: "memories", type: "text", prompt: "What's our best group memory?", audience: "group" },
   { id: "q_group_trip", category: "travel", type: "choice", prompt: "Vote for our next group trip", options: ["Beach getaway", "City break", "Festival weekend", "Countryside escape"], audience: "group" },
+
+  // ── Business (team / brand / growth — never mixed with the couple pool) ──
+  { id: "q_biz_win", category: "career", type: "text", prompt: "What's one win we should celebrate this week?", audience: "business" },
+  { id: "q_biz_goal90", category: "goals", type: "text", prompt: "What's our biggest goal for the next 90 days?", audience: "business" },
+  { id: "q_biz_edge", category: "teamwork", type: "text", prompt: "What's one thing we do better than anyone else?", audience: "business" },
+  { id: "q_biz_known", category: "deep", type: "text", prompt: "What do we want to be known for?", audience: "business" },
+  { id: "q_biz_ideal_client", category: "career", type: "text", prompt: "Which couple or group would love what we offer?", audience: "business" },
+  { id: "q_biz_focus", category: "goals", type: "choice", prompt: "Where should we focus next?", options: ["New customers", "Better product", "Partnerships", "Brand & marketing"], audience: "business" },
+  { id: "q_biz_growth_style", category: "teamwork", type: "this-or-that", prompt: "Our growth style is more...", options: ["Move fast 🚀", "Build to last 🧱"], audience: "business" },
+  { id: "q_biz_collab", category: "career", type: "text", prompt: "What's one collaboration we should chase?", audience: "business" },
+  { id: "q_biz_popup", category: "random", type: "text", prompt: "If we ran a pop-up in South London, where would it be?", audience: "business" },
+  { id: "q_biz_proud", category: "memories", type: "text", prompt: "What's a moment that made us proud of the business?", audience: "business" },
+  { id: "q_biz_lunch", category: "food", type: "choice", prompt: "Team lunch this week?", options: ["Italian 🍝", "Japanese 🍣", "Street food 🌮", "Something new 🍽"], audience: "business" },
+  { id: "q_biz_thanks", category: "deep", type: "text", prompt: "What's one thing our customers always thank us for?", audience: "business" },
+  { id: "q_biz_ship", category: "goals", type: "text", prompt: "What's one small improvement we could ship this month?", audience: "business" },
+  { id: "q_biz_viral", category: "would-you-rather", type: "this-or-that", prompt: "For the brand, would you rather...", options: ["Go viral once", "Steady loyal fans"], audience: "business" },
+  { id: "q_biz_five_years", category: "dreams", type: "text", prompt: "Where do we want the business to be in five years?", audience: "business" },
+  { id: "q_biz_brand_emoji", category: "personality", type: "emoji", prompt: "Sum up our brand in three emojis", audience: "business" },
+  { id: "q_biz_dream_client", category: "career", type: "text", prompt: "Who's a dream client or partner to work with?", audience: "business" },
+  { id: "q_biz_vibe", category: "this-or-that", type: "this-or-that", prompt: "Our brand vibe is more...", options: ["Premium & polished ✨", "Fun & approachable 😄"], audience: "business" },
 ];
 
 export const WEEKLY_DUO_CHALLENGES: WeeklyDuoChallenge[] = [
@@ -133,6 +159,7 @@ function audienceFor(accountType?: string): DuoAudience {
   if (accountType === "couple") return "couple";
   if (accountType === "friends") return "friends";
   if (accountType === "group") return "group";
+  if (accountType === "business") return "business";
   return "all";
 }
 
@@ -144,12 +171,21 @@ function phraseFor(prompt: string, accountType?: string): string {
     .replace(/\bthe other\b/gi, "the group");
 }
 
-/** Questions suitable for a given account type (universal + type-specific). */
+/**
+ * Questions suitable for a given account type.
+ * - Business accounts get ONLY business-audience questions (the couple-flavoured
+ *   universal pool never applies to them).
+ * - Everyone else gets the universal ("all") pool plus their own audience.
+ */
 export function duoConnectQuestions(accountType?: string): DuoConnectQuestion[] {
   const aud = audienceFor(accountType);
-  return DUO_QUESTION_BANK.filter(
-    (q) => q.audience === "all" || q.audience === aud,
-  ).map((q) => ({ ...q, prompt: phraseFor(q.prompt, accountType) }));
+  const pool =
+    aud === "business"
+      ? DUO_QUESTION_BANK.filter((q) => q.audience === "business")
+      : DUO_QUESTION_BANK.filter(
+          (q) => q.audience === "all" || q.audience === aud,
+        );
+  return pool.map((q) => ({ ...q, prompt: phraseFor(q.prompt, accountType) }));
 }
 
 /** Questions in a specific category for a given account type. */
