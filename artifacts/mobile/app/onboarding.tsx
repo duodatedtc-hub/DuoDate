@@ -974,7 +974,7 @@ function BusinessVerification({
       if (description.trim().length < 10) { Alert.alert("Add a Description", "Please add a short description (at least 10 characters)."); return; }
     }
     if (bizStep === 2) {
-      if (!regNumber.trim()) { Alert.alert("Verification Required", "Please enter your company or registration number so we can verify your business."); return; }
+      if (!/^\d{8}$/.test(regNumber.trim())) { Alert.alert("Verification Required", "Please enter your 8-digit company registration number so we can verify your business."); return; }
     }
     if (bizStep < BIZ_TOTAL) setBizStep((s) => s + 1);
     else onVerified();
@@ -1058,7 +1058,7 @@ function BusinessVerification({
               <Text style={step.subtitle}>We verify every business to keep DuoDate safe and premium. Your details stay private.</Text>
               <View style={step.inputGroup}>
                 <Text style={step.inputLabel}>Company / Registration Number</Text>
-                <TextInput style={step.input} placeholder="e.g. 12345678" placeholderTextColor="rgba(0,0,0,0.4)" value={regNumber} onChangeText={setRegNumber} autoCapitalize="characters" />
+                <TextInput style={step.input} placeholder="e.g. 12345678" placeholderTextColor="rgba(0,0,0,0.4)" value={regNumber} onChangeText={(t) => setRegNumber(t.replace(/[^0-9]/g, "").slice(0, 8))} keyboardType="number-pad" maxLength={8} />
               </View>
               <View style={step.inputGroup}>
                 <Text style={step.inputLabel}>Website / business links (optional)</Text>

@@ -142,6 +142,8 @@ export default function ProfileScreen() {
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const [storyReminderVisible, setStoryReminderVisible] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [bizVerifyVisible, setBizVerifyVisible] = useState(false);
+  const [bizRegInput, setBizRegInput] = useState("");
   const storyReminderChecked = useRef(false);
 
   // Remind new accounts (business excluded) to fill in their Our Story section
@@ -460,28 +462,35 @@ export default function ProfileScreen() {
 
   function handleVerifyBusiness() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    confirmDialog({
-      title: "Verify your business",
-      message:
-        "Business accounts unlock the Business Hub, networking, matching and a verified badge. A one-time £25 verification fee applies. Continue?",
-      confirmText: "Verify — £25",
-      onConfirm: () => {
-        const fallbackName = `${profile?.name1 ?? ""}${profile?.name2 ? ` & ${profile.name2}` : ""}`.trim();
-        const name = profile?.business?.name || profile?.accountName || fallbackName || "My Business";
-        updateProfile({
-          accountType: "business",
-          business: {
-            name,
-            description: profile?.business?.description ?? "",
-            industry: profile?.business?.industry ?? "",
-            links: profile?.business?.links,
-            logo: profile?.business?.logo,
-            verified: true,
-          },
-        });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setBizRegInput(profile?.business?.registrationNumber ?? "");
+    setBizVerifyVisible(true);
+  }
+
+  function submitBusinessVerify() {
+    if (!/^\d{8}$/.test(bizRegInput.trim())) {
+      Alert.alert(
+        "Registration number required",
+        "Please enter your 8-digit company registration number so we can verify your business.",
+      );
+      return;
+    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const fallbackName = `${profile?.name1 ?? ""}${profile?.name2 ? ` & ${profile.name2}` : ""}`.trim();
+    const name = profile?.business?.name || profile?.accountName || fallbackName || "My Business";
+    updateProfile({
+      accountType: "business",
+      business: {
+        name,
+        description: profile?.business?.description ?? "",
+        industry: profile?.business?.industry ?? "",
+        links: profile?.business?.links,
+        logo: profile?.business?.logo,
+        registrationNumber: bizRegInput.trim(),
+        verified: true,
       },
     });
+    setBizVerifyVisible(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }
 
   async function handleShare() {
@@ -1401,6 +1410,41 @@ export default function ProfileScreen() {
             </ScrollView>
           </View>
         </View>
+      </Modal>
+
+      {/* Business verification — collects the company registration number */}
+      <Modal
+        visible={bizVerifyVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setBizVerifyVisible(false)}
+      >
+        <KeyboardAvoidingView
+          style={s.vibesOverlay}
+          behavior="padding"
+        >
+          <TouchableOpacity style={s.vibesBackdrop} onPress={() => setBizVerifyVisible(false)} activeOpacity={1} />
+          <View style={s.vibesSheet}>
+            <View style={s.vibesHandle} />
+            <Text style={s.vibesTitle}>Verify your business</Text>
+            <Text style={s.vibesSub}>Business accounts unlock the Business Hub, networking, matching and a verified badge. A one-time £25 verification fee applies.</Text>
+            <Text style={s.inputLabel}>Company registration number</Text>
+            <TextInput
+              style={s.input}
+              value={bizRegInput}
+              onChangeText={(t) => setBizRegInput(t.replace(/[^0-9]/g, "").slice(0, 8))}
+              placeholder="e.g. 12345678"
+              placeholderTextColor={FAINT}
+              keyboardType="number-pad"
+              maxLength={8}
+            />
+            <TouchableOpacity style={s.saveBtn} onPress={submitBusinessVerify} activeOpacity={0.85}>
+              <View style={s.saveBtnGrad}>
+                <Text style={s.saveBtnText}>Verify — £25</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Travel Mode editor */}
