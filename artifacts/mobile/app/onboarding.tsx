@@ -1155,7 +1155,7 @@ function StepAccountType({ selected, onSelect }: {
             type: "couple" as AccountType,
             icon: "heart",
             title: "Couple Account",
-            desc: "Two partners joining together to meet other couples for double dates, social events and experiences.",
+            desc: "Two partners joining together to meet other couples for double dates, social events and networking.",
             badge: null,
           },
           {
