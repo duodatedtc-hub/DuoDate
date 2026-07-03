@@ -301,7 +301,14 @@ export default function ProfileScreen() {
       ? allMemberNames.slice(0, -1).join(", ") + " & " + allMemberNames[allMemberNames.length - 1]
       : allMemberNames.join(" & ");
   const hasAccountName = !!profile.accountName?.trim();
-  const accountTitle = hasAccountName ? profile.accountName!.trim() : memberNames;
+  // Business accounts show the business name as the title; the individual
+  // owners' names still appear beneath it (see showMemberNames).
+  const accountTitle =
+    profile.accountType === "business" && profile.business?.name?.trim()
+      ? profile.business.name!.trim()
+      : hasAccountName
+      ? profile.accountName!.trim()
+      : memberNames;
   // Show the couple/owner names beneath the title whenever they differ from it
   // (e.g. a business account whose title is the business name).
   const showMemberNames = !!memberNames && memberNames !== accountTitle;

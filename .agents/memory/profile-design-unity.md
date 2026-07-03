@@ -23,3 +23,12 @@ couple screen had a divergent gradient-hero design; it was rejected.
 - Public profile KEEPS public actions: Connect/Pass/Send Vibe (or Message/Vibe when matched,
   Liked·Waiting when liked), follow button, report/block/unmatch, vibe sheet, badge modal, lightbox.
 - Public stats map couple data: Posts (gallery count), Interests, Looking For, Match% (compatScore).
+
+## Business-account header title
+For `accountType === "business"`, the header title is `business.name` (fallback to
+accountName/duoName, then memberNames). The individual owners' names (name1 & name2 →
+`memberNames`) still render beneath via `showMemberNames` because they differ from the
+business-name title. **Why:** upgrading a duo→business must keep the couple's names
+visible on the profile, not hide them behind the business identity. **How to apply:**
+this `accountTitle` logic is duplicated in both `profile.tsx` and `couple/[id].tsx` —
+keep them in lockstep. Upgrade (`submitBusinessVerify`) never touches name1/name2.

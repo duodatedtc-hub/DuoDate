@@ -279,7 +279,14 @@ export default function CoupleDetailScreen() {
       ? allMemberNames.slice(0, -1).join(", ") + " & " + allMemberNames[allMemberNames.length - 1]
       : allMemberNames.join(" & ");
   const hasAccountName = !!couple.duoName?.trim();
-  const accountTitle = hasAccountName ? couple.duoName!.trim() : memberNames;
+  // Business accounts show the business name as the title; the individual
+  // owners' names still appear beneath it (see showMemberNames).
+  const accountTitle =
+    couple.accountType === "business" && couple.business?.name?.trim()
+      ? couple.business.name!.trim()
+      : hasAccountName
+      ? couple.duoName!.trim()
+      : memberNames;
   const showMemberNames = !!memberNames && memberNames !== accountTitle;
   const coverSrc = (couple.photoUrl ? resolveMedia(couple.photoUrl) : undefined)
     ?? (isSelf ? coupleImage("couple_1") : mediaImage("venue_1"));
