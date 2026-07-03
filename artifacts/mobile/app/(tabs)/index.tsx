@@ -1194,9 +1194,7 @@ const ss = StyleSheet.create({
   myStoryContainer: { alignItems: "center", gap: 6, width: 80 },
   myStoryPinned: {
     paddingLeft: 20, paddingRight: 12, paddingBottom: 4,
-    backgroundColor: "#FFFFFF", zIndex: 2,
-    shadowColor: "#4C29B3", shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.08, shadowRadius: 8, elevation: 4,
+    zIndex: 2,
   },
   myStoryRing: {
     width: 72, height: 72, borderRadius: 36,
