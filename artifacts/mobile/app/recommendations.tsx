@@ -29,6 +29,7 @@ import {
   type SuitableFor,
 } from "@/data/recommendData";
 import { getBusiness } from "@/data/businessData";
+import { recommendImage } from "@/data/imageAssets";
 import { notify } from "@/utils/dialog";
 import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
 
@@ -203,7 +204,7 @@ export default function RecommendationsScreen() {
         onPress={() => setDetailId(item.id)}
       >
         {hasImg ? (
-          <Image source={{ uri: media[0].uri }} style={styles.tileImg} contentFit="cover" />
+          <Image source={recommendImage(media[0].uri) ?? { uri: media[0].uri }} style={styles.tileImg} contentFit="cover" />
         ) : (
           <View style={[styles.tilePlaceholder, { backgroundColor: meta.color }]}>
             <Feather name={meta.icon} size={w === BIG ? 26 : 18} color="#fff" />
@@ -337,7 +338,7 @@ export default function RecommendationsScreen() {
                   >
                     {detail.media.map((m, i) => (
                       <View key={i} style={[styles.detailHeroItem, { width: screenW }]}>
-                        <Image source={{ uri: m.uri }} style={styles.heroImg} contentFit="cover" />
+                        <Image source={recommendImage(m.uri) ?? { uri: m.uri }} style={styles.heroImg} contentFit="cover" />
                         {m.kind === "video" ? (
                           <View style={styles.playBadge}><Feather name="play" size={14} color="#fff" /></View>
                         ) : null}

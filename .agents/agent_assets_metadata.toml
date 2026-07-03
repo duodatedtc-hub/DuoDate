@@ -60,6 +60,36 @@ uri = "file://artifacts/mobile/assets/images/hub_analytics.png"
 type = "image"
 title = "generated_image"
 
+[[generated]]
+id = "sdhhAw61E-F8uxp126yJw"
+uri = "file://artifacts/mobile/assets/images/rec_skylight.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "HHQX1cPbkow-a8ZW1KEyh"
+uri = "file://artifacts/mobile/assets/images/rec_littlenans.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "a_nBSEadkUM-3sNhGBJar"
+uri = "file://artifacts/mobile/assets/images/rec_crystalpalace.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "YPw9wkL_EUBUDiyPXlcaH"
+uri = "file://artifacts/mobile/assets/images/rec_vault.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "xw0QCpVqbAV4cKz-6ywkg"
+uri = "file://artifacts/mobile/assets/images/rec_brockwell.png"
+type = "image"
+title = "generated_image"
+
 [[outputs]]
 id = "pbolzXw2FCzJe2QkjKZpX"
 uri = "file://artifacts/mobile/assets/images/couple_1.jpg"

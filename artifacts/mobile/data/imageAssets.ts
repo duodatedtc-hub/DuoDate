@@ -17,6 +17,19 @@ export const MEDIA_IMAGES: Record<string, ImageSourcePropType> = {
   venue_5: require("../assets/images/venue_5.jpg"),
 };
 
+// Local generated placeholder photos for seed recommendations, keyed by string.
+export const RECOMMEND_IMAGES: Record<string, ImageSourcePropType> = {
+  rec_skylight: require("../assets/images/rec_skylight.png"),
+  rec_littlenans: require("../assets/images/rec_littlenans.png"),
+  rec_crystalpalace: require("../assets/images/rec_crystalpalace.png"),
+  rec_vault: require("../assets/images/rec_vault.png"),
+  rec_brockwell: require("../assets/images/rec_brockwell.png"),
+};
+
+export function recommendImage(key?: string | null): ImageSourcePropType | undefined {
+  return key ? RECOMMEND_IMAGES[key] : undefined;
+}
+
 // Local placeholder video clips for feed posts, keyed by string.
 export const MEDIA_VIDEOS: Record<string, number> = {
   clip_1: require("../assets/videos/clip_1.mp4"),
