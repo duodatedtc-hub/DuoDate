@@ -1,0 +1,58 @@
+DUODATE FOUNDER BADGE IMPLEMENTATION PROMPT
+Implement the Founder Badge reward system using the existing Founder Badge asset. Do not redesign or replace the badge—simply connect the following functionality and rewards.
+Founder Programme
+Create a limited Founder Programme available to the first 1,000 fully verified DuoDate accounts.
+A Founder Badge is only awarded once an account has:
+Successfully completed onboarding
+Completed identity verification (where required)
+Completed their profile
+Accepted the Terms & Conditions
+Successfully created their DuoDate account
+The Founder Badge should not be awarded simply for signing up.
+Eligibility
+The Founder Badge is available to the first 1,000 verified accounts only.
+Once 1,000 Founder Badges have been claimed, the programme automatically closes and no additional Founder Badges can be awarded.
+Founder Rewards
+Founder Badge holders receive:
+Permanent Founder Badge displayed on their profile
+12 months of DuoDate Premium at no cost, activated automatically upon qualification
+Early access to selected new features and beta releases
+Recognition as one of the first members of the DuoDate community
+After the 12-month Premium period ends, the account automatically reverts to the standard Free plan unless the user chooses to subscribe. The Founder Badge remains permanently on their profile.
+Founder Counter
+Create a live Founder counter displayed on:
+Onboarding screens
+Registration page
+DuoDate website (if applicable)
+Example:
+Founder Programme
+243 / 1,000 Founder Badges Claimed
+Update the counter automatically whenever a new Founder Badge is awarded.
+Once all 1,000 badges have been claimed, replace the counter with:
+Founder Programme Closed
+All 1,000 Founder Badges have now been claimed.
+Founder Profile Display
+Display the Founder Badge prominently on Founder profiles alongside any existing verification or Business Badges.
+The Founder Badge should remain visible permanently, even after the complimentary Premium membership expires.
+Admin Controls
+Create an admin panel allowing administrators to:
+View the total number of Founder Badges issued
+View Founder Badge holders
+Revoke a Founder Badge in exceptional circumstances (e.g. fraud or policy violations)
+Restore a Founder Badge if revoked in error
+Monitor the remaining Founder Badge allocation
+Only authorised administrators may manage Founder Badges.
+Anti-Abuse Measures
+Prevent users from claiming multiple Founder Badges by ensuring eligibility is based on fully verified accounts and applying existing anti-fraud systems. Accounts removed for fraud or serious policy violations should release their Founder allocation only if appropriate under your moderation policy.
+Notifications
+When a user qualifies, display a celebration screen:
+🎉 Congratulations!
+You're one of the first 1,000 verified members of DuoDate and have earned the exclusive Founder Badge.
+Your rewards have been unlocked:
+🏅 Permanent Founder Badge
+⭐ 12 Months of DuoDate Premium
+🚀 Early Access to New Features
+Include a button:
+Continue to DuoDate
+Final Goal
+Create a seamless, automated Founder Programme that rewards the first 1,000 verified DuoDate accounts, encourages early adoption, creates excitement around launch, and permanently recognises the members who helped build the DuoDate community from the beginning.
