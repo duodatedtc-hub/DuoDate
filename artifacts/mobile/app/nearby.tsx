@@ -77,8 +77,11 @@ export default function NearbyScreen() {
   const [actionsOn, setActionsOn] = useState<NearbyActivity | null>(null);
   const [commentOn, setCommentOn] = useState<NearbyActivity | null>(null);
   const [commentText, setCommentText] = useState("");
+  const [lightbox, setLightbox] = useState<{ act: NearbyActivity; index: number } | null>(null);
 
-  const thumbH = Math.round(((width || 360) * 9) / 16);
+  // Cards sit inside 16px side margins; thumbnail is 16:9 of the inner width.
+  const cardInner = (width || 360) - 32;
+  const thumbH = Math.round((cardInner * 9) / 16);
 
   const list = useMemo(
     () =>
@@ -110,16 +113,17 @@ export default function NearbyScreen() {
   }
 
   const kindChips: ("all" | NearbyKind)[] = ["all", ...NEARBY_KINDS.map((k) => k.key)];
+  const lightboxMedia = lightbox?.act.media ?? [];
 
   return (
     <View style={styles.container}>
       <PageHeader title="Nearby" subtitle="What duos around you are up to" />
 
-      {/* Category chips (YouTube-style) */}
+      {/* Category chips */}
       <View style={styles.chipBar}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           <TouchableOpacity style={styles.privacyChip} onPress={() => setShowPrivacy(true)} activeOpacity={0.8}>
-            <Feather name="shield" size={13} color="#000" />
+            <Feather name="shield" size={13} color={PURPLE} />
           </TouchableOpacity>
           {kindChips.map((k) => {
             const on = filter === k && !savedOnly;
@@ -150,7 +154,7 @@ export default function NearbyScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40, paddingTop: 4 }}
         showsVerticalScrollIndicator={false}
       >
         {list.length === 0 ? (
@@ -166,9 +170,12 @@ export default function NearbyScreen() {
             const media = a.media && a.media.length > 0 ? a.media[0] : undefined;
             const isVideo = media?.kind === "video";
             return (
-              <View key={a.id} style={styles.videoCard}>
-                {/* Thumbnail */}
-                <TouchableOpacity activeOpacity={0.92} onPress={() => setCommentOn(a)}>
+              <View key={a.id} style={styles.card}>
+                {/* Media */}
+                <TouchableOpacity
+                  activeOpacity={media ? 0.92 : 1}
+                  onPress={() => media && setLightbox({ act: a, index: 0 })}
+                >
                   {media ? (
                     <Image
                       source={nearbyImage(media.uri) ?? { uri: media.uri }}
@@ -180,9 +187,14 @@ export default function NearbyScreen() {
                       <Feather name={meta.icon} size={40} color="rgba(255,255,255,0.9)" />
                     </View>
                   )}
-                  {isVideo ? (
-                    <View style={styles.playCircle}>
-                      <Feather name="play" size={22} color="#fff" />
+                  {/* Kind pill (brand colour) */}
+                  <View style={[styles.kindPill, { backgroundColor: meta.color }]}>
+                    <Feather name={meta.icon} size={11} color="#fff" />
+                    <Text style={styles.kindPillText}>{meta.label}</Text>
+                  </View>
+                  {media ? (
+                    <View style={styles.expandBadge}>
+                      <Feather name={isVideo ? "play" : "maximize-2"} size={13} color="#fff" />
                     </View>
                   ) : null}
                   {a.venue ? (
@@ -204,12 +216,10 @@ export default function NearbyScreen() {
                     </View>
                   </TouchableOpacity>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.videoTitle} numberOfLines={2}>{capitalize(a.text)}</Text>
+                    <Text style={styles.title} numberOfLines={2}>{capitalize(a.text)}</Text>
                     <View style={styles.metaLine}>
                       <Text style={styles.metaText} numberOfLines={1}>{a.actor.name}</Text>
                       {a.actor.verified ? <Feather name="check-circle" size={11} color={PURPLE} /> : null}
-                      <Text style={styles.metaDot}>·</Text>
-                      <Text style={styles.metaText}>{a.likes} likes</Text>
                       <Text style={styles.metaDot}>·</Text>
                       <Text style={styles.metaText}>{timeAgo(a.timestamp)}</Text>
                     </View>
@@ -218,11 +228,70 @@ export default function NearbyScreen() {
                     <Feather name="more-vertical" size={18} color="rgba(0,0,0,0.6)" />
                   </TouchableOpacity>
                 </View>
+
+                {/* Social row (DuoDate touch) */}
+                <View style={styles.socialRow}>
+                  <TouchableOpacity style={styles.socialBtn} onPress={() => toggleNearbyLike(a.id)} activeOpacity={0.7}>
+                    <Feather name="heart" size={16} color={a.likedByMe ? "#B32922" : "rgba(0,0,0,0.55)"} />
+                    <Text style={[styles.socialText, a.likedByMe && { color: "#B32922" }]}>{a.likes}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.socialBtn}
+                    onPress={() => {
+                      setCommentText("");
+                      setCommentOn(a);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Feather name="message-circle" size={16} color="rgba(0,0,0,0.55)" />
+                    <Text style={styles.socialText}>{a.comments.length}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.socialBtn} onPress={() => toggleNearbySave(a.id)} activeOpacity={0.7}>
+                    <Feather name="bookmark" size={16} color={a.savedByMe ? PURPLE : "rgba(0,0,0,0.55)"} />
+                    <Text style={[styles.socialText, a.savedByMe && { color: PURPLE }]}>Save</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
             );
           })
         )}
       </ScrollView>
+
+      {/* Media lightbox */}
+      <Modal visible={!!lightbox} transparent animationType="fade" onRequestClose={() => setLightbox(null)}>
+        <View style={styles.lightboxRoot}>
+          <ScrollView
+            horizontal
+            pagingEnabled={lightboxMedia.length > 1}
+            showsHorizontalScrollIndicator={false}
+            contentOffset={{ x: (lightbox?.index ?? 0) * (width || 360), y: 0 }}
+          >
+            {lightboxMedia.map((m, i) => (
+              <View key={i} style={[styles.lightboxItem, { width: width || 360 }]}>
+                <Image
+                  source={nearbyImage(m.uri) ?? { uri: m.uri }}
+                  style={styles.lightboxImg}
+                  contentFit="contain"
+                />
+              </View>
+            ))}
+          </ScrollView>
+          {lightbox && lightbox.act.venue ? (
+            <View style={[styles.lightboxCaption, { bottom: insets.bottom + 24 }]}>
+              <Feather name="map-pin" size={13} color="#fff" />
+              <Text style={styles.lightboxCaptionText} numberOfLines={1}>{lightbox.act.venue}</Text>
+            </View>
+          ) : null}
+          <TouchableOpacity
+            style={[styles.lightboxClose, { top: insets.top + 12 }]}
+            onPress={() => setLightbox(null)}
+            activeOpacity={0.8}
+            hitSlop={10}
+          >
+            <Feather name="x" size={22} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      </Modal>
 
       {/* Actions sheet (3-dot menu) */}
       <Modal visible={!!actionsLive} animationType="slide" transparent onRequestClose={() => setActionsOn(null)}>
@@ -358,12 +427,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
 
   chipBar: { borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.06)" },
-  chipRow: { paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  chipRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   privacyChip: {
     width: 34,
     height: 34,
-    borderRadius: 10,
-    backgroundColor: "#F2F2F2",
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#F7F4FF",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -373,25 +444,49 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: "#F2F2F2",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#fff",
   },
-  chipOn: { backgroundColor: "#000" },
+  chipOn: { backgroundColor: PURPLE, borderColor: PURPLE },
   chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000" },
   chipTextOn: { color: "#fff" },
 
   empty: { alignItems: "center", gap: 8, paddingVertical: 40, paddingHorizontal: 30 },
   emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", textAlign: "center" },
 
-  videoCard: { marginBottom: 20 },
+  card: {
+    marginHorizontal: 16,
+    marginTop: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#fff",
+    overflow: "hidden",
+  },
   thumb: { width: "100%", backgroundColor: "#eee" },
   thumbPlaceholder: { width: "100%", alignItems: "center", justifyContent: "center" },
-  playCircle: {
+  kindPill: {
     position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    top: 10,
+    left: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
+  kindPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  expandBadge: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "rgba(0,0,0,0.55)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -399,13 +494,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 10,
     bottom: 10,
-    maxWidth: "70%",
+    maxWidth: "62%",
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
     backgroundColor: "rgba(0,0,0,0.72)",
   },
   venueChipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#fff" },
@@ -413,14 +508,14 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 10,
     bottom: 10,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
     backgroundColor: "rgba(0,0,0,0.82)",
   },
   distBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
-  infoRow: { flexDirection: "row", gap: 12, paddingHorizontal: 12, paddingTop: 12 },
+  infoRow: { flexDirection: "row", gap: 12, paddingHorizontal: 14, paddingTop: 12 },
   avatar: {
     width: 38,
     height: 38,
@@ -430,11 +525,48 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarText: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  videoTitle: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000", lineHeight: 19 },
+  title: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000", lineHeight: 19 },
   metaLine: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3, flexWrap: "wrap" },
   metaText: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)" },
   metaDot: { fontSize: 12.5, color: "rgba(0,0,0,0.4)" },
   menuBtn: { width: 28, alignItems: "center", justifyContent: "flex-start", paddingTop: 2 },
+
+  socialRow: {
+    flexDirection: "row",
+    gap: 20,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 14,
+  },
+  socialBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
+  socialText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
+
+  // Lightbox
+  lightboxRoot: { flex: 1, backgroundColor: "rgba(0,0,0,0.96)", justifyContent: "center" },
+  lightboxItem: { flex: 1, alignItems: "center", justifyContent: "center" },
+  lightboxImg: { width: "100%", height: "100%" },
+  lightboxClose: {
+    position: "absolute",
+    right: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lightboxCaption: {
+    position: "absolute",
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.6)",
+  },
+  lightboxCaptionText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#fff", maxWidth: 240 },
 
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   actionSheet: {
