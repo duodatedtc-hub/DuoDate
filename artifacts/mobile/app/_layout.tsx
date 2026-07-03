@@ -18,6 +18,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import ProfileReminder from "@/components/ProfileReminder";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
+import FounderCelebration from "@/components/FounderCelebration";
 import { AppProvider, useApp } from "@/context/AppContext";
 import { LocalAuthProvider, useAuth } from "@/context/LocalAuthContext";
 
@@ -32,13 +33,26 @@ if (apiDomain) {
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
-  const { profile, isLoading, upgradePrompt, dismissUpgrade, pendingBadge, dismissBadgePrompt, earnedBadges } = useApp();
+  const {
+    profile,
+    isLoading,
+    upgradePrompt,
+    dismissUpgrade,
+    pendingBadge,
+    dismissBadgePrompt,
+    earnedBadges,
+    pendingFounder,
+    founderCount,
+    dismissFounderCelebration,
+  } = useApp();
   const { isLoaded: authLoaded, isSignedIn } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const segments = useSegments();
   // Never surface a badge celebration mid-onboarding — only once inside the app.
   const showBadge = !!pendingBadge && !pathname.startsWith("/onboarding");
+  // Same rule for the Founder celebration: only after landing in the app.
+  const showFounder = pendingFounder && !pathname.startsWith("/onboarding");
 
   useEffect(() => {
     // Wait for both the auth session and the local/server hydration to settle.
@@ -117,6 +131,12 @@ function RootLayoutNav() {
         badgeId={showBadge ? pendingBadge!.id : null}
         earnedDate={showBadge ? earnedBadges[pendingBadge!.id] ?? null : null}
         onClose={dismissBadgePrompt}
+      />
+
+      <FounderCelebration
+        visible={showFounder}
+        founderNumber={founderCount}
+        onContinue={dismissFounderCelebration}
       />
 
       <ProfileReminder />

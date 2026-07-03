@@ -282,6 +282,9 @@ const STORAGE_KEYS = {
   BUSINESS_MATCHES: "@duodate:businessMatches",
   BUSINESS_POLL_VOTES: "@duodate:businessPollVotes",
   PREMIUM:       "@duodate:premium",
+  PREMIUM_UNTIL: "@duodate:premiumUntil",
+  FOUNDER:       "@duodate:founder",
+  TERMS:         "@duodate:termsAccepted",
   BUCKET_LIST:   "@duodate:bucketList",
   PASSPORT:      "@duodate:passport",
   COMMUNITY:     "@duodate:communityQuestions",
@@ -292,6 +295,25 @@ const STORAGE_KEYS = {
   WEEKEND:       "@duodate:weekendAvailability",
   MY_WEEKEND:    "@duodate:myWeekendAvailability",
   RECOMMENDATIONS: "@duodate:recommendations",
+};
+
+/**
+ * Founder Badge Programme — the first {@link FOUNDER_CAP} verified accounts earn
+ * the permanent "Founding Duo" badge plus a complimentary Premium window.
+ *
+ * This is a FRONTEND-ONLY simulation (no backend). {@link FOUNDER_SEED} pretends
+ * a realistic number of members have already claimed, so the counter feels alive.
+ */
+const FOUNDER_CAP = 1000;
+const FOUNDER_SEED = 247;
+const FOUNDER_PREMIUM_MONTHS = 12;
+
+type FounderState = {
+  count: number;
+  claimed: boolean;
+  qualifiedAt: string | null;
+  // Whether the one-time celebration screen has already been shown/dismissed.
+  celebrated: boolean;
 };
 
 /** Local unique id — the app never uses the uuid package (breaks in Expo). */
@@ -449,6 +471,18 @@ interface AppContextType {
   myStory: StorySegment[];
   postComments: Record<string, PostComment[]>;
   isPremium: boolean;
+  premiumUntil: string | null;
+  // Founder Badge Programme
+  founderCount: number;
+  founderCap: number;
+  founderRemaining: number;
+  founderClosed: boolean;
+  isFounder: boolean;
+  founderQualifiedAt: string | null;
+  pendingFounder: boolean;
+  dismissFounderCelebration: () => void;
+  termsAccepted: boolean;
+  acceptTerms: () => void;
   remaining: Remaining;
   revealedIds: string[];
   revealLike: (id: string) => boolean;
@@ -895,7 +929,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [myWeekendAvailability, setMyWeekendAvailability] = useState<WeekendAvailability | null>(null);
   const [recommendations, setRecommendations] = useState<Recommendation[]>(SEED_RECOMMENDATIONS);
 
-  const [isPremium, setIsPremium] = useState(false);
+  // Manually-purchased Premium (never expires). The Founder Programme instead
+  // grants a time-boxed Premium window via `premiumUntil`.
+  const [premiumManual, setPremiumManual] = useState(false);
+  const [premiumUntil, setPremiumUntil] = useState<string | null>(null);
+
+  // Founder Badge Programme state.
+  const [founderCount, setFounderCount] = useState(FOUNDER_SEED);
+  const [isFounder, setIsFounder] = useState(false);
+  const [founderQualifiedAt, setFounderQualifiedAt] = useState<string | null>(null);
+  const [pendingFounder, setPendingFounder] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+
+  // Effective Premium = a manual purchase OR an unexpired Founder window. The
+  // account automatically reverts to Free once the Founder window lapses.
+  const isPremium =
+    premiumManual || (!!premiumUntil && Date.now() < new Date(premiumUntil).getTime());
+
+  const founderClosed = founderCount >= FOUNDER_CAP;
+  const founderRemaining = Math.max(0, FOUNDER_CAP - founderCount);
 
   useEffect(() => {
     loadData();
@@ -1100,7 +1152,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       const premiumStr = await AsyncStorage.getItem(STORAGE_KEYS.PREMIUM);
-      if (premiumStr) setIsPremium(JSON.parse(premiumStr) === true);
+      if (premiumStr) setPremiumManual(JSON.parse(premiumStr) === true);
+
+      const premiumUntilStr = await AsyncStorage.getItem(STORAGE_KEYS.PREMIUM_UNTIL);
+      if (premiumUntilStr) setPremiumUntil(JSON.parse(premiumUntilStr));
+
+      const founderStr = await AsyncStorage.getItem(STORAGE_KEYS.FOUNDER);
+      if (founderStr) {
+        const f = JSON.parse(founderStr) as FounderState;
+        if (typeof f.count === "number") setFounderCount(f.count);
+        setIsFounder(!!f.claimed);
+        setFounderQualifiedAt(f.qualifiedAt ?? null);
+        // Guarantee exactly-once celebration: if the account qualified but never
+        // saw (or dismissed) the celebration, re-arm it on next launch.
+        if (f.claimed && !f.celebrated) setPendingFounder(true);
+      }
+
+      const termsStr = await AsyncStorage.getItem(STORAGE_KEYS.TERMS);
+      if (termsStr) setTermsAccepted(JSON.parse(termsStr) === true);
 
       const usageStr = await AsyncStorage.getItem(STORAGE_KEYS.USAGE);
       if (usageStr) {
@@ -1353,9 +1422,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Mock premium upgrade — flips the (otherwise default-false) premium flag and
   // persists it so the Business Hub and other premium surfaces unlock.
   function upgradeToPremium() {
-    setIsPremium(true);
+    setPremiumManual(true);
     AsyncStorage.setItem(STORAGE_KEYS.PREMIUM, JSON.stringify(true));
     setUpgradePrompt(null);
+  }
+
+  // Records acceptance of the Terms & the Founder Programme rules. Required
+  // before an account can qualify for the founding badge.
+  function acceptTerms() {
+    setTermsAccepted(true);
+    AsyncStorage.setItem(STORAGE_KEYS.TERMS, JSON.stringify(true));
+  }
+
+  function dismissFounderCelebration() {
+    setPendingFounder(false);
+    // Persist that the one-time celebration has been seen so it never re-fires.
+    const record: FounderState = {
+      count: founderCount,
+      claimed: true,
+      qualifiedAt: founderQualifiedAt,
+      celebrated: true,
+    };
+    AsyncStorage.setItem(STORAGE_KEYS.FOUNDER, JSON.stringify(record));
   }
 
   // Mock business verification (the £25 verification fee). Grants the verified
@@ -2840,10 +2928,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       businessEnabled: !!profile?.matchTypes?.includes("networking"),
       locationsVisited: new Set(bookings.map((b) => b.venueName)).size,
       reportsReceived: 0,
-      foundingMember: true,
+      foundingMember: isFounder,
       trending: recentVibes >= 3,
     };
-  }, [profile, photos, userPosts, myStory, sentVibes, receivedVibes, following, followerIds.length, matches, conversations, streakDays, bookings]);
+  }, [profile, photos, userPosts, myStory, sentVibes, receivedVibes, following, followerIds.length, matches, conversations, streakDays, bookings, isFounder]);
 
   // Automatic badge engine: award newly-earned badges, expire dynamic ones.
   // Gated on an existing profile so celebrations never fire during onboarding.
@@ -2868,7 +2956,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       if (changed) {
         AsyncStorage.setItem(STORAGE_KEYS.EARNED_BADGES, JSON.stringify(next));
-        if (newest) {
+        // The founding badge gets its own celebration screen (see the Founder
+        // qualification effect), so it never routes through the generic modal.
+        if (newest && newest !== "founding") {
           const def = getBadge(newest);
           if (def) setPendingBadge(def);
         }
@@ -2876,6 +2966,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return changed ? next : prev;
     });
   }, [activity, isLoading]);
+
+  // Founder Badge Programme qualification (frontend-only simulation).
+  // The first FOUNDER_CAP accounts that (1) finish onboarding, (2) pass identity
+  // verification where required, and (3) accept the Terms are auto-enrolled:
+  // the global counter ticks up, the account is stamped as a founder, and a
+  // complimentary 12-month Premium window is granted. Guarded so each account
+  // can only ever claim once (anti-abuse) and never past the cap.
+  useEffect(() => {
+    if (isLoading || !profile) return;
+    if (isFounder) return; // already claimed — one founder award per account
+    if (founderCount >= FOUNDER_CAP) return; // programme closed
+
+    // Verification proxy — matches the app's existing `activity.verified` rule
+    // (an email + DOB on file), which every account type supplies at onboarding.
+    const verifiedForFounder = !!(profile.email1 && profile.dob1);
+    const onboardingComplete =
+      !!profile.name1 && !!profile.profilePhoto && profile.interests.length > 0;
+    if (!verifiedForFounder || !onboardingComplete || !termsAccepted) return;
+
+    const now = new Date();
+    const until = new Date(now);
+    until.setMonth(until.getMonth() + FOUNDER_PREMIUM_MONTHS);
+    const qualifiedAt = now.toISOString();
+    const newCount = founderCount + 1;
+
+    setFounderCount(newCount);
+    setIsFounder(true);
+    setFounderQualifiedAt(qualifiedAt);
+    setPremiumUntil(until.toISOString());
+    setPendingFounder(true);
+
+    const record: FounderState = {
+      count: newCount,
+      claimed: true,
+      qualifiedAt,
+      celebrated: false,
+    };
+    AsyncStorage.setItem(STORAGE_KEYS.FOUNDER, JSON.stringify(record));
+    AsyncStorage.setItem(STORAGE_KEYS.PREMIUM_UNTIL, JSON.stringify(until.toISOString()));
+  }, [isLoading, profile, isFounder, founderCount, termsAccepted]);
 
   const earnedBadgeIds = Object.keys(earnedBadges);
 
@@ -2939,6 +3069,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         myStory,
         postComments,
         isPremium,
+        premiumUntil,
+        founderCount,
+        founderCap: FOUNDER_CAP,
+        founderRemaining,
+        founderClosed,
+        isFounder,
+        founderQualifiedAt,
+        pendingFounder,
+        dismissFounderCelebration,
+        termsAccepted,
+        acceptTerms,
         remaining,
         revealedIds,
         revealLike,

@@ -2,6 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -31,13 +32,13 @@ import { FAITHS, KIDS_OPTIONS, RELATIONSHIP_STATUSES, faithMax, parseFaiths, tog
 type StepKey =
   | "account" | "names" | "age" | "location" | "interests" | "vibe"
   | "matching" | "goals" | "photo" | "about" | "career" | "availability"
-  | "details" | "emails" | "security";
+  | "details" | "emails" | "security" | "terms";
 
 const STEP_LABELS: Record<StepKey, string> = {
   account: "Account", names: "Names", age: "Age", location: "Location",
   interests: "Interests", vibe: "Vibe", matching: "Matching", goals: "Goals",
   photo: "Photo", about: "About", career: "Career", availability: "Availability",
-  details: "Details", emails: "Emails", security: "Security",
+  details: "Details", emails: "Emails", security: "Security", terms: "Founder",
 };
 
 const CAREERS = [
@@ -101,7 +102,11 @@ export default function OnboardingScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { setupProfile, saveCredentials, isEmailRegistered, isPasswordRegistered, verifyCredentials } = useApp();
+  const {
+    setupProfile, saveCredentials, isEmailRegistered, isPasswordRegistered, verifyCredentials,
+    acceptTerms, founderCount, founderCap, founderRemaining, founderClosed,
+  } = useApp();
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const { userEmail } = useAuth();
   const sessionEmail = (userEmail ?? "").trim().toLowerCase();
   const prefilledEmail1Ref = useRef(false);
@@ -192,7 +197,7 @@ export default function OnboardingScreen() {
   // nudges them to. Their Step* components below are retained for reuse.
   const stepKeys: StepKey[] = [
     "account", "names", "age", "location", "interests", "photo", "about",
-    "emails", "security",
+    "emails", "security", "terms",
   ];
   const totalSteps = stepKeys.length;
   const currentKey: StepKey = stepKeys[step - 1] ?? "account";
@@ -417,6 +422,22 @@ export default function OnboardingScreen() {
       }
     }
 
+    if (currentKey === "terms") {
+      if (founderClosed) {
+        // Programme is full — acceptance still required, but no founder award.
+        if (!agreedTerms) {
+          Alert.alert("Accept the Terms", "Please accept the Terms to create your account.");
+          return;
+        }
+      } else if (!agreedTerms) {
+        Alert.alert(
+          "Accept the Terms",
+          "Please accept the Terms & Founder Programme rules to continue.",
+        );
+        return;
+      }
+    }
+
     advanceStep();
   }
 
@@ -445,6 +466,9 @@ export default function OnboardingScreen() {
       .filter((m) => m.show)
       .map((m) => (careerSel[m.i] === CAREER_OTHER ? careerOther[m.i].trim() : careerSel[m.i]))
       .filter(Boolean);
+    // Record Terms acceptance first so the Founder Programme qualification check
+    // (which requires accepted terms) can fire as soon as the profile is set.
+    acceptTerms();
     await setupProfile({
       name1: name1.trim(),
       name2: name2.trim(),
@@ -674,6 +698,19 @@ export default function OnboardingScreen() {
               onPassword3={setPassword3}
               onPassword4={setPassword4}
               onPassword5={setPassword5}
+            />
+          )}
+          {currentKey === "terms" && (
+            <StepTerms
+              founderCount={founderCount}
+              founderCap={founderCap}
+              founderRemaining={founderRemaining}
+              founderClosed={founderClosed}
+              agreed={agreedTerms}
+              onToggle={() => {
+                Haptics.selectionAsync();
+                setAgreedTerms((v) => !v);
+              }}
             />
           )}
           {currentKey === "age" && (
@@ -2167,10 +2204,115 @@ function StepAvailability({ selected, onToggle }: {
   );
 }
 
+function StepTerms({
+  founderCount,
+  founderCap,
+  founderRemaining,
+  founderClosed,
+  agreed,
+  onToggle,
+}: {
+  founderCount: number;
+  founderCap: number;
+  founderRemaining: number;
+  founderClosed: boolean;
+  agreed: boolean;
+  onToggle: () => void;
+}) {
+  const pct = Math.min(100, Math.round((founderCount / founderCap) * 100));
+  const perks = [
+    { icon: "award" as const, text: "Permanent Founding Duo badge" },
+    { icon: "star" as const, text: "12 months of Premium, on us" },
+    { icon: "zap" as const, text: "Early access to new features" },
+  ];
+  return (
+    <View style={step.container}>
+      <Text style={step.title}>{founderClosed ? "Almost There" : "Join the Founders"}</Text>
+      <Text style={step.subtitle}>
+        {founderClosed
+          ? "The Founder Programme is now full, but you're moments away from joining DuoDate."
+          : "The first 1,000 verified members become founding members — with perks that are theirs forever."}
+      </Text>
+
+      {!founderClosed && (
+        <LinearGradient colors={["#4C29B3", "#2E1873"]} style={step.founderCard}>
+          <View style={step.founderCardTop}>
+            <Text style={step.founderMark}>✦</Text>
+            <View style={step.founderPill}>
+              <Text style={step.founderPillText}>{founderRemaining.toLocaleString()} left</Text>
+            </View>
+          </View>
+          <Text style={step.founderCount}>
+            {founderCount.toLocaleString()}
+            <Text style={step.founderCountTotal}> / {founderCap.toLocaleString()} claimed</Text>
+          </Text>
+          <View style={step.founderTrack}>
+            <View style={[step.founderFill, { width: `${pct}%` }]} />
+          </View>
+          <View style={step.founderPerks}>
+            {perks.map((p) => (
+              <View key={p.text} style={step.founderPerkRow}>
+                <Feather name={p.icon} size={15} color="#FFFFFF" />
+                <Text style={step.founderPerkText}>{p.text}</Text>
+              </View>
+            ))}
+          </View>
+        </LinearGradient>
+      )}
+
+      <TouchableOpacity
+        style={step.termsRow}
+        onPress={onToggle}
+        activeOpacity={0.7}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: agreed }}
+      >
+        <View style={[step.checkbox, agreed && step.checkboxOn]}>
+          {agreed && <Feather name="check" size={14} color="#FFFFFF" />}
+        </View>
+        <Text style={step.termsText}>
+          I agree to the DuoDate{" "}
+          <Text style={step.termsLink}>Terms of Service</Text> and{" "}
+          <Text style={step.termsLink}>Privacy Policy</Text>
+          {founderClosed ? "." : ", and the Founder Programme rules."}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 const step = StyleSheet.create({
   container: { gap: 22 },
   title: { fontSize: 25, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.6 },
   subtitle: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 22 },
+
+  // Founder Programme
+  founderCard: { borderRadius: 20, padding: 20, gap: 14 },
+  founderCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  founderMark: { fontSize: 30, color: "#FFFFFF" },
+  founderPill: {
+    backgroundColor: "rgba(255,255,255,0.18)", borderRadius: 999,
+    paddingHorizontal: 12, paddingVertical: 5,
+  },
+  founderPillText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
+  founderCount: { fontSize: 26, fontFamily: "Inter_700Bold", color: "#FFFFFF", letterSpacing: -0.5 },
+  founderCountTotal: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.72)" },
+  founderTrack: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.2)", overflow: "hidden" },
+  founderFill: { height: 6, borderRadius: 3, backgroundColor: "#FFFFFF" },
+  founderPerks: { gap: 10, marginTop: 2 },
+  founderPerkRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  founderPerkText: { fontSize: 13.5, fontFamily: "Inter_500Medium", color: "#FFFFFF", flex: 1 },
+  termsRow: {
+    flexDirection: "row", alignItems: "flex-start", gap: 12,
+    backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#000000", padding: 16,
+  },
+  checkbox: {
+    width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: "#000000",
+    alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF",
+  },
+  checkboxOn: { backgroundColor: "#4C29B3", borderColor: "#4C29B3" },
+  termsText: { flex: 1, fontSize: 13.5, lineHeight: 20, fontFamily: "Inter_400Regular", color: "#000000" },
+  termsLink: { fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
 
   // Account type
   accountTypeGrid: { gap: 14 },
