@@ -40,3 +40,4 @@
 - [WhatsApp-style messages](whatsapp-messages-style.md) — Messages list + chat intentionally mimic WhatsApp (beige wallpaper, green/white tail bubbles, inline time+ticks, full-width rows, green unread); EXCEPTION to global deep/black-border theme, don't re-flatten
 
 - [Hashtag encouragement](hashtag-encouragement.md) — nudge #hashtags in all upload/create composer placeholders; index.tsx also hints + highlights @mentions and #hashtags (skip chat/comment/search inputs)
+- [Local feed media](local-feed-media.md) — recommendations & nearby feeds play real video via mediaVideo/clip keys; nearby tile+card render media[0] only, must branch video→FeedVideo (Image breaks on video keys)

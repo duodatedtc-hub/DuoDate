@@ -24,6 +24,9 @@ export const RECOMMEND_IMAGES: Record<string, ImageSourcePropType> = {
   rec_crystalpalace: require("../assets/images/rec_crystalpalace.png"),
   rec_vault: require("../assets/images/rec_vault.png"),
   rec_brockwell: require("../assets/images/rec_brockwell.png"),
+  rec_bar: require("../assets/images/venue_bar.png"),
+  rec_restaurant: require("../assets/images/venue_restaurant.png"),
+  rec_bowling: require("../assets/images/venue_bowling.png"),
 };
 
 export function recommendImage(key?: string | null): ImageSourcePropType | undefined {
@@ -38,6 +41,8 @@ export const NEARBY_IMAGES: Record<string, ImageSourcePropType> = {
   nb_wine: require("../assets/images/nb_wine.png"),
   nb_music: require("../assets/images/nb_music.png"),
   nb_cafe: require("../assets/images/nb_cafe.png"),
+  nb_bar: require("../assets/images/venue_bar.png"),
+  nb_restaurant: require("../assets/images/venue_restaurant.png"),
 };
 
 export function nearbyImage(key?: string | null): ImageSourcePropType | undefined {

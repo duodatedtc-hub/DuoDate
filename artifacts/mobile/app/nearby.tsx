@@ -245,7 +245,13 @@ export default function NearbyScreen() {
         onPress={() => openFeed(a.id)}
       >
         {media ? (
-          <Image source={imageSource(media)} style={styles.tileImg} contentFit="cover" />
+          isVideo ? (
+            <View style={styles.tileImg} pointerEvents="none">
+              <FeedVideo source={videoSource(media)} active={false} />
+            </View>
+          ) : (
+            <Image source={imageSource(media)} style={styles.tileImg} contentFit="cover" />
+          )
         ) : (
           <View style={[styles.tilePlaceholder, { backgroundColor: meta.color }]}>
             <Feather name={meta.icon} size={w === BIG ? 26 : 18} color="#fff" />

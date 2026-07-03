@@ -1,7 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import { useVideoPlayer, VideoView } from "expo-video";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -14,6 +15,7 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   View,
+  type ViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PageHeader from "@/components/PageHeader";
@@ -30,7 +32,7 @@ import {
   type SuitableFor,
 } from "@/data/recommendData";
 import { getBusiness } from "@/data/businessData";
-import { recommendImage } from "@/data/imageAssets";
+import { mediaVideo, recommendImage } from "@/data/imageAssets";
 import { notify } from "@/utils/dialog";
 import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
 
@@ -58,6 +60,11 @@ function timeAgo(iso: string): string {
 
 function toggle<T>(arr: T[], v: T): T[] {
   return arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
+}
+
+/** Resolve a video item to an expo-video source (asset key → require number, else file uri). */
+function videoSource(uri: string): number | string {
+  return mediaVideo(uri) ?? uri;
 }
 
 export default function RecommendationsScreen() {
@@ -134,6 +141,13 @@ export default function RecommendationsScreen() {
   }, [feedOrder, recommendations]);
 
   const feedMediaH = Math.round(screenW * 0.82);
+
+  // IDs of feed posts currently on screen — drives video autoplay while scrolling.
+  const [visibleIds, setVisibleIds] = useState<string[]>([]);
+  const viewConfigRef = useRef({ itemVisiblePercentThreshold: 60 });
+  const onViewRef = useRef((info: { viewableItems: ViewToken[] }) => {
+    setVisibleIds(info.viewableItems.map((v) => (v.item as Recommendation).id));
+  });
 
   function openForm() {
     setFVenue("");
@@ -247,6 +261,7 @@ export default function RecommendationsScreen() {
   function renderPost({ item }: { item: Recommendation }) {
     const meta = recommendCategoryMeta(item.category);
     const media = item.media ?? [];
+    const active = visibleIds.includes(item.id);
     return (
       <View style={styles.post}>
         {item.sponsored ? (
@@ -265,10 +280,11 @@ export default function RecommendationsScreen() {
           >
             {media.map((m, i) => (
               <View key={i} style={{ width: screenW, height: feedMediaH }}>
-                <Image source={recommendImage(m.uri) ?? { uri: m.uri }} style={styles.heroImg} contentFit="cover" />
                 {m.kind === "video" ? (
-                  <View style={styles.playBadge}><Feather name="play" size={14} color="#fff" /></View>
-                ) : null}
+                  <FeedVideo source={videoSource(m.uri)} active={active} />
+                ) : (
+                  <Image source={recommendImage(m.uri) ?? { uri: m.uri }} style={styles.heroImg} contentFit="cover" />
+                )}
               </View>
             ))}
           </ScrollView>
@@ -490,6 +506,8 @@ export default function RecommendationsScreen() {
             contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
             windowSize={5}
             removeClippedSubviews
+            viewabilityConfig={viewConfigRef.current}
+            onViewableItemsChanged={onViewRef.current}
           />
         </View>
       </Modal>
@@ -671,6 +689,25 @@ export default function RecommendationsScreen() {
         </KeyboardAvoidingView>
       </Modal>
     </View>
+  );
+}
+
+function FeedVideo({ source, active }: { source: number | string; active: boolean }) {
+  const player = useVideoPlayer(source, (p) => {
+    p.loop = true;
+    p.muted = true;
+  });
+  useEffect(() => {
+    if (active) player.play();
+    else player.pause();
+  }, [active, player]);
+  return (
+    <VideoView
+      player={player}
+      style={StyleSheet.absoluteFill}
+      contentFit="cover"
+      nativeControls={false}
+    />
   );
 }
 
