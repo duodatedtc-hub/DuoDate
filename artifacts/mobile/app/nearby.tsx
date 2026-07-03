@@ -1,8 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import { useVideoPlayer, VideoView } from "expo-video";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  FlatList,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -13,17 +15,22 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   View,
+  type ImageSourcePropType,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type ViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { getBusiness } from "@/data/businessData";
-import { nearbyImage } from "@/data/imageAssets";
+import type { BucketMedia } from "@/data/bucketData";
+import { mediaVideo, nearbyImage } from "@/data/imageAssets";
 import {
-  distanceLabel,
   NEARBY_KINDS,
   nearbyKindMeta,
   type NearbyActivity,
+  type NearbyActor,
   type NearbyKind,
   type NearbyVisibility,
 } from "@/data/nearbyData";
@@ -51,11 +58,27 @@ function capitalize(s: string): string {
   return s.length ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
+/** Resolve a media item to an expo-image source (asset key → require, else file uri). */
+function imageSource(m: BucketMedia): ImageSourcePropType {
+  return nearbyImage(m.uri) ?? { uri: m.uri };
+}
+
+/** Resolve a video item to an expo-video source (asset key → require number, else file uri string). */
+function videoSource(m: BucketMedia): number | string {
+  return mediaVideo(m.uri) ?? m.uri;
+}
+
 const VISIBILITY_OPTIONS: { key: NearbyVisibility; label: string; icon: React.ComponentProps<typeof Feather>["name"] }[] = [
   { key: "everyone", label: "Everyone", icon: "globe" },
   { key: "connections", label: "Connections", icon: "users" },
   { key: "hidden", label: "Hidden", icon: "eye-off" },
 ];
+
+function visibilityLabel(v: NearbyVisibility): string {
+  if (v === "everyone") return "Visible to everyone";
+  if (v === "connections") return "Visible to connections";
+  return "Hidden from Nearby";
+}
 
 export default function NearbyScreen() {
   const insets = useSafeAreaInsets();
@@ -68,6 +91,8 @@ export default function NearbyScreen() {
     toggleNearbyLike,
     toggleNearbySave,
     commentOnNearby,
+    userPosts,
+    profile,
   } = useApp();
 
   const [filter, setFilter] = useState<"all" | NearbyKind>("all");
@@ -78,21 +103,64 @@ export default function NearbyScreen() {
   const [commentOn, setCommentOn] = useState<NearbyActivity | null>(null);
   const [commentText, setCommentText] = useState("");
   const [lightbox, setLightbox] = useState<{ act: NearbyActivity; index: number } | null>(null);
+  const [lbIndex, setLbIndex] = useState(0);
+
+  // IDs of cards currently on screen — drives video autoplay while scrolling.
+  const [visibleIds, setVisibleIds] = useState<string[]>([]);
+  const viewConfigRef = useRef({ itemVisiblePercentThreshold: 60 });
+  const onViewRef = useRef((info: { viewableItems: ViewToken[] }) => {
+    setVisibleIds(info.viewableItems.map((v) => (v.item as NearbyActivity).id));
+  });
 
   // Cards sit inside 16px side margins; thumbnail is 16:9 of the inner width.
   const cardInner = (width || 360) - 32;
   const thumbH = Math.round((cardInner * 9) / 16);
 
+  // Your own uploads surface on Nearby depending on the visibility setting.
+  const myUploads = useMemo<NearbyActivity[]>(() => {
+    if (nearbyVisibility === "hidden") return [];
+    const name =
+      profile?.accountName?.trim() ||
+      (profile ? `${profile.name1}${profile.name2 ? ` & ${profile.name2}` : ""}` : "You");
+    const me: NearbyActor = {
+      id: "me",
+      name,
+      accountType: profile?.accountType,
+      verified: !!(profile?.email1 && profile?.dob1),
+      business: profile?.accountType === "business",
+    };
+    return userPosts.map((p) => {
+      const items = p.mediaItems && p.mediaItems.length ? p.mediaItems : [p.media];
+      return {
+        id: `mine:${p.id}`,
+        actor: me,
+        kind: "checkin" as NearbyKind,
+        text: p.caption?.trim() || "shared a new moment",
+        distanceKm: 0,
+        timestamp: p.timestamp,
+        media: items,
+        likes: 0,
+        likedByMe: false,
+        savedByMe: false,
+        comments: [],
+      };
+    });
+  }, [userPosts, nearbyVisibility, profile]);
+
   const list = useMemo(
     () =>
-      nearbyActivity
+      [...myUploads, ...nearbyActivity]
         .filter((a) => filter === "all" || a.kind === filter)
         .filter((a) => !savedOnly || a.savedByMe)
         .sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
-    [nearbyActivity, filter, savedOnly],
+    [myUploads, nearbyActivity, filter, savedOnly],
   );
 
   function openProfile(actor: NearbyActivity["actor"]) {
+    if (actor.id === "me") {
+      router.push("/couple/me" as never);
+      return;
+    }
     if (actor.business) {
       const coupleId = getBusiness(actor.id)?.coupleId;
       if (coupleId) router.push(`/couple/${coupleId}` as never);
@@ -112,8 +180,138 @@ export default function NearbyScreen() {
     setCommentOn(null);
   }
 
+  function openLightbox(act: NearbyActivity, index: number) {
+    setLbIndex(index);
+    setLightbox({ act, index });
+  }
+
   const kindChips: ("all" | NearbyKind)[] = ["all", ...NEARBY_KINDS.map((k) => k.key)];
   const lightboxMedia = lightbox?.act.media ?? [];
+
+  function onLightboxScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
+    const i = Math.round(e.nativeEvent.contentOffset.x / (width || 360));
+    if (i !== lbIndex) setLbIndex(i);
+  }
+
+  function renderCard({ item: a }: { item: NearbyActivity }) {
+    const meta = nearbyKindMeta(a.kind);
+    const media = a.media && a.media.length > 0 ? a.media[0] : undefined;
+    const isVideo = media?.kind === "video";
+    const isMine = a.actor.id === "me";
+    const active = visibleIds.includes(a.id);
+    return (
+      <View style={styles.card}>
+        {/* Media */}
+        <TouchableOpacity
+          activeOpacity={media ? 0.92 : 1}
+          onPress={() => media && openLightbox(a, 0)}
+        >
+          {media ? (
+            isVideo ? (
+              <View style={[styles.thumb, { height: thumbH }]} pointerEvents="none">
+                <FeedVideo source={videoSource(media)} active={active} />
+              </View>
+            ) : (
+              <Image
+                source={imageSource(media)}
+                style={[styles.thumb, { height: thumbH }]}
+                contentFit="cover"
+              />
+            )
+          ) : (
+            <View style={[styles.thumbPlaceholder, { height: thumbH, backgroundColor: meta.color }]}>
+              <Feather name={meta.icon} size={40} color="rgba(255,255,255,0.9)" />
+            </View>
+          )}
+          {/* Kind pill (brand colour) */}
+          <View style={[styles.kindPill, { backgroundColor: meta.color }]}>
+            <Feather name={meta.icon} size={11} color="#fff" />
+            <Text style={styles.kindPillText}>{meta.label}</Text>
+          </View>
+          {media ? (
+            <View style={styles.expandBadge}>
+              <Feather name={isVideo ? "play" : "maximize-2"} size={13} color="#fff" />
+            </View>
+          ) : null}
+          {a.media && a.media.length > 1 ? (
+            <View style={styles.countPill}>
+              <Feather name="copy" size={11} color="#fff" />
+              <Text style={styles.countPillText}>{a.media.length}</Text>
+            </View>
+          ) : null}
+          {a.venue ? (
+            <View style={styles.venueChip}>
+              <Feather name="map-pin" size={10} color="#fff" />
+              <Text style={styles.venueChipText} numberOfLines={1}>{a.venue}</Text>
+            </View>
+          ) : null}
+          {!isMine ? (
+            <View style={styles.distBadge}>
+              <Text style={styles.distBadgeText}>{shortDistance(a.distanceKm)}</Text>
+            </View>
+          ) : null}
+        </TouchableOpacity>
+
+        {/* Info row */}
+        <View style={styles.infoRow}>
+          <TouchableOpacity onPress={() => openProfile(a.actor)} activeOpacity={0.8}>
+            <View style={[styles.avatar, a.actor.business && { borderRadius: 12 }]}>
+              <Text style={styles.avatarText}>{a.actor.name.charAt(0)}</Text>
+            </View>
+          </TouchableOpacity>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title} numberOfLines={2}>{capitalize(a.text)}</Text>
+            <View style={styles.metaLine}>
+              <Text style={styles.metaText} numberOfLines={1}>{isMine ? "You" : a.actor.name}</Text>
+              {a.actor.verified ? <Feather name="check-circle" size={11} color={PURPLE} /> : null}
+              <Text style={styles.metaDot}>·</Text>
+              <Text style={styles.metaText}>{timeAgo(a.timestamp)}</Text>
+            </View>
+          </View>
+          {!isMine ? (
+            <TouchableOpacity style={styles.menuBtn} onPress={() => setActionsOn(a)} activeOpacity={0.6} hitSlop={8}>
+              <Feather name="more-vertical" size={18} color="rgba(0,0,0,0.6)" />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        {isMine ? (
+          /* Own upload — show how it's shared, not social actions */
+          <View style={styles.mineFooter}>
+            <Feather
+              name={nearbyVisibility === "connections" ? "users" : "globe"}
+              size={13}
+              color={PURPLE}
+            />
+            <Text style={styles.mineFooterText}>Your upload · {visibilityLabel(nearbyVisibility)}</Text>
+          </View>
+        ) : (
+          /* Social row (DuoDate touch) */
+          <View style={styles.socialRow}>
+            <TouchableOpacity style={styles.socialBtn} onPress={() => toggleNearbyLike(a.id)} activeOpacity={0.7}>
+              <Feather name="heart" size={16} color={a.likedByMe ? "#B32922" : "rgba(0,0,0,0.55)"} />
+              <Text style={[styles.socialText, a.likedByMe && { color: "#B32922" }]}>{a.likes}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.socialBtn}
+              onPress={() => {
+                setCommentText("");
+                setCommentOn(a);
+              }}
+              activeOpacity={0.7}
+            >
+              <Feather name="message-circle" size={16} color="rgba(0,0,0,0.55)" />
+              <Text style={styles.socialText}>{a.comments.length}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.socialBtn} onPress={() => toggleNearbySave(a.id)} activeOpacity={0.7}>
+              <Feather name="bookmark" size={16} color={a.savedByMe ? PURPLE : "rgba(0,0,0,0.55)"} />
+              <Text style={[styles.socialText, a.savedByMe && { color: PURPLE }]}>Save</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -153,109 +351,24 @@ export default function NearbyScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40, paddingTop: 4 }}
+      <FlatList
+        data={list}
+        keyExtractor={(a) => a.id}
+        renderItem={renderCard}
+        extraData={visibleIds}
+        onViewableItemsChanged={onViewRef.current}
+        viewabilityConfig={viewConfigRef.current}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40, paddingTop: 4, flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
-      >
-        {list.length === 0 ? (
+        ListEmptyComponent={
           <View style={styles.empty}>
             <Feather name="map-pin" size={26} color={PURPLE} />
             <Text style={styles.emptyText}>
               {savedOnly ? "You haven't saved any activity yet." : "No nearby activity to show right now."}
             </Text>
           </View>
-        ) : (
-          list.map((a) => {
-            const meta = nearbyKindMeta(a.kind);
-            const media = a.media && a.media.length > 0 ? a.media[0] : undefined;
-            const isVideo = media?.kind === "video";
-            return (
-              <View key={a.id} style={styles.card}>
-                {/* Media */}
-                <TouchableOpacity
-                  activeOpacity={media ? 0.92 : 1}
-                  onPress={() => media && setLightbox({ act: a, index: 0 })}
-                >
-                  {media ? (
-                    <Image
-                      source={nearbyImage(media.uri) ?? { uri: media.uri }}
-                      style={[styles.thumb, { height: thumbH }]}
-                      contentFit="cover"
-                    />
-                  ) : (
-                    <View style={[styles.thumbPlaceholder, { height: thumbH, backgroundColor: meta.color }]}>
-                      <Feather name={meta.icon} size={40} color="rgba(255,255,255,0.9)" />
-                    </View>
-                  )}
-                  {/* Kind pill (brand colour) */}
-                  <View style={[styles.kindPill, { backgroundColor: meta.color }]}>
-                    <Feather name={meta.icon} size={11} color="#fff" />
-                    <Text style={styles.kindPillText}>{meta.label}</Text>
-                  </View>
-                  {media ? (
-                    <View style={styles.expandBadge}>
-                      <Feather name={isVideo ? "play" : "maximize-2"} size={13} color="#fff" />
-                    </View>
-                  ) : null}
-                  {a.venue ? (
-                    <View style={styles.venueChip}>
-                      <Feather name="map-pin" size={10} color="#fff" />
-                      <Text style={styles.venueChipText} numberOfLines={1}>{a.venue}</Text>
-                    </View>
-                  ) : null}
-                  <View style={styles.distBadge}>
-                    <Text style={styles.distBadgeText}>{shortDistance(a.distanceKm)}</Text>
-                  </View>
-                </TouchableOpacity>
-
-                {/* Info row */}
-                <View style={styles.infoRow}>
-                  <TouchableOpacity onPress={() => openProfile(a.actor)} activeOpacity={0.8}>
-                    <View style={[styles.avatar, a.actor.business && { borderRadius: 12 }]}>
-                      <Text style={styles.avatarText}>{a.actor.name.charAt(0)}</Text>
-                    </View>
-                  </TouchableOpacity>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.title} numberOfLines={2}>{capitalize(a.text)}</Text>
-                    <View style={styles.metaLine}>
-                      <Text style={styles.metaText} numberOfLines={1}>{a.actor.name}</Text>
-                      {a.actor.verified ? <Feather name="check-circle" size={11} color={PURPLE} /> : null}
-                      <Text style={styles.metaDot}>·</Text>
-                      <Text style={styles.metaText}>{timeAgo(a.timestamp)}</Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity style={styles.menuBtn} onPress={() => setActionsOn(a)} activeOpacity={0.6} hitSlop={8}>
-                    <Feather name="more-vertical" size={18} color="rgba(0,0,0,0.6)" />
-                  </TouchableOpacity>
-                </View>
-
-                {/* Social row (DuoDate touch) */}
-                <View style={styles.socialRow}>
-                  <TouchableOpacity style={styles.socialBtn} onPress={() => toggleNearbyLike(a.id)} activeOpacity={0.7}>
-                    <Feather name="heart" size={16} color={a.likedByMe ? "#B32922" : "rgba(0,0,0,0.55)"} />
-                    <Text style={[styles.socialText, a.likedByMe && { color: "#B32922" }]}>{a.likes}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.socialBtn}
-                    onPress={() => {
-                      setCommentText("");
-                      setCommentOn(a);
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Feather name="message-circle" size={16} color="rgba(0,0,0,0.55)" />
-                    <Text style={styles.socialText}>{a.comments.length}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.socialBtn} onPress={() => toggleNearbySave(a.id)} activeOpacity={0.7}>
-                    <Feather name="bookmark" size={16} color={a.savedByMe ? PURPLE : "rgba(0,0,0,0.55)"} />
-                    <Text style={[styles.socialText, a.savedByMe && { color: PURPLE }]}>Save</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            );
-          })
-        )}
-      </ScrollView>
+        }
+      />
 
       {/* Media lightbox */}
       <Modal visible={!!lightbox} transparent animationType="fade" onRequestClose={() => setLightbox(null)}>
@@ -265,14 +378,15 @@ export default function NearbyScreen() {
             pagingEnabled={lightboxMedia.length > 1}
             showsHorizontalScrollIndicator={false}
             contentOffset={{ x: (lightbox?.index ?? 0) * (width || 360), y: 0 }}
+            onMomentumScrollEnd={onLightboxScroll}
           >
             {lightboxMedia.map((m, i) => (
               <View key={i} style={[styles.lightboxItem, { width: width || 360 }]}>
-                <Image
-                  source={nearbyImage(m.uri) ?? { uri: m.uri }}
-                  style={styles.lightboxImg}
-                  contentFit="contain"
-                />
+                {m.kind === "video" ? (
+                  <LightboxVideo source={videoSource(m)} active={!!lightbox && i === lbIndex} />
+                ) : (
+                  <Image source={imageSource(m)} style={styles.lightboxImg} contentFit="contain" />
+                )}
               </View>
             ))}
           </ScrollView>
@@ -354,7 +468,7 @@ export default function NearbyScreen() {
           <View style={[styles.actionSheet, { paddingBottom: insets.bottom + 16 }]}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>Activity visibility</Text>
-            <Text style={styles.privacySub}>Choose who can see your nearby activity. Locations are always approximate.</Text>
+            <Text style={styles.privacySub}>Choose who can see your nearby activity and uploads. Locations are always approximate.</Text>
             <View style={styles.visRow}>
               {VISIBILITY_OPTIONS.map((v) => {
                 const on = nearbyVisibility === v.key;
@@ -421,6 +535,38 @@ export default function NearbyScreen() {
       </Modal>
     </View>
   );
+}
+
+/** Feed thumbnail video — autoplays muted & looping while its card is on screen. */
+function FeedVideo({ source, active }: { source: number | string; active: boolean }) {
+  const player = useVideoPlayer(source, (p) => {
+    p.loop = true;
+    p.muted = true;
+  });
+  useEffect(() => {
+    if (active) player.play();
+    else player.pause();
+  }, [active, player]);
+  return (
+    <VideoView
+      player={player}
+      style={StyleSheet.absoluteFill}
+      contentFit="cover"
+      nativeControls={false}
+    />
+  );
+}
+
+/** Fullscreen lightbox video — plays with sound & controls when it's the active page. */
+function LightboxVideo({ source, active }: { source: number | string; active: boolean }) {
+  const player = useVideoPlayer(source, (p) => {
+    p.loop = true;
+  });
+  useEffect(() => {
+    if (active) player.play();
+    else player.pause();
+  }, [active, player]);
+  return <VideoView player={player} style={styles.lightboxImg} contentFit="contain" nativeControls />;
 }
 
 const styles = StyleSheet.create({
@@ -490,6 +636,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  countPill: {
+    position: "absolute",
+    top: 10,
+    right: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 28,
+    paddingHorizontal: 9,
+    borderRadius: 14,
+    backgroundColor: "rgba(0,0,0,0.55)",
+  },
+  countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
   venueChip: {
     position: "absolute",
     left: 10,
@@ -541,6 +700,16 @@ const styles = StyleSheet.create({
   socialBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
   socialText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
 
+  mineFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 14,
+  },
+  mineFooterText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: PURPLE },
+
   // Lightbox
   lightboxRoot: { flex: 1, backgroundColor: "rgba(0,0,0,0.96)", justifyContent: "center" },
   lightboxItem: { flex: 1, alignItems: "center", justifyContent: "center" },
@@ -588,66 +757,79 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "rgba(0,0,0,0.08)",
   },
-  actionItem: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 14, paddingHorizontal: 6 },
+  actionItem: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 6 },
   actionLabel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "#000" },
 
-  privacySub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginTop: 4, lineHeight: 17 },
-  visRow: { flexDirection: "row", gap: 8, marginTop: 14 },
+  sheetHandle: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "rgba(0,0,0,0.15)",
+    marginBottom: 12,
+  },
+  sheetTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000", paddingHorizontal: 4, marginBottom: 6 },
+  privacySub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", paddingHorizontal: 4, marginBottom: 14, lineHeight: 18 },
+  visRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingHorizontal: 4 },
   visChip: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
+    gap: 7,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: BORDER,
     backgroundColor: "#fff",
   },
-  visChipText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: PURPLE },
+  visChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000" },
 
   sheet: {
     backgroundColor: "#fff",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 10,
-    maxHeight: "90%",
     borderWidth: 1,
     borderColor: BORDER,
   },
-  sheetHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "#ddd", marginBottom: 12 },
-  sheetTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000", marginBottom: 4 },
-  commentScroll: { maxHeight: 240, marginTop: 8 },
-  commentRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingVertical: 6 },
-  commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000" },
-  commentText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.75)", flex: 1 },
-  noComments: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: 10 },
+  commentScroll: { maxHeight: 260, marginBottom: 8 },
+  commentRow: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.05)" },
+  commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000", marginBottom: 2 },
+  commentText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.75)", lineHeight: 19 },
+  noComments: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", paddingVertical: 18, textAlign: "center" },
   input: {
     borderWidth: 1,
     borderColor: BORDER,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    paddingVertical: Platform.OS === "ios" ? 12 : 9,
+    paddingVertical: 12,
     fontSize: 14.5,
     fontFamily: "Inter_400Regular",
     color: "#000",
     backgroundColor: "#fff",
   },
-  inputMultiline: { minHeight: 72, textAlignVertical: "top", marginTop: 12 },
-  sheetActions: { flexDirection: "row", gap: 12, marginTop: 16 },
+  inputMultiline: { minHeight: 76, textAlignVertical: "top" },
+  sheetActions: { flexDirection: "row", gap: 12, marginTop: 14 },
   cancelBtn: {
     flex: 1,
-    alignItems: "center",
     paddingVertical: 13,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: BORDER,
+    alignItems: "center",
     backgroundColor: "#fff",
   },
-  cancelBtnText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000" },
-  saveBtn: { flex: 1, alignItems: "center", paddingVertical: 13, borderRadius: 12, backgroundColor: PURPLE },
+  cancelBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000" },
+  saveBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 14,
+    alignItems: "center",
+    backgroundColor: PURPLE,
+    borderWidth: 1,
+    borderColor: PURPLE,
+  },
   saveBtnDisabled: { opacity: 0.4 },
-  saveBtnText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 });
