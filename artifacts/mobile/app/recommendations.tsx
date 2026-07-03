@@ -1,10 +1,11 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
@@ -115,6 +116,39 @@ export default function RecommendationsScreen() {
   }, [recommendations, catFilter, query]);
 
   const detail = detailId ? recommendations.find((r) => r.id === detailId) ?? null : null;
+
+  // Vertical swipe navigation through the filtered list while a recommendation is open.
+  const detailPos = detailId ? list.findIndex((r) => r.id === detailId) : -1;
+  const hasPrevDetail = detailPos > 0;
+  const hasNextDetail = detailPos >= 0 && detailPos < list.length - 1;
+
+  const detailIdRef = useRef(detailId);
+  detailIdRef.current = detailId;
+  const stepDetail = useCallback(
+    (dir: 1 | -1) => {
+      const cur = detailIdRef.current;
+      if (!cur) return;
+      const i = list.findIndex((r) => r.id === cur);
+      if (i < 0) return;
+      const j = i + dir;
+      if (j < 0 || j >= list.length) return;
+      setDetailId(list[j].id);
+    },
+    [list],
+  );
+
+  const detailPan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) =>
+          Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.3,
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy <= -55) stepDetail(1);
+          else if (g.dy >= 55) stepDetail(-1);
+        },
+      }),
+    [stepDetail],
+  );
 
   function openForm() {
     setFVenue("");
@@ -314,39 +348,48 @@ export default function RecommendationsScreen() {
       <Modal visible={!!detail} animationType="slide" transparent onRequestClose={() => setDetailId(null)}>
         <View style={styles.detailBackdrop}>
           <View style={[styles.detailSheet, { paddingBottom: insets.bottom + 8 }]}>
-            <View style={styles.detailHandleRow}>
-              <View style={styles.sheetHandle} />
-              <TouchableOpacity style={styles.detailClose} onPress={() => setDetailId(null)} hitSlop={8}>
-                <Feather name="x" size={20} color="#000" />
-              </TouchableOpacity>
-            </View>
-            {detail ? (
-              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-                {detail.sponsored ? (
-                  <View style={styles.sponsorRow}>
-                    <Feather name="star" size={11} color="#B3622E" />
-                    <Text style={styles.sponsorText}>Sponsored · Business</Text>
+            <View {...detailPan.panHandlers}>
+              <View style={styles.detailHandleRow}>
+                <View style={styles.sheetHandle} />
+                {list.length > 1 && detailPos >= 0 ? (
+                  <View style={styles.detailPager}>
+                    {hasPrevDetail ? <Feather name="chevron-down" size={13} color="rgba(0,0,0,0.4)" /> : null}
+                    <Text style={styles.detailPagerText}>{detailPos + 1} / {list.length}</Text>
+                    {hasNextDetail ? <Feather name="chevron-up" size={13} color="rgba(0,0,0,0.4)" /> : null}
                   </View>
                 ) : null}
+                <TouchableOpacity style={styles.detailClose} onPress={() => setDetailId(null)} hitSlop={8}>
+                  <Feather name="x" size={20} color="#000" />
+                </TouchableOpacity>
+              </View>
+              {detail?.sponsored ? (
+                <View style={styles.sponsorRow}>
+                  <Feather name="star" size={11} color="#B3622E" />
+                  <Text style={styles.sponsorText}>Sponsored · Business</Text>
+                </View>
+              ) : null}
 
-                {detail.media && detail.media.length > 0 ? (
-                  <ScrollView
-                    horizontal
-                    pagingEnabled={detail.media.length > 1}
-                    showsHorizontalScrollIndicator={false}
-                    style={styles.detailHero}
-                  >
-                    {detail.media.map((m, i) => (
-                      <View key={i} style={[styles.detailHeroItem, { width: screenW }]}>
-                        <Image source={recommendImage(m.uri) ?? { uri: m.uri }} style={styles.heroImg} contentFit="cover" />
-                        {m.kind === "video" ? (
-                          <View style={styles.playBadge}><Feather name="play" size={14} color="#fff" /></View>
-                        ) : null}
-                      </View>
-                    ))}
-                  </ScrollView>
-                ) : null}
-
+              {detail?.media && detail.media.length > 0 ? (
+                <ScrollView
+                  key={detail.id}
+                  horizontal
+                  pagingEnabled={detail.media.length > 1}
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.detailHero}
+                >
+                  {detail.media.map((m, i) => (
+                    <View key={i} style={[styles.detailHeroItem, { width: screenW }]}>
+                      <Image source={recommendImage(m.uri) ?? { uri: m.uri }} style={styles.heroImg} contentFit="cover" />
+                      {m.kind === "video" ? (
+                        <View style={styles.playBadge}><Feather name="play" size={14} color="#fff" /></View>
+                      ) : null}
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : null}
+            </View>
+            {detail ? (
+              <ScrollView key={detail.id} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
                 <View style={styles.cardBody}>
                   {(() => {
                     const meta = recommendCategoryMeta(detail.category);
@@ -731,6 +774,8 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   detailHandleRow: { alignItems: "center", justifyContent: "center", paddingBottom: 6 },
+  detailPager: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 2 },
+  detailPagerText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.45)" },
   detailClose: { position: "absolute", right: 16, top: -2, padding: 4 },
   detailHero: { width: "100%", height: 220 },
   detailHeroItem: { height: 220 },

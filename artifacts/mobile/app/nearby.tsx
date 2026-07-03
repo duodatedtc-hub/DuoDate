@@ -2,11 +2,12 @@ import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
@@ -193,6 +194,41 @@ export default function NearbyScreen() {
     if (i !== lbIndex) setLbIndex(i);
   }
 
+  // Vertical swipe navigation through the media-bearing activities in the lightbox.
+  const lightboxList = useMemo(() => list.filter((a) => a.media && a.media.length > 0), [list]);
+  const lbPos = lightbox ? lightboxList.findIndex((a) => a.id === lightbox.act.id) : -1;
+  const hasPrevLb = lbPos > 0;
+  const hasNextLb = lbPos >= 0 && lbPos < lightboxList.length - 1;
+
+  const lightboxRef = useRef(lightbox);
+  lightboxRef.current = lightbox;
+  const stepLightbox = useCallback(
+    (dir: 1 | -1) => {
+      const cur = lightboxRef.current;
+      if (!cur) return;
+      const i = lightboxList.findIndex((a) => a.id === cur.act.id);
+      if (i < 0) return;
+      const j = i + dir;
+      if (j < 0 || j >= lightboxList.length) return;
+      setLbIndex(0);
+      setLightbox({ act: lightboxList[j], index: 0 });
+    },
+    [lightboxList],
+  );
+
+  const lbPan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) =>
+          Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.3,
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy <= -55) stepLightbox(1);
+          else if (g.dy >= 55) stepLightbox(-1);
+        },
+      }),
+    [stepLightbox],
+  );
+
   function renderCard({ item: a }: { item: NearbyActivity }) {
     const meta = nearbyKindMeta(a.kind);
     const media = a.media && a.media.length > 0 ? a.media[0] : undefined;
@@ -372,8 +408,9 @@ export default function NearbyScreen() {
 
       {/* Media lightbox */}
       <Modal visible={!!lightbox} transparent animationType="fade" onRequestClose={() => setLightbox(null)}>
-        <View style={styles.lightboxRoot}>
+        <View style={styles.lightboxRoot} {...lbPan.panHandlers}>
           <ScrollView
+            key={lightbox?.act.id}
             horizontal
             pagingEnabled={lightboxMedia.length > 1}
             showsHorizontalScrollIndicator={false}
@@ -390,6 +427,16 @@ export default function NearbyScreen() {
               </View>
             ))}
           </ScrollView>
+          {hasPrevLb ? (
+            <View style={[styles.lbNavHint, { top: insets.top + 56 }]} pointerEvents="none">
+              <Feather name="chevron-down" size={24} color="rgba(255,255,255,0.75)" />
+            </View>
+          ) : null}
+          {hasNextLb ? (
+            <View style={[styles.lbNavHint, { bottom: insets.bottom + (lightbox?.act.venue ? 66 : 30) }]} pointerEvents="none">
+              <Feather name="chevron-up" size={24} color="rgba(255,255,255,0.75)" />
+            </View>
+          ) : null}
           {lightbox && lightbox.act.venue ? (
             <View style={[styles.lightboxCaption, { bottom: insets.bottom + 24 }]}>
               <Feather name="map-pin" size={13} color="#fff" />
@@ -649,6 +696,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.55)",
   },
   countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  lbNavHint: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   venueChip: {
     position: "absolute",
     left: 10,
