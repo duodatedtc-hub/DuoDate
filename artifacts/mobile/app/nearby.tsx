@@ -2,13 +2,11 @@ import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   KeyboardAvoidingView,
   Modal,
-  PanResponder,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -38,6 +36,7 @@ import {
 
 const PURPLE = "#4C29B3";
 const BORDER = "#000000";
+const GAP = 2;
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -96,6 +95,7 @@ export default function NearbyScreen() {
     profile,
   } = useApp();
 
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | NearbyKind>("all");
   const [savedOnly, setSavedOnly] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -106,7 +106,14 @@ export default function NearbyScreen() {
   const [lightbox, setLightbox] = useState<{ act: NearbyActivity; index: number } | null>(null);
   const [lbIndex, setLbIndex] = useState(0);
 
-  // IDs of cards currently on screen — drives video autoplay while scrolling.
+  // Explore feed (full-screen vertical scroll of posts, opened from a tile).
+  const [feedOrder, setFeedOrder] = useState<string[] | null>(null);
+
+  // Grid layout — matches the recommendations mosaic (one big + two stacked, alternating).
+  const TILE = (width - GAP * 2) / 3;
+  const BIG = TILE * 2 + GAP;
+
+  // IDs of feed posts currently on screen — drives video autoplay while scrolling.
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
   const viewConfigRef = useRef({ itemVisiblePercentThreshold: 60 });
   const onViewRef = useRef((info: { viewableItems: ViewToken[] }) => {
@@ -148,14 +155,43 @@ export default function NearbyScreen() {
     });
   }, [userPosts, nearbyVisibility, profile]);
 
-  const list = useMemo(
-    () =>
-      [...myUploads, ...nearbyActivity]
-        .filter((a) => filter === "all" || a.kind === filter)
-        .filter((a) => !savedOnly || a.savedByMe)
-        .sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
-    [myUploads, nearbyActivity, filter, savedOnly],
-  );
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return [...myUploads, ...nearbyActivity]
+      .filter((a) => filter === "all" || a.kind === filter)
+      .filter((a) => !savedOnly || a.savedByMe)
+      .filter(
+        (a) =>
+          !q ||
+          a.text.toLowerCase().includes(q) ||
+          (a.venue?.toLowerCase().includes(q) ?? false) ||
+          a.actor.name.toLowerCase().includes(q),
+      )
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  }, [myUploads, nearbyActivity, filter, savedOnly, query]);
+
+  // Mosaic groups of 3 (big + two stacked), alternating the big tile's side per row.
+  const groups: NearbyActivity[][] = [];
+  for (let i = 0; i < list.length; i += 3) groups.push(list.slice(i, i + 3));
+
+  // Open the explore feed at a tapped tile. Snapshot the order (rotated so the tapped
+  // post is first) so the feed stays stable even if likes/saves re-sort `list`.
+  function openFeed(id: string) {
+    const ids = list.map((a) => a.id);
+    const pos = ids.indexOf(id);
+    setFeedOrder(pos <= 0 ? ids : [...ids.slice(pos), ...ids.slice(0, pos)]);
+  }
+  function closeFeed() {
+    setFeedOrder(null);
+    setVisibleIds([]);
+  }
+
+  // Resolve the snapshot order to live objects so social state updates in place.
+  const feedData = useMemo(() => {
+    if (!feedOrder) return [];
+    const byId = new Map([...myUploads, ...nearbyActivity].map((a) => [a.id, a]));
+    return feedOrder.map((id) => byId.get(id)).filter((a): a is NearbyActivity => !!a);
+  }, [feedOrder, myUploads, nearbyActivity]);
 
   function openProfile(actor: NearbyActivity["actor"]) {
     if (actor.id === "me") {
@@ -194,40 +230,43 @@ export default function NearbyScreen() {
     if (i !== lbIndex) setLbIndex(i);
   }
 
-  // Vertical swipe navigation through the media-bearing activities in the lightbox.
-  const lightboxList = useMemo(() => list.filter((a) => a.media && a.media.length > 0), [list]);
-  const lbPos = lightbox ? lightboxList.findIndex((a) => a.id === lightbox.act.id) : -1;
-  const hasPrevLb = lbPos > 0;
-  const hasNextLb = lbPos >= 0 && lbPos < lightboxList.length - 1;
-
-  const lightboxRef = useRef(lightbox);
-  lightboxRef.current = lightbox;
-  const stepLightbox = useCallback(
-    (dir: 1 | -1) => {
-      const cur = lightboxRef.current;
-      if (!cur) return;
-      const i = lightboxList.findIndex((a) => a.id === cur.act.id);
-      if (i < 0) return;
-      const j = i + dir;
-      if (j < 0 || j >= lightboxList.length) return;
-      setLbIndex(0);
-      setLightbox({ act: lightboxList[j], index: 0 });
-    },
-    [lightboxList],
-  );
-
-  const lbPan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) =>
-          Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.3,
-        onPanResponderRelease: (_e, g) => {
-          if (g.dy <= -55) stepLightbox(1);
-          else if (g.dy >= 55) stepLightbox(-1);
-        },
-      }),
-    [stepLightbox],
-  );
+  // Grid tile — a single tappable thumbnail into the explore feed.
+  function renderTile(a: NearbyActivity, w: number, h: number) {
+    const meta = nearbyKindMeta(a.kind);
+    const media = a.media && a.media.length > 0 ? a.media[0] : undefined;
+    const isVideo = media?.kind === "video";
+    const multi = (a.media?.length ?? 0) > 1;
+    const isMine = a.actor.id === "me";
+    return (
+      <TouchableOpacity
+        key={a.id}
+        style={[styles.tile, { width: w, height: h }]}
+        activeOpacity={0.85}
+        onPress={() => openFeed(a.id)}
+      >
+        {media ? (
+          <Image source={imageSource(media)} style={styles.tileImg} contentFit="cover" />
+        ) : (
+          <View style={[styles.tilePlaceholder, { backgroundColor: meta.color }]}>
+            <Feather name={meta.icon} size={w === BIG ? 26 : 18} color="#fff" />
+          </View>
+        )}
+        <View style={[styles.tileKind, { backgroundColor: meta.color }]}>
+          <Feather name={meta.icon} size={9} color="#fff" />
+        </View>
+        {isVideo ? (
+          <View style={styles.tileBadge}><Feather name="play" size={11} color="#fff" /></View>
+        ) : multi ? (
+          <View style={styles.tileBadge}><Feather name="copy" size={11} color="#fff" /></View>
+        ) : null}
+        {!isMine ? (
+          <View style={styles.tileDist}>
+            <Text style={styles.tileDistText}>{shortDistance(a.distanceKm)}</Text>
+          </View>
+        ) : null}
+      </TouchableOpacity>
+    );
+  }
 
   function renderCard({ item: a }: { item: NearbyActivity }) {
     const meta = nearbyKindMeta(a.kind);
@@ -353,6 +392,24 @@ export default function NearbyScreen() {
     <View style={styles.container}>
       <PageHeader title="Nearby" subtitle="What duos around you are up to" />
 
+      {/* Search */}
+      <View style={styles.searchBar}>
+        <Feather name="search" size={16} color="rgba(0,0,0,0.4)" />
+        <TextInput
+          style={styles.searchInput}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search people, places or activity"
+          placeholderTextColor="rgba(0,0,0,0.4)"
+          returnKeyType="search"
+        />
+        {query.length > 0 ? (
+          <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
+            <Feather name="x" size={16} color="rgba(0,0,0,0.4)" />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
       {/* Category chips */}
       <View style={styles.chipBar}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
@@ -387,28 +444,77 @@ export default function NearbyScreen() {
         </ScrollView>
       </View>
 
-      <FlatList
-        data={list}
-        keyExtractor={(a) => a.id}
-        renderItem={renderCard}
-        extraData={visibleIds}
-        onViewableItemsChanged={onViewRef.current}
-        viewabilityConfig={viewConfigRef.current}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40, paddingTop: 4, flexGrow: 1 }}
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40, paddingTop: 4 }}
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
+        keyboardShouldPersistTaps="handled"
+      >
+        {list.length === 0 ? (
           <View style={styles.empty}>
             <Feather name="map-pin" size={26} color={PURPLE} />
             <Text style={styles.emptyText}>
-              {savedOnly ? "You haven't saved any activity yet." : "No nearby activity to show right now."}
+              {query.trim()
+                ? "No activity matches your search yet."
+                : savedOnly
+                  ? "You haven't saved any activity yet."
+                  : "No nearby activity to show right now."}
             </Text>
           </View>
-        }
-      />
+        ) : (
+          <View style={styles.grid}>
+            {groups.map((g, gi) => {
+              if (g.length < 3) {
+                return (
+                  <View key={gi} style={styles.gridRow}>
+                    {g.map((a) => renderTile(a, TILE, TILE))}
+                  </View>
+                );
+              }
+              const bigLeft = gi % 2 === 0;
+              const big = renderTile(g[0], BIG, BIG);
+              const col = (
+                <View key="col" style={{ gap: GAP }}>
+                  {renderTile(g[1], TILE, TILE)}
+                  {renderTile(g[2], TILE, TILE)}
+                </View>
+              );
+              return (
+                <View key={gi} style={styles.gridRow}>
+                  {bigLeft ? [big, col] : [col, big]}
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Explore feed */}
+      <Modal visible={!!feedOrder} animationType="slide" onRequestClose={closeFeed}>
+        <View style={[styles.feedRoot, { paddingTop: insets.top }]}>
+          <View style={styles.feedHeader}>
+            <TouchableOpacity onPress={closeFeed} hitSlop={10} style={styles.feedBack}>
+              <Feather name="arrow-left" size={22} color="#000" />
+            </TouchableOpacity>
+            <Text style={styles.feedTitle}>Nearby</Text>
+          </View>
+          <FlatList
+            data={feedData}
+            keyExtractor={(a) => a.id}
+            renderItem={renderCard}
+            extraData={visibleIds}
+            onViewableItemsChanged={onViewRef.current}
+            viewabilityConfig={viewConfigRef.current}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 40, paddingTop: 4 }}
+            showsVerticalScrollIndicator={false}
+            windowSize={5}
+            removeClippedSubviews
+          />
+        </View>
+      </Modal>
 
       {/* Media lightbox */}
       <Modal visible={!!lightbox} transparent animationType="fade" onRequestClose={() => setLightbox(null)}>
-        <View style={styles.lightboxRoot} {...lbPan.panHandlers}>
+        <View style={styles.lightboxRoot}>
           <ScrollView
             key={lightbox?.act.id}
             horizontal
@@ -427,16 +533,6 @@ export default function NearbyScreen() {
               </View>
             ))}
           </ScrollView>
-          {hasPrevLb ? (
-            <View style={[styles.lbNavHint, { top: insets.top + 56 }]} pointerEvents="none">
-              <Feather name="chevron-down" size={24} color="rgba(255,255,255,0.75)" />
-            </View>
-          ) : null}
-          {hasNextLb ? (
-            <View style={[styles.lbNavHint, { bottom: insets.bottom + (lightbox?.act.venue ? 66 : 30) }]} pointerEvents="none">
-              <Feather name="chevron-up" size={24} color="rgba(255,255,255,0.75)" />
-            </View>
-          ) : null}
           {lightbox && lightbox.act.venue ? (
             <View style={[styles.lightboxCaption, { bottom: insets.bottom + 24 }]}>
               <Feather name="map-pin" size={13} color="#fff" />
@@ -619,6 +715,71 @@ function LightboxVideo({ source, active }: { source: number | string; active: bo
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
 
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingHorizontal: 14,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#fff",
+  },
+  searchInput: { flex: 1, fontSize: 14.5, fontFamily: "Inter_400Regular", color: "#000", padding: 0 },
+
+  grid: { marginTop: 4 },
+  gridRow: { flexDirection: "row", gap: GAP, marginBottom: GAP },
+  tile: { position: "relative", overflow: "hidden", backgroundColor: "#eee" },
+  tileImg: { width: "100%", height: "100%" },
+  tilePlaceholder: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center" },
+  tileKind: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tileBadge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tileDist: {
+    position: "absolute",
+    left: 6,
+    bottom: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+    backgroundColor: "rgba(0,0,0,0.72)",
+  },
+  tileDistText: { fontSize: 10.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
+
+  feedRoot: { flex: 1, backgroundColor: "#fff" },
+  feedHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.08)",
+  },
+  feedBack: { padding: 2 },
+  feedTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000" },
+
   chipBar: { borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.06)" },
   chipRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   privacyChip: {
@@ -696,7 +857,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.55)",
   },
   countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  lbNavHint: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   venueChip: {
     position: "absolute",
     left: 10,

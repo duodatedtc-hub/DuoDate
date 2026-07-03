@@ -1,11 +1,11 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
+  FlatList,
   KeyboardAvoidingView,
   Modal,
-  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
@@ -80,8 +80,8 @@ export default function RecommendationsScreen() {
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState<"all" | RecommendCategory>("all");
 
-  // Detail sheet
-  const [detailId, setDetailId] = useState<string | null>(null);
+  // Explore feed (full-screen vertical scroll of posts, opened from a tile)
+  const [feedOrder, setFeedOrder] = useState<string[] | null>(null);
 
   // Add modal
   const [formOpen, setFormOpen] = useState(false);
@@ -115,40 +115,25 @@ export default function RecommendationsScreen() {
     return scored.sort((a, b) => Number(!!b.sponsored) - Number(!!a.sponsored));
   }, [recommendations, catFilter, query]);
 
-  const detail = detailId ? recommendations.find((r) => r.id === detailId) ?? null : null;
+  // Open the explore feed at a tapped tile. Snapshot the current order (rotated so the
+  // tapped post is first) so the feed order stays stable even if likes/saves re-sort `list`.
+  function openFeed(id: string) {
+    const ids = list.map((r) => r.id);
+    const pos = ids.indexOf(id);
+    setFeedOrder(pos <= 0 ? ids : [...ids.slice(pos), ...ids.slice(0, pos)]);
+  }
+  function closeFeed() {
+    setFeedOrder(null);
+  }
 
-  // Vertical swipe navigation through the filtered list while a recommendation is open.
-  const detailPos = detailId ? list.findIndex((r) => r.id === detailId) : -1;
-  const hasPrevDetail = detailPos > 0;
-  const hasNextDetail = detailPos >= 0 && detailPos < list.length - 1;
+  // Resolve the snapshot order to live objects so social state updates in place.
+  const feedData = useMemo(() => {
+    if (!feedOrder) return [];
+    const byId = new Map(recommendations.map((r) => [r.id, r]));
+    return feedOrder.map((id) => byId.get(id)).filter((r): r is Recommendation => !!r);
+  }, [feedOrder, recommendations]);
 
-  const detailIdRef = useRef(detailId);
-  detailIdRef.current = detailId;
-  const stepDetail = useCallback(
-    (dir: 1 | -1) => {
-      const cur = detailIdRef.current;
-      if (!cur) return;
-      const i = list.findIndex((r) => r.id === cur);
-      if (i < 0) return;
-      const j = i + dir;
-      if (j < 0 || j >= list.length) return;
-      setDetailId(list[j].id);
-    },
-    [list],
-  );
-
-  const detailPan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) =>
-          Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.3,
-        onPanResponderRelease: (_e, g) => {
-          if (g.dy <= -55) stepDetail(1);
-          else if (g.dy >= 55) stepDetail(-1);
-        },
-      }),
-    [stepDetail],
-  );
+  const feedMediaH = Math.round(screenW * 0.82);
 
   function openForm() {
     setFVenue("");
@@ -207,7 +192,7 @@ export default function RecommendationsScreen() {
   }
 
   function openAuthor(author: Recommendation["author"]) {
-    setDetailId(null);
+    closeFeed();
     if (author.business) {
       const coupleId = getBusiness(author.id)?.coupleId;
       if (coupleId) router.push(`/couple/${coupleId}` as never);
@@ -235,7 +220,7 @@ export default function RecommendationsScreen() {
         key={item.id}
         style={[styles.tile, { width: w, height: h }]}
         activeOpacity={0.85}
-        onPress={() => setDetailId(item.id)}
+        onPress={() => openFeed(item.id)}
       >
         {hasImg ? (
           <Image source={recommendImage(media[0].uri) ?? { uri: media[0].uri }} style={styles.tileImg} contentFit="cover" />
@@ -256,6 +241,150 @@ export default function RecommendationsScreen() {
           <View style={styles.tileBadge}><Feather name="copy" size={11} color="#fff" /></View>
         ) : null}
       </TouchableOpacity>
+    );
+  }
+
+  function renderPost({ item }: { item: Recommendation }) {
+    const meta = recommendCategoryMeta(item.category);
+    const media = item.media ?? [];
+    return (
+      <View style={styles.post}>
+        {item.sponsored ? (
+          <View style={styles.sponsorRow}>
+            <Feather name="star" size={11} color="#B3622E" />
+            <Text style={styles.sponsorText}>Sponsored · Business</Text>
+          </View>
+        ) : null}
+
+        {media.length > 0 ? (
+          <ScrollView
+            horizontal
+            pagingEnabled={media.length > 1}
+            showsHorizontalScrollIndicator={false}
+            style={{ width: screenW, height: feedMediaH }}
+          >
+            {media.map((m, i) => (
+              <View key={i} style={{ width: screenW, height: feedMediaH }}>
+                <Image source={recommendImage(m.uri) ?? { uri: m.uri }} style={styles.heroImg} contentFit="cover" />
+                {m.kind === "video" ? (
+                  <View style={styles.playBadge}><Feather name="play" size={14} color="#fff" /></View>
+                ) : null}
+              </View>
+            ))}
+          </ScrollView>
+        ) : (
+          <View style={[styles.postPlaceholder, { height: feedMediaH, backgroundColor: meta.color }]}>
+            <Feather name={meta.icon} size={44} color="rgba(255,255,255,0.92)" />
+          </View>
+        )}
+
+        <View style={styles.cardBody}>
+          <View style={styles.titleRow}>
+            <View style={[styles.catIcon, { backgroundColor: meta.color }]}>
+              <Feather name={meta.icon} size={15} color="#fff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.venueName}>{item.venueName}</Text>
+              <View style={styles.metaRow}>
+                <Text style={styles.metaText}>{item.category}</Text>
+                {item.priceRange ? <Text style={styles.metaText}> · {item.priceRange}</Text> : null}
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.locRow}>
+            <Feather name="map-pin" size={13} color="rgba(0,0,0,0.5)" />
+            <Text style={styles.locText}>{item.location}</Text>
+          </View>
+
+          <Text style={styles.desc}>{item.description}</Text>
+
+          {item.suitableFor.length > 0 ? (
+            <View style={styles.tagWrap}>
+              {item.suitableFor.map((s) => (
+                <View key={s} style={styles.suitChip}><Text style={styles.suitChipText}>{s}</Text></View>
+              ))}
+            </View>
+          ) : null}
+
+          {TAG_META.some((t) => item.tags[t.key]) ? (
+            <View style={styles.featWrap}>
+              {TAG_META.filter((t) => item.tags[t.key]).map((t) => (
+                <View key={t.key} style={styles.featChip}>
+                  <Feather name={t.icon} size={11} color="#248B3E" />
+                  <Text style={styles.featChipText}>{t.label}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {/* Author */}
+          <TouchableOpacity style={styles.authorRow} onPress={() => openAuthor(item.author)} activeOpacity={0.7}>
+            <View style={[styles.avatar, item.author.business && { borderRadius: 9 }]}>
+              <Text style={styles.avatarText}>{item.author.name.charAt(0)}</Text>
+            </View>
+            <Text style={styles.authorName} numberOfLines={1}>{item.author.name}</Text>
+            {item.author.verified ? <Feather name="check-circle" size={12} color={PURPLE} /> : null}
+            <Text style={styles.authorTime}>· {timeAgo(item.createdAt)}</Text>
+            {item.author.id !== "me" ? (
+              <TouchableOpacity
+                style={[styles.followBtn, item.followingAuthor && styles.followingBtn]}
+                onPress={() => toggleRecommendationFollow(item.id)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.followText, item.followingAuthor && { color: PURPLE }]}>
+                  {item.followingAuthor ? "Following" : "Follow"}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </TouchableOpacity>
+
+          {/* Social */}
+          <View style={styles.socialRow}>
+            <TouchableOpacity style={styles.socialBtn} onPress={() => toggleRecommendationLike(item.id)} activeOpacity={0.7}>
+              <Feather name="heart" size={16} color={item.likedByMe ? "#B32922" : "rgba(0,0,0,0.55)"} />
+              <Text style={[styles.socialText, item.likedByMe && { color: "#B32922" }]}>{item.likes}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.socialBtn}
+              onPress={() => {
+                setCommentText("");
+                setCommentOn(item);
+              }}
+              activeOpacity={0.7}
+            >
+              <Feather name="message-circle" size={16} color="rgba(0,0,0,0.55)" />
+              <Text style={styles.socialText}>{item.comments.length}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.socialBtn} onPress={() => toggleRecommendationSave(item.id)} activeOpacity={0.7}>
+              <Feather name="bookmark" size={16} color={item.savedByMe ? PURPLE : "rgba(0,0,0,0.55)"} />
+              <Text style={[styles.socialText, item.savedByMe && { color: PURPLE }]}>{item.saves}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.bucketBtn}
+              onPress={() => {
+                recommendationToBucketList(item.id);
+                notify("Added to bucket list", `"Visit ${item.venueName}" is now on your list.`);
+              }}
+              activeOpacity={0.8}
+            >
+              <Feather name="plus" size={13} color={PURPLE} />
+              <Text style={styles.bucketText}>Bucket list</Text>
+            </TouchableOpacity>
+          </View>
+
+          {item.comments.length > 0 ? (
+            <View style={styles.comments}>
+              {item.comments.map((cm) => (
+                <View key={cm.id} style={styles.commentRow}>
+                  <Text style={styles.commentAuthor}>{cm.author.name}</Text>
+                  <Text style={styles.commentText}>{cm.text}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      </View>
     );
   }
 
@@ -344,170 +473,24 @@ export default function RecommendationsScreen() {
         <Feather name="plus" size={24} color="#fff" />
       </TouchableOpacity>
 
-      {/* Detail sheet */}
-      <Modal visible={!!detail} animationType="slide" transparent onRequestClose={() => setDetailId(null)}>
-        <View style={styles.detailBackdrop}>
-          <View style={[styles.detailSheet, { paddingBottom: insets.bottom + 8 }]}>
-            <View {...detailPan.panHandlers}>
-              <View style={styles.detailHandleRow}>
-                <View style={styles.sheetHandle} />
-                {list.length > 1 && detailPos >= 0 ? (
-                  <View style={styles.detailPager}>
-                    {hasPrevDetail ? <Feather name="chevron-down" size={13} color="rgba(0,0,0,0.4)" /> : null}
-                    <Text style={styles.detailPagerText}>{detailPos + 1} / {list.length}</Text>
-                    {hasNextDetail ? <Feather name="chevron-up" size={13} color="rgba(0,0,0,0.4)" /> : null}
-                  </View>
-                ) : null}
-                <TouchableOpacity style={styles.detailClose} onPress={() => setDetailId(null)} hitSlop={8}>
-                  <Feather name="x" size={20} color="#000" />
-                </TouchableOpacity>
-              </View>
-              {detail?.sponsored ? (
-                <View style={styles.sponsorRow}>
-                  <Feather name="star" size={11} color="#B3622E" />
-                  <Text style={styles.sponsorText}>Sponsored · Business</Text>
-                </View>
-              ) : null}
-
-              {detail?.media && detail.media.length > 0 ? (
-                <ScrollView
-                  key={detail.id}
-                  horizontal
-                  pagingEnabled={detail.media.length > 1}
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.detailHero}
-                >
-                  {detail.media.map((m, i) => (
-                    <View key={i} style={[styles.detailHeroItem, { width: screenW }]}>
-                      <Image source={recommendImage(m.uri) ?? { uri: m.uri }} style={styles.heroImg} contentFit="cover" />
-                      {m.kind === "video" ? (
-                        <View style={styles.playBadge}><Feather name="play" size={14} color="#fff" /></View>
-                      ) : null}
-                    </View>
-                  ))}
-                </ScrollView>
-              ) : null}
-            </View>
-            {detail ? (
-              <ScrollView key={detail.id} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
-                <View style={styles.cardBody}>
-                  {(() => {
-                    const meta = recommendCategoryMeta(detail.category);
-                    return (
-                      <View style={styles.titleRow}>
-                        <View style={[styles.catIcon, { backgroundColor: meta.color }]}>
-                          <Feather name={meta.icon} size={15} color="#fff" />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.venueName}>{detail.venueName}</Text>
-                          <View style={styles.metaRow}>
-                            <Text style={styles.metaText}>{detail.category}</Text>
-                            {detail.priceRange ? <Text style={styles.metaText}> · {detail.priceRange}</Text> : null}
-                          </View>
-                        </View>
-                      </View>
-                    );
-                  })()}
-
-                  <View style={styles.locRow}>
-                    <Feather name="map-pin" size={13} color="rgba(0,0,0,0.5)" />
-                    <Text style={styles.locText}>{detail.location}</Text>
-                  </View>
-
-                  <Text style={styles.desc}>{detail.description}</Text>
-
-                  {detail.suitableFor.length > 0 ? (
-                    <View style={styles.tagWrap}>
-                      {detail.suitableFor.map((s) => (
-                        <View key={s} style={styles.suitChip}><Text style={styles.suitChipText}>{s}</Text></View>
-                      ))}
-                    </View>
-                  ) : null}
-
-                  {TAG_META.some((t) => detail.tags[t.key]) ? (
-                    <View style={styles.featWrap}>
-                      {TAG_META.filter((t) => detail.tags[t.key]).map((t) => (
-                        <View key={t.key} style={styles.featChip}>
-                          <Feather name={t.icon} size={11} color="#248B3E" />
-                          <Text style={styles.featChipText}>{t.label}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  ) : null}
-
-                  {/* Author */}
-                  <TouchableOpacity
-                    style={styles.authorRow}
-                    onPress={() => openAuthor(detail.author)}
-                    activeOpacity={0.7}
-                  >
-                    <View style={[styles.avatar, detail.author.business && { borderRadius: 9 }]}>
-                      <Text style={styles.avatarText}>{detail.author.name.charAt(0)}</Text>
-                    </View>
-                    <Text style={styles.authorName} numberOfLines={1}>{detail.author.name}</Text>
-                    {detail.author.verified ? <Feather name="check-circle" size={12} color={PURPLE} /> : null}
-                    <Text style={styles.authorTime}>· {timeAgo(detail.createdAt)}</Text>
-                    {detail.author.id !== "me" ? (
-                      <TouchableOpacity
-                        style={[styles.followBtn, detail.followingAuthor && styles.followingBtn]}
-                        onPress={() => toggleRecommendationFollow(detail.id)}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={[styles.followText, detail.followingAuthor && { color: PURPLE }]}>
-                          {detail.followingAuthor ? "Following" : "Follow"}
-                        </Text>
-                      </TouchableOpacity>
-                    ) : null}
-                  </TouchableOpacity>
-
-                  {/* Social */}
-                  <View style={styles.socialRow}>
-                    <TouchableOpacity style={styles.socialBtn} onPress={() => toggleRecommendationLike(detail.id)} activeOpacity={0.7}>
-                      <Feather name="heart" size={16} color={detail.likedByMe ? "#B32922" : "rgba(0,0,0,0.55)"} />
-                      <Text style={[styles.socialText, detail.likedByMe && { color: "#B32922" }]}>{detail.likes}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.socialBtn}
-                      onPress={() => {
-                        setCommentText("");
-                        setCommentOn(detail);
-                      }}
-                      activeOpacity={0.7}
-                    >
-                      <Feather name="message-circle" size={16} color="rgba(0,0,0,0.55)" />
-                      <Text style={styles.socialText}>{detail.comments.length}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.socialBtn} onPress={() => toggleRecommendationSave(detail.id)} activeOpacity={0.7}>
-                      <Feather name="bookmark" size={16} color={detail.savedByMe ? PURPLE : "rgba(0,0,0,0.55)"} />
-                      <Text style={[styles.socialText, detail.savedByMe && { color: PURPLE }]}>{detail.saves}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.bucketBtn}
-                      onPress={() => {
-                        recommendationToBucketList(detail.id);
-                        notify("Added to bucket list", `"Visit ${detail.venueName}" is now on your list.`);
-                      }}
-                      activeOpacity={0.8}
-                    >
-                      <Feather name="plus" size={13} color={PURPLE} />
-                      <Text style={styles.bucketText}>Bucket list</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {detail.comments.length > 0 ? (
-                    <View style={styles.comments}>
-                      {detail.comments.map((cm) => (
-                        <View key={cm.id} style={styles.commentRow}>
-                          <Text style={styles.commentAuthor}>{cm.author.name}</Text>
-                          <Text style={styles.commentText}>{cm.text}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  ) : null}
-                </View>
-              </ScrollView>
-            ) : null}
+      {/* Explore feed */}
+      <Modal visible={!!feedOrder} animationType="slide" onRequestClose={closeFeed}>
+        <View style={[styles.feedRoot, { paddingTop: insets.top }]}>
+          <View style={styles.feedHeader}>
+            <TouchableOpacity onPress={closeFeed} hitSlop={10} style={styles.feedBack}>
+              <Feather name="arrow-left" size={22} color="#000" />
+            </TouchableOpacity>
+            <Text style={styles.feedTitle}>Explore</Text>
           </View>
+          <FlatList
+            data={feedData}
+            keyExtractor={(r) => r.id}
+            renderItem={renderPost}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+            windowSize={5}
+            removeClippedSubviews
+          />
         </View>
       </Modal>
 
@@ -761,24 +744,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  // Detail sheet
-  detailBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
-  detailSheet: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 10,
-    maxHeight: "92%",
-    borderWidth: 1,
-    borderColor: BORDER,
-    overflow: "hidden",
+  // Explore feed
+  feedRoot: { flex: 1, backgroundColor: "#fff" },
+  feedHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.08)",
   },
-  detailHandleRow: { alignItems: "center", justifyContent: "center", paddingBottom: 6 },
-  detailPager: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 2 },
-  detailPagerText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.45)" },
-  detailClose: { position: "absolute", right: 16, top: -2, padding: 4 },
-  detailHero: { width: "100%", height: 220 },
-  detailHeroItem: { height: 220 },
+  feedBack: { padding: 2 },
+  feedTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000" },
+  post: { borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.08)", paddingBottom: 6 },
+  postPlaceholder: { width: "100%", alignItems: "center", justifyContent: "center" },
 
   sponsorRow: {
     flexDirection: "row",
