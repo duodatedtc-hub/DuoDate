@@ -464,11 +464,11 @@ export default function FeedScreen() {
         contentContainerStyle={ss.shortcutsContent}
       >
         {[
-          { label: "Duo Connect", icon: "heart", color: "#4C29B3", route: "/duo-connect" },
-          { label: "Weekly Challenge", icon: "flag", color: "#4C29B3", route: "/challenges" },
-          { label: "Nearby", icon: "map-pin", color: "#E85D9E", route: "/nearby" },
-          { label: "Who's Free", icon: "calendar", color: "#248B3E", route: "/weekend" },
           { label: "Recommendations", icon: "star", color: "#B3622E", route: "/recommendations" },
+          { label: "Nearby", icon: "map-pin", color: "#E85D9E", route: "/nearby" },
+          { label: "Weekly Challenge", icon: "flag", color: "#4C29B3", route: "/challenges" },
+          { label: "Duo Connect", icon: "heart", color: "#4C29B3", route: "/duo-connect" },
+          { label: "Who's Free", icon: "calendar", color: "#248B3E", route: "/weekend" },
         ].map((sc) => (
           <TouchableOpacity
             key={sc.route}
