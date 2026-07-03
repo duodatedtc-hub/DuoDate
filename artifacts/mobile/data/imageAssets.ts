@@ -30,6 +30,20 @@ export function recommendImage(key?: string | null): ImageSourcePropType | undef
   return key ? RECOMMEND_IMAGES[key] : undefined;
 }
 
+// Local generated thumbnails for seed nearby activity, keyed by string.
+export const NEARBY_IMAGES: Record<string, ImageSourcePropType> = {
+  nb_rooftop: require("../assets/images/nb_rooftop.png"),
+  nb_bowling: require("../assets/images/nb_bowling.png"),
+  nb_cocktail: require("../assets/images/nb_cocktail.png"),
+  nb_wine: require("../assets/images/nb_wine.png"),
+  nb_music: require("../assets/images/nb_music.png"),
+  nb_cafe: require("../assets/images/nb_cafe.png"),
+};
+
+export function nearbyImage(key?: string | null): ImageSourcePropType | undefined {
+  return key ? NEARBY_IMAGES[key] : undefined;
+}
+
 // Local placeholder video clips for feed posts, keyed by string.
 export const MEDIA_VIDEOS: Record<string, number> = {
   clip_1: require("../assets/videos/clip_1.mp4"),

@@ -90,6 +90,42 @@ uri = "file://artifacts/mobile/assets/images/rec_brockwell.png"
 type = "image"
 title = "generated_image"
 
+[[generated]]
+id = "znr328-Yx2HfmYRexlvS5"
+uri = "file://artifacts/mobile/assets/images/nb_rooftop.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "fF9LSi1VzD9_PObjvlgqi"
+uri = "file://artifacts/mobile/assets/images/nb_bowling.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "hrni5HvJXE530PP4sdhrw"
+uri = "file://artifacts/mobile/assets/images/nb_cocktail.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "uOMXHpGepFxGLVDMo_gHw"
+uri = "file://artifacts/mobile/assets/images/nb_wine.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "w7j5TcVN-xF9oaS-Sw9M1"
+uri = "file://artifacts/mobile/assets/images/nb_music.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "ZcALTHC_37tyw-uq442JO"
+uri = "file://artifacts/mobile/assets/images/nb_cafe.png"
+type = "image"
+title = "generated_image"
+
 [[outputs]]
 id = "pbolzXw2FCzJe2QkjKZpX"
 uri = "file://artifacts/mobile/assets/images/couple_1.jpg"
