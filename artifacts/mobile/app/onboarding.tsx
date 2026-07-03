@@ -1162,7 +1162,7 @@ function StepAccountType({ selected, onSelect }: {
             type: "friends" as AccountType,
             icon: "users",
             title: "Duo Account",
-            desc: "Two friends, business partners, or travel companions joining to build social connections together.",
+            desc: "Two friends, siblings, travel companions joining to build social connections together.",
             badge: null,
           },
           {
