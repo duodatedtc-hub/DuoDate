@@ -319,7 +319,7 @@ export default function ChallengesScreen() {
                 style={[styles.input, styles.inputMultiline]}
                 value={cCaption}
                 onChangeText={setCCaption}
-                placeholder="How did it go?"
+                placeholder="How did it go? Add a few #hashtags"
                 placeholderTextColor="rgba(0,0,0,0.35)"
                 multiline
               />

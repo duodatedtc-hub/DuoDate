@@ -132,6 +132,9 @@ export default function FeedScreen() {
   const mentionMatch = beforeCaret.match(/(?:^|\s)@([^\s@]*)$/);
   const mentionActive = destination === "feed" && mentionMatch !== null;
   const mentionQuery = mentionMatch ? mentionMatch[1].toLowerCase() : "";
+
+  // Encourage hashtags on uploads — detect whether the draft already has one.
+  const captionHasHashtag = /(?:^|\s)#[^\s#]+/.test(draftCaption);
   const mentionResults = mentionActive
     ? matchedCouples.filter((c) => {
         if (draftMentions.some((m) => m.id === c.id)) return false;
@@ -738,10 +741,10 @@ export default function FeedScreen() {
                   style={ss.captionInput}
                   placeholder={
                     destination === "feed"
-                      ? "Write a caption… use @ to tag a match"
+                      ? "Write a caption… add #hashtags and use @ to tag a match"
                       : destination === "story"
-                      ? "Add a caption to your story (optional)"
-                      : "Add a caption to this upload (optional)"
+                      ? "Add a caption with a few #hashtags (optional)"
+                      : "Add a caption with a few #hashtags (optional)"
                   }
                   placeholderTextColor="#000"
                   value={draftCaption}
@@ -752,6 +755,17 @@ export default function FeedScreen() {
                   multiline
                   maxLength={400}
                 />
+
+                {!mentionActive && (
+                  <View style={ss.hashtagHint}>
+                    <Feather name="hash" size={13} color="#4C29B3" />
+                    <Text style={ss.hashtagHintText}>
+                      {captionHasHashtag
+                        ? "Nice — hashtags help more duos discover your upload."
+                        : "Add a few #hashtags so more duos can discover this."}
+                    </Text>
+                  </View>
+                )}
 
                 {mentionActive && (
                   <View style={ss.mentionBox}>
@@ -840,23 +854,30 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Render a caption, highlighting "@Name" tokens for any tagged matched couple.
+// Render a caption, highlighting "@Name" tokens for tagged couples and "#hashtag" tokens.
 function renderCaptionWithMentions(
   caption: string,
   mentions: PostMention[] | undefined,
   onMentionPress: (id: string) => void,
 ): React.ReactNode {
-  if (!mentions || mentions.length === 0) return caption;
   // Longest names first so overlapping names match the most specific token.
-  const ordered = [...mentions].sort((a, b) => b.name.length - a.name.length);
-  const tokens = ordered.map((m) => escapeRegExp("@" + m.name));
-  const re = new RegExp(`(${tokens.join("|")})`, "g");
-  const parts = caption.split(re);
+  const ordered = [...(mentions ?? [])].sort((a, b) => b.name.length - a.name.length);
+  const mentionTokens = ordered.map((m) => escapeRegExp("@" + m.name));
+  // Split on tagged mentions AND hashtags so both can be styled inline.
+  const re = new RegExp(`(${[...mentionTokens, "#[^\\s#]+"].join("|")})`, "g");
+  const parts = caption.split(re).filter((p) => p !== "");
   return parts.map((part, i) => {
     const hit = ordered.find((m) => "@" + m.name === part);
     if (hit) {
       return (
         <Text key={i} style={ss.mentionTag} onPress={() => onMentionPress(hit.id)}>
+          {part}
+        </Text>
+      );
+    }
+    if (/^#[^\s#]+$/.test(part)) {
+      return (
+        <Text key={i} style={ss.hashtagTag}>
           {part}
         </Text>
       );
@@ -1360,6 +1381,14 @@ const ss = StyleSheet.create({
   mentionName: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
   mentionMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#000000", marginTop: 2 },
   mentionTag: { color: "#000000", fontFamily: "Inter_600SemiBold" },
+  hashtagTag: { color: "#4C29B3", fontFamily: "Inter_600SemiBold" },
+  hashtagHint: {
+    flexDirection: "row", alignItems: "center", gap: 7,
+    marginTop: -8, marginBottom: 16, paddingHorizontal: 4,
+  },
+  hashtagHintText: {
+    flex: 1, fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#4C29B3", lineHeight: 17,
+  },
   modalActionsRow: { flexDirection: "row", gap: 12 },
   modalActionBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,

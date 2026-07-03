@@ -314,7 +314,7 @@ export default function CommunityScreen() {
                 style={[styles.input, styles.inputMultiline]}
                 value={aBody}
                 onChangeText={setABody}
-                placeholder="Context helps people give better answers…"
+                placeholder="Context helps people give better answers… add #hashtags"
                 placeholderTextColor="rgba(0,0,0,0.35)"
                 multiline
               />

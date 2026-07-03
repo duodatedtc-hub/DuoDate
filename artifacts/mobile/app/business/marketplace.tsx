@@ -296,7 +296,7 @@ export default function MarketplaceScreen() {
               />
               <TextInput
                 style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
-                placeholder="Describe the collaboration…"
+                placeholder="Describe the collaboration… add #hashtags"
                 placeholderTextColor={c.mutedForeground}
                 value={cDesc}
                 onChangeText={setCDesc}

@@ -552,11 +552,11 @@ export default function BusinessFeedScreen() {
                   <TextInput
                     style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
                     placeholder={
-                      postType === "collab" ? "Tell duos about the collaboration…"
-                      : postType === "offer" ? "Describe the offer and how to redeem it…"
-                      : postType === "story" ? "Share your journey…"
-                      : postType === "swap" ? "Describe the swap and why it's a fair trade…"
-                      : "What would you like to share?"
+                      postType === "collab" ? "Tell duos about the collaboration… add #hashtags"
+                      : postType === "offer" ? "Describe the offer and how to redeem it… add #hashtags"
+                      : postType === "story" ? "Share your journey… add #hashtags"
+                      : postType === "swap" ? "Describe the swap and why it's a fair trade… add #hashtags"
+                      : "What would you like to share? Add a few #hashtags"
                     }
                     placeholderTextColor={c.mutedForeground}
                     value={body}

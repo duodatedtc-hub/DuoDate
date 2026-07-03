@@ -187,7 +187,7 @@ export default function DealsScreen() {
               />
               <TextInput
                 style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
-                placeholder="Describe the offer & how to redeem it…"
+                placeholder="Describe the offer & how to redeem it… add #hashtags"
                 placeholderTextColor={c.mutedForeground}
                 value={dDesc}
                 onChangeText={setDDesc}

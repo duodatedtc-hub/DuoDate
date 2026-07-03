@@ -543,7 +543,7 @@ export default function RecommendationsScreen() {
                 style={[styles.input, styles.inputMultiline]}
                 value={fDesc}
                 onChangeText={setFDesc}
-                placeholder="What makes it special?"
+                placeholder="What makes it special? Add a few #hashtags"
                 placeholderTextColor="rgba(0,0,0,0.35)"
                 multiline
               />

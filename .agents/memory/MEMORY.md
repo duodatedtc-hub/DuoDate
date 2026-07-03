@@ -38,3 +38,5 @@
 - [Account deletion & auth model](account-deletion-auth-model.md) — delete = AsyncStorage.clear()+signOut() then LET the guard route to sign-in (don't manually push onboarding); reset keeps session; wrap in try/finally
 - [Founder Badge Programme](founder-programme.md) — frontend-only sim: qualify gate (verified proxy + terms, cap 1000/seed 247), celebration must persist `celebrated` flag for exactly-once, 12mo premium is render-derived (no timer, accepted)
 - [WhatsApp-style messages](whatsapp-messages-style.md) — Messages list + chat intentionally mimic WhatsApp (beige wallpaper, green/white tail bubbles, inline time+ticks, full-width rows, green unread); EXCEPTION to global deep/black-border theme, don't re-flatten
+
+- [Hashtag encouragement](hashtag-encouragement.md) — nudge #hashtags in all upload/create composer placeholders; index.tsx also hints + highlights @mentions and #hashtags (skip chat/comment/search inputs)
