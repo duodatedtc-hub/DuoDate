@@ -147,20 +147,6 @@ export default function ChallengesScreen() {
             </View>
           </View>
 
-          {weeklyChallenge.suggestedLocations.length > 0 ? (
-            <View style={styles.suggestBox}>
-              <Text style={styles.suggestLabel}>Where to try it</Text>
-              <View style={styles.suggestChips}>
-                {weeklyChallenge.suggestedLocations.map((loc) => (
-                  <View key={loc} style={styles.suggestChip}>
-                    <Feather name="map-pin" size={11} color="rgba(0,0,0,0.6)" />
-                    <Text style={styles.suggestChipText}>{loc}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : null}
-
           <View style={styles.heroActions}>
             {joined ? (
               <TouchableOpacity
@@ -424,26 +410,6 @@ const styles = StyleSheet.create({
   },
   badgeGhost: { backgroundColor: "#fff", borderWidth: 1, borderColor: BORDER },
   badgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  suggestBox: {
-    marginTop: 16,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.1)",
-  },
-  suggestLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.55)", marginBottom: 8 },
-  suggestChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  suggestChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: BORDER,
-  },
-  suggestChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.7)" },
   heroActions: { flexDirection: "row", gap: 10, marginTop: 18 },
   joinBtn: {
     flex: 1,
