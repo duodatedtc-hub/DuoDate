@@ -1,6 +1,5 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useRef, useState } from "react";
@@ -113,7 +112,8 @@ export default function PostViewer({
   function renderItem({ item, index }: { item: ViewerItem; index: number }) {
     const active = index === activeIndex && visible;
     return (
-      <View style={{ width: W, height: H, backgroundColor: "#000" }}>
+      <View style={{ width: W, height: H }}>
+        <LinearGradient colors={["#F2ECFF", "#FFFFFF"]} style={StyleSheet.absoluteFill} />
         {item.kind === "user" ? (
           <UserPage
             post={item.post}
@@ -158,7 +158,7 @@ export default function PostViewer({
   return (
     <Modal
       visible={visible}
-      animationType="fade"
+      animationType="slide"
       onRequestClose={onClose}
       statusBarTranslucent
     >
@@ -189,12 +189,12 @@ export default function PostViewer({
         />
 
         <TouchableOpacity
-          style={[styles.closeBtn, { top: insets.top + 8 }]}
+          style={[styles.closeBtn, { top: insets.top + 10 }]}
           onPress={onClose}
           activeOpacity={0.85}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Feather name="chevron-down" size={26} color="#fff" />
+          <Feather name="chevron-left" size={22} color="#000" />
         </TouchableOpacity>
       </View>
     </Modal>
@@ -226,24 +226,58 @@ function ViewerVideo({
   );
 }
 
-function Overlays() {
+function AuthorHeader({
+  avatar,
+  gradient,
+  initials,
+  name,
+  tagLabel,
+  tagColor,
+  time,
+  onPress,
+  right,
+}: {
+  avatar?: ImageSourcePropType;
+  gradient: [string, string];
+  initials: string;
+  name: string;
+  tagLabel: string;
+  tagColor: string;
+  time: string;
+  onPress?: () => void;
+  right?: React.ReactNode;
+}) {
   return (
-    <>
-      <LinearGradient
-        colors={["rgba(0,0,0,0.55)", "rgba(0,0,0,0)"]}
-        style={styles.topShade}
-        pointerEvents="none"
-      />
-      <LinearGradient
-        colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.8)"]}
-        style={styles.bottomShade}
-        pointerEvents="none"
-      />
-    </>
+    <View style={styles.header}>
+      <TouchableOpacity
+        style={styles.headerLeft}
+        activeOpacity={onPress ? 0.85 : 1}
+        onPress={onPress}
+        disabled={!onPress}
+      >
+        {avatar ? (
+          <Image source={avatar} style={styles.avatarImg} />
+        ) : (
+          <LinearGradient colors={gradient} style={styles.avatarGrad}>
+            <Text style={styles.avatarText}>{initials}</Text>
+          </LinearGradient>
+        )}
+        <View style={{ flex: 1 }}>
+          <Text style={styles.authorName} numberOfLines={1}>{name}</Text>
+          <View style={styles.metaRow}>
+            <View style={[styles.tagDot, { backgroundColor: tagColor }]} />
+            <Text style={styles.tagText} numberOfLines={1}>{tagLabel}</Text>
+            <Text style={styles.metaDivider}>·</Text>
+            <Text style={styles.metaText}>{time}</Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+      {right}
+    </View>
   );
 }
 
-function ActionRail({
+function ActionBar({
   bottom,
   isLiked,
   likeCount,
@@ -253,9 +287,7 @@ function ActionRail({
   onLike,
   onSave,
   onOpenComments,
-  showMessage,
-  isMatch,
-  onMessage,
+  primary,
 }: {
   bottom: number;
   isLiked: boolean;
@@ -266,30 +298,28 @@ function ActionRail({
   onLike: () => void;
   onSave: () => void;
   onOpenComments: () => void;
-  showMessage?: boolean;
-  isMatch?: boolean;
-  onMessage?: () => void;
+  primary?: { label: string; icon: keyof typeof Feather.glyphMap; onPress: () => void };
 }) {
   return (
-    <View style={[styles.rail, { bottom }]}>
-      <TouchableOpacity style={styles.railBtn} onPress={onLike} activeOpacity={0.8}>
-        <Feather name="heart" size={28} color={isLiked ? "#FF5468" : "#fff"} />
-        <Text style={styles.railCount}>{likeCount}</Text>
+    <View style={[styles.actionBar, { bottom }]}>
+      <TouchableOpacity style={styles.actionItem} onPress={onLike} activeOpacity={0.7}>
+        <Feather name="heart" size={20} color={isLiked ? "#B32922" : "#000"} />
+        <Text style={[styles.actionCount, isLiked && { color: "#B32922" }]}>{likeCount}</Text>
       </TouchableOpacity>
-      <TouchableOpacity style={styles.railBtn} onPress={onOpenComments} activeOpacity={0.8}>
-        <Feather name="message-circle" size={28} color="#fff" />
-        <Text style={styles.railCount}>{commentCount}</Text>
+      <TouchableOpacity style={styles.actionItem} onPress={onOpenComments} activeOpacity={0.7}>
+        <Feather name="message-circle" size={20} color="#000" />
+        <Text style={styles.actionCount}>{commentCount}</Text>
       </TouchableOpacity>
-      {showMessage && onMessage ? (
-        <TouchableOpacity style={styles.railBtn} onPress={onMessage} activeOpacity={0.8}>
-          <Feather name="send" size={26} color="#fff" />
-          <Text style={styles.railCount}>{isMatch ? "Message" : "Connect"}</Text>
+      <TouchableOpacity style={styles.actionItem} onPress={onSave} activeOpacity={0.7}>
+        <Feather name="bookmark" size={20} color={isSaved ? "#B3622E" : "#000"} />
+        <Text style={[styles.actionCount, isSaved && { color: "#B3622E" }]}>{saveCount}</Text>
+      </TouchableOpacity>
+      {primary ? (
+        <TouchableOpacity style={styles.primaryBtn} onPress={primary.onPress} activeOpacity={0.85}>
+          <Feather name={primary.icon} size={15} color="#fff" />
+          <Text style={styles.primaryBtnText}>{primary.label}</Text>
         </TouchableOpacity>
       ) : null}
-      <TouchableOpacity style={styles.railBtn} onPress={onSave} activeOpacity={0.8}>
-        <Feather name="bookmark" size={26} color={isSaved ? "#FFB24C" : "#fff"} />
-        <Text style={styles.railCount}>{saveCount}</Text>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -322,23 +352,39 @@ function UserPage({
   const media = post.mediaItems?.length ? post.mediaItems[0] : post.media;
   const parts = authorName.split("&").map((p) => p.trim()).filter(Boolean);
   const initials = ((parts[0]?.[0] ?? "Y") + (parts[1]?.[0] ?? "")).toUpperCase();
-  const bottomPad = insets.bottom + 20;
 
   return (
-    <View style={StyleSheet.absoluteFill}>
-      {media ? (
-        media.kind === "video" ? (
-          <ViewerVideo source={{ uri: media.uri }} active={active} />
-        ) : (
-          <Image source={{ uri: media.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        )
-      ) : (
-        <LinearGradient colors={["#4C29B3", "#34659E"]} style={StyleSheet.absoluteFill} />
-      )}
-      <Overlays />
+    <View style={[styles.page, { paddingTop: insets.top + 58, paddingBottom: insets.bottom + 96 }]}>
+      <AuthorHeader
+        avatar={authorPhoto ? { uri: authorPhoto } : undefined}
+        gradient={["#4C29B3", "#34659E"]}
+        initials={initials}
+        name={authorName}
+        tagLabel="Your Post"
+        tagColor="#248B3E"
+        time={timeAgo(post.timestamp)}
+      />
 
-      <ActionRail
-        bottom={bottomPad + 70}
+      <View style={styles.mediaCard}>
+        {media ? (
+          media.kind === "video" ? (
+            <ViewerVideo source={{ uri: media.uri }} active={active} />
+          ) : (
+            <Image source={{ uri: media.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          )
+        ) : (
+          <LinearGradient colors={["#4C29B3", "#34659E"]} style={styles.textOnly}>
+            <Text style={styles.textOnlyCaption}>{post.caption}</Text>
+          </LinearGradient>
+        )}
+      </View>
+
+      {!!post.caption && !!media && (
+        <Text style={styles.caption} numberOfLines={3}>{post.caption}</Text>
+      )}
+
+      <ActionBar
+        bottom={insets.bottom + 20}
         isLiked={isLiked}
         likeCount={isLiked ? 1 : 0}
         commentCount={commentCount}
@@ -348,25 +394,6 @@ function UserPage({
         onSave={onSave}
         onOpenComments={onOpenComments}
       />
-
-      <View style={[styles.footer, { paddingBottom: bottomPad }]}>
-        <View style={styles.authorRow}>
-          {authorPhoto ? (
-            <Image source={{ uri: authorPhoto }} style={styles.avatarImg} />
-          ) : (
-            <LinearGradient colors={["#4C29B3", "#34659E"]} style={styles.avatarGrad}>
-              <Text style={styles.avatarText}>{initials}</Text>
-            </LinearGradient>
-          )}
-          <View style={{ flex: 1 }}>
-            <Text style={styles.authorName} numberOfLines={1}>{authorName}</Text>
-            <Text style={styles.metaText}>Your Post · {timeAgo(post.timestamp)}</Text>
-          </View>
-        </View>
-        {!!post.caption && (
-          <Text style={styles.caption} numberOfLines={4}>{post.caption}</Text>
-        )}
-      </View>
     </View>
   );
 }
@@ -405,24 +432,64 @@ function FeedPage({
   const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
   const tagColor = TAG_COLORS[post.type] ?? "#4C29B3";
   const avatar = coupleImage(post.couplePhotoUrl);
-  const bottomPad = insets.bottom + 20;
   const videoSrc = post.mediaKind === "video" ? mediaVideo(post.mediaUrl) : undefined;
   const imageSrc: ImageSourcePropType | undefined =
     post.mediaKind !== "video" ? mediaImage(post.mediaUrl) : undefined;
 
   return (
-    <View style={StyleSheet.absoluteFill}>
-      {post.mediaUrl && videoSrc ? (
-        <ViewerVideo source={videoSrc} active={active} />
-      ) : post.mediaUrl && imageSrc ? (
-        <Image source={imageSrc} style={StyleSheet.absoluteFill} contentFit="cover" />
-      ) : (
-        <LinearGradient colors={post.gradientColors as [string, string]} style={StyleSheet.absoluteFill} />
-      )}
-      <Overlays />
+    <View style={[styles.page, { paddingTop: insets.top + 58, paddingBottom: insets.bottom + 96 }]}>
+      <AuthorHeader
+        avatar={avatar}
+        gradient={post.gradientColors as [string, string]}
+        initials={initials}
+        name={`${post.coupleNames[0]} & ${post.coupleNames[1]}`}
+        tagLabel={post.tag}
+        tagColor={tagColor}
+        time={post.timeAgo}
+        onPress={onProfilePress}
+        right={
+          <TouchableOpacity
+            onPress={onToggleFollow}
+            activeOpacity={0.85}
+            style={[styles.followChip, following && styles.followChipActive]}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather
+              name={following ? "check" : "user-plus"}
+              size={13}
+              color={following ? "#4C29B3" : "#fff"}
+            />
+            <Text style={[styles.followChipText, following && styles.followChipTextActive]}>
+              {following ? "Following" : "Follow"}
+            </Text>
+          </TouchableOpacity>
+        }
+      />
 
-      <ActionRail
-        bottom={bottomPad + 70}
+      <View style={styles.mediaCard}>
+        {post.mediaUrl && videoSrc ? (
+          <ViewerVideo source={videoSrc} active={active} />
+        ) : post.mediaUrl && imageSrc ? (
+          <Image source={imageSrc} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : (
+          <LinearGradient colors={post.gradientColors as [string, string]} style={styles.textOnly}>
+            <Text style={styles.textOnlyCaption}>{post.content}</Text>
+          </LinearGradient>
+        )}
+        {!!post.venue && (
+          <View style={styles.venueOverlay}>
+            <Feather name="map-pin" size={11} color="#fff" />
+            <Text style={styles.venueText} numberOfLines={1}>{post.venue}</Text>
+          </View>
+        )}
+      </View>
+
+      {!!post.content && !!post.mediaUrl && (
+        <Text style={styles.caption} numberOfLines={3}>{post.content}</Text>
+      )}
+
+      <ActionBar
+        bottom={insets.bottom + 20}
         isLiked={isLiked}
         likeCount={post.likes + (isLiked ? 1 : 0)}
         commentCount={commentCount}
@@ -431,98 +498,105 @@ function FeedPage({
         onLike={onLike}
         onSave={onSave}
         onOpenComments={onOpenComments}
-        showMessage
-        isMatch={isMatch}
-        onMessage={onMessage}
+        primary={{
+          label: isMatch ? "Message" : "Connect",
+          icon: "send",
+          onPress: onMessage,
+        }}
       />
-
-      <View style={[styles.footer, { paddingBottom: bottomPad }]}>
-        <View style={styles.authorRow}>
-          <TouchableOpacity onPress={onProfilePress} activeOpacity={0.85} style={styles.authorTap}>
-            {avatar ? (
-              <Image source={avatar} style={styles.avatarImg} />
-            ) : (
-              <LinearGradient colors={post.gradientColors as [string, string]} style={styles.avatarGrad}>
-                <Text style={styles.avatarText}>{initials}</Text>
-              </LinearGradient>
-            )}
-            <View style={{ flex: 1 }}>
-              <Text style={styles.authorName} numberOfLines={1}>
-                {post.coupleNames[0]} & {post.coupleNames[1]}
-              </Text>
-              <View style={styles.metaRow}>
-                <View style={[styles.tag, { backgroundColor: tagColor }]}>
-                  <Text style={styles.tagText} numberOfLines={1}>{post.tag}</Text>
-                </View>
-                <Text style={styles.metaText}>{post.timeAgo}</Text>
-              </View>
-            </View>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={onToggleFollow}
-            activeOpacity={0.85}
-            style={[styles.followChip, following && styles.followChipActive]}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Feather name={following ? "check" : "user-plus"} size={13} color="#fff" />
-            <Text style={styles.followChipText}>{following ? "Following" : "Follow"}</Text>
-          </TouchableOpacity>
-        </View>
-        <Text style={styles.caption} numberOfLines={4}>{post.content}</Text>
-        {!!post.venue && (
-          <View style={styles.venueRow}>
-            <Feather name="map-pin" size={12} color="#fff" />
-            <Text style={styles.venueText} numberOfLines={1}>{post.venue}</Text>
-          </View>
-        )}
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
+  root: { flex: 1, backgroundColor: "#FFFFFF" },
   closeBtn: {
     position: "absolute",
-    left: 14,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(0,0,0,0.35)",
+    left: 16,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#000000",
     alignItems: "center",
     justifyContent: "center",
   },
-  topShade: { position: "absolute", top: 0, left: 0, right: 0, height: 130 },
-  bottomShade: { position: "absolute", bottom: 0, left: 0, right: 0, height: 320 },
 
-  rail: { position: "absolute", right: 12, alignItems: "center", gap: 20 },
-  railBtn: { alignItems: "center", gap: 5, width: 62 },
-  railCount: { color: "#fff", fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  page: { flex: 1, paddingHorizontal: 18 },
 
-  footer: { position: "absolute", left: 0, right: 74, bottom: 0, paddingHorizontal: 16, gap: 10 },
-  authorRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  authorTap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
-  avatarImg: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#333" },
-  avatarGrad: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
+  headerLeft: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
+  avatarImg: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#ECE7F6", borderWidth: 1, borderColor: "#000000" },
+  avatarGrad: {
+    width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#000000",
+  },
   avatarText: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  authorName: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 3 },
-  metaText: { color: "rgba(255,255,255,0.85)", fontSize: 12, fontFamily: "Inter_500Medium" },
-  tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, maxWidth: 150 },
-  tagText: { color: "#fff", fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  authorName: { color: "#000", fontSize: 15, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
+  tagDot: { width: 7, height: 7, borderRadius: 4 },
+  tagText: { color: "#5B5B5B", fontSize: 12, fontFamily: "Inter_500Medium", maxWidth: 140 },
+  metaDivider: { color: "#AFAFAF", fontSize: 12 },
+  metaText: { color: "#8A8A8A", fontSize: 12, fontFamily: "Inter_500Medium" },
+
   followChip: {
+    flexDirection: "row", alignItems: "center", gap: 5,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20,
+    backgroundColor: "#4C29B3", borderWidth: 1, borderColor: "#000000",
+  },
+  followChipActive: { backgroundColor: "#fff" },
+  followChipText: { color: "#fff", fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  followChipTextActive: { color: "#4C29B3" },
+
+  mediaCard: {
+    flex: 1,
+    borderRadius: 20,
+    overflow: "hidden",
+    backgroundColor: "#ECE7F6",
+    borderWidth: 1,
+    borderColor: "#000000",
+  },
+  textOnly: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28 },
+  textOnlyCaption: { color: "#fff", fontSize: 20, fontFamily: "Inter_600SemiBold", textAlign: "center", lineHeight: 28 },
+  venueOverlay: {
+    position: "absolute", left: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 5,
+    backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14,
+  },
+  venueText: { color: "#fff", fontSize: 12, fontFamily: "Inter_500Medium", maxWidth: 200 },
+
+  caption: { color: "#1A1A1A", fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20, marginTop: 12 },
+
+  actionBar: {
+    position: "absolute",
+    left: 18,
+    right: 18,
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
+    gap: 18,
+    backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.7)",
+    borderColor: "#000000",
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    shadowColor: "#15101F",
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
-  followChipActive: { backgroundColor: "rgba(255,255,255,0.18)" },
-  followChipText: { color: "#fff", fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  caption: { color: "#fff", fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20 },
-  venueRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  venueText: { color: "rgba(255,255,255,0.9)", fontSize: 12, fontFamily: "Inter_500Medium" },
+  actionItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  actionCount: { color: "#000", fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  primaryBtn: {
+    marginLeft: "auto",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#4C29B3",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  primaryBtnText: { color: "#fff", fontSize: 13, fontFamily: "Inter_600SemiBold" },
 });
