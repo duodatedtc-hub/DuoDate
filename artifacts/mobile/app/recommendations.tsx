@@ -458,28 +458,11 @@ export default function RecommendationsScreen() {
           </View>
         ) : (
           <View style={styles.grid}>
-            {groups.map((g, gi) => {
-              if (g.length < 3) {
-                return (
-                  <View key={gi} style={styles.gridRow}>
-                    {g.map((item) => renderTile(item, TILE, TILE))}
-                  </View>
-                );
-              }
-              const bigLeft = gi % 2 === 0;
-              const big = renderTile(g[0], BIG, BIG);
-              const col = (
-                <View key="col" style={{ gap: GAP }}>
-                  {renderTile(g[1], TILE, TILE)}
-                  {renderTile(g[2], TILE, TILE)}
-                </View>
-              );
-              return (
-                <View key={gi} style={styles.gridRow}>
-                  {bigLeft ? [big, col] : [col, big]}
-                </View>
-              );
-            })}
+            {groups.map((g, gi) => (
+              <View key={gi} style={styles.gridRow}>
+                {g.map((item) => renderTile(item, TILE, TILE))}
+              </View>
+            ))}
           </View>
         )}
       </ScrollView>

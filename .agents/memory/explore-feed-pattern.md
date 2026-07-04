@@ -3,9 +3,10 @@ name: Explore feed (grid → vertical feed) pattern
 description: How the Instagram-style explore feed is built on recommendations & nearby screens
 ---
 
-Recommendations and Nearby both use an Instagram-explore UX: a mosaic grid (one big
-tile + two stacked, alternating side per row of 3) where tapping a tile opens a
-full-screen vertical-scroll feed of full post cards starting at the tapped one.
+Recommendations and Nearby both use an Instagram-explore UX: a uniform 3-column
+grid (all tiles TILE-sized, rows of 3) where tapping a tile opens a full-screen
+vertical-scroll feed of full post cards starting at the tapped one. (Previously a
+mosaic of one big + two stacked tiles; simplified to a uniform 3×3 grid.)
 
 **Positioning without getItemLayout:** on tap, snapshot the current filtered list's
 ids rotated so the tapped id is first (`[...ids.slice(pos), ...ids.slice(0, pos)]`)
@@ -17,6 +18,7 @@ objects each render via an `id -> object` Map + `filter(Boolean)`.
 live and safely drops any id that was deleted. Avoids fragile scroll-offset math.
 
 **How to apply:** grid constants shared across both files: `GAP=2`,
-`TILE=(width-GAP*2)/3`, `BIG=TILE*2+GAP`. Nearby's feed video autoplay must attach
+`TILE=(width-GAP*2)/3` (all tiles use TILE now; `BIG` lingers only in a tile
+icon-size ternary and is effectively dead). Nearby's feed video autoplay must attach
 `onViewableItemsChanged`/`visibleIds` to the FEED FlatList (not any main list); its
 lightbox remains a pure per-post media viewer (no cross-post swipe-step nav).
