@@ -563,23 +563,23 @@ const s = StyleSheet.create({
   statValue: { fontSize: 18, fontFamily: "Inter_600SemiBold", letterSpacing: -0.4 },
   statLabel: { fontSize: 10.5, fontFamily: "Inter_500Medium", textAlign: "center", lineHeight: 13 },
 
-  storyGrid: { paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", gap: 9 },
+  storyGrid: { paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", gap: 8 },
   storyTile: {
-    flexBasis: "31%", flexGrow: 1, aspectRatio: 0.92, borderRadius: 14, overflow: "hidden",
-    justifyContent: "space-between", padding: 9,
+    flexBasis: "31.5%", flexGrow: 0, aspectRatio: 1.25, borderRadius: 13, overflow: "hidden",
+    justifyContent: "space-between", padding: 8,
     shadowColor: "#15101F", shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 3,
   },
   storyTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
   storyIcon: {
-    width: 28, height: 28, borderRadius: 9, alignItems: "center", justifyContent: "center",
+    width: 24, height: 24, borderRadius: 8, alignItems: "center", justifyContent: "center",
   },
   storyBadge: {
-    minWidth: 20, paddingHorizontal: 6, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center",
+    minWidth: 18, paddingHorizontal: 5, height: 16, borderRadius: 8, alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.4)",
   },
-  storyBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  storyBadgeText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#fff" },
   storyBottom: {},
-  storyTitle: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2, lineHeight: 15 },
+  storyTitle: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2, lineHeight: 14 },
 
   createWrap: { paddingHorizontal: 20, paddingTop: 14 },
   createCta: {
