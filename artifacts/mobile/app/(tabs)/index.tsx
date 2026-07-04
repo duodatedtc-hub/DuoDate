@@ -23,7 +23,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
 import MediaCarousel from "@/components/MediaCarousel";
-import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
+import PostViewer from "@/components/PostViewer";
 import StoryRing from "@/components/StoryRing";
 import StoryViewer from "@/components/StoryViewer";
 import MyStoryViewer from "@/components/MyStoryViewer";
@@ -116,7 +116,12 @@ export default function FeedScreen() {
     }),
   ).current;
 
-  const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+
+  function openViewer(index: number) {
+    Haptics.selectionAsync();
+    setViewerIndex(index);
+  }
 
   // Only play the feed video(s) currently on screen.
   const [viewableKeys, setViewableKeys] = useState<Set<string>>(new Set());
@@ -571,7 +576,7 @@ export default function FeedScreen() {
         ListHeaderComponent={header}
         viewabilityConfig={viewabilityConfig}
         onViewableItemsChanged={onViewableItemsChanged}
-        renderItem={({ item }) =>
+        renderItem={({ item, index }) =>
           item.kind === "user" ? (
             <UserPostCard
               post={item.post}
@@ -581,7 +586,7 @@ export default function FeedScreen() {
               isSaved={postSaves.has(item.post.id)}
               onLike={() => togglePostLike(item.post.id)}
               onSave={() => togglePostSave(item.post.id)}
-              onOpenMedia={setLightbox}
+              onOpenPost={() => openViewer(index)}
               onDelete={() => handleDeletePost(item.post.id)}
               onMentionPress={(id) => router.push(`/couple/${id}` as any)}
               commentCount={postComments[item.post.id]?.length ?? 0}
@@ -607,7 +612,7 @@ export default function FeedScreen() {
                   title: `${item.post.coupleNames[0]} & ${item.post.coupleNames[1]}`,
                 })
               }
-              onOpenMedia={setLightbox}
+              onOpenPost={() => openViewer(index)}
             />
           )
         }
@@ -667,7 +672,25 @@ export default function FeedScreen() {
         onAdd={(text) => { if (commentsPost) addPostComment(commentsPost.id, text); }}
       />
 
-      <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
+      <PostViewer
+        visible={viewerIndex !== null}
+        items={feedItems}
+        initialIndex={viewerIndex ?? 0}
+        onClose={() => setViewerIndex(null)}
+        postLikes={postLikes}
+        postSaves={postSaves}
+        matches={matches}
+        postComments={postComments}
+        myName={myName}
+        myPhoto={profile?.profilePhoto}
+        isFollowing={isFollowing}
+        onToggleLike={togglePostLike}
+        onToggleSave={togglePostSave}
+        onToggleFollow={handleToggleFollow}
+        onOpenComments={(id, title) => setCommentsPost({ id, title })}
+        onMessage={handleMessage}
+        onProfilePress={(coupleId) => router.push(`/couple/${coupleId}` as any)}
+      />
 
       {/* ── Post composer modal ── */}
       <Modal
@@ -989,7 +1012,7 @@ function UserPostCard({
   isSaved,
   onLike,
   onSave,
-  onOpenMedia,
+  onOpenPost,
   onDelete,
   onMentionPress,
   commentCount,
@@ -1003,7 +1026,7 @@ function UserPostCard({
   isSaved: boolean;
   onLike: () => void;
   onSave: () => void;
-  onOpenMedia: (m: LightboxMedia) => void;
+  onOpenPost: () => void;
   onDelete: () => void;
   onMentionPress: (id: string) => void;
   commentCount: number;
@@ -1056,11 +1079,7 @@ function UserPostCard({
         items={post.mediaItems?.length ? post.mediaItems : [post.media]}
         style={ss.userPostMedia}
         singleScale
-        onPressItem={(i) => {
-          const list = post.mediaItems?.length ? post.mediaItems : [post.media];
-          const m = list[i] ?? post.media;
-          onOpenMedia({ source: { uri: m.uri }, kind: m.kind });
-        }}
+        onPressItem={() => onOpenPost()}
       />
 
       <View style={ss.postActions}>
@@ -1116,7 +1135,7 @@ function FeedPostCard({
   onMessage,
   onProfilePress,
   onOpenComments,
-  onOpenMedia,
+  onOpenPost,
 }: {
   post: FeedPost;
   active: boolean;
@@ -1131,7 +1150,7 @@ function FeedPostCard({
   onMessage: () => void;
   onProfilePress: () => void;
   onOpenComments: () => void;
-  onOpenMedia: (m: LightboxMedia) => void;
+  onOpenPost: () => void;
 }) {
   const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
   const tagColor = TAG_COLORS[post.type] ?? "#4C29B3";
@@ -1188,13 +1207,7 @@ function FeedPostCard({
       {post.mediaUrl && (
         <TouchableOpacity
           activeOpacity={0.95}
-          onPress={() =>
-            onOpenMedia(
-              post.mediaKind === "video"
-                ? { source: mediaVideo(post.mediaUrl)!, kind: "video" }
-                : { source: mediaImage(post.mediaUrl)!, kind: "image" },
-            )
-          }
+          onPress={onOpenPost}
         >
           {post.mediaKind === "video" ? (
             <FeedVideoTile source={mediaVideo(post.mediaUrl)!} style={ss.postMedia} active={active} />
