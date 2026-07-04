@@ -102,9 +102,7 @@ const SETTINGS_ROWS = [
   { icon: "eye",         label: "Preview Profile",  sub: "See how visitors view your profile", color: "#4C29B3" },
   { icon: "check-square", label: "Bucket List",     sub: "Shared goals & adventures to tick off", color: "#4C29B3" },
   { icon: "award",       label: "Passport",         sub: "Collect a stamp for every experience", color: "#B3622E" },
-  { icon: "navigation",  label: "Travel Mode",      sub: "Let duos know you're visiting another city", color: "#248B3E" },
-  { icon: "layers",      label: "Discovery Display", sub: "Pick what shows on your discovery card", color: "#B3622E" },
-  { icon: "heart",       label: "Matching",         sub: "Turn matching features on or off", color: "#B32922" },
+  { icon: "eye",         label: "Visibility",       sub: "Travel mode, discovery display & matching", color: "#248B3E" },
   { icon: "bell",        label: "Notifications",    sub: "Alerts, reminders & updates",     color: "#B3622E" },
   { icon: "calendar",    label: "My Bookings",      sub: "View your experience bookings",   color: "#34659E" },
   { icon: "help-circle", label: "Help & Support",   sub: "FAQ, contact us & feedback",      color: "#B32922" },
@@ -117,7 +115,7 @@ export default function ProfileScreen() {
     profile, matches, couples, photos, photoCaptions, addPhoto, removePhoto, updateProfile,
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
-    bookings, setTravelMode, setMatchingInterests, businessPosts,
+    bookings, setMatchingInterests, businessPosts,
   } = useApp();
   const router = useRouter();
   const { signOut } = useAuth();
@@ -127,11 +125,6 @@ export default function ProfileScreen() {
   const [circlesVisible, setCirclesVisible] = useState(false);
   const [badgeModal, setBadgeModal] = useState<string | null>(null);
   const [followersVisible, setFollowersVisible] = useState(false);
-  const [travelVisible, setTravelVisible] = useState(false);
-  const [travelCountry, setTravelCountry] = useState("");
-  const [travelCity, setTravelCity] = useState("");
-  const [travelStart, setTravelStart] = useState("");
-  const [travelEnd, setTravelEnd] = useState("");
   const [prefsVisible, setPrefsVisible] = useState(false);
   const [prefsLocation, setPrefsLocation] = useState("");
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
@@ -222,27 +215,6 @@ export default function ProfileScreen() {
       title: "See who's interested",
       message: `${n} ${n === 1 ? "duo is" : "duos are"} interested in your profile. Upgrade to DuoDate Premium to see who's following you.`,
     });
-  }
-
-  function openTravelModal() {
-    Haptics.selectionAsync();
-    setTravelCountry(profile?.travel?.country ?? "");
-    setTravelCity(profile?.travel?.city ?? "");
-    setTravelStart(profile?.travel?.startDate ?? "");
-    setTravelEnd(profile?.travel?.endDate ?? "");
-    setTravelVisible(true);
-  }
-
-  function handleSaveTravel() {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setTravelMode({
-      active: true,
-      country: travelCountry.trim() || undefined,
-      city: travelCity.trim() || undefined,
-      startDate: travelStart.trim() || undefined,
-      endDate: travelEnd.trim() || undefined,
-    });
-    setTravelVisible(false);
   }
 
 
@@ -439,8 +411,7 @@ export default function ProfileScreen() {
       case "Account Chat":    router.push("/house-chat" as any); return;
       case "Duo Connect":     router.push("/duo-connect" as any); return;
       case "Preview Profile": router.push("/couple/me" as any); return;
-      case "Discovery Display": router.push("/settings/discovery-display" as any); return;
-      case "Matching":        router.push("/settings/matching" as any); return;
+      case "Visibility":      router.push("/settings/visibility" as any); return;
       case "Bucket List":     router.push("/bucket-list" as any); return;
       case "Passport":        router.push("/passport" as any); return;
       case "Weekly Challenge": router.push("/challenges" as any); return;
@@ -450,7 +421,6 @@ export default function ProfileScreen() {
       case "My Bookings":     router.push("/bookings"); return;
       case "Notifications":   router.push("/settings/notifications"); return;
       case "Privacy & Safety":router.push("/legal/safety"); return;
-      case "Travel Mode":     openTravelModal(); return;
       case "Help & Support":  router.push("/help"); return;
       default:                router.push("/help");
     }
@@ -1402,79 +1372,6 @@ export default function ProfileScreen() {
                 <Text style={s.saveBtnText}>Verify — £25</Text>
               </View>
             </TouchableOpacity>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      {/* Travel Mode editor */}
-      <Modal
-        visible={travelVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setTravelVisible(false)}
-      >
-        <KeyboardAvoidingView
-          style={s.vibesOverlay}
-          behavior="padding"
-        >
-          <TouchableOpacity style={s.vibesBackdrop} onPress={() => setTravelVisible(false)} activeOpacity={1} />
-          <View style={s.vibesSheet}>
-            <View style={s.vibesHandle} />
-            <Text style={s.vibesTitle}>I'm travelling ✈️</Text>
-            <Text style={s.vibesSub}>Let duos in your destination know you're around.</Text>
-            <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
-              <Text style={s.inputLabel}>Country</Text>
-              <TextInput
-                style={s.input}
-                value={travelCountry}
-                onChangeText={setTravelCountry}
-                placeholder="e.g. Spain"
-                placeholderTextColor={FAINT}
-              />
-              <Text style={s.inputLabel}>City</Text>
-              <TextInput
-                style={s.input}
-                value={travelCity}
-                onChangeText={setTravelCity}
-                placeholder="e.g. Barcelona"
-                placeholderTextColor={FAINT}
-              />
-              <Text style={s.inputLabel}>From (optional)</Text>
-              <TextInput
-                style={s.input}
-                value={travelStart}
-                onChangeText={setTravelStart}
-                placeholder="e.g. 12 Jun"
-                placeholderTextColor={FAINT}
-              />
-              <Text style={s.inputLabel}>To (optional)</Text>
-              <TextInput
-                style={s.input}
-                value={travelEnd}
-                onChangeText={setTravelEnd}
-                placeholder="e.g. 18 Jun"
-                placeholderTextColor={FAINT}
-              />
-            </ScrollView>
-            <TouchableOpacity style={s.saveBtn} onPress={handleSaveTravel} activeOpacity={0.85}>
-              <View style={s.saveBtnGrad}>
-                <Text style={s.saveBtnText}>Save trip</Text>
-              </View>
-            </TouchableOpacity>
-            {profile.travel?.active && (
-              <TouchableOpacity
-                style={s.outlineBtn}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setTravelMode({ active: false });
-                  setTravelVisible(false);
-                }}
-                activeOpacity={0.8}
-              >
-                <Feather name="x" size={13} color="#000000" />
-                <Text style={[s.outlineBtnText, { color: "#000000" }]}>Turn off travel mode</Text>
-              </TouchableOpacity>
-            )}
           </View>
         </KeyboardAvoidingView>
       </Modal>

@@ -303,7 +303,7 @@ export default function DiscoverScreen() {
   const matchCouple = couples.find((c) => c.id === matchModalCouple);
 
   if (!matchingEnabled) {
-    return <MatchingOff insets={insets} onEnable={() => router.push("/settings/matching" as any)} />;
+    return <MatchingOff insets={insets} onEnable={() => router.push("/settings/visibility" as any)} />;
   }
 
   return (
