@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -8,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -147,6 +149,15 @@ export default function RecommendationsScreen() {
   const viewConfigRef = useRef({ itemVisiblePercentThreshold: 60 });
   const onViewRef = useRef((info: { viewableItems: ViewToken[] }) => {
     setVisibleIds(info.viewableItems.map((v) => (v.item as Recommendation).id));
+  });
+
+  // Full-screen reels feed (main view): one recommendation per page, up/down paging.
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [listH, setListH] = useState(0);
+  const feedViewCfgRef = useRef({ itemVisiblePercentThreshold: 60 });
+  const onFeedViewRef = useRef((info: { viewableItems: ViewToken[] }) => {
+    const first = info.viewableItems[0];
+    if (first) setActiveId((first.item as Recommendation).id);
   });
 
   function openForm() {
@@ -408,92 +419,97 @@ export default function RecommendationsScreen() {
     <View style={styles.container}>
       <PageHeader title="Local Recommendations" subtitle="Curated by the DuoDate community" />
 
+      {/* Search */}
+      <View style={styles.searchBar}>
+        <Feather name="search" size={16} color="rgba(0,0,0,0.4)" />
+        <TextInput
+          style={styles.searchInput}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search places, areas or vibes"
+          placeholderTextColor="rgba(0,0,0,0.4)"
+          returnKeyType="search"
+        />
+        {query.length > 0 ? (
+          <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
+            <Feather name="x" size={16} color="rgba(0,0,0,0.4)" />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {/* Category filter */}
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipRow}
+        style={{ flexGrow: 0 }}
       >
-        {/* Search */}
-        <View style={styles.searchBar}>
-          <Feather name="search" size={16} color="rgba(0,0,0,0.4)" />
-          <TextInput
-            style={styles.searchInput}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search places, areas or vibes"
-            placeholderTextColor="rgba(0,0,0,0.4)"
-            returnKeyType="search"
-          />
-          {query.length > 0 ? (
-            <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
-              <Feather name="x" size={16} color="rgba(0,0,0,0.4)" />
+        {catChips.map((c) => {
+          const on = catFilter === c;
+          const color = c === "all" ? PURPLE : recommendCategoryMeta(c).color;
+          return (
+            <TouchableOpacity
+              key={c}
+              style={[styles.filterChip, on && { backgroundColor: color, borderColor: color }]}
+              onPress={() => setCatFilter(c)}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.filterChipText, on && { color: "#fff" }]}>{c === "all" ? "All" : c}</Text>
             </TouchableOpacity>
-          ) : null}
-        </View>
-
-        {/* Category filter */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {catChips.map((c) => {
-            const on = catFilter === c;
-            const color = c === "all" ? PURPLE : recommendCategoryMeta(c).color;
-            return (
-              <TouchableOpacity
-                key={c}
-                style={[styles.filterChip, on && { backgroundColor: color, borderColor: color }]}
-                onPress={() => setCatFilter(c)}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.filterChipText, on && { color: "#fff" }]}>{c === "all" ? "All" : c}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        {list.length === 0 ? (
-          <View style={styles.empty}>
-            <Feather name="search" size={26} color={PURPLE} />
-            <Text style={styles.emptyText}>
-              {query.trim() ? "No places match your search yet." : "No recommendations here yet. Tap + to add the first one."}
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.grid}>
-            {groups.map((g, gi) => (
-              <View key={gi} style={styles.gridRow}>
-                {g.map((item) => renderTile(item, TILE, TILE))}
-              </View>
-            ))}
-          </View>
-        )}
+          );
+        })}
       </ScrollView>
+
+      {list.length === 0 ? (
+        <View style={[styles.empty, { flex: 1, justifyContent: "center" }]}>
+          <Feather name="search" size={26} color={PURPLE} />
+          <Text style={styles.emptyText}>
+            {query.trim() ? "No places match your search yet." : "No recommendations here yet. Tap + to add the first one."}
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={list}
+          keyExtractor={(r) => r.id}
+          style={{ flex: 1 }}
+          onLayout={(e) => setListH(e.nativeEvent.layout.height)}
+          pagingEnabled
+          showsVerticalScrollIndicator={false}
+          extraData={`${activeId}:${listH}`}
+          getItemLayout={(_, i) => ({ length: listH, offset: listH * i, index: i })}
+          onViewableItemsChanged={onFeedViewRef.current}
+          viewabilityConfig={feedViewCfgRef.current}
+          windowSize={5}
+          maxToRenderPerBatch={3}
+          removeClippedSubviews
+          renderItem={({ item: r }) => (
+            <RecFeedCard
+              r={r}
+              height={listH}
+              isActive={activeId === r.id}
+              topInset={insets.top}
+              bottomInset={insets.bottom}
+              onLike={() => toggleRecommendationLike(r.id)}
+              onSave={() => toggleRecommendationSave(r.id)}
+              onFollow={() => toggleRecommendationFollow(r.id)}
+              onComment={() => {
+                setCommentText("");
+                setCommentOn(r);
+              }}
+              onBucket={() => {
+                recommendationToBucketList(r.id);
+                notify("Added to bucket list", `"Visit ${r.venueName}" is now on your list.`);
+              }}
+              onAuthor={() => openAuthor(r.author)}
+            />
+          )}
+        />
+      )}
 
       {/* FAB */}
       <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 24 }]} onPress={openForm} activeOpacity={0.9}>
         <Feather name="plus" size={24} color="#fff" />
       </TouchableOpacity>
-
-      {/* Explore feed */}
-      <Modal visible={!!feedOrder} animationType="slide" onRequestClose={closeFeed}>
-        <View style={[styles.feedRoot, { paddingTop: insets.top }]}>
-          <View style={styles.feedHeader}>
-            <TouchableOpacity onPress={closeFeed} hitSlop={10} style={styles.feedBack}>
-              <Feather name="arrow-left" size={22} color="#000" />
-            </TouchableOpacity>
-            <Text style={styles.feedTitle}>Explore</Text>
-          </View>
-          <FlatList
-            data={feedData}
-            keyExtractor={(r) => r.id}
-            renderItem={renderPost}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
-            windowSize={5}
-            removeClippedSubviews
-            viewabilityConfig={viewConfigRef.current}
-            onViewableItemsChanged={onViewRef.current}
-          />
-        </View>
-      </Modal>
 
       {/* Add modal */}
       <Modal visible={formOpen} animationType="slide" transparent onRequestClose={() => setFormOpen(false)}>
@@ -674,6 +690,316 @@ export default function RecommendationsScreen() {
     </View>
   );
 }
+
+/** Full-screen reels card — one recommendation per page (media bg + overlaid info + rail). */
+function RecFeedCard({
+  r,
+  height,
+  isActive,
+  topInset,
+  bottomInset,
+  onLike,
+  onComment,
+  onSave,
+  onFollow,
+  onBucket,
+  onAuthor,
+}: {
+  r: Recommendation;
+  height: number;
+  isActive: boolean;
+  topInset: number;
+  bottomInset: number;
+  onLike: () => void;
+  onComment: () => void;
+  onSave: () => void;
+  onFollow: () => void;
+  onBucket: () => void;
+  onAuthor: () => void;
+}) {
+  const meta = recommendCategoryMeta(r.category);
+  const media = r.media ?? [];
+  const isMine = r.author.id === "me";
+  const [mi, setMi] = useState(0);
+  useEffect(() => {
+    if (!isActive) setMi(0);
+  }, [isActive]);
+  const idx = media.length ? Math.min(mi, media.length - 1) : 0;
+  const current = media[idx];
+  const featTags = TAG_META.filter((t) => r.tags[t.key]);
+
+  return (
+    <View style={[rf.card, { height }]}>
+      {current ? (
+        current.kind === "video" ? (
+          <FeedVideo source={videoSource(current.uri)} active={isActive} />
+        ) : (
+          <Image
+            source={recommendImage(current.uri) ?? { uri: current.uri }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={160}
+          />
+        )
+      ) : (
+        <View style={[StyleSheet.absoluteFill, rf.fallback, { backgroundColor: meta.color }]}>
+          <Feather name={meta.icon} size={72} color="rgba(255,255,255,0.9)" />
+        </View>
+      )}
+
+      <LinearGradient colors={["rgba(0,0,0,0.5)", "transparent"]} style={rf.topScrim} pointerEvents="none" />
+      <LinearGradient
+        colors={["transparent", "rgba(0,0,0,0.4)", "rgba(0,0,0,0.9)"]}
+        style={rf.bottomScrim}
+        locations={[0, 0.5, 1]}
+        pointerEvents="none"
+      />
+
+      {media.length > 1 && (
+        <View style={[rf.tapZones, { top: topInset + 40, bottom: 300 }]} pointerEvents="box-none">
+          <Pressable style={{ flex: 1 }} onPress={() => setMi((i) => Math.max(0, i - 1))} />
+          <Pressable style={{ flex: 1 }} onPress={() => setMi((i) => Math.min(media.length - 1, i + 1))} />
+        </View>
+      )}
+
+      {media.length > 1 && (
+        <View style={[rf.progressRow, { top: topInset + 8 }]} pointerEvents="none">
+          {media.map((m, i) => (
+            <View key={`${m.uri}-${i}`} style={rf.progressTrack}>
+              <View style={[rf.progressFill, { width: i <= idx ? "100%" : "0%" }]} />
+            </View>
+          ))}
+        </View>
+      )}
+
+      {r.sponsored ? (
+        <View style={[rf.sponsored, { top: topInset + (media.length > 1 ? 24 : 14) }]}>
+          <Feather name="zap" size={11} color="#000" />
+          <Text style={rf.sponsoredText}>Sponsored</Text>
+        </View>
+      ) : null}
+
+      {/* Right rail */}
+      <View style={[rf.rail, { bottom: bottomInset + 150 }]}>
+        <FeedRailButton icon="heart" label={`${r.likes}`} active={r.likedByMe} activeColor="#FF4D6D" onPress={onLike} />
+        <FeedRailButton icon="message-circle" label={`${r.comments.length}`} onPress={onComment} />
+        <FeedRailButton icon="bookmark" label={`${r.saves}`} active={r.savedByMe} activeColor="#FFD36B" onPress={onSave} />
+        <FeedRailButton icon="plus-circle" label="Bucket" onPress={onBucket} />
+      </View>
+
+      {/* Bottom info */}
+      <View style={[rf.info, { bottom: bottomInset + 24 }]} pointerEvents="box-none">
+        <TouchableOpacity style={rf.actorRow} activeOpacity={0.85} onPress={onAuthor}>
+          <View style={[rf.avatar, r.author.business && { borderRadius: 12 }]}>
+            <Text style={rf.avatarText}>{r.author.name.charAt(0)}</Text>
+          </View>
+          <Text style={rf.actorName} numberOfLines={1}>{isMine ? "You" : r.author.name}</Text>
+          {r.author.verified ? <Feather name="check-circle" size={14} color="#fff" /> : null}
+          <Text style={rf.dot}>·</Text>
+          <Text style={rf.time}>{timeAgo(r.createdAt)}</Text>
+          {!isMine ? (
+            <TouchableOpacity
+              style={[rf.followBtn, r.followingAuthor && rf.followingBtn]}
+              onPress={onFollow}
+              activeOpacity={0.85}
+            >
+              <Text style={[rf.followText, r.followingAuthor && { color: "#fff" }]}>
+                {r.followingAuthor ? "Following" : "Follow"}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </TouchableOpacity>
+
+        <Text style={rf.title} numberOfLines={2}>{r.venueName}</Text>
+        {r.description ? (
+          <Text style={rf.desc} numberOfLines={2}>{r.description}</Text>
+        ) : null}
+
+        <View style={rf.metaRow}>
+          <View style={[rf.kindPill, { backgroundColor: meta.color }]}>
+            <Feather name={meta.icon} size={11} color="#fff" />
+            <Text style={rf.kindPillText}>{r.category}</Text>
+          </View>
+          {r.location ? (
+            <View style={rf.metaChip}>
+              <Feather name="map-pin" size={11} color="#fff" />
+              <Text style={rf.metaChipText} numberOfLines={1}>{r.location}</Text>
+            </View>
+          ) : null}
+          {r.priceRange ? (
+            <View style={rf.metaChip}>
+              <Feather name="tag" size={11} color="#fff" />
+              <Text style={rf.metaChipText}>{r.priceRange}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {r.suitableFor.length > 0 || featTags.length > 0 ? (
+          <View style={rf.tagRow}>
+            {r.suitableFor.map((s) => (
+              <View key={s} style={rf.tagChip}>
+                <Text style={rf.tagChipText}>{s}</Text>
+              </View>
+            ))}
+            {featTags.map((t) => (
+              <View key={t.key} style={rf.tagChip}>
+                <Feather name={t.icon} size={10} color="#fff" />
+                <Text style={rf.tagChipText}>{t.label}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** Round action-rail button used on the full-screen reels cards. */
+function FeedRailButton({
+  icon,
+  label,
+  active,
+  activeColor,
+  onPress,
+}: {
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+  active?: boolean;
+  activeColor?: string;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity style={rf.railItem} activeOpacity={0.8} onPress={onPress}>
+      <View style={rf.railBtn}>
+        <Feather name={icon} size={24} color={active ? activeColor ?? "#fff" : "#fff"} />
+      </View>
+      <Text style={rf.railLabel}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+const rf = StyleSheet.create({
+  card: { width: "100%", backgroundColor: "#0A0020", overflow: "hidden" },
+  fallback: { alignItems: "center", justifyContent: "center" },
+  topScrim: { position: "absolute", top: 0, left: 0, right: 0, height: 140 },
+  bottomScrim: { position: "absolute", left: 0, right: 0, bottom: 0, height: 400 },
+  tapZones: { position: "absolute", left: 0, right: 0, flexDirection: "row", zIndex: 6 },
+  progressRow: { position: "absolute", left: 12, right: 12, flexDirection: "row", gap: 4, zIndex: 12 },
+  progressTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.3)", overflow: "hidden" },
+  progressFill: { height: 3, borderRadius: 2, backgroundColor: "#fff" },
+  sponsored: {
+    position: "absolute",
+    left: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 9,
+    backgroundColor: "#FFD36B",
+    borderWidth: 1,
+    borderColor: BORDER,
+    zIndex: 14,
+  },
+  sponsoredText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#000" },
+  rail: { position: "absolute", right: 12, alignItems: "center", gap: 18, zIndex: 14 },
+  railItem: { alignItems: "center", gap: 5 },
+  railBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.4)",
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  railLabel: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    color: "#fff",
+    textShadowColor: "rgba(0,0,0,0.5)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  info: { position: "absolute", left: 18, right: 84, zIndex: 10 },
+  actorRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: PURPLE,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  avatarText: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 15 },
+  actorName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff", flexShrink: 1 },
+  dot: { color: "rgba(255,255,255,0.7)", fontSize: 13 },
+  time: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.75)" },
+  followBtn: {
+    marginLeft: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 10,
+    backgroundColor: PURPLE,
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  followingBtn: { backgroundColor: "rgba(255,255,255,0.22)" },
+  followText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  title: {
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+    letterSpacing: -0.3,
+    marginTop: 10,
+    lineHeight: 26,
+    textShadowColor: "rgba(0,0,0,0.4)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  desc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.9)", marginTop: 6, lineHeight: 19 },
+  metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  kindPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  kindPillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  metaChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 11,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderWidth: 1,
+    borderColor: BORDER,
+    maxWidth: 200,
+  },
+  metaChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#fff", flexShrink: 1 },
+  tagRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 10 },
+  tagChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.35)",
+  },
+  tagChipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#fff" },
+});
 
 function FeedVideo({ source, active }: { source: number | string; active: boolean }) {
   const player = useVideoPlayer(source, (p) => {

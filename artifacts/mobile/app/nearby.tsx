@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -7,6 +8,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Modal,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -109,6 +111,15 @@ export default function NearbyScreen() {
   const onLbViewRef = useRef((info: { viewableItems: ViewToken[] }) => {
     const first = info.viewableItems[0];
     if (first && typeof first.index === "number") setLbIndex(first.index);
+  });
+
+  // Full-screen reels feed (main view): one activity per page, up/down paging.
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [listH, setListH] = useState(0);
+  const feedViewCfgRef = useRef({ itemVisiblePercentThreshold: 60 });
+  const onFeedViewRef = useRef((info: { viewableItems: ViewToken[] }) => {
+    const first = info.viewableItems[0];
+    if (first) setActiveId((first.item as NearbyActivity).id);
   });
 
   // Explore feed (full-screen vertical scroll of posts, opened from a tile).
@@ -468,99 +479,52 @@ export default function NearbyScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40, paddingTop: 4 }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {list.length === 0 ? (
-          <View style={styles.empty}>
-            <Feather name="map-pin" size={26} color={PURPLE} />
-            <Text style={styles.emptyText}>
-              {query.trim()
-                ? "No activity matches your search yet."
-                : savedOnly
-                  ? "You haven't saved any activity yet."
-                  : "No nearby activity to show right now."}
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.grid}>
-            {groups.map((g, gi) => (
-              <View key={gi} style={styles.gridRow}>
-                {g.map((a) => renderTile(a, TILE, TILE))}
-              </View>
-            ))}
-          </View>
-        )}
-      </ScrollView>
-
-      {/* Explore feed */}
-      <Modal visible={!!feedOrder} animationType="slide" onRequestClose={closeFeed}>
-        <View style={[styles.feedRoot, { paddingTop: insets.top }]}>
-          <View style={styles.feedHeader}>
-            <TouchableOpacity onPress={closeFeed} hitSlop={10} style={styles.feedBack}>
-              <Feather name="arrow-left" size={22} color="#000" />
-            </TouchableOpacity>
-            <Text style={styles.feedTitle}>Nearby</Text>
-          </View>
-          <FlatList
-            data={feedData}
-            keyExtractor={(a) => a.id}
-            renderItem={renderCard}
-            extraData={visibleIds}
-            onViewableItemsChanged={onViewRef.current}
-            viewabilityConfig={viewConfigRef.current}
-            contentContainerStyle={{ paddingBottom: insets.bottom + 40, paddingTop: 4 }}
-            showsVerticalScrollIndicator={false}
-            windowSize={5}
-            removeClippedSubviews
-          />
+      {list.length === 0 ? (
+        <View style={[styles.empty, { flex: 1, justifyContent: "center" }]}>
+          <Feather name="map-pin" size={26} color={PURPLE} />
+          <Text style={styles.emptyText}>
+            {query.trim()
+              ? "No activity matches your search yet."
+              : savedOnly
+                ? "You haven't saved any activity yet."
+                : "No nearby activity to show right now."}
+          </Text>
         </View>
-      </Modal>
-
-      {/* Full-screen media viewer — vertical (up/down) paging like Discover */}
-      <Modal visible={lightbox} transparent animationType="fade" onRequestClose={closeLightbox}>
-        <View style={styles.lightboxRoot}>
-          <FlatList
-            data={mediaFeed}
-            keyExtractor={(e) => e.key}
-            extraData={lbIndex}
-            pagingEnabled
-            showsVerticalScrollIndicator={false}
-            initialScrollIndex={lbIndex}
-            getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
-            onViewableItemsChanged={onLbViewRef.current}
-            viewabilityConfig={lbViewConfigRef.current}
-            windowSize={3}
-            maxToRenderPerBatch={2}
-            removeClippedSubviews
-            renderItem={({ item, index }) => (
-              <View style={[styles.lightboxItem, { width, height }]}>
-                {item.media.kind === "video" ? (
-                  <LightboxVideo source={videoSource(item.media)} active={lightbox && index === lbIndex} />
-                ) : (
-                  <Image source={imageSource(item.media)} style={styles.lightboxImg} contentFit="contain" />
-                )}
-              </View>
-            )}
-          />
-          {lbActive?.act.venue ? (
-            <View style={[styles.lightboxCaption, { bottom: insets.bottom + 24 }]}>
-              <Feather name="map-pin" size={13} color="#fff" />
-              <Text style={styles.lightboxCaptionText} numberOfLines={1}>{lbActive.act.venue}</Text>
-            </View>
-          ) : null}
-          <TouchableOpacity
-            style={[styles.lightboxClose, { top: insets.top + 12 }]}
-            onPress={closeLightbox}
-            activeOpacity={0.8}
-            hitSlop={10}
-          >
-            <Feather name="x" size={22} color="#fff" />
-          </TouchableOpacity>
-        </View>
-      </Modal>
+      ) : (
+        <FlatList
+          data={list}
+          keyExtractor={(a) => a.id}
+          style={{ flex: 1 }}
+          onLayout={(e) => setListH(e.nativeEvent.layout.height)}
+          pagingEnabled
+          showsVerticalScrollIndicator={false}
+          extraData={`${activeId}:${listH}`}
+          getItemLayout={(_, i) => ({ length: listH, offset: listH * i, index: i })}
+          onViewableItemsChanged={onFeedViewRef.current}
+          viewabilityConfig={feedViewCfgRef.current}
+          windowSize={5}
+          maxToRenderPerBatch={3}
+          removeClippedSubviews
+          renderItem={({ item: a }) => (
+            <NearbyFeedCard
+              a={a}
+              height={listH}
+              isActive={activeId === a.id}
+              topInset={insets.top}
+              bottomInset={insets.bottom}
+              nearbyVisibility={nearbyVisibility}
+              onLike={() => toggleNearbyLike(a.id)}
+              onSave={() => toggleNearbySave(a.id)}
+              onComment={() => {
+                setCommentText("");
+                setCommentOn(a);
+              }}
+              onProfile={() => openProfile(a.actor)}
+              onMenu={() => setActionsOn(a)}
+            />
+          )}
+        />
+      )}
 
       {/* Actions sheet (3-dot menu) */}
       <Modal visible={!!actionsLive} animationType="slide" transparent onRequestClose={() => setActionsOn(null)}>
@@ -691,6 +655,265 @@ export default function NearbyScreen() {
     </View>
   );
 }
+
+/** Full-screen reels card — one nearby activity per page (media bg + overlaid info + rail). */
+function NearbyFeedCard({
+  a,
+  height,
+  isActive,
+  topInset,
+  bottomInset,
+  nearbyVisibility,
+  onLike,
+  onComment,
+  onSave,
+  onProfile,
+  onMenu,
+}: {
+  a: NearbyActivity;
+  height: number;
+  isActive: boolean;
+  topInset: number;
+  bottomInset: number;
+  nearbyVisibility: NearbyVisibility;
+  onLike: () => void;
+  onComment: () => void;
+  onSave: () => void;
+  onProfile: () => void;
+  onMenu: () => void;
+}) {
+  const meta = nearbyKindMeta(a.kind);
+  const media = a.media ?? [];
+  const isMine = a.actor.id === "me";
+  const [mi, setMi] = useState(0);
+  useEffect(() => {
+    if (!isActive) setMi(0);
+  }, [isActive]);
+  const idx = media.length ? Math.min(mi, media.length - 1) : 0;
+  const current = media[idx];
+
+  return (
+    <View style={[nf.card, { height }]}>
+      {current ? (
+        current.kind === "video" ? (
+          <FeedVideo source={videoSource(current)} active={isActive} />
+        ) : (
+          <Image source={imageSource(current)} style={StyleSheet.absoluteFill} contentFit="cover" transition={160} />
+        )
+      ) : (
+        <View style={[StyleSheet.absoluteFill, nf.fallback, { backgroundColor: meta.color }]}>
+          <Feather name={meta.icon} size={72} color="rgba(255,255,255,0.9)" />
+        </View>
+      )}
+
+      <LinearGradient colors={["rgba(0,0,0,0.5)", "transparent"]} style={nf.topScrim} pointerEvents="none" />
+      <LinearGradient
+        colors={["transparent", "rgba(0,0,0,0.4)", "rgba(0,0,0,0.88)"]}
+        style={nf.bottomScrim}
+        locations={[0, 0.5, 1]}
+        pointerEvents="none"
+      />
+
+      {media.length > 1 && (
+        <View style={[nf.tapZones, { top: topInset + 40, bottom: 280 }]} pointerEvents="box-none">
+          <Pressable style={{ flex: 1 }} onPress={() => setMi((i) => Math.max(0, i - 1))} />
+          <Pressable style={{ flex: 1 }} onPress={() => setMi((i) => Math.min(media.length - 1, i + 1))} />
+        </View>
+      )}
+
+      {media.length > 1 && (
+        <View style={[nf.progressRow, { top: topInset + 8 }]} pointerEvents="none">
+          {media.map((m, i) => (
+            <View key={`${m.uri}-${i}`} style={nf.progressTrack}>
+              <View style={[nf.progressFill, { width: i <= idx ? "100%" : "0%" }]} />
+            </View>
+          ))}
+        </View>
+      )}
+
+      {!isMine && (
+        <TouchableOpacity
+          style={[nf.menuBtn, { top: topInset + (media.length > 1 ? 24 : 14) }]}
+          onPress={onMenu}
+          hitSlop={8}
+          activeOpacity={0.8}
+        >
+          <Feather name="more-horizontal" size={20} color="#fff" />
+        </TouchableOpacity>
+      )}
+
+      {!isMine && (
+        <View style={[nf.rail, { bottom: bottomInset + 150 }]}>
+          <FeedRailButton icon="heart" label={`${a.likes}`} active={a.likedByMe} activeColor="#FF4D6D" onPress={onLike} />
+          <FeedRailButton icon="message-circle" label={`${a.comments.length}`} onPress={onComment} />
+          <FeedRailButton icon="bookmark" label="Save" active={a.savedByMe} activeColor="#FFD36B" onPress={onSave} />
+        </View>
+      )}
+
+      <View style={[nf.info, { bottom: bottomInset + 24 }]} pointerEvents="box-none">
+        <TouchableOpacity style={nf.actorRow} activeOpacity={0.85} onPress={onProfile}>
+          <View style={[nf.avatar, a.actor.business && { borderRadius: 12 }]}>
+            <Text style={nf.avatarText}>{a.actor.name.charAt(0)}</Text>
+          </View>
+          <Text style={nf.actorName} numberOfLines={1}>{isMine ? "You" : a.actor.name}</Text>
+          {a.actor.verified ? <Feather name="check-circle" size={14} color="#fff" /> : null}
+          <Text style={nf.dot}>·</Text>
+          <Text style={nf.time}>{timeAgo(a.timestamp)}</Text>
+        </TouchableOpacity>
+
+        <Text style={nf.title} numberOfLines={3}>{capitalize(a.text)}</Text>
+
+        <View style={nf.metaRow}>
+          <View style={[nf.kindPill, { backgroundColor: meta.color }]}>
+            <Feather name={meta.icon} size={11} color="#fff" />
+            <Text style={nf.kindPillText}>{meta.label}</Text>
+          </View>
+          {a.venue ? (
+            <View style={nf.metaChip}>
+              <Feather name="map-pin" size={11} color="#fff" />
+              <Text style={nf.metaChipText} numberOfLines={1}>{a.venue}</Text>
+            </View>
+          ) : null}
+          {!isMine ? (
+            <View style={nf.metaChip}>
+              <Feather name="navigation" size={11} color="#fff" />
+              <Text style={nf.metaChipText}>{shortDistance(a.distanceKm)}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {isMine ? (
+          <View style={nf.mineRow}>
+            <Feather name={nearbyVisibility === "connections" ? "users" : "globe"} size={12} color="#fff" />
+            <Text style={nf.mineText}>Your upload · {visibilityLabel(nearbyVisibility)}</Text>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** Round action-rail button used on the full-screen reels cards. */
+function FeedRailButton({
+  icon,
+  label,
+  active,
+  activeColor,
+  onPress,
+}: {
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+  active?: boolean;
+  activeColor?: string;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity style={nf.railItem} activeOpacity={0.8} onPress={onPress}>
+      <View style={nf.railBtn}>
+        <Feather name={icon} size={24} color={active ? activeColor ?? "#fff" : "#fff"} />
+      </View>
+      <Text style={nf.railLabel}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+const nf = StyleSheet.create({
+  card: { width: "100%", backgroundColor: "#0A0020", overflow: "hidden" },
+  fallback: { alignItems: "center", justifyContent: "center" },
+  topScrim: { position: "absolute", top: 0, left: 0, right: 0, height: 140 },
+  bottomScrim: { position: "absolute", left: 0, right: 0, bottom: 0, height: 360 },
+  tapZones: { position: "absolute", left: 0, right: 0, flexDirection: "row", zIndex: 6 },
+  progressRow: { position: "absolute", left: 12, right: 12, flexDirection: "row", gap: 4, zIndex: 12 },
+  progressTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.3)", overflow: "hidden" },
+  progressFill: { height: 3, borderRadius: 2, backgroundColor: "#fff" },
+  menuBtn: {
+    position: "absolute",
+    right: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.4)",
+    borderWidth: 1,
+    borderColor: BORDER,
+    zIndex: 14,
+  },
+  rail: { position: "absolute", right: 12, alignItems: "center", gap: 18, zIndex: 14 },
+  railItem: { alignItems: "center", gap: 5 },
+  railBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.4)",
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  railLabel: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    color: "#fff",
+    textShadowColor: "rgba(0,0,0,0.5)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  info: { position: "absolute", left: 18, right: 84, zIndex: 10 },
+  actorRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: PURPLE,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  avatarText: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 15 },
+  actorName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#fff", flexShrink: 1 },
+  dot: { color: "rgba(255,255,255,0.7)", fontSize: 13 },
+  time: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.75)" },
+  title: {
+    fontSize: 20,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+    letterSpacing: -0.3,
+    marginTop: 10,
+    lineHeight: 26,
+    textShadowColor: "rgba(0,0,0,0.4)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  kindPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  kindPillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  metaChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 11,
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderWidth: 1,
+    borderColor: BORDER,
+    maxWidth: 200,
+  },
+  metaChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#fff", flexShrink: 1 },
+  mineRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12 },
+  mineText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.9)" },
+});
 
 /** Feed thumbnail video — autoplays muted & looping while its card is on screen. */
 function FeedVideo({ source, active }: { source: number | string; active: boolean }) {

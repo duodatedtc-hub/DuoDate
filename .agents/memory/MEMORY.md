@@ -41,3 +41,4 @@
 
 - [Hashtag encouragement](hashtag-encouragement.md) — nudge #hashtags in all upload/create composer placeholders; index.tsx also hints + highlights @mentions and #hashtags (skip chat/comment/search inputs)
 - [Local feed media](local-feed-media.md) — recommendations & nearby feeds play real video via mediaVideo/clip keys; nearby tile+card render media[0] only, must branch video→FeedVideo (Image breaks on video keys)
+- [Full-screen reels feeds](reels-feed-pattern.md) — Nearby/Recommendations/Business Feed are all full-screen paging feeds now; multi-media needs per-card index state + tap zones + progress segments (not just media[0]); reels card = dark-theme exception
