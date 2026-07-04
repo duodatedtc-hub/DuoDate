@@ -43,6 +43,7 @@ export default function BusinessHubScreen() {
     collabOpportunities,
     businessMatches,
     businessPosts,
+    businessCommunityQuestions,
     upgradeToPremium,
     isVerifiedBusiness,
   } = useApp();
@@ -106,6 +107,16 @@ export default function BusinessHubScreen() {
         badge: businessMatches.length || undefined,
       },
       {
+        key: "community",
+        route: "/business/community",
+        icon: "message-square",
+        title: "Ask the Community",
+        sub: "Questions & peer advice",
+        color: "#2E7D6B",
+        image: require("@/assets/images/hub_matching.png"),
+        badge: businessCommunityQuestions.length || undefined,
+      },
+      {
         key: "deals",
         route: "/business/deals",
         icon: "tag",
@@ -134,7 +145,7 @@ export default function BusinessHubScreen() {
         image: require("@/assets/images/hub_analytics.png"),
       },
     ],
-    [businessPosts.length, collabOpportunities.length, businessMatches.length, activeDeals.length],
+    [businessPosts.length, collabOpportunities.length, businessMatches.length, activeDeals.length, businessCommunityQuestions.length],
   );
 
   function go(route: string) {

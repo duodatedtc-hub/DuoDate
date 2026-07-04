@@ -418,6 +418,128 @@ export function matchingCandidates(): BusinessCard[] {
   return MOCK_BUSINESSES.filter((b) => b.id !== "me");
 }
 
+// ── Ask the Community ──────────────────────────────────────────────────
+// A peer-to-peer Q&A board where entrepreneurs ask questions, converse and
+// help each other. Answers are embedded on each question so a question and
+// its thread persist together.
+export interface BizCommunityAnswer {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorEmoji?: string;
+  body: string;
+  timestamp: string;
+  upvotes: number;
+}
+
+export interface BizCommunityQuestion {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorEmoji?: string;
+  industry?: string;
+  topic: BizCommunityTopic;
+  title: string;
+  body: string;
+  timestamp: string;
+  upvotes: number;
+  answers: BizCommunityAnswer[];
+}
+
+export type BizCommunityTopic =
+  | "Marketing"
+  | "Funding"
+  | "Operations"
+  | "Legal & Tax"
+  | "Hiring"
+  | "Product"
+  | "Growth"
+  | "General";
+
+export const BIZ_COMMUNITY_TOPICS: BizCommunityTopic[] = [
+  "Marketing",
+  "Funding",
+  "Operations",
+  "Legal & Tax",
+  "Hiring",
+  "Product",
+  "Growth",
+  "General",
+];
+
+export const BIZ_COMMUNITY_TOPIC_FILTERS = ["All", ...BIZ_COMMUNITY_TOPICS] as const;
+
+export const MOCK_BIZ_COMMUNITY_QUESTIONS: BizCommunityQuestion[] = [
+  {
+    id: "cq1",
+    authorId: "b1",
+    authorName: "Maya & Theo",
+    authorEmoji: "🌿",
+    industry: "Health & Wellness",
+    topic: "Marketing",
+    title: "Best way to get our first 100 local customers?",
+    body: "We just opened a wellness studio in Clapham. Word of mouth is slow — what actually worked for you when starting out in South London?",
+    timestamp: hoursAgo(3),
+    upvotes: 14,
+    answers: [
+      {
+        id: "ca1",
+        authorId: "b2",
+        authorName: "Sofia & Dan",
+        authorEmoji: "☕",
+        body: "Partner with 2–3 nearby businesses and cross-promote. We swapped flyers with a café next door and it filled our first month.",
+        timestamp: hoursAgo(2),
+        upvotes: 9,
+      },
+      {
+        id: "ca2",
+        authorId: "b3",
+        authorName: "Priya & Ben",
+        authorEmoji: "💐",
+        body: "Run a launch event and post it in the local Facebook & Nextdoor groups. Free class → email signups → convert later.",
+        timestamp: hoursAgo(1),
+        upvotes: 5,
+      },
+    ],
+  },
+  {
+    id: "cq2",
+    authorId: "b2",
+    authorName: "Sofia & Dan",
+    authorEmoji: "☕",
+    industry: "Food & Drink",
+    topic: "Funding",
+    title: "Grants for small hospitality businesses in London?",
+    body: "Looking to fit out a second site. Has anyone had luck with local council grants or startup loans recently?",
+    timestamp: hoursAgo(9),
+    upvotes: 21,
+    answers: [
+      {
+        id: "ca3",
+        authorId: "b4",
+        authorName: "Aisha & Tom",
+        authorEmoji: "🎨",
+        body: "The Start Up Loans Company (govt-backed) was straightforward for us — up to £25k at 6% and you get a mentor. Worth a look.",
+        timestamp: hoursAgo(7),
+        upvotes: 12,
+      },
+    ],
+  },
+  {
+    id: "cq3",
+    authorId: "b3",
+    authorName: "Priya & Ben",
+    authorEmoji: "💐",
+    industry: "Events",
+    topic: "Operations",
+    title: "What tools do you use to manage bookings + payments?",
+    body: "Currently juggling spreadsheets and DMs. Would love recommendations that won't break the bank.",
+    timestamp: hoursAgo(26),
+    upvotes: 8,
+    answers: [],
+  },
+];
+
 export const COLLAB_TYPE_FILTERS = ["All", ...COLLAB_TYPES] as const;
 
 export const POST_TYPE_LABEL: Record<BusinessPostType, string> = {

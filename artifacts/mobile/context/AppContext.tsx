@@ -46,6 +46,7 @@ import {
 import {
   MOCK_BUSINESS_POSTS,
   MOCK_COLLABS,
+  MOCK_BIZ_COMMUNITY_QUESTIONS,
   MOCK_DEALS,
   type BusinessComment,
   type BusinessDeal,
@@ -55,6 +56,9 @@ import {
   type BusinessProductShowcase,
   type CollabOpportunity,
   type CollabType,
+  type BizCommunityAnswer,
+  type BizCommunityQuestion,
+  type BizCommunityTopic,
 } from "@/data/businessData";
 import {
   SEED_BUCKET_ITEMS,
@@ -281,6 +285,8 @@ const STORAGE_KEYS = {
   BUSINESS_SWIPES: "@duodate:businessSwipes",
   BUSINESS_MATCHES: "@duodate:businessMatches",
   BUSINESS_POLL_VOTES: "@duodate:businessPollVotes",
+  BIZ_COMMUNITY_QUESTIONS: "@duodate:bizCommunityQuestions",
+  BIZ_COMMUNITY_UPVOTES: "@duodate:bizCommunityUpvotes",
   PREMIUM:       "@duodate:premium",
   PREMIUM_UNTIL: "@duodate:premiumUntil",
   FOUNDER:       "@duodate:founder",
@@ -585,6 +591,12 @@ interface AppContextType {
   addBusinessComment: (postId: string, text: string) => void;
   voteBusinessPoll: (postId: string, optionId: string) => void;
   businessPollVotes: Record<string, string>;
+  // Business Hub — Ask the Community (peer Q&A)
+  businessCommunityQuestions: BizCommunityQuestion[];
+  askBusinessCommunityQuestion: (input: { title: string; body: string; topic: BizCommunityTopic }) => void;
+  answerBusinessCommunityQuestion: (questionId: string, text: string) => void;
+  businessCommunityUpvotes: string[];
+  toggleBusinessCommunityUpvote: (id: string) => void;
   // Collaboration Marketplace
   collabOpportunities: CollabOpportunity[];
   addCollabOpportunity: (input: {
@@ -909,6 +921,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [businessConnections, setBusinessConnections] = useState<Record<string, "pending" | "connected">>({});
   const [businessComments, setBusinessComments] = useState<Record<string, BusinessComment[]>>({});
   const [businessPollVotes, setBusinessPollVotes] = useState<Record<string, string>>({});
+  const [businessCommunityQuestions, setBusinessCommunityQuestions] = useState<BizCommunityQuestion[]>(MOCK_BIZ_COMMUNITY_QUESTIONS);
+  const [businessCommunityUpvotes, setBusinessCommunityUpvotes] = useState<string[]>([]);
   const [collabOpportunities, setCollabOpportunities] = useState<CollabOpportunity[]>(MOCK_COLLABS);
   const [collabInterests, setCollabInterests] = useState<string[]>([]);
   const [businessDeals, setBusinessDeals] = useState<BusinessDeal[]>(MOCK_DEALS);
@@ -1053,6 +1067,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const [
         bizPollVotesStr, bizCollabsStr, bizCollabInterestsStr,
         bizDealsStr, bizDealClaimsStr, bizSwipesStr, bizMatchesStr,
+        communityQStr, communityUpvotesStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_POLL_VOTES),
         AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_COLLABS),
@@ -1061,6 +1076,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_DEAL_CLAIMS),
         AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_SWIPES),
         AsyncStorage.getItem(STORAGE_KEYS.BUSINESS_MATCHES),
+        AsyncStorage.getItem(STORAGE_KEYS.BIZ_COMMUNITY_QUESTIONS),
+        AsyncStorage.getItem(STORAGE_KEYS.BIZ_COMMUNITY_UPVOTES),
       ]);
       if (bizPollVotesStr) setBusinessPollVotes(JSON.parse(bizPollVotesStr));
       if (bizCollabsStr) setCollabOpportunities(JSON.parse(bizCollabsStr));
@@ -1069,6 +1086,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (bizDealClaimsStr) setClaimedDeals(JSON.parse(bizDealClaimsStr));
       if (bizSwipesStr) setBusinessSwipes(JSON.parse(bizSwipesStr));
       if (bizMatchesStr) setBusinessMatches(JSON.parse(bizMatchesStr));
+      if (communityQStr) setBusinessCommunityQuestions(JSON.parse(communityQStr));
+      if (communityUpvotesStr) setBusinessCommunityUpvotes(JSON.parse(communityUpvotesStr));
 
       const [bucketStr, passportStr, communityStr, duoConnectStr] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.BUCKET_LIST),
@@ -2847,6 +2866,76 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  // ── Ask the Community (peer Q&A) ────────────────────────────────────
+  // The signed-in business's display identity, used when they ask or answer.
+  function myCommunityAuthor(): { authorId: string; authorName: string; authorEmoji?: string } {
+    const name = profile?.business?.name || profile?.accountName || "You";
+    const logo = profile?.business?.logo;
+    const isUri = !!logo && /^(file|https?|data|content|assets-library|ph):/.test(logo);
+    return {
+      authorId: "me",
+      authorName: name,
+      authorEmoji: logo && !isUri ? logo : "💼",
+    };
+  }
+
+  function persistBusinessCommunityQuestions(list: BizCommunityQuestion[]) {
+    AsyncStorage.setItem(STORAGE_KEYS.BIZ_COMMUNITY_QUESTIONS, JSON.stringify(list));
+  }
+
+  function askBusinessCommunityQuestion(input: { title: string; body: string; topic: BizCommunityTopic }) {
+    const title = input.title.trim();
+    const body = input.body.trim();
+    if (!title || !isBusiness) return;
+    const author = myCommunityAuthor();
+    const question: BizCommunityQuestion = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      ...author,
+      industry: profile?.business?.industry,
+      topic: input.topic,
+      title,
+      body,
+      timestamp: new Date().toISOString(),
+      upvotes: 0,
+      answers: [],
+    };
+    setBusinessCommunityQuestions((prev) => {
+      const updated = [question, ...prev];
+      persistBusinessCommunityQuestions(updated);
+      return updated;
+    });
+  }
+
+  function answerBusinessCommunityQuestion(questionId: string, text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || !isBusiness) return;
+    const author = myCommunityAuthor();
+    const answer: BizCommunityAnswer = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      ...author,
+      body: trimmed,
+      timestamp: new Date().toISOString(),
+      upvotes: 0,
+    };
+    setBusinessCommunityQuestions((prev) => {
+      const updated = prev.map((q) =>
+        q.id === questionId ? { ...q, answers: [...q.answers, answer] } : q,
+      );
+      persistBusinessCommunityQuestions(updated);
+      return updated;
+    });
+  }
+
+  // Toggle an upvote for a question OR an answer (ids are unique across both).
+  function toggleBusinessCommunityUpvote(id: string) {
+    setBusinessCommunityUpvotes((prev) => {
+      const on = prev.includes(id);
+      const updated = on ? prev.filter((x) => x !== id) : [...prev, id];
+      AsyncStorage.setItem(STORAGE_KEYS.BIZ_COMMUNITY_UPVOTES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
   // ── Safety ─────────────────────────────────────────────────────────
   function blockCouple(coupleId: string) {
     setBlocked((prev) => {
@@ -3152,6 +3241,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addBusinessComment,
         voteBusinessPoll,
         businessPollVotes,
+        businessCommunityQuestions,
+        askBusinessCommunityQuestion,
+        answerBusinessCommunityQuestion,
+        businessCommunityUpvotes,
+        toggleBusinessCommunityUpvote,
         collabOpportunities,
         addCollabOpportunity,
         collabInterests,
