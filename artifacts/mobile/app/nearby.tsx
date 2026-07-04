@@ -95,7 +95,6 @@ export default function NearbyScreen() {
     profile,
   } = useApp();
 
-  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | NearbyKind>("all");
   const [savedOnly, setSavedOnly] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
@@ -172,19 +171,11 @@ export default function NearbyScreen() {
   }, [userPosts, nearbyVisibility, profile]);
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return [...myUploads, ...nearbyActivity]
       .filter((a) => filter === "all" || a.kind === filter)
       .filter((a) => !savedOnly || a.savedByMe)
-      .filter(
-        (a) =>
-          !q ||
-          a.text.toLowerCase().includes(q) ||
-          (a.venue?.toLowerCase().includes(q) ?? false) ||
-          a.actor.name.toLowerCase().includes(q),
-      )
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
-  }, [myUploads, nearbyActivity, filter, savedOnly, query]);
+  }, [myUploads, nearbyActivity, filter, savedOnly]);
 
   // Groups of 3 for the uniform 3-column grid.
   const groups: NearbyActivity[][] = [];
@@ -427,24 +418,6 @@ export default function NearbyScreen() {
     <View style={styles.container}>
       <PageHeader title="Nearby" subtitle="What duos around you are up to" />
 
-      {/* Search */}
-      <View style={styles.searchBar}>
-        <Feather name="search" size={16} color="rgba(0,0,0,0.4)" />
-        <TextInput
-          style={styles.searchInput}
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search people, places or activity"
-          placeholderTextColor="rgba(0,0,0,0.4)"
-          returnKeyType="search"
-        />
-        {query.length > 0 ? (
-          <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
-            <Feather name="x" size={16} color="rgba(0,0,0,0.4)" />
-          </TouchableOpacity>
-        ) : null}
-      </View>
-
       {/* Category chips */}
       <View style={styles.chipBar}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
@@ -483,11 +456,9 @@ export default function NearbyScreen() {
         <View style={[styles.empty, { flex: 1, justifyContent: "center" }]}>
           <Feather name="map-pin" size={26} color={PURPLE} />
           <Text style={styles.emptyText}>
-            {query.trim()
-              ? "No activity matches your search yet."
-              : savedOnly
-                ? "You haven't saved any activity yet."
-                : "No nearby activity to show right now."}
+            {savedOnly
+              ? "You haven't saved any activity yet."
+              : "No nearby activity to show right now."}
           </Text>
         </View>
       ) : (

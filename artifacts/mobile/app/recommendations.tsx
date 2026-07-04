@@ -86,7 +86,6 @@ export default function RecommendationsScreen() {
     profile,
   } = useApp();
 
-  const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState<"all" | RecommendCategory>("all");
 
   // Explore feed (full-screen vertical scroll of posts, opened from a tile)
@@ -108,21 +107,11 @@ export default function RecommendationsScreen() {
   const [commentText, setCommentText] = useState("");
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const filtered = recommendations.filter((r) => {
-      if (catFilter !== "all" && r.category !== catFilter) return false;
-      if (!q) return true;
-      return (
-        r.venueName.toLowerCase().includes(q) ||
-        r.location.toLowerCase().includes(q) ||
-        r.category.toLowerCase().includes(q) ||
-        r.description.toLowerCase().includes(q)
-      );
-    });
+    const filtered = recommendations.filter((r) => catFilter === "all" || r.category === catFilter);
     // Trending order, with sponsored floated to the top.
     const scored = [...filtered].sort((a, b) => b.likes + b.saves - (a.likes + a.saves));
     return scored.sort((a, b) => Number(!!b.sponsored) - Number(!!a.sponsored));
-  }, [recommendations, catFilter, query]);
+  }, [recommendations, catFilter]);
 
   // Open the explore feed at a tapped tile. Snapshot the current order (rotated so the
   // tapped post is first) so the feed order stays stable even if likes/saves re-sort `list`.
@@ -419,24 +408,6 @@ export default function RecommendationsScreen() {
     <View style={styles.container}>
       <PageHeader title="Local Recommendations" subtitle="Curated by the DuoDate community" />
 
-      {/* Search */}
-      <View style={styles.searchBar}>
-        <Feather name="search" size={16} color="rgba(0,0,0,0.4)" />
-        <TextInput
-          style={styles.searchInput}
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search places, areas or vibes"
-          placeholderTextColor="rgba(0,0,0,0.4)"
-          returnKeyType="search"
-        />
-        {query.length > 0 ? (
-          <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
-            <Feather name="x" size={16} color="rgba(0,0,0,0.4)" />
-          </TouchableOpacity>
-        ) : null}
-      </View>
-
       {/* Category filter */}
       <ScrollView
         horizontal
@@ -464,7 +435,7 @@ export default function RecommendationsScreen() {
         <View style={[styles.empty, { flex: 1, justifyContent: "center" }]}>
           <Feather name="search" size={26} color={PURPLE} />
           <Text style={styles.emptyText}>
-            {query.trim() ? "No places match your search yet." : "No recommendations here yet. Tap + to add the first one."}
+            No recommendations here yet. Tap + to add the first one.
           </Text>
         </View>
       ) : (
