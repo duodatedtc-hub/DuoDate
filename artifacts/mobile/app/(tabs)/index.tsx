@@ -31,6 +31,11 @@ import PostComments from "@/components/PostComments";
 import { useApp, STORY_TTL_MS, type UserPost, type PostMention } from "@/context/AppContext";
 import { type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
+import {
+  RECOMMEND_CATEGORIES,
+  recommendCategoryMeta,
+  type RecommendCategory,
+} from "@/data/recommendData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
 import { accentAt, BLUE, ORANGE } from "@/constants/accents";
@@ -41,7 +46,7 @@ type FeedItem =
   | { kind: "user"; post: UserPost }
   | { kind: "feed"; post: FeedPost };
 
-type PostDestination = "story" | "feed" | "profile";
+type PostDestination = "story" | "feed" | "profile" | "recommendation";
 
 const DESTINATIONS: {
   key: PostDestination;
@@ -53,6 +58,7 @@ const DESTINATIONS: {
   { key: "story", icon: "radio", title: "Live Story", subtitle: "Disappears in 24 hours", cta: "Share to Story" },
   { key: "feed", icon: "globe", title: "Community Feed", subtitle: "Visible to everyone", cta: "Share to Feed" },
   { key: "profile", icon: "user", title: "Your Profile", subtitle: "Added to your gallery", cta: "Add to Profile" },
+  { key: "recommendation", icon: "map-pin", title: "Local Recommendation", subtitle: "Share a place with the community", cta: "Share Recommendation" },
 ];
 
 const TAG_COLORS: Record<string, string> = {
@@ -67,7 +73,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, addRecommendation, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
@@ -82,6 +88,9 @@ export default function FeedScreen() {
   const [draftMentions, setDraftMentions] = useState<PostMention[]>([]);
   const [captionSel, setCaptionSel] = useState({ start: 0, end: 0 });
   const [destination, setDestination] = useState<PostDestination>("feed");
+  const [recVenue, setRecVenue] = useState("");
+  const [recLocation, setRecLocation] = useState("");
+  const [recCategory, setRecCategory] = useState<RecommendCategory>("Restaurants");
   const [selWidth, setSelWidth] = useState(0);
   const destScrollRef = useRef<ScrollView>(null);
   const composerScrollRef = useRef<ScrollView>(null);
@@ -135,6 +144,12 @@ export default function FeedScreen() {
 
   // Encourage hashtags on uploads — detect whether the draft already has one.
   const captionHasHashtag = /(?:^|\s)#[^\s#]+/.test(draftCaption);
+
+  // Recommendations can be text-only; every other destination needs media.
+  const canPublish =
+    destination === "recommendation"
+      ? recVenue.trim().length > 0 && recLocation.trim().length > 0 && draftCaption.trim().length > 0
+      : draftMedia.length > 0;
   const mentionResults = mentionActive
     ? matchedCouples.filter((c) => {
         if (draftMentions.some((m) => m.id === c.id)) return false;
@@ -202,6 +217,7 @@ export default function FeedScreen() {
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
     setDestination("feed");
+    resetRecFields();
     setComposerOpen(true);
   }
 
@@ -254,7 +270,14 @@ export default function FeedScreen() {
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
     setDestination("feed");
+    resetRecFields();
     setComposerOpen(true);
+  }
+
+  function resetRecFields() {
+    setRecVenue("");
+    setRecLocation("");
+    setRecCategory("Restaurants");
   }
 
   function removeDraftMediaAt(index: number) {
@@ -262,7 +285,9 @@ export default function FeedScreen() {
   }
 
   function publishPost() {
-    if (!draftMedia.length) return;
+    // Recommendations can be text-only (matching the dedicated add-form); all
+    // other destinations require at least one photo/video.
+    if (!draftMedia.length && destination !== "recommendation") return;
     if (destination === "story" && outOfStories()) return;
     if (destination === "feed" && !isPremium && remaining.posts <= 0) {
       promptUpgrade({
@@ -279,6 +304,20 @@ export default function FeedScreen() {
           "Free profiles can hold up to 10 photos. Upgrade to DuoDate Premium for unlimited uploads.",
       });
       return;
+    }
+    if (destination === "recommendation") {
+      if (!recVenue.trim()) {
+        Alert.alert("Add a name", "Give the place a name.");
+        return;
+      }
+      if (!recLocation.trim()) {
+        Alert.alert("Add a location", "Where is it?");
+        return;
+      }
+      if (!draftCaption.trim()) {
+        Alert.alert("Add a description", "Tell others why you recommend it.");
+        return;
+      }
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     let items = draftMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
@@ -303,6 +342,16 @@ export default function FeedScreen() {
         );
       }
       items.forEach((m, i) => addPhoto(m.uri, i === 0 ? draftCaption.trim() || undefined : undefined));
+    } else if (destination === "recommendation") {
+      addRecommendation({
+        venueName: recVenue,
+        category: recCategory,
+        location: recLocation,
+        description: draftCaption,
+        media: items,
+        suitableFor: [],
+        tags: {},
+      });
     } else {
       const caption = draftCaption.trim();
       // Only keep mentions whose "@Name" token is still present (boundary-aware).
@@ -316,6 +365,10 @@ export default function FeedScreen() {
     setDraftCaption("");
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
+    resetRecFields();
+    if (destination === "recommendation") {
+      Alert.alert("Recommendation shared 🎉", "Thanks for helping other duos discover great places.");
+    }
   }
 
   function cancelPost() {
@@ -324,6 +377,7 @@ export default function FeedScreen() {
     setDraftCaption("");
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
+    resetRecFields();
   }
 
   function selectDestination(index: number) {
@@ -735,15 +789,57 @@ export default function FeedScreen() {
               <Text style={ss.destHint}>Swipe to choose where this goes</Text>
             </View>
 
-            {(destination === "feed" || destination === "profile" || destination === "story") && (
+            {destination === "recommendation" && (
+              <>
+                <TextInput
+                  style={ss.recFieldInput}
+                  placeholder="Place name (e.g. The Ivy House)"
+                  placeholderTextColor="#000"
+                  value={recVenue}
+                  onChangeText={setRecVenue}
+                  maxLength={60}
+                />
+                <TextInput
+                  style={ss.recFieldInput}
+                  placeholder="Location or area (e.g. Peckham)"
+                  placeholderTextColor="#000"
+                  value={recLocation}
+                  onChangeText={setRecLocation}
+                  maxLength={60}
+                />
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={ss.recCatRow}
+                  style={{ flexGrow: 0, marginBottom: 16 }}
+                >
+                  {RECOMMEND_CATEGORIES.map((c) => {
+                    const on = recCategory === c.key;
+                    return (
+                      <TouchableOpacity
+                        key={c.key}
+                        style={[ss.recCatChip, on && { backgroundColor: c.color, borderColor: c.color }]}
+                        onPress={() => setRecCategory(c.key)}
+                        activeOpacity={0.8}
+                      >
+                        <Feather name={c.icon} size={13} color={on ? "#fff" : "#000"} />
+                        <Text style={[ss.recCatChipText, on && { color: "#fff" }]}>{c.key}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            )}
+
+            {(destination === "feed" || destination === "profile" || destination === "story" || destination === "recommendation") && (
               <>
                 <TextInput
                   style={ss.captionInput}
                   placeholder={
                     destination === "feed"
                       ? "Write a caption… add #hashtags and use @ to tag a match"
-                      : destination === "story"
-                      ? "Add a caption with a few #hashtags (optional)"
+                      : destination === "recommendation"
+                      ? "Describe the place — why do you recommend it?"
                       : "Add a caption with a few #hashtags (optional)"
                   }
                   placeholderTextColor="#000"
@@ -756,7 +852,7 @@ export default function FeedScreen() {
                   maxLength={400}
                 />
 
-                {!mentionActive && (
+                {destination !== "recommendation" && !mentionActive && (
                   <View style={ss.hashtagHint}>
                     <Feather name="hash" size={13} color="#4C29B3" />
                     <Text style={ss.hashtagHintText}>
@@ -819,9 +915,9 @@ export default function FeedScreen() {
             </ScrollView>
 
             <TouchableOpacity
-              style={[ss.publishBtn, !draftMedia.length && { opacity: 0.4 }]}
+              style={[ss.publishBtn, !canPublish && { opacity: 0.4 }]}
               onPress={publishPost}
-              disabled={!draftMedia.length}
+              disabled={!canPublish}
               activeOpacity={0.85}
             >
               <Feather
@@ -1357,6 +1453,19 @@ const ss = StyleSheet.create({
     borderWidth: 1, borderColor: "#000000",
     textAlignVertical: "top", marginBottom: 16,
   },
+  recFieldInput: {
+    backgroundColor: "#fff", borderRadius: 14,
+    paddingHorizontal: 16, paddingVertical: 14,
+    fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000",
+    borderWidth: 1, borderColor: "#000000", marginBottom: 12,
+  },
+  recCatRow: { gap: 8, paddingRight: 4 },
+  recCatChip: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999,
+    backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000",
+  },
+  recCatChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000" },
   mentionBox: {
     marginTop: -8, marginBottom: 16,
     backgroundColor: "#FFFFFF", borderRadius: 14,
