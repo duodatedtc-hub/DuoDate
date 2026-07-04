@@ -42,5 +42,6 @@
 - [Hashtag encouragement](hashtag-encouragement.md) — nudge #hashtags in all upload/create composer placeholders; index.tsx also hints + highlights @mentions and #hashtags (skip chat/comment/search inputs)
 - [Local feed media](local-feed-media.md) — recommendations & nearby feeds play real video via mediaVideo/clip keys; nearby tile+card render media[0] only, must branch video→FeedVideo (Image breaks on video keys)
 - [Full-screen post viewer](fullscreen-post-viewer.md) — home feed tap→full-screen vertical paging modal; persistent modal must imperatively scrollToIndex on each open (initialScrollIndex only fires on first mount)
+- [Matching on/off toggle](matching-toggle.md) — persisted AppContext flag (default ON) gates Discover swipe UI; keep existing matches; gate every new matching entry point, not just Discover
 - [Two community features](community-namespace-split.md) — app-wide couples community (communityData/app/community, likes/follows) vs Business Hub Q&A (businessData/app/business/community, Biz*/BIZ_ prefixed, upvotes); never share names or storage-key values
 - [Full-screen reels feeds](reels-feed-pattern.md) — Nearby/Recommendations/Business Feed are all full-screen paging feeds now; multi-media needs per-card index state + tap zones + progress segments (not just media[0]); reels card = dark-theme exception

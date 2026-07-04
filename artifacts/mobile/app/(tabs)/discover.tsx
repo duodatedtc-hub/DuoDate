@@ -64,6 +64,7 @@ export default function DiscoverScreen() {
     followCouple,
     unfollowCouple,
     sendVibe,
+    matchingEnabled,
   } = useApp();
   const location = useLocation();
   const notif = useNotifications();
@@ -300,6 +301,10 @@ export default function DiscoverScreen() {
   };
 
   const matchCouple = couples.find((c) => c.id === matchModalCouple);
+
+  if (!matchingEnabled) {
+    return <MatchingOff insets={insets} onEnable={() => router.push("/settings/matching" as any)} />;
+  }
 
   return (
     <View style={styles.container}>
@@ -832,6 +837,35 @@ function EmptyState({ hasFilters, onClear }: { hasFilters: boolean; onClear: () 
           <Text style={styles.clearBtnText}>Clear filters</Text>
         </TouchableOpacity>
       )}
+    </View>
+  );
+}
+
+function MatchingOff({
+  insets,
+  onEnable,
+}: {
+  insets: { top: number };
+  onEnable: () => void;
+}) {
+  return (
+    <View style={[styles.emptyState, { paddingTop: insets.top }]}>
+      <LinearGradient
+        colors={["#4C29B3", "#34659E"]}
+        style={styles.emptyIcon}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+      >
+        <Feather name="heart" size={34} color="#fff" />
+      </LinearGradient>
+      <Text style={styles.emptyTitle}>Matching is turned off</Text>
+      <Text style={styles.emptySub}>
+        You're not appearing in discovery and swiping is paused. You can still
+        browse the feed, experiences and messages. Turn matching back on any time.
+      </Text>
+      <TouchableOpacity style={styles.clearBtn} onPress={onEnable} activeOpacity={0.85}>
+        <Text style={styles.clearBtnText}>Matching settings</Text>
+      </TouchableOpacity>
     </View>
   );
 }

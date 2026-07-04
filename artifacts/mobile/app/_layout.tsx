@@ -102,6 +102,7 @@ function RootLayoutNav() {
         <Stack.Screen name="settings/discovery-display" options={{ headerShown: false }} />
         <Stack.Screen name="settings/upgrade-to-group" options={{ headerShown: false }} />
         <Stack.Screen name="settings/notifications" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/matching" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="house-chat" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="duo-connect/index" options={{ headerShown: false, presentation: "card" }} />

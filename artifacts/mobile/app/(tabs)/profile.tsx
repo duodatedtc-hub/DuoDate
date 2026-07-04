@@ -104,6 +104,7 @@ const SETTINGS_ROWS = [
   { icon: "award",       label: "Passport",         sub: "Collect a stamp for every experience", color: "#B3622E" },
   { icon: "navigation",  label: "Travel Mode",      sub: "Let duos know you're visiting another city", color: "#248B3E" },
   { icon: "layers",      label: "Discovery Display", sub: "Pick what shows on your discovery card", color: "#B3622E" },
+  { icon: "heart",       label: "Matching",         sub: "Turn matching features on or off", color: "#B32922" },
   { icon: "bell",        label: "Notifications",    sub: "Alerts, reminders & updates",     color: "#B3622E" },
   { icon: "calendar",    label: "My Bookings",      sub: "View your experience bookings",   color: "#34659E" },
   { icon: "help-circle", label: "Help & Support",   sub: "FAQ, contact us & feedback",      color: "#B32922" },
@@ -439,6 +440,7 @@ export default function ProfileScreen() {
       case "Duo Connect":     router.push("/duo-connect" as any); return;
       case "Preview Profile": router.push("/couple/me" as any); return;
       case "Discovery Display": router.push("/settings/discovery-display" as any); return;
+      case "Matching":        router.push("/settings/matching" as any); return;
       case "Bucket List":     router.push("/bucket-list" as any); return;
       case "Passport":        router.push("/passport" as any); return;
       case "Weekly Challenge": router.push("/challenges" as any); return;

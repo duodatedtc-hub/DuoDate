@@ -298,6 +298,7 @@ const STORAGE_KEYS = {
   CHALLENGE_JOINED: "@duodate:challengeJoined",
   NEARBY:        "@duodate:nearbyActivity",
   NEARBY_VISIBILITY: "@duodate:nearbyVisibility",
+  MATCHING_ENABLED: "@duodate:matchingEnabled",
   WEEKEND:       "@duodate:weekendAvailability",
   MY_WEEKEND:    "@duodate:myWeekendAvailability",
   RECOMMENDATIONS: "@duodate:recommendations",
@@ -697,6 +698,8 @@ interface AppContextType {
   nearbyActivity: NearbyActivity[];
   nearbyVisibility: NearbyVisibility;
   setNearbyVisibility: (v: NearbyVisibility) => void;
+  matchingEnabled: boolean;
+  setMatchingEnabled: (v: boolean) => void;
   toggleNearbyLike: (id: string) => void;
   toggleNearbySave: (id: string) => void;
   commentOnNearby: (id: string, text: string) => void;
@@ -939,6 +942,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [joinedChallenges, setJoinedChallenges] = useState<string[]>([]);
   const [nearbyActivity, setNearbyActivity] = useState<NearbyActivity[]>(SEED_NEARBY_ACTIVITY);
   const [nearbyVisibility, setNearbyVisibilityState] = useState<NearbyVisibility>("everyone");
+  const [matchingEnabled, setMatchingEnabledState] = useState(true);
   const [weekendAvailability, setWeekendAvailability] = useState<WeekendAvailability[]>(SEED_WEEKEND_AVAILABILITY);
   const [myWeekendAvailability, setMyWeekendAvailability] = useState<WeekendAvailability | null>(null);
   const [recommendations, setRecommendations] = useState<Recommendation[]>(SEED_RECOMMENDATIONS);
@@ -1142,6 +1146,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.setItem(STORAGE_KEYS.NEARBY, JSON.stringify(SEED_NEARBY_ACTIVITY));
       }
       if (nearbyVisStr) setNearbyVisibilityState(JSON.parse(nearbyVisStr));
+      const matchingStr = await AsyncStorage.getItem(STORAGE_KEYS.MATCHING_ENABLED);
+      if (matchingStr) setMatchingEnabledState(JSON.parse(matchingStr) === false ? false : true);
       if (weekendStr) {
         // Drop availabilities whose weekend has fully passed.
         const parsed: WeekendAvailability[] = JSON.parse(weekendStr);
@@ -2299,6 +2305,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.NEARBY_VISIBILITY, JSON.stringify(v));
   }
 
+  function setMatchingEnabled(v: boolean) {
+    setMatchingEnabledState(v);
+    AsyncStorage.setItem(STORAGE_KEYS.MATCHING_ENABLED, JSON.stringify(v));
+  }
+
   function toggleNearbyLike(id: string) {
     setNearbyActivity((prev) => {
       const updated = prev.map((a) =>
@@ -3300,6 +3311,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         nearbyActivity,
         nearbyVisibility,
         setNearbyVisibility,
+        matchingEnabled,
+        setMatchingEnabled,
         toggleNearbyLike,
         toggleNearbySave,
         commentOnNearby,
