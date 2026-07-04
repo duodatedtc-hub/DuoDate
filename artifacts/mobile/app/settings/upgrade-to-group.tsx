@@ -17,6 +17,7 @@ import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { confirmDialog, notify } from "@/utils/dialog";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
+import { isValidPassword, PASSWORD_RULE_TEXT } from "@/utils/auth";
 
 const UPGRADE_FEE = "£25";
 const MAX_NEW_MEMBERS = 3; // duo (2) + up to 3 = group of 5
@@ -127,6 +128,10 @@ export default function UpgradeToGroupScreen() {
       const label = name || `Member ${existingNames.length + i + 1}`;
       if (!name || !email || !password) {
         notify("Details required", `Add a name, email and password for ${label}.`);
+        return;
+      }
+      if (!isValidPassword(password)) {
+        notify("Weak Password", `${label}'s password must be ${PASSWORD_RULE_TEXT}.`);
         return;
       }
       if (!m.idVerified) {

@@ -23,7 +23,7 @@ import { useAuth } from "@/context/LocalAuthContext";
 import { LINK_PLATFORMS, linkMeta, type BusinessLink, type BusinessLinkType } from "@/constants/businessLinks";
 import { ALL_INTERESTS, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
-import { isValidPassword, passwordIssue, suggestPasswordVariations } from "@/utils/auth";
+import { isValidPassword, passwordIssue, suggestPasswordVariations, PASSWORD_RULE_TEXT } from "@/utils/auth";
 import { persistMedia } from "@/utils/media";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import MonthYearPicker from "@/components/MonthYearPicker";
@@ -315,7 +315,7 @@ export default function OnboardingScreen() {
       if (accountType === "group") {
         for (const m of namedMembers) {
           if (!isValidPassword(m.password)) {
-            Alert.alert("Weak Password", `${m.name.trim()}'s password must be at least 8 characters and include letters and numbers.`);
+            Alert.alert("Weak Password", `${m.name.trim()}'s password must be ${PASSWORD_RULE_TEXT}.`);
             return;
           }
         }
@@ -331,11 +331,11 @@ export default function OnboardingScreen() {
         }
       } else {
         if (!isValidPassword(password1)) {
-          Alert.alert("Weak Password", `${name1 || "Person 1"}'s password must be at least 8 characters and include letters and numbers.`);
+          Alert.alert("Weak Password", `${name1 || "Person 1"}'s password must be ${PASSWORD_RULE_TEXT}.`);
           return;
         }
         if (!isValidPassword(password2)) {
-          Alert.alert("Weak Password", `${name2 || "Person 2"}'s password must be at least 8 characters and include letters and numbers.`);
+          Alert.alert("Weak Password", `${name2 || "Person 2"}'s password must be ${PASSWORD_RULE_TEXT}.`);
           return;
         }
         if (password1 === password2) {
@@ -1522,7 +1522,7 @@ function StepPasswords({ accountType, name1, name2, name3, name4, name5, passwor
       <View style={step.emailInfoCard}>
         <Feather name="shield" size={16} color="rgba(0,0,0,0.56)" />
         <Text style={step.emailInfoText}>
-          Passwords are salted, hashed, and stored only on this device — never in plain text and never shared. Use at least 8 characters with letters and numbers.
+          Passwords are salted, hashed, and stored only on this device — never in plain text and never shared. Use {PASSWORD_RULE_TEXT}.
         </Text>
       </View>
 
