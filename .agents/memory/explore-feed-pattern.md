@@ -20,5 +20,12 @@ live and safely drops any id that was deleted. Avoids fragile scroll-offset math
 **How to apply:** grid constants shared across both files: `GAP=2`,
 `TILE=(width-GAP*2)/3` (all tiles use TILE now; `BIG` lingers only in a tile
 icon-size ternary and is effectively dead). Nearby's feed video autoplay must attach
-`onViewableItemsChanged`/`visibleIds` to the FEED FlatList (not any main list); its
-lightbox remains a pure per-post media viewer (no cross-post swipe-step nav).
+`onViewableItemsChanged`/`visibleIds` to the FEED FlatList (not any main list).
+
+**Nearby media enlarge = Discover-style viewer:** tapping a card's media opens a
+full-screen VERTICAL (up/down) paging FlatList over a flattened `mediaFeed` (one
+entry per media across all filtered items, key `${act.id}:${mediaIndex}`), NOT a
+per-post horizontal viewer. Gate LightboxVideo active via `onViewableItemsChanged`
+→ `lbIndex` + `extraData={lbIndex}` (else video autoplay won't follow the scroll);
+`getItemLayout`+`initialScrollIndex` open at the tapped item. (Recommendations still
+uses its own per-post lightbox — only Nearby was upgraded.)

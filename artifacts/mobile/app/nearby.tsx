@@ -15,8 +15,6 @@ import {
   useWindowDimensions,
   View,
   type ImageSourcePropType,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   type ViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -83,7 +81,7 @@ function visibilityLabel(v: NearbyVisibility): string {
 export default function NearbyScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const {
     nearbyActivity,
     nearbyVisibility,
@@ -103,8 +101,15 @@ export default function NearbyScreen() {
   const [actionsOn, setActionsOn] = useState<NearbyActivity | null>(null);
   const [commentOn, setCommentOn] = useState<NearbyActivity | null>(null);
   const [commentText, setCommentText] = useState("");
-  const [lightbox, setLightbox] = useState<{ act: NearbyActivity; index: number } | null>(null);
+  // Full-screen media viewer (like Discover): opens on media tap, pages up/down
+  // through every nearby media item. `lbIndex` is the active index into `mediaFeed`.
+  const [lightbox, setLightbox] = useState(false);
   const [lbIndex, setLbIndex] = useState(0);
+  const lbViewConfigRef = useRef({ itemVisiblePercentThreshold: 80 });
+  const onLbViewRef = useRef((info: { viewableItems: ViewToken[] }) => {
+    const first = info.viewableItems[0];
+    if (first && typeof first.index === "number") setLbIndex(first.index);
+  });
 
   // Explore feed (full-screen vertical scroll of posts, opened from a tile).
   const [feedOrder, setFeedOrder] = useState<string[] | null>(null);
@@ -170,9 +175,19 @@ export default function NearbyScreen() {
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   }, [myUploads, nearbyActivity, filter, savedOnly, query]);
 
-  // Mosaic groups of 3 (big + two stacked), alternating the big tile's side per row.
+  // Groups of 3 for the uniform 3-column grid.
   const groups: NearbyActivity[][] = [];
   for (let i = 0; i < list.length; i += 3) groups.push(list.slice(i, i + 3));
+
+  // Flattened media across every nearby item — powers the full-screen vertical
+  // (up/down) media viewer. Each entry is one image/video page.
+  const mediaFeed = useMemo(() => {
+    const out: { act: NearbyActivity; media: BucketMedia; key: string }[] = [];
+    for (const a of list) {
+      (a.media ?? []).forEach((m, i) => out.push({ act: a, media: m, key: `${a.id}:${i}` }));
+    }
+    return out;
+  }, [list]);
 
   // Open the explore feed at a tapped tile. Snapshot the order (rotated so the tapped
   // post is first) so the feed stays stable even if likes/saves re-sort `list`.
@@ -217,18 +232,21 @@ export default function NearbyScreen() {
     setCommentOn(null);
   }
 
+  // Open the full-screen viewer at a tapped post's media (defaults to its first).
   function openLightbox(act: NearbyActivity, index: number) {
-    setLbIndex(index);
-    setLightbox({ act, index });
+    if (mediaFeed.length === 0) return;
+    const pos = mediaFeed.findIndex((e) => e.key === `${act.id}:${index}`);
+    const start = pos < 0 ? 0 : pos;
+    setLbIndex(start);
+    setLightbox(true);
+  }
+
+  function closeLightbox() {
+    setLightbox(false);
   }
 
   const kindChips: ("all" | NearbyKind)[] = ["all", ...NEARBY_KINDS.map((k) => k.key)];
-  const lightboxMedia = lightbox?.act.media ?? [];
-
-  function onLightboxScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
-    const i = Math.round(e.nativeEvent.contentOffset.x / (width || 360));
-    if (i !== lbIndex) setLbIndex(i);
-  }
+  const lbActive = mediaFeed[lbIndex];
 
   // Grid tile — a single tappable thumbnail into the explore feed.
   function renderTile(a: NearbyActivity, w: number, h: number) {
@@ -501,36 +519,41 @@ export default function NearbyScreen() {
         </View>
       </Modal>
 
-      {/* Media lightbox */}
-      <Modal visible={!!lightbox} transparent animationType="fade" onRequestClose={() => setLightbox(null)}>
+      {/* Full-screen media viewer — vertical (up/down) paging like Discover */}
+      <Modal visible={lightbox} transparent animationType="fade" onRequestClose={closeLightbox}>
         <View style={styles.lightboxRoot}>
-          <ScrollView
-            key={lightbox?.act.id}
-            horizontal
-            pagingEnabled={lightboxMedia.length > 1}
-            showsHorizontalScrollIndicator={false}
-            contentOffset={{ x: (lightbox?.index ?? 0) * (width || 360), y: 0 }}
-            onMomentumScrollEnd={onLightboxScroll}
-          >
-            {lightboxMedia.map((m, i) => (
-              <View key={i} style={[styles.lightboxItem, { width: width || 360 }]}>
-                {m.kind === "video" ? (
-                  <LightboxVideo source={videoSource(m)} active={!!lightbox && i === lbIndex} />
+          <FlatList
+            data={mediaFeed}
+            keyExtractor={(e) => e.key}
+            extraData={lbIndex}
+            pagingEnabled
+            showsVerticalScrollIndicator={false}
+            initialScrollIndex={lbIndex}
+            getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
+            onViewableItemsChanged={onLbViewRef.current}
+            viewabilityConfig={lbViewConfigRef.current}
+            windowSize={3}
+            maxToRenderPerBatch={2}
+            removeClippedSubviews
+            renderItem={({ item, index }) => (
+              <View style={[styles.lightboxItem, { width, height }]}>
+                {item.media.kind === "video" ? (
+                  <LightboxVideo source={videoSource(item.media)} active={lightbox && index === lbIndex} />
                 ) : (
-                  <Image source={imageSource(m)} style={styles.lightboxImg} contentFit="contain" />
+                  <Image source={imageSource(item.media)} style={styles.lightboxImg} contentFit="contain" />
                 )}
               </View>
-            ))}
-          </ScrollView>
-          {lightbox && lightbox.act.venue ? (
+            )}
+          />
+          {lbActive?.act.venue ? (
             <View style={[styles.lightboxCaption, { bottom: insets.bottom + 24 }]}>
               <Feather name="map-pin" size={13} color="#fff" />
-              <Text style={styles.lightboxCaptionText} numberOfLines={1}>{lightbox.act.venue}</Text>
+              <Text style={styles.lightboxCaptionText} numberOfLines={1}>{lbActive.act.venue}</Text>
             </View>
           ) : null}
           <TouchableOpacity
             style={[styles.lightboxClose, { top: insets.top + 12 }]}
-            onPress={() => setLightbox(null)}
+            onPress={closeLightbox}
             activeOpacity={0.8}
             hitSlop={10}
           >
