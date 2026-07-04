@@ -99,15 +99,15 @@ const MATCH_META: Record<string, { icon: string; label: string; color: string }>
 
 const SETTINGS_ROWS = [
   { icon: "edit-2",      label: "Edit Profile",    sub: "Update names, interests & vibe",  color: "#4C29B3" },
-  { icon: "check-square", label: "Bucket List",     sub: "Shared goals & adventures to tick off", color: "#4C29B3" },
-  { icon: "layers",      label: "Discovery Display", sub: "Pick what shows on your discovery card", color: "#B3622E" },
-  { icon: "help-circle", label: "Help & Support",   sub: "FAQ, contact us & feedback",      color: "#B32922" },
-  { icon: "calendar",    label: "My Bookings",      sub: "View your experience bookings",   color: "#34659E" },
-  { icon: "bell",        label: "Notifications",    sub: "Alerts, reminders & updates",     color: "#B3622E" },
-  { icon: "award",       label: "Passport",         sub: "Collect a stamp for every experience", color: "#B3622E" },
   { icon: "eye",         label: "Preview Profile",  sub: "See how visitors view your profile", color: "#4C29B3" },
-  { icon: "shield",      label: "Privacy & Safety", sub: "Block list, data & visibility",   color: "#248B3E" },
+  { icon: "check-square", label: "Bucket List",     sub: "Shared goals & adventures to tick off", color: "#4C29B3" },
+  { icon: "award",       label: "Passport",         sub: "Collect a stamp for every experience", color: "#B3622E" },
   { icon: "navigation",  label: "Travel Mode",      sub: "Let duos know you're visiting another city", color: "#248B3E" },
+  { icon: "layers",      label: "Discovery Display", sub: "Pick what shows on your discovery card", color: "#B3622E" },
+  { icon: "bell",        label: "Notifications",    sub: "Alerts, reminders & updates",     color: "#B3622E" },
+  { icon: "calendar",    label: "My Bookings",      sub: "View your experience bookings",   color: "#34659E" },
+  { icon: "help-circle", label: "Help & Support",   sub: "FAQ, contact us & feedback",      color: "#B32922" },
+  { icon: "shield",      label: "Privacy & Safety", sub: "Block list, data & visibility",   color: "#248B3E" },
 ];
 
 export default function ProfileScreen() {
