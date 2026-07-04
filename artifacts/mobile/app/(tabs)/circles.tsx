@@ -310,7 +310,7 @@ function SuggestedRow({ circle, onJoin }: { circle: CircleRoom; onJoin: () => vo
       )}
 
       <View style={ss.rowMid}>
-        <Text style={ss.rowName} numberOfLines={1}>{circle.name}</Text>
+        <Text style={ss.rowName} numberOfLines={2}>{circle.name}</Text>
         {circle.description ? (
           <Text style={ss.suggestDesc} numberOfLines={2}>{circle.description}</Text>
         ) : null}
@@ -393,12 +393,12 @@ const ss = StyleSheet.create({
   hScroll: { gap: 16, paddingRight: 16 },
 
   // Circle Avatar
-  avatarCol: { width: 80, alignItems: "center", gap: 6 },
+  avatarCol: { width: 88, alignItems: "center", gap: 6 },
   avatarWrap: { position: "relative" },
   avatarImage: { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center" },
   avatarInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000" },
   avatarBadge: { position: "absolute", bottom: 0, right: 0, width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#000000"},
-  avatarName: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#000000", textAlign: "center", lineHeight: 16 },
+  avatarName: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#000000", textAlign: "center", lineHeight: 15 },
   avatarMembers: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", textAlign: "center" },
 
   // Divider / separators
