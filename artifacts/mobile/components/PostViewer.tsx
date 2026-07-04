@@ -302,16 +302,16 @@ function ActionBar({
   return (
     <View style={styles.actionBar}>
       <TouchableOpacity style={styles.actionItem} onPress={onLike} activeOpacity={0.7}>
-        <Feather name="heart" size={20} color={isLiked ? "#B32922" : "#000"} />
-        <Text style={[styles.actionCount, isLiked && { color: "#B32922" }]}>{likeCount}</Text>
+        <Feather name="heart" size={22} color={isLiked ? "#FF6B6B" : "#fff"} />
+        <Text style={[styles.actionCount, isLiked && { color: "#FF6B6B" }]}>{likeCount}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.actionItem} onPress={onOpenComments} activeOpacity={0.7}>
-        <Feather name="message-circle" size={20} color="#000" />
+        <Feather name="message-circle" size={22} color="#fff" />
         <Text style={styles.actionCount}>{commentCount}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.actionItem} onPress={onSave} activeOpacity={0.7}>
-        <Feather name="bookmark" size={20} color={isSaved ? "#B3622E" : "#000"} />
-        <Text style={[styles.actionCount, isSaved && { color: "#B3622E" }]}>{saveCount}</Text>
+        <Feather name="bookmark" size={22} color={isSaved ? "#FFB067" : "#fff"} />
+        <Text style={[styles.actionCount, isSaved && { color: "#FFB067" }]}>{saveCount}</Text>
       </TouchableOpacity>
       {primary ? (
         <TouchableOpacity style={styles.primaryBtn} onPress={primary.onPress} activeOpacity={0.85}>
@@ -366,11 +366,11 @@ function UserPage({
         </LinearGradient>
       )}
       <LinearGradient
-        colors={["rgba(0,0,0,0.28)", "transparent"]}
+        colors={["rgba(0,0,0,0.45)", "transparent"]}
         style={[styles.scrimTop, { height: insets.top + 120 }]}
       />
       <LinearGradient
-        colors={["transparent", "rgba(0,0,0,0.35)"]}
+        colors={["transparent", "rgba(0,0,0,0.6)"]}
         style={[styles.scrimBottom, { height: insets.bottom + 220 }]}
       />
 
@@ -457,11 +457,11 @@ function FeedPage({
         </LinearGradient>
       )}
       <LinearGradient
-        colors={["rgba(0,0,0,0.28)", "transparent"]}
+        colors={["rgba(0,0,0,0.45)", "transparent"]}
         style={[styles.scrimTop, { height: insets.top + 120 }]}
       />
       <LinearGradient
-        colors={["transparent", "rgba(0,0,0,0.35)"]}
+        colors={["transparent", "rgba(0,0,0,0.6)"]}
         style={[styles.scrimBottom, { height: insets.bottom + 240 }]}
       />
 
@@ -497,7 +497,7 @@ function FeedPage({
       <View style={[styles.bottomWrap, { bottom: insets.bottom + 18 }]}>
         {!!post.venue && (
           <View style={styles.venueChip}>
-            <Feather name="map-pin" size={12} color="#4C29B3" />
+            <Feather name="map-pin" size={12} color="#fff" />
             <Text style={styles.venueText} numberOfLines={1}>{post.venue}</Text>
           </View>
         )}
@@ -557,29 +557,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#000000",
-    borderRadius: 24,
-    paddingLeft: 8,
-    paddingRight: 10,
     paddingVertical: 7,
-    shadowColor: "#15101F",
-    shadowOpacity: 0.14,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 4,
   },
   headerLeft: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 },
-  avatarImg: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#ECE7F6" },
-  avatarGrad: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  avatarText: { color: "#fff", fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  authorName: { color: "#000", fontSize: 14, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
+  avatarImg: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#ECE7F6", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)" },
+  avatarGrad: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)" },
+  avatarText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  authorName: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   tagDot: { width: 6, height: 6, borderRadius: 3 },
-  tagText: { color: "#5B5B5B", fontSize: 11, fontFamily: "Inter_500Medium", maxWidth: 110 },
-  metaDivider: { color: "#AFAFAF", fontSize: 11 },
-  metaText: { color: "#8A8A8A", fontSize: 11, fontFamily: "Inter_500Medium" },
+  tagText: { color: "rgba(255,255,255,0.9)", fontSize: 11, fontFamily: "Inter_500Medium", maxWidth: 110 },
+  metaDivider: { color: "rgba(255,255,255,0.7)", fontSize: 11 },
+  metaText: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontFamily: "Inter_500Medium" },
 
   followChip: {
     flexDirection: "row", alignItems: "center", gap: 5,
@@ -597,43 +586,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#000000",
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 2,
   },
-  venueText: { color: "#1A1A1A", fontSize: 12, fontFamily: "Inter_500Medium", maxWidth: 220 },
+  venueText: { color: "#fff", fontSize: 12, fontFamily: "Inter_500Medium", maxWidth: 220 },
 
   captionCard: {
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#000000",
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 2,
   },
-  caption: { color: "#1A1A1A", fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20 },
+  caption: { color: "#fff", fontSize: 14, fontFamily: "Inter_400Regular", lineHeight: 20 },
 
   actionBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 18,
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#000000",
-    borderRadius: 22,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    shadowColor: "#15101F",
-    shadowOpacity: 0.14,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
+    gap: 20,
+    paddingVertical: 6,
   },
   actionItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  actionCount: { color: "#000", fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  actionCount: { color: "#fff", fontSize: 13, fontFamily: "Inter_600SemiBold" },
   primaryBtn: {
     marginLeft: "auto",
     flexDirection: "row",
