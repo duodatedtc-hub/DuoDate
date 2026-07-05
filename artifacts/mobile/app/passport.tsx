@@ -13,10 +13,11 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLocalSearchParams } from "expo-router";
 import PageHeader from "@/components/PageHeader";
 import MediaView from "@/components/MediaView";
 import { useApp } from "@/context/AppContext";
-import type { PassportEntry } from "@/data/bucketData";
+import { passportForCouple, type PassportEntry } from "@/data/bucketData";
 import { confirmDialog } from "@/utils/dialog";
 
 const PURPLE = "#4C29B3";
@@ -38,7 +39,18 @@ const SOURCE_LABEL: Record<string, string> = {
 
 export default function PassportScreen() {
   const insets = useSafeAreaInsets();
-  const { passport, updatePassportEntry, togglePassportHidden, removePassportEntry } = useApp();
+  const params = useLocalSearchParams<{ coupleId?: string; name?: string; count?: string }>();
+  const isVisitor = !!params.coupleId && params.coupleId !== "me";
+  const visitorName = params.name?.trim() || "";
+  const { passport: ownPassport, updatePassportEntry, togglePassportHidden, removePassportEntry } = useApp();
+
+  const passport = useMemo(
+    () =>
+      isVisitor
+        ? passportForCouple(params.coupleId!, Number(params.count ?? 0) || 0)
+        : ownPassport,
+    [isVisitor, params.coupleId, params.count, ownPassport],
+  );
 
   const [showHidden, setShowHidden] = useState(false);
   const [detail, setDetail] = useState<PassportEntry | null>(null);
@@ -94,7 +106,10 @@ export default function PassportScreen() {
 
   return (
     <View style={styles.container}>
-      <PageHeader title="DuoDate Passport" subtitle={`${totalCount} ${totalCount === 1 ? "stamp" : "stamps"} collected`} />
+      <PageHeader
+        title={isVisitor && visitorName ? `${visitorName}'s Passport` : "DuoDate Passport"}
+        subtitle={`${totalCount} ${totalCount === 1 ? "stamp" : "stamps"} collected`}
+      />
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
@@ -104,9 +119,11 @@ export default function PassportScreen() {
         <View style={styles.cover}>
           <View style={styles.coverTop}>
             <Feather name="award" size={22} color="#fff" />
-            <Text style={styles.coverTitle}>Our Adventures</Text>
+            <Text style={styles.coverTitle}>{isVisitor ? "Their Adventures" : "Our Adventures"}</Text>
           </View>
-          <Text style={styles.coverSub}>Every experience you complete earns a stamp.</Text>
+          <Text style={styles.coverSub}>
+            {isVisitor ? "Experiences they've completed together." : "Every experience you complete earns a stamp."}
+          </Text>
           <View style={styles.statsRow}>
             <View style={styles.stat}>
               <Text style={styles.statNum}>{totalCount}</Text>
@@ -145,7 +162,9 @@ export default function PassportScreen() {
             <Feather name="map-pin" size={28} color={PURPLE} />
             <Text style={styles.emptyTitle}>No stamps yet</Text>
             <Text style={styles.emptyText}>
-              Complete a bucket list goal or an experience to earn your first passport stamp.
+              {isVisitor
+                ? "This couple hasn't logged any adventures yet."
+                : "Complete a bucket list goal or an experience to earn your first passport stamp."}
             </Text>
           </View>
         ) : (
@@ -221,64 +240,91 @@ export default function PassportScreen() {
                   </ScrollView>
                 ) : null}
 
-                <Text style={styles.inputLabel}>Your rating</Text>
-                <View style={styles.starRow}>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <TouchableOpacity
-                      key={n}
-                      onPress={() => saveRating(n)}
-                      hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-                      activeOpacity={0.7}
-                    >
-                      <Ionicons
-                        name={n <= ratingDraft ? "star" : "star-outline"}
-                        size={30}
-                        color={n <= ratingDraft ? "#FFB300" : "rgba(0,0,0,0.25)"}
-                      />
-                    </TouchableOpacity>
-                  ))}
-                </View>
+                {(!isVisitor || !!detail.rating) ? (
+                  <>
+                    <Text style={styles.inputLabel}>{isVisitor ? "Their rating" : "Your rating"}</Text>
+                    <View style={styles.starRow}>
+                      {[1, 2, 3, 4, 5].map((n) => {
+                        const filled = n <= (isVisitor ? detail.rating ?? 0 : ratingDraft);
+                        const star = (
+                          <Ionicons
+                            name={filled ? "star" : "star-outline"}
+                            size={30}
+                            color={filled ? "#FFB300" : "rgba(0,0,0,0.25)"}
+                          />
+                        );
+                        return isVisitor ? (
+                          <View key={n}>{star}</View>
+                        ) : (
+                          <TouchableOpacity
+                            key={n}
+                            onPress={() => saveRating(n)}
+                            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                            activeOpacity={0.7}
+                          >
+                            {star}
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </>
+                ) : null}
 
-                <Text style={styles.inputLabel}>Notes</Text>
-                <TextInput
-                  style={[styles.input, styles.inputMultiline]}
-                  value={noteDraft}
-                  onChangeText={setNoteDraft}
-                  onBlur={saveNote}
-                  placeholder="Add a memory…"
-                  placeholderTextColor="rgba(0,0,0,0.35)"
-                  multiline
-                />
+                {isVisitor ? (
+                  detail.notes ? (
+                    <>
+                      <Text style={styles.inputLabel}>Notes</Text>
+                      <Text style={styles.readNote}>{detail.notes}</Text>
+                    </>
+                  ) : null
+                ) : (
+                  <>
+                    <Text style={styles.inputLabel}>Notes</Text>
+                    <TextInput
+                      style={[styles.input, styles.inputMultiline]}
+                      value={noteDraft}
+                      onChangeText={setNoteDraft}
+                      onBlur={saveNote}
+                      placeholder="Add a memory…"
+                      placeholderTextColor="rgba(0,0,0,0.35)"
+                      multiline
+                    />
+                  </>
+                )}
 
-                <View style={styles.switchRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.switchLabel}>Keep this stamp private</Text>
-                    <Text style={styles.switchSub}>Private stamps stay off your public passport.</Text>
+                {!isVisitor ? (
+                  <View style={styles.switchRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.switchLabel}>Keep this stamp private</Text>
+                      <Text style={styles.switchSub}>Private stamps stay off your public passport.</Text>
+                    </View>
+                    <Switch
+                      value={detail.hidden}
+                      onValueChange={() => {
+                        togglePassportHidden(detail.id);
+                        setDetail((prev) => (prev ? { ...prev, hidden: !prev.hidden } : prev));
+                      }}
+                      trackColor={{ true: PURPLE, false: "#ccc" }}
+                    />
                   </View>
-                  <Switch
-                    value={detail.hidden}
-                    onValueChange={() => {
-                      togglePassportHidden(detail.id);
-                      setDetail((prev) => (prev ? { ...prev, hidden: !prev.hidden } : prev));
-                    }}
-                    trackColor={{ true: PURPLE, false: "#ccc" }}
-                  />
-                </View>
+                ) : null}
 
                 <View style={styles.sheetActions}>
-                  <TouchableOpacity style={styles.removeBtn} onPress={() => onRemove(detail)} activeOpacity={0.85}>
-                    <Feather name="trash-2" size={15} color="#B32922" />
-                    <Text style={styles.removeBtnText}>Remove</Text>
-                  </TouchableOpacity>
+                  {!isVisitor ? (
+                    <TouchableOpacity style={styles.removeBtn} onPress={() => onRemove(detail)} activeOpacity={0.85}>
+                      <Feather name="trash-2" size={15} color="#B32922" />
+                      <Text style={styles.removeBtnText}>Remove</Text>
+                    </TouchableOpacity>
+                  ) : null}
                   <TouchableOpacity
                     style={styles.saveBtn}
                     onPress={() => {
-                      saveNote();
+                      if (!isVisitor) saveNote();
                       setDetail(null);
                     }}
                     activeOpacity={0.9}
                   >
-                    <Text style={styles.saveBtnText}>Done</Text>
+                    <Text style={styles.saveBtnText}>{isVisitor ? "Close" : "Done"}</Text>
                   </TouchableOpacity>
                 </View>
               </ScrollView>
@@ -391,6 +437,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   inputMultiline: { minHeight: 72, textAlignVertical: "top" },
+  readNote: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.75)", lineHeight: 21 },
   starRow: { flexDirection: "row", gap: 10, marginTop: 2 },
   stampStars: { flexDirection: "row", gap: 1, marginTop: 3 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 },

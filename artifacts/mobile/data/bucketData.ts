@@ -189,3 +189,59 @@ export const SEED_PASSPORT_ENTRIES: PassportEntry[] = [
     source: "venue",
   },
 ];
+
+// Pool used to build a couple's public passport for visitors. Mock couples have
+// no real passport data, so we synthesise a deterministic, read-only set from
+// their profile id + DuoDate count.
+const COUPLE_PASSPORT_POOL: { name: string; category: string; location: string; note?: string }[] = [
+  { name: "Wine Tasting", category: "Food", location: "Brixton, London", note: "The natural wine flight was unreal." },
+  { name: "Rooftop Cocktails", category: "Food", location: "Peckham, London" },
+  { name: "Escape Room", category: "Entertainment", location: "Clapham, London", note: "Got out with 4 minutes to spare!" },
+  { name: "Bowling Night", category: "Entertainment", location: "Greenwich, London" },
+  { name: "Sunday Brunch", category: "Food", location: "Dulwich, London" },
+  { name: "Live Music Gig", category: "Culture", location: "Camden, London", note: "Front row — incredible set." },
+  { name: "Art Gallery", category: "Culture", location: "Southbank, London" },
+  { name: "Weekend in Paris", category: "Travel", location: "Paris, France", note: "First trip abroad as a foursome." },
+  { name: "Coastal Hike", category: "Adventure", location: "Brighton" },
+  { name: "Pizza & Games Night", category: "Food", location: "South London" },
+  { name: "Comedy Club", category: "Entertainment", location: "Soho, London" },
+  { name: "Spa Day", category: "Other", location: "Surrey" },
+];
+
+function hashSeed(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return h >>> 0;
+}
+
+/**
+ * Build a deterministic, read-only passport for another couple, seeded by their
+ * profile id so it stays stable across renders. `count` is their DuoDate stat.
+ */
+export function passportForCouple(seed: string, count: number): PassportEntry[] {
+  const n = Math.max(0, Math.min(count, COUPLE_PASSPORT_POOL.length));
+  if (n === 0) return [];
+  const h = hashSeed(seed || "x");
+  const start = h % COUPLE_PASSPORT_POOL.length;
+  const dayMs = 24 * 60 * 60 * 1000;
+  // Fixed epoch so generated dates depend only on seed + index, never on when
+  // the screen is opened. 2026-06-01T00:00:00Z, nudged by the seed hash.
+  const base = Date.UTC(2026, 5, 1) - (h % 30) * dayMs;
+  const out: PassportEntry[] = [];
+  for (let i = 0; i < n; i++) {
+    const item = COUPLE_PASSPORT_POOL[(start + i) % COUPLE_PASSPORT_POOL.length];
+    out.push({
+      id: `cp-${seed}-${i}`,
+      name: item.name,
+      category: item.category,
+      emoji: stampFor(item.name, item.category),
+      dateCompleted: new Date(base - (i + 1) * 12 * dayMs).toISOString(),
+      location: item.location,
+      notes: item.note,
+      rating: 3 + (((h >>> i) + i) % 3),
+      hidden: false,
+      source: "experience",
+    });
+  }
+  return out;
+}

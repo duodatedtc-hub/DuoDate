@@ -398,11 +398,25 @@ export default function CoupleDetailScreen() {
     }
   }
 
-  const stats = [
+  const stats: { value: string; label: string; onPress?: () => void }[] = [
     { value: String(galleryItems.length), label: "Posts" },
     { value: String(social.vibes),        label: "Vibes" },
     { value: String(social.circles),      label: "Circles" },
-    { value: String(social.duodates),     label: "DuoDates" },
+    {
+      value: String(social.duodates),
+      label: "DuoDates",
+      onPress: () => {
+        Haptics.selectionAsync();
+        router.push({
+          pathname: "/passport",
+          params: {
+            coupleId: id ?? "",
+            name: couple ? `${couple.names[0]} & ${couple.names[1]}` : "",
+            count: String(social.duodates),
+          },
+        } as any);
+      },
+    },
     ...(isSelf ? [] : [{ value: compatScore != null ? `${compatScore}%` : "—", label: "Match" }]),
   ];
 
@@ -555,7 +569,13 @@ export default function CoupleDetailScreen() {
         {/* ─────────── STATS: Posts · Vibes · Circles · DuoDates · Match ─────────── */}
         <View style={s.statsRow}>
           {stats.map((stat) => (
-            <View key={stat.label} style={s.statCol}>
+            <TouchableOpacity
+              key={stat.label}
+              style={s.statCol}
+              onPress={stat.onPress}
+              disabled={!stat.onPress}
+              activeOpacity={0.7}
+            >
               <Text style={[s.statValue, { color: "#000000" }]} numberOfLines={1}>{stat.value}</Text>
               <Text
                 style={s.statLabel}
@@ -565,7 +585,7 @@ export default function CoupleDetailScreen() {
               >
                 {stat.label}
               </Text>
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
 
