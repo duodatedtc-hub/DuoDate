@@ -598,13 +598,13 @@ const styles = StyleSheet.create({
   actionBar: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 20,
     paddingVertical: 6,
   },
   actionItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   actionCount: { color: "#fff", fontSize: 13, fontFamily: "Inter_600SemiBold" },
   primaryBtn: {
-    marginLeft: "auto",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
