@@ -38,7 +38,7 @@ const DEFAULTS: Record<string, boolean> = {
 };
 
 export default function VisibilityScreen() {
-  const { profile, matchingEnabled, setMatchingEnabled, setTravelMode } = useApp();
+  const { profile, matchingEnabled, setMatchingEnabled, setTravelMode, isPremium, promptUpgrade } = useApp();
   const isBusiness = profile?.accountType === "business";
 
   // ── Discovery display ──
@@ -80,6 +80,16 @@ export default function VisibilityScreen() {
 
   // ── Matching ──
   function toggleMatching() {
+    // Turning matching OFF is a Premium feature. Turning it back on is free.
+    if (matchingEnabled && !isPremium) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      promptUpgrade({
+        title: "Turn off matching ✦",
+        message:
+          "Pausing matching is a DuoDate Premium feature. Upgrade to hide yourself from discovery and switch matching off whenever you like.",
+      });
+      return;
+    }
     Haptics.selectionAsync();
     setMatchingEnabled(!matchingEnabled);
   }
@@ -228,6 +238,7 @@ export default function VisibilityScreen() {
           Turn matching off if you'd rather just browse. When it's off you won't
           appear in others' discovery, and swiping and match suggestions are
           hidden for you. You can still explore the feed, experiences and messages.
+          Pausing matching is a Premium feature.
         </Text>
         <View style={s.card}>
           <View style={s.row}>
@@ -235,7 +246,15 @@ export default function VisibilityScreen() {
               <Feather name="heart" size={16} color="#4C29B3" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.label}>Matching features</Text>
+              <View style={s.labelRow}>
+                <Text style={s.label}>Matching features</Text>
+                {!isPremium && (
+                  <View style={s.premiumPill}>
+                    <Feather name="star" size={9} color="#4C29B3" />
+                    <Text style={s.premiumPillText}>Premium</Text>
+                  </View>
+                )}
+              </View>
               <Text style={s.sub}>
                 {matchingEnabled
                   ? "You're discoverable and can match with others"
@@ -269,6 +288,17 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  premiumPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "rgba(76,41,179,0.10)",
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  premiumPillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
   sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(76,41,179,0.34)" },
   note: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", lineHeight: 18, paddingHorizontal: 4 },
