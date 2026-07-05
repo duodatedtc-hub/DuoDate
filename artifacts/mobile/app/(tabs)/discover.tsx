@@ -447,7 +447,7 @@ export default function DiscoverScreen() {
                   )}
                 </View>
                 <View style={styles.matchHeartCircle}>
-                  <Text style={styles.matchHeartEmoji}>💜</Text>
+                  <Text style={styles.matchHeartEmoji}>🧊</Text>
                 </View>
                 <View style={[styles.matchAvatar, { marginLeft: -16 }]}>
                   {matchCouple.photoUrl ? (
