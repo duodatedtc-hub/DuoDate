@@ -97,17 +97,6 @@ const MATCH_META: Record<string, { icon: string; label: string; color: string }>
   social:        { icon: "star",      label: "Social Fun",    color: "#4C29B3" },
 };
 
-const SETTINGS_ROWS = [
-  { icon: "edit-2",      label: "Edit Profile",    sub: "Update names, interests & vibe",  color: "#4C29B3" },
-  { icon: "eye",         label: "Preview Profile",  sub: "See how visitors view your profile", color: "#4C29B3" },
-  { icon: "activity",    label: "Activity",         sub: "Liked & saved posts, bucket list & passport", color: "#4C29B3" },
-  { icon: "eye",         label: "Visibility",       sub: "Travel mode, discovery display & matching", color: "#248B3E" },
-  { icon: "bell",        label: "Notifications",    sub: "Alerts, reminders & updates",     color: "#B3622E" },
-  { icon: "calendar",    label: "My Bookings",      sub: "View your experience bookings",   color: "#34659E" },
-  { icon: "help-circle", label: "Help & Support",   sub: "FAQ, contact us & feedback",      color: "#B32922" },
-  { icon: "shield",      label: "Privacy & Safety", sub: "Block list, data & visibility",   color: "#248B3E" },
-];
-
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const {
@@ -128,7 +117,6 @@ export default function ProfileScreen() {
   const [prefsLocation, setPrefsLocation] = useState("");
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const [storyReminderVisible, setStoryReminderVisible] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [bizVerifyVisible, setBizVerifyVisible] = useState(false);
   const [bizRegInput, setBizRegInput] = useState("");
   const storyReminderChecked = useRef(false);
@@ -536,7 +524,7 @@ export default function ProfileScreen() {
         <Text style={s.topBrand}>Profile</Text>
         <TouchableOpacity
           style={s.iconBtn}
-          onPress={() => handleSetting("Edit Profile")}
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/settings" as any); }}
           activeOpacity={0.7}
         >
           <Feather name="settings" size={20} color="#000" />
@@ -1062,38 +1050,6 @@ export default function ProfileScreen() {
       )}
 
       <View style={s.body}>
-
-        {/* ─────────── SETTINGS ─────────── */}
-        <View style={s.card}>
-          <TouchableOpacity
-            style={[s.cardHeader, { marginBottom: settingsOpen ? 4 : 0 }]}
-            activeOpacity={0.7}
-            onPress={() => { Haptics.selectionAsync(); setSettingsOpen((v) => !v); }}
-          >
-            <View style={s.cardHeaderLeft}>
-              <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center" }]}>
-                <Feather name="settings" size={13} color={ORANGE.solid} />
-              </View>
-              <Text style={s.cardTitle}>Settings</Text>
-            </View>
-            <Feather name={settingsOpen ? "chevron-up" : "chevron-down"} size={18} color={FAINT} />
-          </TouchableOpacity>
-          {settingsOpen && SETTINGS_ROWS.map((row, i) => (
-            <React.Fragment key={row.label}>
-              {i > 0 && <View style={s.divider} />}
-              <TouchableOpacity style={s.settingsRow} onPress={() => handleSetting(row.label)} activeOpacity={0.7}>
-                <View style={[s.settingsIconWrap, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
-                  <Feather name={row.icon as any} size={15} color={row.color} />
-                </View>
-                <View style={s.settingsText}>
-                  <Text style={s.settingsLabel}>{row.label}</Text>
-                  <Text style={s.settingsSub}>{row.sub}</Text>
-                </View>
-                <Feather name="chevron-right" size={16} color={FAINT} />
-              </TouchableOpacity>
-            </React.Fragment>
-          ))}
-        </View>
 
         {/* ─────────── UPGRADE TO GROUP (duo accounts only) ─────────── */}
         {profile.accountType === "friends" && (
@@ -1745,12 +1701,6 @@ const s = StyleSheet.create({
   matchIconWrap: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   matchLabel: { fontSize: 11.5, fontFamily: "Inter_500Medium", textAlign: "center" },
 
-  // Settings
-  settingsRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
-  settingsIconWrap: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  settingsText: { flex: 1, gap: 2 },
-  settingsLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
-  settingsSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
 
   // Premium banner
   premiumWrap: { borderRadius: 20, overflow: "hidden" },

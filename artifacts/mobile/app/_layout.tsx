@@ -98,6 +98,7 @@ function RootLayoutNav() {
         <Stack.Screen name="help" options={{ headerShown: false }} />
         <Stack.Screen name="premium" options={{ headerShown: false }} />
         <Stack.Screen name="legal/[slug]" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/index" options={{ headerShown: false }} />
         <Stack.Screen name="settings/edit-profile" options={{ headerShown: false }} />
         <Stack.Screen name="settings/visibility" options={{ headerShown: false }} />
         <Stack.Screen name="settings/upgrade-to-group" options={{ headerShown: false }} />
