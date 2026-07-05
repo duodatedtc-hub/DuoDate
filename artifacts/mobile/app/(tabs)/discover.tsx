@@ -464,11 +464,15 @@ export default function DiscoverScreen() {
               </View>
             )}
 
-            <Text style={styles.matchSparkText}>✦  It's a Double Match!  ✦</Text>
+            <View style={styles.matchSparkRow}>
+              <Feather name="zap" size={20} color="#4C29B3" />
+              <Text style={styles.matchSparkText}>It's a Vibe!</Text>
+              <Feather name="zap" size={20} color="#4C29B3" />
+            </View>
             {matchCouple && (
               <Text style={styles.matchSub}>
                 You and{" "}
-                <Text style={{ color: "#9B7BFF", fontFamily: "Inter_700Bold" }}>
+                <Text style={{ color: "#000000", fontFamily: "Inter_700Bold" }}>
                   {matchCouple.names[0]} & {matchCouple.names[1]}
                 </Text>
                 {"\n"}both swiped right on each other.
@@ -488,7 +492,7 @@ export default function DiscoverScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.matchVibeBtn} onPress={handleOpenVibe} activeOpacity={0.85}>
-              <Text style={styles.matchVibeEmoji}>✦</Text>
+              <Feather name="zap" size={16} color="#4C29B3" style={styles.matchVibeEmoji} />
               <Text style={styles.matchVibeText}>Send a Vibe</Text>
             </TouchableOpacity>
 
@@ -985,7 +989,8 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   matchHeartEmoji: { fontSize: 22 },
-  matchSparkText: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#4C29B3", marginBottom: 10, textAlign: "center" },
+  matchSparkRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginBottom: 10 },
+  matchSparkText: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#4C29B3", textAlign: "center" },
   matchSub: { fontSize: 15, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center", lineHeight: 22, marginBottom: 26 },
   matchChatBtn: { width: "100%", borderRadius: 14, overflow: "hidden", marginBottom: 12 },
   matchChatGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 15 },
