@@ -4,9 +4,11 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Animated,
   Dimensions,
   FlatList,
   Modal,
+  Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -445,6 +447,48 @@ function FeedPage({
     post.mediaKind !== "video" ? mediaImage(post.mediaUrl) : undefined;
   const hasMedia = !!post.mediaUrl && (!!videoSrc || !!imageSrc);
 
+  // Tap gestures: double-tap → like, triple-tap → open comments.
+  const tapCount = useRef(0);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heartScale = useRef(new Animated.Value(0)).current;
+  const heartOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    return () => {
+      if (tapTimer.current) clearTimeout(tapTimer.current);
+    };
+  }, []);
+
+  function burstHeart() {
+    heartScale.setValue(0.4);
+    heartOpacity.setValue(1);
+    Animated.parallel([
+      Animated.spring(heartScale, { toValue: 1, friction: 4, useNativeDriver: true }),
+      Animated.timing(heartOpacity, {
+        toValue: 0,
+        duration: 650,
+        delay: 250,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }
+
+  function handleTap() {
+    tapCount.current += 1;
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+    tapTimer.current = setTimeout(() => {
+      const count = tapCount.current;
+      tapCount.current = 0;
+      if (count >= 3) {
+        onOpenComments();
+      } else if (count === 2) {
+        if (!isLiked) onLike();
+        burstHeart();
+      }
+      // single tap: no action
+    }, 280);
+  }
+
   return (
     <View style={styles.page}>
       {hasMedia && videoSrc ? (
@@ -464,6 +508,18 @@ function FeedPage({
         colors={["transparent", "rgba(0,0,0,0.6)"]}
         style={[styles.scrimBottom, { height: insets.bottom + 240 }]}
       />
+
+      <Pressable style={StyleSheet.absoluteFill} onPress={handleTap} />
+
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.heartBurst,
+          { opacity: heartOpacity, transform: [{ scale: heartScale }] },
+        ]}
+      >
+        <Feather name="heart" size={110} color="#fff" />
+      </Animated.View>
 
       <HeaderPill
         top={insets.top + 12}
@@ -532,6 +588,12 @@ const styles = StyleSheet.create({
 
   scrimTop: { position: "absolute", top: 0, left: 0, right: 0 },
   scrimBottom: { position: "absolute", bottom: 0, left: 0, right: 0 },
+
+  heartBurst: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
   textOnly: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", padding: 32 },
   textOnlyCaption: { color: "#fff", fontSize: 22, fontFamily: "Inter_600SemiBold", textAlign: "center", lineHeight: 30 },
