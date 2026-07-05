@@ -17,6 +17,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import ProfileReminder from "@/components/ProfileReminder";
+import AccountChatButton from "@/components/AccountChatButton";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
 import FounderCelebration from "@/components/FounderCelebration";
 import { AppProvider, useApp } from "@/context/AppContext";
@@ -143,6 +144,8 @@ function RootLayoutNav() {
       />
 
       <ProfileReminder />
+
+      {isSignedIn && profile ? <AccountChatButton /> : null}
     </>
   );
 }
