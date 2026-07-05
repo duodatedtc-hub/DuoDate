@@ -121,7 +121,12 @@ export default function VibePickerSheet({
                       }}
                       activeOpacity={0.85}
                     >
-                      <Text style={styles.tileEmoji}>{vibe.emoji}</Text>
+                      {active && (
+                        <View style={styles.tileCheck}>
+                          <Text style={styles.tileCheckMark}>✓</Text>
+                        </View>
+                      )}
+                      <Text style={[styles.tileEmoji, active && styles.tileEmojiActive]}>{vibe.emoji}</Text>
                       <Text style={[styles.tileTitle, active && styles.tileTitleActive]} numberOfLines={1}>
                         {vibe.title}
                       </Text>
@@ -200,12 +205,38 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#000000",
   },
-  tileActive: { borderColor: "#000000", backgroundColor: "rgba(76,41,179,0.06)" },
+  tileActive: {
+    borderColor: "#4C29B3",
+    borderWidth: 2,
+    backgroundColor: "rgba(76,41,179,0.14)",
+    transform: [{ scale: 1.05 }],
+    shadowColor: "#4C29B3",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  tileCheck: {
+    position: "absolute",
+    top: -7,
+    right: -7,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "#4C29B3",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+    zIndex: 2,
+  },
+  tileCheckMark: { color: "#FFFFFF", fontSize: 11, fontFamily: "Inter_700Bold", lineHeight: 14 },
   tileEmoji: { fontSize: 28, marginBottom: 6 },
+  tileEmojiActive: { fontSize: 30 },
   tileTitle: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  tileTitleActive: { color: "#000000" },
+  tileTitleActive: { color: "#4C29B3", fontFamily: "Inter_700Bold" },
   tileMeaning: { fontSize: 10.5, color: "rgba(0,0,0,0.45)", marginTop: 1 },
-  tileMeaningActive: { color: "#000000" },
+  tileMeaningActive: { color: "rgba(76,41,179,0.75)" },
   purpose: {
     fontSize: 13,
     lineHeight: 19,
