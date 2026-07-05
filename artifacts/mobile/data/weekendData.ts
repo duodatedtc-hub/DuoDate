@@ -42,6 +42,22 @@ export interface WeekendAvailability {
   createdAt: string;
 }
 
+/** A duo signalling "we're free" (on specific days) toward another duo. */
+export interface WeekendFreeSignal {
+  id: string;
+  actor: WeekendActor;
+  weekendOf: string;
+  days: WeekendDay[];
+  note?: string;
+  createdAt: string;
+}
+
+/** A "we're free" signal you've sent toward a duo, scoped to a weekend. */
+export interface WeekendFreeSent {
+  weekendOf: string;
+  days: WeekendDay[];
+}
+
 export const WEEKEND_DAYS: WeekendDay[] = ["Friday", "Saturday", "Sunday"];
 
 export const TIME_SLOTS: TimeSlot[] = ["Morning", "Afternoon", "Evening", "Late Night"];
@@ -145,5 +161,32 @@ export const SEED_WEEKEND_AVAILABILITY: WeekendAvailability[] = [
     note: "Keen to meet other ambitious couples.",
     visibility: "public",
     createdAt: new Date(now - 20 * h).toISOString(),
+  },
+];
+
+/** Duos who have clicked "We're free" toward you this weekend. */
+export const SEED_WEEKEND_FREE_RECEIVED: WeekendFreeSignal[] = [
+  {
+    id: "wf-1",
+    actor: { id: "c6", name: "Aisha & Tom", accountType: "couple", verified: true, distanceKm: 3, interests: ["Coffee", "Walk"] },
+    weekendOf: thisWeekend,
+    days: ["Saturday", "Sunday"],
+    note: "We're around if you fancy meeting up!",
+    createdAt: new Date(now - 3 * h).toISOString(),
+  },
+  {
+    id: "wf-2",
+    actor: { id: "c4", name: "Nadia & Leo", accountType: "couple", verified: false, distanceKm: 5, interests: ["Drinks", "Live Music"] },
+    weekendOf: thisWeekend,
+    days: ["Friday"],
+    createdAt: new Date(now - 9 * h).toISOString(),
+  },
+  {
+    id: "wf-3",
+    actor: { id: "c7", name: "The Peckham Pair", accountType: "friends", verified: true, distanceKm: 2, interests: ["Gaming", "Coffee"] },
+    weekendOf: thisWeekend,
+    days: ["Saturday"],
+    note: "Free Saturday afternoon — coffee?",
+    createdAt: new Date(now - 26 * h).toISOString(),
   },
 ];

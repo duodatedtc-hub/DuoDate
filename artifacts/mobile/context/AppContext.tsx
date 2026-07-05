@@ -94,6 +94,7 @@ import {
 } from "@/data/nearbyData";
 import {
   SEED_WEEKEND_AVAILABILITY,
+  SEED_WEEKEND_FREE_RECEIVED,
   currentWeekendOf,
   isWeekendActive,
   type AvailabilityVisibility,
@@ -101,6 +102,8 @@ import {
   type WeekendActivity,
   type WeekendAvailability,
   type WeekendDay,
+  type WeekendFreeSent,
+  type WeekendFreeSignal,
 } from "@/data/weekendData";
 import {
   SEED_RECOMMENDATIONS,
@@ -314,6 +317,8 @@ const STORAGE_KEYS = {
   MATCHING_ENABLED: "@duodate:matchingEnabled",
   WEEKEND:       "@duodate:weekendAvailability",
   MY_WEEKEND:    "@duodate:myWeekendAvailability",
+  WEEKEND_FREE_RECEIVED: "@duodate:weekendFreeReceived",
+  WEEKEND_FREE_SENT:     "@duodate:weekendFreeSent",
   RECOMMENDATIONS: "@duodate:recommendations",
 };
 
@@ -734,6 +739,10 @@ interface AppContextType {
     visibility: AvailabilityVisibility;
   }) => void;
   clearMyAvailability: () => void;
+  weekendFreeReceived: WeekendFreeSignal[];
+  weekendFreeSent: Record<string, WeekendFreeSent>;
+  sendWeekendFree: (actorId: string, days: WeekendDay[]) => void;
+  dismissWeekendFree: (id: string) => void;
   // Local Recommendations
   recommendations: Recommendation[];
   addRecommendation: (input: {
@@ -968,6 +977,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [matchingEnabled, setMatchingEnabledState] = useState(true);
   const [weekendAvailability, setWeekendAvailability] = useState<WeekendAvailability[]>(SEED_WEEKEND_AVAILABILITY);
   const [myWeekendAvailability, setMyWeekendAvailability] = useState<WeekendAvailability | null>(null);
+  const [weekendFreeReceived, setWeekendFreeReceived] = useState<WeekendFreeSignal[]>(SEED_WEEKEND_FREE_RECEIVED);
+  const [weekendFreeSent, setWeekendFreeSent] = useState<Record<string, WeekendFreeSent>>({});
   const [recommendations, setRecommendations] = useState<Recommendation[]>(SEED_RECOMMENDATIONS);
 
   // Manually-purchased Premium (never expires). The Founder Programme instead
@@ -1150,7 +1161,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       const [
         challengeCompletionsStr, challengeJoinedStr, nearbyStr, nearbyVisStr,
-        weekendStr, myWeekendStr, recommendationsStr,
+        weekendStr, myWeekendStr, weekendFreeReceivedStr, weekendFreeSentStr, recommendationsStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.CHALLENGE_COMPLETIONS),
         AsyncStorage.getItem(STORAGE_KEYS.CHALLENGE_JOINED),
@@ -1158,6 +1169,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.NEARBY_VISIBILITY),
         AsyncStorage.getItem(STORAGE_KEYS.WEEKEND),
         AsyncStorage.getItem(STORAGE_KEYS.MY_WEEKEND),
+        AsyncStorage.getItem(STORAGE_KEYS.WEEKEND_FREE_RECEIVED),
+        AsyncStorage.getItem(STORAGE_KEYS.WEEKEND_FREE_SENT),
         AsyncStorage.getItem(STORAGE_KEYS.RECOMMENDATIONS),
       ]);
       if (challengeCompletionsStr) {
@@ -1196,6 +1209,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setMyWeekendAvailability(mine);
         } else {
           AsyncStorage.removeItem(STORAGE_KEYS.MY_WEEKEND);
+        }
+      }
+      if (weekendFreeReceivedStr) {
+        // Drop signals whose weekend has fully passed.
+        const parsed: WeekendFreeSignal[] = JSON.parse(weekendFreeReceivedStr);
+        const live = parsed.filter((w) => isWeekendActive(w.weekendOf));
+        setWeekendFreeReceived(live);
+        if (live.length !== parsed.length) {
+          AsyncStorage.setItem(STORAGE_KEYS.WEEKEND_FREE_RECEIVED, JSON.stringify(live));
+        }
+      } else {
+        setWeekendFreeReceived(SEED_WEEKEND_FREE_RECEIVED);
+        AsyncStorage.setItem(STORAGE_KEYS.WEEKEND_FREE_RECEIVED, JSON.stringify(SEED_WEEKEND_FREE_RECEIVED));
+      }
+      if (weekendFreeSentStr) {
+        // Drop sent signals whose weekend has fully passed.
+        const parsed: Record<string, WeekendFreeSent> = JSON.parse(weekendFreeSentStr);
+        const live: Record<string, WeekendFreeSent> = {};
+        for (const [id, entry] of Object.entries(parsed)) {
+          if (isWeekendActive(entry.weekendOf)) live[id] = entry;
+        }
+        setWeekendFreeSent(live);
+        if (Object.keys(live).length !== Object.keys(parsed).length) {
+          AsyncStorage.setItem(STORAGE_KEYS.WEEKEND_FREE_SENT, JSON.stringify(live));
         }
       }
       if (recommendationsStr) {
@@ -2461,6 +2498,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.removeItem(STORAGE_KEYS.MY_WEEKEND);
   }
 
+  /** Signal "we're free" (on specific days) toward another duo. */
+  function sendWeekendFree(actorId: string, days: WeekendDay[]) {
+    setWeekendFreeSent((prev) => {
+      const next = { ...prev, [actorId]: { weekendOf: currentWeekendOf(), days } };
+      AsyncStorage.setItem(STORAGE_KEYS.WEEKEND_FREE_SENT, JSON.stringify(next));
+      return next;
+    });
+  }
+
+  /** Remove an incoming "we're free" signal (e.g. after responding). */
+  function dismissWeekendFree(id: string) {
+    setWeekendFreeReceived((prev) => {
+      const next = prev.filter((w) => w.id !== id);
+      AsyncStorage.setItem(STORAGE_KEYS.WEEKEND_FREE_RECEIVED, JSON.stringify(next));
+      return next;
+    });
+  }
+
   // ── Local Recommendations ──────────────────────────────────────────
   function recommendMeAuthor(): Recommendation["author"] {
     return {
@@ -3401,6 +3456,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         myWeekendAvailability,
         setMyAvailability,
         clearMyAvailability,
+        weekendFreeReceived,
+        weekendFreeSent,
+        sendWeekendFree,
+        dismissWeekendFree,
         recommendations,
         addRecommendation,
         toggleRecommendationLike,

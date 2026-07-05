@@ -17,6 +17,7 @@ import { useApp } from "@/context/AppContext";
 import {
   type AvailabilityVisibility,
   currentWeekendOf,
+  isWeekendActive,
   TIME_SLOTS,
   type TimeSlot,
   WEEKEND_ACTIVITIES,
@@ -50,10 +51,18 @@ export default function WeekendScreen() {
     myWeekendAvailability,
     setMyAvailability,
     clearMyAvailability,
+    weekendFreeReceived,
+    weekendFreeSent,
+    sendWeekendFree,
+    dismissWeekendFree,
   } = useApp();
 
   const weekendOf = currentWeekendOf();
   const [dayFilter, setDayFilter] = useState<"all" | WeekendDay>("all");
+
+  // "We're free" day-picker (per couple)
+  const [freeTarget, setFreeTarget] = useState<WeekendAvailability | null>(null);
+  const [freeDays, setFreeDays] = useState<WeekendDay[]>([]);
 
   // Set-availability modal
   const [formOpen, setFormOpen] = useState(false);
@@ -117,6 +126,32 @@ export default function WeekendScreen() {
       destructive: true,
       onConfirm: clearMyAvailability,
     });
+  }
+
+  // Days I've told this couple I'm free — only valid for the current weekend
+  // and only days the couple is still free.
+  function sentDaysFor(w: WeekendAvailability): WeekendDay[] {
+    const entry = weekendFreeSent[w.actor.id];
+    if (!entry || !isWeekendActive(entry.weekendOf)) return [];
+    return entry.days.filter((d) => w.days.includes(d));
+  }
+
+  function openFreeModal(w: WeekendAvailability) {
+    const already = sentDaysFor(w);
+    setFreeDays(already.length ? already : w.days.slice(0, 1));
+    setFreeTarget(w);
+  }
+
+  function saveFree() {
+    if (!freeTarget) return;
+    if (freeDays.length === 0) {
+      notify("Pick a day", "Choose at least one day you're free to meet.");
+      return;
+    }
+    const name = freeTarget.actor.name;
+    sendWeekendFree(freeTarget.actor.id, freeDays);
+    setFreeTarget(null);
+    notify("You're free! 🎉", `We've let ${name} know you're free ${freeDays.join(", ")}.`);
   }
 
   const dayChips: ("all" | WeekendDay)[] = ["all", ...WEEKEND_DAYS];
@@ -238,27 +273,64 @@ export default function WeekendScreen() {
 
               {w.note ? <Text style={styles.note}>"{w.note}"</Text> : null}
 
-              <View style={styles.cardActions}>
-                <TouchableOpacity
-                  style={styles.msgBtn}
-                  onPress={() => router.push(`/chat/${w.actor.id}`)}
-                  activeOpacity={0.9}
-                >
-                  <Feather name="message-circle" size={14} color="#fff" />
-                  <Text style={styles.msgBtnText}>Message</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.suggestBtn}
-                  onPress={() => notify("Invite sent 🎉", `We've let ${w.actor.name} know you'd love to meet up this weekend.`)}
-                  activeOpacity={0.9}
-                >
-                  <Feather name="send" size={14} color={PURPLE} />
-                  <Text style={styles.suggestBtnText}>Suggest a plan</Text>
-                </TouchableOpacity>
-              </View>
+              {(() => {
+                const sent = sentDaysFor(w);
+                const hasSent = sent.length > 0;
+                return (
+                  <TouchableOpacity
+                    style={[styles.freeBtn, hasSent && styles.freeBtnSent]}
+                    onPress={() => openFreeModal(w)}
+                    activeOpacity={0.9}
+                  >
+                    <Feather name={hasSent ? "check-circle" : "calendar"} size={15} color="#fff" />
+                    <Text style={styles.freeBtnText}>
+                      {hasSent ? `We're free · ${sent.join(", ")}` : "We're free"}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })()}
             </View>
           ))
         )}
+
+        {/* Duos who clicked "We're free" toward you */}
+        {weekendFreeReceived.length > 0 ? (
+          <>
+            <Text style={styles.sectionLabel}>Clicked "We're free" for you</Text>
+            {weekendFreeReceived.map((w) => (
+              <View key={w.id} style={[styles.card, styles.receivedCard]}>
+                <View style={styles.cardTop}>
+                  <TouchableOpacity onPress={() => router.push(`/couple/${w.actor.id}`)} activeOpacity={0.8}>
+                    <View style={[styles.avatar, styles.avatarGreen]}>
+                      <Text style={styles.avatarText}>{w.actor.name.charAt(0)}</Text>
+                    </View>
+                  </TouchableOpacity>
+                  <View style={{ flex: 1 }}>
+                    <View style={styles.nameRow}>
+                      <Text style={styles.authorName} numberOfLines={1}>{w.actor.name}</Text>
+                      {w.actor.verified ? <Feather name="check-circle" size={13} color={PURPLE} /> : null}
+                    </View>
+                    <Text style={styles.freeSince}>said they're free · {w.days.join(", ")}</Text>
+                  </View>
+                  <TouchableOpacity onPress={() => dismissWeekendFree(w.id)} hitSlop={8} activeOpacity={0.7}>
+                    <Feather name="x" size={18} color="rgba(0,0,0,0.35)" />
+                  </TouchableOpacity>
+                </View>
+
+                {w.note ? <Text style={styles.note}>"{w.note}"</Text> : null}
+
+                <TouchableOpacity
+                  style={styles.respondBtn}
+                  onPress={() => router.push(`/chat/${w.actor.id}`)}
+                  activeOpacity={0.9}
+                >
+                  <Feather name="message-circle" size={15} color="#fff" />
+                  <Text style={styles.freeBtnText}>Respond</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+          </>
+        ) : null}
       </ScrollView>
 
       {/* Set availability modal */}
@@ -356,6 +428,47 @@ export default function WeekendScreen() {
               </TouchableOpacity>
               <TouchableOpacity style={styles.saveBtn} onPress={save} activeOpacity={0.9}>
                 <Text style={styles.saveBtnText}>Save</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* "We're free" day-picker */}
+      <Modal visible={!!freeTarget} animationType="slide" transparent onRequestClose={() => setFreeTarget(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>Let {freeTarget?.actor.name} know you're free</Text>
+            <Text style={styles.sheetSub}>Pick the days you're free to meet.</Text>
+
+            <Text style={styles.inputLabel}>Which days?</Text>
+            <View style={styles.pickWrap}>
+              {(freeTarget?.days ?? WEEKEND_DAYS).map((d) => {
+                const on = freeDays.includes(d);
+                return (
+                  <TouchableOpacity
+                    key={d}
+                    style={[styles.pick, on && { backgroundColor: PURPLE, borderColor: PURPLE }]}
+                    onPress={() => setFreeDays((prev) => toggle(prev, d))}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.pickText, on && { color: "#fff" }]}>{d}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={styles.sheetActions}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={() => { setFreeTarget(null); setFreeDays([]); }}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.cancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.saveBtn} onPress={saveFree} activeOpacity={0.9}>
+                <Text style={styles.saveBtnText}>We're free</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -485,31 +598,31 @@ const styles = StyleSheet.create({
   },
   actChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.7)" },
   note: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.7)", fontStyle: "italic", marginTop: 10 },
-  cardActions: { flexDirection: "row", gap: 10, marginTop: 14 },
-  msgBtn: {
-    flex: 1,
+  freeBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 11,
+    gap: 8,
+    paddingVertical: 12,
     borderRadius: 12,
     backgroundColor: PURPLE,
+    marginTop: 14,
   },
-  msgBtnText: { color: "#fff", fontSize: 13.5, fontFamily: "Inter_600SemiBold" },
-  suggestBtn: {
-    flex: 1,
+  freeBtnSent: { backgroundColor: "#248B3E" },
+  freeBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  receivedCard: { backgroundColor: "#F5FBF6" },
+  avatarGreen: { backgroundColor: "#248B3E" },
+  freeSince: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#248B3E", marginTop: 1 },
+  respondBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingVertical: 11,
+    gap: 8,
+    paddingVertical: 12,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: PURPLE,
-    backgroundColor: "#fff",
+    backgroundColor: PURPLE,
+    marginTop: 14,
   },
-  suggestBtnText: { color: PURPLE, fontSize: 13.5, fontFamily: "Inter_600SemiBold" },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   sheet: {
     backgroundColor: "#fff",
