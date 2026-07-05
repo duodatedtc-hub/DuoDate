@@ -1,4 +1,4 @@
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useMemo, useState } from "react";
 import {
@@ -43,6 +43,7 @@ export default function PassportScreen() {
   const [showHidden, setShowHidden] = useState(false);
   const [detail, setDetail] = useState<PassportEntry | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
+  const [ratingDraft, setRatingDraft] = useState(0);
 
   const visible = useMemo(
     () =>
@@ -61,12 +62,21 @@ export default function PassportScreen() {
   function openDetail(entry: PassportEntry) {
     setDetail(entry);
     setNoteDraft(entry.notes ?? "");
+    setRatingDraft(entry.rating ?? 0);
   }
 
   function saveNote() {
     if (!detail) return;
     updatePassportEntry(detail.id, { notes: noteDraft.trim() || undefined });
     setDetail((prev) => (prev ? { ...prev, notes: noteDraft.trim() || undefined } : prev));
+  }
+
+  function saveRating(next: number) {
+    if (!detail) return;
+    const value = next === ratingDraft ? 0 : next;
+    setRatingDraft(value);
+    updatePassportEntry(detail.id, { rating: value || undefined });
+    setDetail((prev) => (prev ? { ...prev, rating: value || undefined } : prev));
   }
 
   function onRemove(entry: PassportEntry) {
@@ -154,6 +164,18 @@ export default function PassportScreen() {
                   {entry.name}
                 </Text>
                 <Text style={styles.stampDate}>{formatDate(entry.dateCompleted)}</Text>
+                {entry.rating ? (
+                  <View style={styles.stampStars}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Ionicons
+                        key={n}
+                        name={n <= entry.rating! ? "star" : "star-outline"}
+                        size={9}
+                        color={n <= entry.rating! ? "#FFB300" : "rgba(0,0,0,0.2)"}
+                      />
+                    ))}
+                  </View>
+                ) : null}
                 {entry.hidden ? (
                   <View style={styles.stampLock}>
                     <Feather name="lock" size={10} color="#fff" />
@@ -198,6 +220,24 @@ export default function PassportScreen() {
                     ))}
                   </ScrollView>
                 ) : null}
+
+                <Text style={styles.inputLabel}>Your rating</Text>
+                <View style={styles.starRow}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <TouchableOpacity
+                      key={n}
+                      onPress={() => saveRating(n)}
+                      hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons
+                        name={n <= ratingDraft ? "star" : "star-outline"}
+                        size={30}
+                        color={n <= ratingDraft ? "#FFB300" : "rgba(0,0,0,0.25)"}
+                      />
+                    </TouchableOpacity>
+                  ))}
+                </View>
 
                 <Text style={styles.inputLabel}>Notes</Text>
                 <TextInput
@@ -351,6 +391,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   inputMultiline: { minHeight: 72, textAlignVertical: "top" },
+  starRow: { flexDirection: "row", gap: 10, marginTop: 2 },
+  stampStars: { flexDirection: "row", gap: 1, marginTop: 3 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 },
   switchLabel: { fontSize: 14, fontFamily: "Inter_500Medium", color: "#000" },
   switchSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: 2 },

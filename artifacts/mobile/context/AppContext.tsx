@@ -695,7 +695,7 @@ interface AppContextType {
     sourceId?: string;
     emoji?: string;
   }) => void;
-  updatePassportEntry: (id: string, patch: Partial<Pick<PassportEntry, "notes" | "hidden">>) => void;
+  updatePassportEntry: (id: string, patch: Partial<Pick<PassportEntry, "notes" | "hidden" | "rating">>) => void;
   togglePassportHidden: (id: string) => void;
   removePassportEntry: (id: string) => void;
   // Ask the Community
@@ -2158,7 +2158,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
-  function updatePassportEntry(id: string, patch: Partial<Pick<PassportEntry, "notes" | "hidden">>) {
+  function updatePassportEntry(id: string, patch: Partial<Pick<PassportEntry, "notes" | "hidden" | "rating">>) {
     setPassport((prev) => {
       const updated = prev.map((e) => (e.id === id ? { ...e, ...patch } : e));
       persistPassport(updated);

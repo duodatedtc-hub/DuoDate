@@ -46,6 +46,7 @@ export interface PassportEntry {
   location?: string;
   media?: BucketMedia[];
   notes?: string;
+  rating?: number;
   hidden: boolean;
   source: PassportSource;
   sourceId?: string;
