@@ -100,8 +100,7 @@ const MATCH_META: Record<string, { icon: string; label: string; color: string }>
 const SETTINGS_ROWS = [
   { icon: "edit-2",      label: "Edit Profile",    sub: "Update names, interests & vibe",  color: "#4C29B3" },
   { icon: "eye",         label: "Preview Profile",  sub: "See how visitors view your profile", color: "#4C29B3" },
-  { icon: "check-square", label: "Bucket List",     sub: "Shared goals & adventures to tick off", color: "#4C29B3" },
-  { icon: "award",       label: "Passport",         sub: "Collect a stamp for every experience", color: "#B3622E" },
+  { icon: "activity",    label: "Activity",         sub: "Liked & saved posts, bucket list & passport", color: "#4C29B3" },
   { icon: "eye",         label: "Visibility",       sub: "Travel mode, discovery display & matching", color: "#248B3E" },
   { icon: "bell",        label: "Notifications",    sub: "Alerts, reminders & updates",     color: "#B3622E" },
   { icon: "calendar",    label: "My Bookings",      sub: "View your experience bookings",   color: "#34659E" },
@@ -412,6 +411,7 @@ export default function ProfileScreen() {
       case "Duo Connect":     router.push("/duo-connect" as any); return;
       case "Preview Profile": router.push("/couple/me" as any); return;
       case "Visibility":      router.push("/settings/visibility" as any); return;
+      case "Activity":        router.push("/activity" as any); return;
       case "Bucket List":     router.push("/bucket-list" as any); return;
       case "Passport":        router.push("/passport" as any); return;
       case "Weekly Challenge": router.push("/challenges" as any); return;

@@ -6,7 +6,6 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -59,7 +58,7 @@ export default function PostComments({ visible, onClose, comments, coupleNames, 
       </TouchableWithoutFeedback>
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         style={styles.sheetWrap}
       >
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 8 }]}>

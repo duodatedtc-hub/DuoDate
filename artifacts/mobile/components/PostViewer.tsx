@@ -57,7 +57,7 @@ interface PostViewerProps {
   onToggleSave: (id: string) => void;
   onToggleFollow: (coupleId: string) => void;
   onOpenComments: (id: string, title: string) => void;
-  onMessage: (coupleId: string) => void;
+  onShare: (post: FeedPost) => void;
   onProfilePress: (coupleId: string) => void;
 }
 
@@ -77,7 +77,7 @@ export default function PostViewer({
   onToggleSave,
   onToggleFollow,
   onOpenComments,
-  onMessage,
+  onShare,
   onProfilePress,
 }: PostViewerProps) {
   const insets = useSafeAreaInsets();
@@ -140,7 +140,7 @@ export default function PostViewer({
             onLike={() => onToggleLike(item.post.id)}
             onSave={() => onToggleSave(item.post.id)}
             onToggleFollow={() => onToggleFollow(item.post.coupleId)}
-            onMessage={() => onMessage(item.post.coupleId)}
+            onShare={() => onShare(item.post)}
             onProfilePress={() => onProfilePress(item.post.coupleId)}
             onOpenComments={() =>
               onOpenComments(
@@ -418,7 +418,7 @@ function FeedPage({
   onLike,
   onSave,
   onToggleFollow,
-  onMessage,
+  onShare,
   onProfilePress,
   onOpenComments,
 }: {
@@ -433,7 +433,7 @@ function FeedPage({
   onLike: () => void;
   onSave: () => void;
   onToggleFollow: () => void;
-  onMessage: () => void;
+  onShare: () => void;
   onProfilePress: () => void;
   onOpenComments: () => void;
 }) {
@@ -516,9 +516,9 @@ function FeedPage({
           onSave={onSave}
           onOpenComments={onOpenComments}
           primary={{
-            label: isMatch ? "Message" : "Connect",
-            icon: "send",
-            onPress: onMessage,
+            label: "Share",
+            icon: "share-2",
+            onPress: onShare,
           }}
         />
       </View>

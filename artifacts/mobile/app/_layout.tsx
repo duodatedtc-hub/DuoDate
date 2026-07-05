@@ -107,6 +107,7 @@ function RootLayoutNav() {
         <Stack.Screen name="duo-connect/index" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="duo-connect/send" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="duo-connect/history" options={{ headerShown: false, presentation: "card" }} />
+        <Stack.Screen name="activity" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="bucket-list" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="passport" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="challenges" options={{ headerShown: false, presentation: "card" }} />

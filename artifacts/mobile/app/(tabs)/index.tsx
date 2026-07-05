@@ -13,6 +13,7 @@ import {
   Modal,
   PanResponder,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -73,14 +74,16 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, addRecommendation, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, addRecommendation, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, postLikes, postSaves, togglePostLike, togglePostSave, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
   const [myStoryOpen, setMyStoryOpen] = useState(false);
   const [commentsPost, setCommentsPost] = useState<{ id: string; title: string } | null>(null);
-  const [postLikes, setPostLikes] = useState<Set<string>>(new Set());
-  const [postSaves, setPostSaves] = useState<Set<string>>(new Set());
+  const likedSet = React.useMemo(() => new Set(postLikes), [postLikes]);
+  const savedSet = React.useMemo(() => new Set(postSaves), [postSaves]);
+  const coupleById = React.useMemo(() => new Map(couples.map((c) => [c.id, c])), [couples]);
+  const [sharePost, setSharePost] = useState<FeedPost | null>(null);
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftMedia, setDraftMedia] = useState<PickedMedia[]>([]);
@@ -402,22 +405,14 @@ export default function FeedScreen() {
     }
   }
 
-  function togglePostLike(id: string) {
+  function handleLikePost(id: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setPostLikes((prev) => {
-      const n = new Set(prev);
-      n.has(id) ? n.delete(id) : n.add(id);
-      return n;
-    });
+    togglePostLike(id);
   }
 
-  function togglePostSave(id: string) {
+  function handleSavePost(id: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setPostSaves((prev) => {
-      const n = new Set(prev);
-      n.has(id) ? n.delete(id) : n.add(id);
-      return n;
-    });
+    togglePostSave(id);
   }
 
   function handleMessage(coupleId: string) {
@@ -427,6 +422,39 @@ export default function FeedScreen() {
     } else {
       router.push(`/couple/${coupleId}`);
     }
+  }
+
+  function handleSharePost(post: FeedPost) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSharePost(post);
+  }
+
+  // Repost a community post to your own 24h story, auto-crediting the source duo.
+  function repostToStory(post: FeedPost) {
+    const mention = `@${post.coupleNames[0]} & ${post.coupleNames[1]}`;
+    const assetMod = post.mediaUrl
+      ? (post.mediaKind === "video" ? mediaVideo(post.mediaUrl) : mediaImage(post.mediaUrl))
+      : coupleImage(post.couplePhotoUrl);
+    const resolved = assetMod ? Image.resolveAssetSource(assetMod as any) : null;
+    if (!resolved?.uri) {
+      Alert.alert("Can't repost", "This post has no media to share to your story.");
+      return;
+    }
+    const kind: "image" | "video" = post.mediaUrl && post.mediaKind === "video" ? "video" : "image";
+    addStorySegment({ uri: resolved.uri, kind }, `Reposted from ${mention}`);
+    setSharePost(null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Alert.alert("Reposted to your story", `Credited to ${mention}. Live for 24 hours.`);
+  }
+
+  // Share a community post into an open chat, auto-crediting the source duo.
+  function shareToChat(post: FeedPost, coupleId: string) {
+    const mention = `@${post.coupleNames[0]} & ${post.coupleNames[1]}`;
+    const snippet = post.content.length > 90 ? post.content.slice(0, 90) + "…" : post.content;
+    sendMessage(coupleId, `Shared a post from ${mention}: "${snippet}"`);
+    setSharePost(null);
+    Haptics.selectionAsync();
+    router.push(`/chat/${coupleId}`);
   }
 
   const header = (
@@ -582,10 +610,10 @@ export default function FeedScreen() {
               post={item.post}
               authorName={myName}
               authorPhoto={profile?.profilePhoto}
-              isLiked={postLikes.has(item.post.id)}
-              isSaved={postSaves.has(item.post.id)}
-              onLike={() => togglePostLike(item.post.id)}
-              onSave={() => togglePostSave(item.post.id)}
+              isLiked={likedSet.has(item.post.id)}
+              isSaved={savedSet.has(item.post.id)}
+              onLike={() => handleLikePost(item.post.id)}
+              onSave={() => handleSavePost(item.post.id)}
               onOpenPost={() => openViewer(index)}
               onDelete={() => handleDeletePost(item.post.id)}
               onMentionPress={(id) => router.push(`/couple/${id}` as any)}
@@ -596,15 +624,15 @@ export default function FeedScreen() {
             <FeedPostCard
               post={item.post}
               active={viewableKeys.has("feed:" + item.post.id)}
-              isLiked={postLikes.has(item.post.id)}
-              isSaved={postSaves.has(item.post.id)}
+              isLiked={likedSet.has(item.post.id)}
+              isSaved={savedSet.has(item.post.id)}
               isMatch={matches.includes(item.post.coupleId)}
               isFollowing={isFollowing(item.post.coupleId)}
               onToggleFollow={() => handleToggleFollow(item.post.coupleId)}
               commentCount={item.post.comments + (postComments[item.post.id]?.length ?? 0)}
-              onLike={() => togglePostLike(item.post.id)}
-              onSave={() => togglePostSave(item.post.id)}
-              onMessage={() => handleMessage(item.post.coupleId)}
+              onLike={() => handleLikePost(item.post.id)}
+              onSave={() => handleSavePost(item.post.id)}
+              onShare={() => handleSharePost(item.post)}
               onProfilePress={() => router.push(`/couple/${item.post.coupleId}` as any)}
               onOpenComments={() =>
                 setCommentsPost({
@@ -677,8 +705,8 @@ export default function FeedScreen() {
         items={feedItems}
         initialIndex={viewerIndex ?? 0}
         onClose={() => setViewerIndex(null)}
-        postLikes={postLikes}
-        postSaves={postSaves}
+        postLikes={likedSet}
+        postSaves={savedSet}
         matches={matches}
         postComments={postComments}
         myName={myName}
@@ -688,9 +716,75 @@ export default function FeedScreen() {
         onToggleSave={togglePostSave}
         onToggleFollow={handleToggleFollow}
         onOpenComments={(id, title) => setCommentsPost({ id, title })}
-        onMessage={handleMessage}
+        onShare={(post) => handleSharePost(post)}
         onProfilePress={(coupleId) => router.push(`/couple/${coupleId}` as any)}
       />
+
+      {/* ── Share sheet ── */}
+      <Modal
+        visible={sharePost !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSharePost(null)}
+      >
+        <Pressable style={ss.shareBackdrop} onPress={() => setSharePost(null)}>
+          <Pressable style={[ss.shareSheet, { paddingBottom: insets.bottom + 16 }]} onPress={(e) => e.stopPropagation()}>
+            <View style={ss.shareHandle} />
+            <Text style={ss.shareTitle}>Share post</Text>
+            {sharePost && (
+              <Text style={ss.shareSub}>
+                from {sharePost.coupleNames[0]} & {sharePost.coupleNames[1]}
+              </Text>
+            )}
+
+            <TouchableOpacity
+              style={ss.shareStoryRow}
+              activeOpacity={0.8}
+              onPress={() => sharePost && repostToStory(sharePost)}
+            >
+              <View style={ss.shareStoryIcon}>
+                <Feather name="plus-circle" size={20} color="#4C29B3" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={ss.shareStoryTitle}>Repost to your Story</Text>
+                <Text style={ss.shareStoryDesc}>Auto-credits the original duo · live 24h</Text>
+              </View>
+              <Feather name="chevron-right" size={18} color="#000" />
+            </TouchableOpacity>
+
+            <Text style={ss.shareSectionLabel}>Send to a chat</Text>
+            {matches.length === 0 ? (
+              <Text style={ss.shareEmpty}>No open chats yet. Match with a duo to share directly.</Text>
+            ) : (
+              <ScrollView style={{ maxHeight: 260 }} keyboardShouldPersistTaps="handled">
+                {matches.map((cid) => {
+                  const c = coupleById.get(cid);
+                  const label = c ? `${c.names[0]} & ${c.names[1]}` : cid;
+                  const initials = c ? (c.names[0][0] + c.names[1][0]).toUpperCase() : "?";
+                  return (
+                    <TouchableOpacity
+                      key={cid}
+                      style={ss.shareChatRow}
+                      activeOpacity={0.7}
+                      onPress={() => sharePost && shareToChat(sharePost, cid)}
+                    >
+                      {c?.photoUrl ? (
+                        <Image source={coupleImage(c.photoUrl)!} style={ss.shareChatAvatar} />
+                      ) : (
+                        <View style={ss.shareChatAvatarFallback}>
+                          <Text style={ss.shareChatInitials}>{initials}</Text>
+                        </View>
+                      )}
+                      <Text style={ss.shareChatName}>{label}</Text>
+                      <Feather name="send" size={16} color="#4C29B3" />
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* ── Post composer modal ── */}
       <Modal
@@ -1132,7 +1226,7 @@ function FeedPostCard({
   commentCount,
   onLike,
   onSave,
-  onMessage,
+  onShare,
   onProfilePress,
   onOpenComments,
   onOpenPost,
@@ -1147,7 +1241,7 @@ function FeedPostCard({
   commentCount: number;
   onLike: () => void;
   onSave: () => void;
-  onMessage: () => void;
+  onShare: () => void;
   onProfilePress: () => void;
   onOpenComments: () => void;
   onOpenPost: () => void;
@@ -1241,22 +1335,14 @@ function FeedPostCard({
           </Text>
         </TouchableOpacity>
 
-        {isMatch && (
-          <TouchableOpacity style={ss.actionBtn} onPress={onOpenComments} activeOpacity={0.7}>
-            <Feather name="message-circle" size={17} color="#000" />
-            <Text style={ss.actionCount}>{commentCount}</Text>
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity style={ss.actionBtn} onPress={onOpenComments} activeOpacity={0.7}>
+          <Feather name="message-circle" size={17} color="#000" />
+          <Text style={ss.actionCount}>{commentCount}</Text>
+        </TouchableOpacity>
 
-        <TouchableOpacity style={ss.actionBtn} onPress={onMessage} activeOpacity={0.7}>
-          <Feather
-            name="send"
-            size={17}
-            color={isMatch ? "#4C29B3" : "#000"}
-          />
-          <Text style={[ss.actionCount, isMatch && { color: "#9B7BFF" }]}>
-            {isMatch ? "Message" : "Connect"}
-          </Text>
+        <TouchableOpacity style={ss.actionBtn} onPress={onShare} activeOpacity={0.7}>
+          <Feather name="share-2" size={17} color="#000" />
+          <Text style={ss.actionCount}>Share</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={[ss.actionBtn, ss.actionBtnRight]} onPress={onSave} activeOpacity={0.7}>
@@ -1636,6 +1722,48 @@ const ss = StyleSheet.create({
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginRight: 20 },
   actionBtnRight: { marginRight: 0, marginLeft: "auto" },
   actionCount: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
+
+  // Share sheet
+  shareBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  shareSheet: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    borderWidth: 1, borderColor: "#000000",
+    paddingTop: 10, paddingHorizontal: 20,
+  },
+  shareHandle: {
+    alignSelf: "center", width: 40, height: 4, borderRadius: 2,
+    backgroundColor: "#000000", opacity: 0.15, marginBottom: 14,
+  },
+  shareTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  shareSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", opacity: 0.5, marginTop: 2 },
+  shareStoryRow: {
+    flexDirection: "row", alignItems: "center", gap: 12,
+    borderWidth: 1, borderColor: "#000000", borderRadius: 14,
+    padding: 14, marginTop: 16,
+  },
+  shareStoryIcon: {
+    width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(76,41,179,0.08)",
+  },
+  shareStoryTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  shareStoryDesc: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#000000", opacity: 0.5, marginTop: 2 },
+  shareSectionLabel: {
+    fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#000000", opacity: 0.5,
+    textTransform: "uppercase", letterSpacing: 0.5, marginTop: 22, marginBottom: 6,
+  },
+  shareEmpty: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", opacity: 0.5, paddingVertical: 12 },
+  shareChatRow: {
+    flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10,
+    borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.08)",
+  },
+  shareChatAvatar: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: "#000000" },
+  shareChatAvatarFallback: {
+    width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#000000", backgroundColor: "rgba(76,41,179,0.08)",
+  },
+  shareChatInitials: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  shareChatName: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium", color: "#000000" },
 
   feedFooter: { alignItems: "center", justifyContent: "center", paddingVertical: 8 },
   feedFooterLogo: { width: 64, height: 64 },

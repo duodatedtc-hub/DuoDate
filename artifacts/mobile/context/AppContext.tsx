@@ -263,6 +263,8 @@ const STORAGE_KEYS = {
   SUGGESTED:     "@duodate:suggestedCircles",
   MY_STORY:      "@duodate:myStory",
   POST_COMMENTS: "@duodate:postComments",
+  POST_LIKES:    "@duodate:postLikes",
+  POST_SAVES:    "@duodate:postSaves",
   CREDENTIALS:   "@duodate:credentials",
   PASSWORD_FPS:  "@duodate:passwordFingerprints",
   USAGE:         "@duodate:usage",
@@ -477,6 +479,8 @@ interface AppContextType {
   userPosts: UserPost[];
   myStory: StorySegment[];
   postComments: Record<string, PostComment[]>;
+  postLikes: string[];
+  postSaves: string[];
   isPremium: boolean;
   premiumUntil: string | null;
   // Founder Badge Programme
@@ -531,6 +535,8 @@ interface AppContextType {
   addStorySegment: (media: { uri: string; kind: "image" | "video" }, caption?: string) => void;
   removeStorySegment: (id: string) => void;
   addPostComment: (postId: string, text: string) => void;
+  togglePostLike: (postId: string) => void;
+  togglePostSave: (postId: string) => void;
   // Follow system
   following: string[];
   isFollowing: (coupleId: string) => boolean;
@@ -905,6 +911,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [userPosts, setUserPosts] = useState<UserPost[]>([]);
   const [myStory, setMyStory] = useState<StorySegment[]>([]);
   const [postComments, setPostComments] = useState<Record<string, PostComment[]>>({});
+  const [postLikes, setPostLikes] = useState<string[]>([]);
+  const [postSaves, setPostSaves] = useState<string[]>([]);
   const [usage, setUsage] = useState<Usage>(freshUsage());
   // Synchronous mirror of `usage` so back-to-back limit checks (e.g. rapid taps)
   // read the freshest counts and stay atomic — React state alone lags a tick.
@@ -986,7 +994,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr, photosStr,
         photoCaptionsStr,
         circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr, myStoryStr, postCommentsStr,
-        houseChatStr,
+        houseChatStr, postLikesStr, postSavesStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.CONVERSATIONS),
         AsyncStorage.getItem(STORAGE_KEYS.STREAK),
@@ -1002,6 +1010,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.MY_STORY),
         AsyncStorage.getItem(STORAGE_KEYS.POST_COMMENTS),
         AsyncStorage.getItem(STORAGE_KEYS.HOUSE_CHAT),
+        AsyncStorage.getItem(STORAGE_KEYS.POST_LIKES),
+        AsyncStorage.getItem(STORAGE_KEYS.POST_SAVES),
       ]);
 
       // profile, liked, passed, matches and following are server-owned now and
@@ -1030,6 +1040,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       }
       if (postCommentsStr) setPostComments(JSON.parse(postCommentsStr));
+      if (postLikesStr) setPostLikes(JSON.parse(postLikesStr));
+      if (postSavesStr) setPostSaves(JSON.parse(postSavesStr));
 
       const [sentVibesStr, receivedVibesStr, earnedBadgesStr, blockedStr, removedFollowersStr] =
         await Promise.all([
@@ -1888,6 +1900,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setPostComments((prev) => {
       const updated = { ...prev, [postId]: [...(prev[postId] ?? []), comment] };
       AsyncStorage.setItem(STORAGE_KEYS.POST_COMMENTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function togglePostLike(postId: string) {
+    setPostLikes((prev) => {
+      const updated = prev.includes(postId)
+        ? prev.filter((id) => id !== postId)
+        : [postId, ...prev];
+      AsyncStorage.setItem(STORAGE_KEYS.POST_LIKES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function togglePostSave(postId: string) {
+    setPostSaves((prev) => {
+      const updated = prev.includes(postId)
+        ? prev.filter((id) => id !== postId)
+        : [postId, ...prev];
+      AsyncStorage.setItem(STORAGE_KEYS.POST_SAVES, JSON.stringify(updated));
       return updated;
     });
   }
@@ -3168,6 +3200,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         userPosts,
         myStory,
         postComments,
+        postLikes,
+        postSaves,
+        togglePostLike,
+        togglePostSave,
         isPremium,
         premiumUntil,
         founderCount,
