@@ -47,7 +47,7 @@ export const VIBE_OPTIONS: VibeOption[] = [
     emoji: "✨",
     title: "Spark",
     meaning: "You stood out",
-    purpose: "A stronger signal that the duo caught their attention.",
+    purpose: "A stronger signal that the duo caught your attention.",
   },
   {
     id: "handshake",
