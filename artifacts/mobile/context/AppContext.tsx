@@ -137,9 +137,19 @@ export interface UserPost {
   timestamp: string;
 }
 
+export interface StoryCard {
+  quote: string;
+  author: string;
+  venue?: string;
+  colors: [string, string];
+}
+
 export interface StorySegment {
   id: string;
-  media: { uri: string; kind: "image" | "video" };
+  /** Media-backed segment. Omitted for branded text cards. */
+  media?: { uri: string; kind: "image" | "video" };
+  /** Branded quote card, used when reposting a post that has no media. */
+  card?: StoryCard;
   caption?: string;
   timestamp: string;
 }
@@ -265,6 +275,7 @@ const STORAGE_KEYS = {
   POST_COMMENTS: "@duodate:postComments",
   POST_LIKES:    "@duodate:postLikes",
   POST_SAVES:    "@duodate:postSaves",
+  POST_SHARES:   "@duodate:postShares",
   CREDENTIALS:   "@duodate:credentials",
   PASSWORD_FPS:  "@duodate:passwordFingerprints",
   USAGE:         "@duodate:usage",
@@ -533,10 +544,13 @@ interface AppContextType {
   addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" }; mediaItems?: { uri: string; kind: "image" | "video" }[]; mentions?: PostMention[] }) => void;
   removeUserPost: (id: string) => void;
   addStorySegment: (media: { uri: string; kind: "image" | "video" }, caption?: string) => void;
+  addStoryCard: (card: StoryCard, caption?: string) => void;
   removeStorySegment: (id: string) => void;
   addPostComment: (postId: string, text: string) => void;
   togglePostLike: (postId: string) => void;
   togglePostSave: (postId: string) => void;
+  postShares: Record<string, number>;
+  recordPostShare: (postId: string) => void;
   // Follow system
   following: string[];
   isFollowing: (coupleId: string) => boolean;
@@ -913,6 +927,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [postComments, setPostComments] = useState<Record<string, PostComment[]>>({});
   const [postLikes, setPostLikes] = useState<string[]>([]);
   const [postSaves, setPostSaves] = useState<string[]>([]);
+  const [postShares, setPostShares] = useState<Record<string, number>>({});
   const [usage, setUsage] = useState<Usage>(freshUsage());
   // Synchronous mirror of `usage` so back-to-back limit checks (e.g. rapid taps)
   // read the freshest counts and stay atomic — React state alone lags a tick.
@@ -994,7 +1009,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr, photosStr,
         photoCaptionsStr,
         circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr, myStoryStr, postCommentsStr,
-        houseChatStr, postLikesStr, postSavesStr,
+        houseChatStr, postLikesStr, postSavesStr, postSharesStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.CONVERSATIONS),
         AsyncStorage.getItem(STORAGE_KEYS.STREAK),
@@ -1012,6 +1027,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.HOUSE_CHAT),
         AsyncStorage.getItem(STORAGE_KEYS.POST_LIKES),
         AsyncStorage.getItem(STORAGE_KEYS.POST_SAVES),
+        AsyncStorage.getItem(STORAGE_KEYS.POST_SHARES),
       ]);
 
       // profile, liked, passed, matches and following are server-owned now and
@@ -1042,6 +1058,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (postCommentsStr) setPostComments(JSON.parse(postCommentsStr));
       if (postLikesStr) setPostLikes(JSON.parse(postLikesStr));
       if (postSavesStr) setPostSaves(JSON.parse(postSavesStr));
+      if (postSharesStr) setPostShares(JSON.parse(postSharesStr));
 
       const [sentVibesStr, receivedVibesStr, earnedBadgesStr, blockedStr, removedFollowersStr] =
         await Promise.all([
@@ -1880,6 +1897,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     bumpUsage((u) => ({ ...u, stories: u.stories + 1 }));
   }
 
+  function addStoryCard(card: StoryCard, caption?: string) {
+    const trimmed = caption?.trim();
+    const segment: StorySegment = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+      card,
+      ...(trimmed ? { caption: trimmed } : {}),
+      timestamp: new Date().toISOString(),
+    };
+    setMyStory((prev) => {
+      const live = prev.filter((s) => Date.now() - new Date(s.timestamp).getTime() < STORY_TTL_MS);
+      const updated = [segment, ...live];
+      AsyncStorage.setItem(STORAGE_KEYS.MY_STORY, JSON.stringify(updated));
+      return updated;
+    });
+    bumpUsage((u) => ({ ...u, stories: u.stories + 1 }));
+  }
+
   function removeStorySegment(id: string) {
     setMyStory((prev) => {
       const updated = prev.filter((s) => s.id !== id);
@@ -1920,6 +1954,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ? prev.filter((id) => id !== postId)
         : [postId, ...prev];
       AsyncStorage.setItem(STORAGE_KEYS.POST_SAVES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function recordPostShare(postId: string) {
+    setPostShares((prev) => {
+      const updated = { ...prev, [postId]: (prev[postId] ?? 0) + 1 };
+      AsyncStorage.setItem(STORAGE_KEYS.POST_SHARES, JSON.stringify(updated));
       return updated;
     });
   }
@@ -3204,6 +3246,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         postSaves,
         togglePostLike,
         togglePostSave,
+        postShares,
+        recordPostShare,
+        addStoryCard,
         isPremium,
         premiumUntil,
         founderCount,

@@ -55,7 +55,7 @@ export default function MyStoryViewer({ segments, authorName, visible, onClose, 
   }, [visible]);
 
   const current = ordered[idx];
-  const isVideo = current?.media.kind === "video";
+  const isVideo = current?.media?.kind === "video";
 
   // Images auto-advance; videos wait for a tap (so the clip can play through).
   useEffect(() => {
@@ -132,20 +132,44 @@ export default function MyStoryViewer({ segments, authorName, visible, onClose, 
   return (
     <Modal visible={visible} animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.root}>
-        {/* Media */}
+        {/* Media (or branded quote card for media-less reposts) */}
         <View style={StyleSheet.absoluteFill}>
-          <MediaView
-            key={current.id}
-            uri={current.media.uri}
-            kind={current.media.kind}
-            style={styles.media}
-            contentFit="contain"
-            autoPlay
-            loop={false}
-            paused={paused}
-            controls={false}
-            onEnd={advance}
-          />
+          {current.card ? (
+            <LinearGradient
+              colors={current.card.colors}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.cardFill}
+            >
+              <Feather name="message-circle" size={30} color="rgba(255,255,255,0.85)" />
+              <Text style={styles.cardQuote} numberOfLines={8}>
+                {current.card.quote ? `“${current.card.quote}”` : "Shared a moment"}
+              </Text>
+              {current.card.venue ? (
+                <View style={styles.cardVenueRow}>
+                  <Feather name="map-pin" size={13} color="rgba(255,255,255,0.9)" />
+                  <Text style={styles.cardVenue}>{current.card.venue}</Text>
+                </View>
+              ) : null}
+              <Text style={styles.cardAuthor}>{current.card.author}</Text>
+              <View style={styles.cardBrand}>
+                <Text style={styles.cardBrandText}>DuoDate</Text>
+              </View>
+            </LinearGradient>
+          ) : current.media ? (
+            <MediaView
+              key={current.id}
+              uri={current.media.uri}
+              kind={current.media.kind}
+              style={styles.media}
+              contentFit="contain"
+              autoPlay
+              loop={false}
+              paused={paused}
+              controls={false}
+              onEnd={advance}
+            />
+          ) : null}
         </View>
 
         {/* Top scrim for legibility */}
@@ -251,6 +275,32 @@ export default function MyStoryViewer({ segments, authorName, visible, onClose, 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
   media: { width: "100%", height: "100%", borderRadius: 0, aspectRatio: undefined as any },
+  cardFill: {
+    width: "100%", height: "100%",
+    alignItems: "center", justifyContent: "center",
+    paddingHorizontal: 34, gap: 18,
+  },
+  cardQuote: {
+    fontSize: 24, lineHeight: 33, fontFamily: "Inter_600SemiBold",
+    color: "#fff", textAlign: "center",
+    textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6,
+  },
+  cardVenueRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  cardVenue: {
+    fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.95)",
+  },
+  cardAuthor: {
+    fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff",
+    marginTop: 4, opacity: 0.95,
+  },
+  cardBrand: {
+    position: "absolute", bottom: 42, alignSelf: "center",
+    paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999,
+    backgroundColor: "rgba(0,0,0,0.28)",
+  },
+  cardBrandText: {
+    fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: 0.5,
+  },
   topScrim: { position: "absolute", top: 0, left: 0, right: 0, height: 160 },
   progressRow: { flexDirection: "row", gap: 4, paddingHorizontal: 12, marginBottom: 10 },
   progressTrack: {

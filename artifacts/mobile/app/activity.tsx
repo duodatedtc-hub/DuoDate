@@ -11,6 +11,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PageHeader from "@/components/PageHeader";
+import PostViewer, { type ViewerItem } from "@/components/PostViewer";
+import PostComments from "@/components/PostComments";
+import ShareSheet from "@/components/ShareSheet";
 import { useApp } from "@/context/AppContext";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage } from "@/data/imageAssets";
@@ -23,8 +26,23 @@ type Tab = "liked" | "saved";
 export default function ActivityScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { postLikes, postSaves } = useApp();
+  const {
+    postLikes,
+    postSaves,
+    togglePostLike,
+    togglePostSave,
+    matches,
+    postComments,
+    addPostComment,
+    profile,
+    isFollowing,
+    followCouple,
+    unfollowCouple,
+  } = useApp();
   const [tab, setTab] = useState<Tab>("liked");
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [sharePost, setSharePost] = useState<FeedPost | null>(null);
+  const [commentsPost, setCommentsPost] = useState<{ id: string; title: string } | null>(null);
 
   const feedById = useMemo(
     () => new Map(FEED_POSTS.map((p) => [p.id, p])),
@@ -42,6 +60,25 @@ export default function ActivityScreen() {
   );
 
   const posts = tab === "liked" ? likedPosts : savedPosts;
+
+  const likedSet = useMemo(() => new Set(postLikes), [postLikes]);
+  const savedSet = useMemo(() => new Set(postSaves), [postSaves]);
+  const viewerItems = useMemo<ViewerItem[]>(
+    () => posts.map((post) => ({ kind: "feed" as const, post })),
+    [posts],
+  );
+
+  const myName = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
+
+  function handleToggleFollow(coupleId: string) {
+    if (isFollowing(coupleId)) unfollowCouple(coupleId);
+    else followCouple(coupleId);
+  }
+
+  function handleRemove(id: string) {
+    if (tab === "liked") togglePostLike(id);
+    else togglePostSave(id);
+  }
 
   return (
     <View style={s.container}>
@@ -126,12 +163,12 @@ export default function ActivityScreen() {
               </Text>
             </View>
           ) : (
-            posts.map((post) => (
+            posts.map((post, index) => (
               <TouchableOpacity
                 key={post.id}
                 style={s.postRow}
                 activeOpacity={0.75}
-                onPress={() => router.push(`/couple/${post.coupleId}` as any)}
+                onPress={() => setViewerIndex(index)}
               >
                 {post.couplePhotoUrl ? (
                   <Image source={coupleImage(post.couplePhotoUrl)!} style={s.postAvatar} />
@@ -156,11 +193,49 @@ export default function ActivityScreen() {
                     </View>
                   ) : null}
                 </View>
+                <TouchableOpacity
+                  style={s.removeBtn}
+                  activeOpacity={0.7}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  onPress={() => handleRemove(post.id)}
+                >
+                  <Feather name="x" size={16} color={BORDER} />
+                </TouchableOpacity>
               </TouchableOpacity>
             ))
           )}
         </View>
       </ScrollView>
+
+      <PostViewer
+        visible={viewerIndex !== null}
+        items={viewerItems}
+        initialIndex={viewerIndex ?? 0}
+        onClose={() => setViewerIndex(null)}
+        postLikes={likedSet}
+        postSaves={savedSet}
+        matches={matches}
+        postComments={postComments}
+        myName={myName}
+        myPhoto={profile?.profilePhoto}
+        isFollowing={isFollowing}
+        onToggleLike={togglePostLike}
+        onToggleSave={togglePostSave}
+        onToggleFollow={handleToggleFollow}
+        onOpenComments={(id, title) => setCommentsPost({ id, title })}
+        onShare={(post) => setSharePost(post)}
+        onProfilePress={(coupleId) => router.push(`/couple/${coupleId}` as any)}
+      />
+
+      <ShareSheet post={sharePost} onClose={() => setSharePost(null)} />
+
+      <PostComments
+        visible={commentsPost !== null}
+        onClose={() => setCommentsPost(null)}
+        comments={commentsPost ? postComments[commentsPost.id] ?? [] : []}
+        coupleNames={commentsPost?.title ?? ""}
+        onAdd={(text) => commentsPost && addPostComment(commentsPost.id, text)}
+      />
     </View>
   );
 }
@@ -263,4 +338,14 @@ const s = StyleSheet.create({
   },
   venueRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
   venueText: { fontSize: 12, fontFamily: "Inter_500Medium", color: BORDER, opacity: 0.7 },
+  removeBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#FFFFFF",
+  },
 });
