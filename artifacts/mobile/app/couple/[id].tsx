@@ -158,7 +158,7 @@ export default function CoupleDetailScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
-    profile, matches, liked, likeCouple, passCouple, unmatch, couples,
+    profile, matches, liked, passCouple, unmatch, couples,
     photos, photoCaptions,
     isPremium, remaining, promptUpgrade,
     isFollowing, followCouple, unfollowCouple, sendVibe, blockCouple, reportCouple,
@@ -299,26 +299,18 @@ export default function CoupleDetailScreen() {
     : tier === "mid" ? "#248B3E"
     : "#B3622E";
 
-  function handleLike() {
-    if (!isPremium && remaining.swipes <= 0) {
+  function handleOpenChat() {
+    if (!isPremium) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       promptUpgrade({
-        title: "That's all for today",
+        title: "Open chat ✦",
         message:
-          "You've reached your 25 daily Discover swipes. Upgrade to DuoDate Premium for unlimited swiping — or check back tomorrow.",
+          "Messaging a duo directly is a DuoDate Premium feature. Upgrade to open a chat with any duo without matching first.",
       });
       return;
     }
-    if (!isPremium && remaining.likes <= 0) {
-      promptUpgrade({
-        title: "Out of likes for today",
-        message:
-          "Free members can send 10 likes a day. Upgrade to DuoDate Premium for unlimited likes.",
-      });
-      return;
-    }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    likeCouple(id ?? "");
-    router.back();
+    Haptics.selectionAsync();
+    router.push(`/chat/${id}`);
   }
 
   function handlePass() {
@@ -639,10 +631,10 @@ export default function CoupleDetailScreen() {
           </View>
         ) : (
           <View style={s.actionRow}>
-            <TouchableOpacity style={s.primaryBtn} onPress={handleLike} activeOpacity={0.85}>
+            <TouchableOpacity style={s.primaryBtn} onPress={handleOpenChat} activeOpacity={0.85}>
               <View style={s.primaryBtnGrad}>
-                <Feather name="heart" size={15} color="#fff" />
-                <Text style={s.primaryBtnText}>Connect</Text>
+                <Feather name="message-circle" size={15} color="#fff" />
+                <Text style={s.primaryBtnText}>Open chat</Text>
               </View>
             </TouchableOpacity>
             <TouchableOpacity style={s.secondaryBtn} onPress={handleVibePress} activeOpacity={0.7}>
