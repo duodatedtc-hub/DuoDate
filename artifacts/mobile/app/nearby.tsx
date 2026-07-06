@@ -22,7 +22,7 @@ import {
   type ViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
+import Svg, { Circle, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { getBusiness } from "@/data/businessData";
@@ -980,6 +980,28 @@ const BUILDINGS: { x: number; y: number; w: number; h: number }[] = [
   { x: 0.12, y: 0.79, w: 0.1, h: 0.06 },
 ];
 
+// Tree dots dotted inside the two parks (fractions of the map).
+const PARK_TREES: { x: number; y: number; r: number }[] = [
+  { x: 0.11, y: 0.15, r: 5 },
+  { x: 0.17, y: 0.2, r: 4 },
+  { x: 0.24, y: 0.16, r: 5 },
+  { x: 0.28, y: 0.24, r: 4 },
+  { x: 0.14, y: 0.26, r: 4 },
+  { x: 0.68, y: 0.68, r: 5 },
+  { x: 0.76, y: 0.72, r: 4 },
+  { x: 0.84, y: 0.68, r: 5 },
+  { x: 0.72, y: 0.78, r: 4 },
+  { x: 0.88, y: 0.78, r: 4 },
+];
+
+// South London neighbourhood labels sprinkled across the map.
+const NEIGHBOURHOODS: { name: string; x: number; y: number }[] = [
+  { name: "Brixton", x: 0.22, y: 0.4 },
+  { name: "Peckham", x: 0.74, y: 0.34 },
+  { name: "Clapham", x: 0.28, y: 0.72 },
+  { name: "Dulwich", x: 0.78, y: 0.5 },
+];
+
 /** Stylized map view — plots nearby activity as pins on an illustrated street map. */
 function NearbyMap({
   list,
@@ -1060,6 +1082,11 @@ function NearbyMap({
             <Rect x={w * 0.06} y={h * 0.1} width={w * 0.26} height={h * 0.2} rx={16} fill="#D4E7C4" />
             <Rect x={w * 0.62} y={h * 0.62} width={w * 0.32} height={h * 0.24} rx={18} fill="#D4E7C4" />
 
+            {/* Park trees */}
+            {PARK_TREES.map((t, i) => (
+              <Circle key={`tree-${i}`} cx={w * t.x} cy={h * t.y} r={t.r} fill="#A9CF86" />
+            ))}
+
             {/* Pond */}
             <Circle cx={w * 0.19} cy={h * 0.19} r={Math.min(w, h) * 0.05} fill="#B7D6EC" />
 
@@ -1085,6 +1112,14 @@ function NearbyMap({
               strokeLinecap="round"
             />
 
+            {/* Street casing (depth) */}
+            {[0.2, 0.42, 0.64, 0.86].map((f) => (
+              <Line key={`hlc-${f}`} x1={0} y1={h * f} x2={w} y2={h * f} stroke="#D3DCCF" strokeWidth={11} strokeLinecap="round" />
+            ))}
+            {[0.16, 0.38, 0.6, 0.82].map((f) => (
+              <Line key={`vlc-${f}`} x1={w * f} y1={0} x2={w * f} y2={h} stroke="#D3DCCF" strokeWidth={11} strokeLinecap="round" />
+            ))}
+
             {/* Streets */}
             {[0.2, 0.42, 0.64, 0.86].map((f) => (
               <Line key={`hl-${f}`} x1={0} y1={h * f} x2={w} y2={h * f} stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" />
@@ -1094,9 +1129,28 @@ function NearbyMap({
             ))}
             <Line x1={0} y1={h * 0.02} x2={w} y2={h * 0.72} stroke="#F4F1E8" strokeWidth={9} strokeLinecap="round" />
 
+            {/* Bridge over the river */}
+            <Line x1={w * 0.38} y1={h * 0.34} x2={w * 0.38} y2={h * 0.46} stroke="#CBBE9B" strokeWidth={13} strokeLinecap="round" />
+            <Line x1={w * 0.38} y1={h * 0.34} x2={w * 0.38} y2={h * 0.46} stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" />
+
             {/* Main-road centre lines */}
             <Line x1={0} y1={h * 0.42} x2={w} y2={h * 0.42} stroke="#F2C94C" strokeWidth={1.5} strokeDasharray="8 11" />
             <Line x1={w * 0.38} y1={0} x2={w * 0.38} y2={h} stroke="#F2C94C" strokeWidth={1.5} strokeDasharray="8 11" />
+
+            {/* Neighbourhood labels */}
+            {NEIGHBOURHOODS.map((n) => (
+              <SvgText
+                key={n.name}
+                x={w * n.x}
+                y={h * n.y}
+                fill="rgba(0,0,0,0.28)"
+                fontSize={11}
+                fontWeight="600"
+                textAnchor="middle"
+              >
+                {n.name}
+              </SvgText>
+            ))}
             {bands.map((f) => (
               <Circle
                 key={`ring-${f}`}
