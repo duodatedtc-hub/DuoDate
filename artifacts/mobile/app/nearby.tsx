@@ -5,6 +5,8 @@ import { useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Animated,
+  Easing,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -966,6 +968,18 @@ function LightboxVideo({ source, active }: { source: number | string; active: bo
   return <VideoView player={player} style={styles.lightboxImg} contentFit="contain" nativeControls />;
 }
 
+// Deterministic building footprints (fractions of the map) — pure texture.
+const BUILDINGS: { x: number; y: number; w: number; h: number }[] = [
+  { x: 0.4, y: 0.07, w: 0.12, h: 0.07 },
+  { x: 0.55, y: 0.11, w: 0.1, h: 0.06 },
+  { x: 0.08, y: 0.5, w: 0.13, h: 0.08 },
+  { x: 0.24, y: 0.57, w: 0.1, h: 0.07 },
+  { x: 0.7, y: 0.28, w: 0.14, h: 0.09 },
+  { x: 0.84, y: 0.17, w: 0.1, h: 0.07 },
+  { x: 0.44, y: 0.79, w: 0.12, h: 0.08 },
+  { x: 0.12, y: 0.79, w: 0.1, h: 0.06 },
+];
+
 /** Stylized map view — plots nearby activity as pins on an illustrated street map. */
 function NearbyMap({
   list,
@@ -987,6 +1001,24 @@ function NearbyMap({
   onComment: (act: NearbyActivity) => void;
 }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
+
+  // Gentle radar pulse under the "You" marker.
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(pulse, {
+        toValue: 1,
+        duration: 2400,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  const pulseScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 2.3] });
+  const pulseOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] });
+
   const { w, h } = size;
   const cx = w / 2;
   const cy = h * 0.46;
@@ -1023,8 +1055,28 @@ function NearbyMap({
           {/* Illustrated map background */}
           <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
             <Rect x={0} y={0} width={w} height={h} fill="#E9F0E8" />
+
+            {/* Parks */}
             <Rect x={w * 0.06} y={h * 0.1} width={w * 0.26} height={h * 0.2} rx={16} fill="#D4E7C4" />
             <Rect x={w * 0.62} y={h * 0.62} width={w * 0.32} height={h * 0.24} rx={18} fill="#D4E7C4" />
+
+            {/* Pond */}
+            <Circle cx={w * 0.19} cy={h * 0.19} r={Math.min(w, h) * 0.05} fill="#B7D6EC" />
+
+            {/* Building blocks (texture) */}
+            {BUILDINGS.map((b, i) => (
+              <Rect
+                key={`bld-${i}`}
+                x={w * b.x}
+                y={h * b.y}
+                width={w * b.w}
+                height={h * b.h}
+                rx={4}
+                fill={i % 2 ? "#E5E0D3" : "#DCE4D7"}
+              />
+            ))}
+
+            {/* River */}
             <Path
               d={`M ${-10} ${h * 0.24} Q ${w * 0.4} ${h * 0.34} ${w * 0.55} ${h * 0.6} T ${w + 10} ${h * 0.92}`}
               stroke="#B7D6EC"
@@ -1032,6 +1084,8 @@ function NearbyMap({
               fill="none"
               strokeLinecap="round"
             />
+
+            {/* Streets */}
             {[0.2, 0.42, 0.64, 0.86].map((f) => (
               <Line key={`hl-${f}`} x1={0} y1={h * f} x2={w} y2={h * f} stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" />
             ))}
@@ -1039,6 +1093,10 @@ function NearbyMap({
               <Line key={`vl-${f}`} x1={w * f} y1={0} x2={w * f} y2={h} stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" />
             ))}
             <Line x1={0} y1={h * 0.02} x2={w} y2={h * 0.72} stroke="#F4F1E8" strokeWidth={9} strokeLinecap="round" />
+
+            {/* Main-road centre lines */}
+            <Line x1={0} y1={h * 0.42} x2={w} y2={h * 0.42} stroke="#F2C94C" strokeWidth={1.5} strokeDasharray="8 11" />
+            <Line x1={w * 0.38} y1={0} x2={w * 0.38} y2={h} stroke="#F2C94C" strokeWidth={1.5} strokeDasharray="8 11" />
             {bands.map((f) => (
               <Circle
                 key={`ring-${f}`}
@@ -1065,7 +1123,13 @@ function NearbyMap({
           ))}
 
           {/* You marker */}
-          <View style={[mp.youPulse, { left: cx - 28, top: cy - 28 }]} pointerEvents="none" />
+          <Animated.View
+            style={[
+              mp.youPulse,
+              { left: cx - 28, top: cy - 28, opacity: pulseOpacity, transform: [{ scale: pulseScale }] },
+            ]}
+            pointerEvents="none"
+          />
           <View style={[mp.you, { left: cx - 10, top: cy - 10 }]} pointerEvents="none" />
           <View style={[mp.youLabelWrap, { left: cx - 40, top: cy + 12 }]} pointerEvents="none">
             <Text style={mp.youLabel}>You</Text>
@@ -1089,6 +1153,11 @@ function NearbyMap({
               >
                 <View style={[mp.pin, { backgroundColor: color }, sel && mp.pinSel]}>
                   <Feather name={isMine ? "user" : meta.icon} size={17} color="#fff" />
+                  {!isMine ? (
+                    <View style={mp.pinBadge}>
+                      <Text style={mp.pinBadgeText}>{a.actor.name.charAt(0)}</Text>
+                    </View>
+                  ) : null}
                 </View>
                 <View style={[mp.pinTip, { borderTopColor: color }]} />
               </TouchableOpacity>
@@ -1108,6 +1177,18 @@ function NearbyMap({
           <View style={mp.note} pointerEvents="none">
             <Feather name="info" size={11} color="rgba(0,0,0,0.5)" />
             <Text style={mp.noteText}>Approximate locations</Text>
+          </View>
+
+          {/* Live nearby count */}
+          <View style={mp.countPill} pointerEvents="none">
+            <View style={mp.countDot} />
+            <Text style={mp.countText}>{list.filter((a) => a.actor.id !== "me").length} nearby now</Text>
+          </View>
+
+          {/* Compass */}
+          <View style={mp.compass} pointerEvents="none">
+            <Feather name="navigation" size={15} color={PURPLE} />
+            <Text style={mp.compassN}>N</Text>
           </View>
 
           {/* Selected preview card */}
@@ -1263,6 +1344,21 @@ const mp = StyleSheet.create({
     elevation: 5,
   },
   pinSel: { transform: [{ scale: 1.18 }], borderColor: "#FFD36B" },
+  pinBadge: {
+    position: "absolute",
+    top: -3,
+    right: -3,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 3,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: BORDER,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pinBadgeText: { fontSize: 9, fontFamily: "Inter_700Bold", color: "#000" },
   pinTip: {
     width: 0,
     height: 0,
@@ -1286,6 +1382,42 @@ const mp = StyleSheet.create({
     borderRadius: 20,
   },
   noteText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
+  countPill: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  countDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#248B3E" },
+  countText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#000" },
+  compass: {
+    position: "absolute",
+    bottom: 14,
+    left: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    borderWidth: 1,
+    borderColor: BORDER,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  compassN: {
+    position: "absolute",
+    top: 3,
+    fontSize: 8,
+    fontFamily: "Inter_700Bold",
+    color: PURPLE,
+  },
   emptyWrap: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", padding: 30 },
   emptyCard: {
     alignItems: "center",
