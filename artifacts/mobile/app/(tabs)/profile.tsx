@@ -656,7 +656,7 @@ export default function ProfileScreen() {
           {[
             { value: postCount,          label: "Posts",     onPress: undefined as undefined | (() => void) },
             { value: vibeCount,          label: "Vibes",     onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
-            { value: circleRooms.length, label: "Circles",   onPress: () => { Haptics.selectionAsync(); router.push("/(tabs)/circles" as any); } },
+            { value: circleRooms.length, label: "Circles",   onPress: () => { Haptics.selectionAsync(); router.push("/circles" as any); } },
             { value: bookings.length,    label: "DuoDates",  onPress: () => { Haptics.selectionAsync(); router.push("/passport" as any); } },
           ].map((stat) => (
             <TouchableOpacity
@@ -1241,7 +1241,7 @@ export default function ProfileScreen() {
               {circleRooms.length === 0 && (
                 <TouchableOpacity
                   style={[s.vibesRow, { justifyContent: "center" }]}
-                  onPress={() => { setCirclesVisible(false); router.push("/(tabs)/circles" as any); }}
+                  onPress={() => { setCirclesVisible(false); router.push("/circles" as any); }}
                   activeOpacity={0.7}
                 >
                   <Feather name="compass" size={16} color="#4C29B3" />

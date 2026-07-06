@@ -87,9 +87,14 @@ export default function CirclesScreen() {
       {/* Header */}
       <View style={[ss.header, { paddingTop: topPad }]}>
         <View style={ss.headerInner}>
-          <View>
-            <Text style={ss.headerTitle}>Circles</Text>
-            <Text style={ss.headerSub}>Expand your circle</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1 }}>
+            <TouchableOpacity style={ss.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
+              <Feather name="arrow-left" size={20} color="#000000" />
+            </TouchableOpacity>
+            <View>
+              <Text style={ss.headerTitle}>Circles</Text>
+              <Text style={ss.headerSub}>Expand your circle</Text>
+            </View>
           </View>
           <TouchableOpacity style={ss.createBtn} onPress={openCreate} activeOpacity={0.85}>
             <View style={ss.createBtnContent}>
@@ -374,6 +379,16 @@ const ss = StyleSheet.create({
   // Header
   header: { paddingHorizontal: 20, paddingBottom: 7, backgroundColor: "#FFFFFF" },
   headerInner: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 2 },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#000000",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   headerTitle: { fontSize: 26, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.5 },
   headerSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: 2 },
   createBtn: { borderRadius: 14, overflow: "hidden" },

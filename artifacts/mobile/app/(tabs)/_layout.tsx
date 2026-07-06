@@ -19,9 +19,9 @@ function NativeTabLayout() {
         <Icon sf={{ default: "safari", selected: "safari.fill" }} />
         <Label>Discover</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="circles">
-        <Icon sf={{ default: "person.3", selected: "person.3.fill" }} />
-        <Label>Circles</Label>
+      <NativeTabs.Trigger name="recommendations">
+        <Icon sf={{ default: "sparkles", selected: "sparkles" }} />
+        <Label>For You</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="experiences">
         <Icon sf={{ default: "star", selected: "star.fill" }} />
@@ -108,14 +108,14 @@ function ClassicTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="circles"
+        name="recommendations"
         options={{
-          title: "Circles",
+          title: "For You",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="person.3" tintColor={color} size={24} />
+              <SymbolView name="sparkles" tintColor={color} size={24} />
             ) : (
-              <Feather name="users" size={22} color={color} />
+              <Feather name="thumbs-up" size={22} color={color} />
             ),
         }}
       />

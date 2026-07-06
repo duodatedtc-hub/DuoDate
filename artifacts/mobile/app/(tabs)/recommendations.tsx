@@ -406,7 +406,7 @@ export default function RecommendationsScreen() {
 
   return (
     <View style={styles.container}>
-      <PageHeader title="Local Recommendations" subtitle="Curated by the DuoDate community" />
+      <PageHeader title="Local Recommendations" subtitle="Curated by the DuoDate community" showBack={false} />
 
       {/* Category filter */}
       <ScrollView

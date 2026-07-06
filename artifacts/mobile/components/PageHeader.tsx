@@ -7,9 +7,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function PageHeader({
   title,
   subtitle,
+  showBack = true,
 }: {
   title: string;
   subtitle?: string;
+  showBack?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -17,9 +19,11 @@ export default function PageHeader({
 
   return (
     <View style={[h.header, { paddingTop: topPad + 8 }]}>
-      <TouchableOpacity style={h.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-        <Feather name="arrow-left" size={20} color="#000000" />
-      </TouchableOpacity>
+      {showBack ? (
+        <TouchableOpacity style={h.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
+          <Feather name="arrow-left" size={20} color="#000000" />
+        </TouchableOpacity>
+      ) : null}
       <View style={{ flex: 1 }}>
         <Text style={h.title} numberOfLines={1}>{title}</Text>
         {subtitle ? <Text style={h.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
