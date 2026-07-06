@@ -159,7 +159,7 @@ export default function CoupleDetailScreen() {
   const router = useRouter();
   const {
     profile, matches, liked, passCouple, unmatch, couples,
-    photos, photoCaptions,
+    photos, photoCaptions, userPosts,
     isPremium, remaining, promptUpgrade,
     isFollowing, followCouple, unfollowCouple, sendVibe, blockCouple, reportCouple,
     hasVibed, removeVibe,
@@ -212,12 +212,22 @@ export default function CoupleDetailScreen() {
     // Self-preview mirrors the owner's real uploaded media so the preview is
     // accurate, rather than showing stock placeholder photos.
     if (isSelf) {
-      return photos.map((uri) => ({
-        key: uri,
-        source: { uri },
-        video: isVideoUri(uri),
-        caption: photoCaptions[uri],
-      }));
+      // Feed posts (newest first) sit alongside gallery photos, mirroring the
+      // Instagram-style grid on the owner's own profile tab.
+      return [
+        ...userPosts.map((p) => ({
+          key: p.id,
+          source: { uri: p.media.uri },
+          video: p.media.kind === "video",
+          caption: p.caption || undefined,
+        })),
+        ...photos.map((uri) => ({
+          key: uri,
+          source: { uri },
+          video: isVideoUri(uri),
+          caption: photoCaptions[uri],
+        })),
+      ];
     }
     // Other duos: deterministic mock venue gallery seeded by their cover photo.
     const venues = ["venue_1", "venue_2", "venue_3", "venue_4", "venue_5"];
@@ -226,7 +236,7 @@ export default function CoupleDetailScreen() {
     const rotated = [...venues.slice(start), ...venues.slice(0, start)];
     const keys = [couple.photoUrl, ...rotated].filter(Boolean) as string[];
     return keys.map((k) => ({ key: k, source: resolveMedia(k), video: false }));
-  }, [couple, isSelf, photos, photoCaptions, couples, resolveMedia]);
+  }, [couple, isSelf, photos, photoCaptions, userPosts, couples, resolveMedia]);
 
   // Deterministic, per-couple status badges (other duos — never "earned" dates).
   const coupleBadges = React.useMemo(() => {

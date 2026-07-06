@@ -101,6 +101,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const {
     profile, matches, couples, photos, photoCaptions, addPhoto, removePhoto, updateProfile,
+    userPosts, removeUserPost,
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
     bookings, setMatchingInterests, businessPosts,
@@ -151,19 +152,33 @@ export default function ProfileScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const placeholderAvatar = coupleImage("couple_1")!;
-  const gridItems = photos.map((uri) => ({
-    key: uri,
-    source: { uri },
-    video: isVideoUri(uri),
-    real: true,
-    caption: photoCaptions[uri],
-  }));
+  // Instagram-style grid: feed posts (newest first) sit alongside gallery photos.
+  const gridItems = [
+    ...userPosts.map((p) => ({
+      key: p.id,
+      source: { uri: p.media.uri },
+      video: p.media.kind === "video",
+      real: true,
+      caption: p.caption || undefined,
+      type: "post" as const,
+      removeId: p.id,
+    })),
+    ...photos.map((uri) => ({
+      key: uri,
+      source: { uri },
+      video: isVideoUri(uri),
+      real: true,
+      caption: photoCaptions[uri],
+      type: "photo" as const,
+      removeId: uri,
+    })),
+  ];
 
   if (!profile) return null;
 
   const initials =
     (profile.name1?.[0]?.toUpperCase() ?? "") + (profile.name2?.[0]?.toUpperCase() ?? "");
-  const postCount = photos.length;
+  const postCount = userPosts.length + photos.length;
   const vibeCount = matches.length;
   const vibedCouples = matches
     .map((mid) => couples.find((c) => c.id === mid))
@@ -389,6 +404,21 @@ export default function ProfileScreen() {
       destructive: true,
       onConfirm: () => removePhoto(uri),
     });
+  }
+
+  function handleLongPressGridItem(item: { type: "post" | "photo"; removeId: string }) {
+    if (item.type === "post") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      confirmDialog({
+        title: "Delete Post",
+        message: "Remove this post from your feed and profile? This can't be undone.",
+        confirmText: "Delete",
+        destructive: true,
+        onConfirm: () => removeUserPost(item.removeId),
+      });
+      return;
+    }
+    handleLongPressMedia(item.removeId);
   }
 
   function handleSetting(label: string) {
@@ -1030,7 +1060,7 @@ export default function ProfileScreen() {
               key={item.key + i}
               style={s.mediaSlot}
               onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption })}
-              onLongPress={item.real ? () => handleLongPressMedia(item.key) : undefined}
+              onLongPress={item.real ? () => handleLongPressGridItem(item) : undefined}
               delayLongPress={400}
               activeOpacity={0.85}
             >
