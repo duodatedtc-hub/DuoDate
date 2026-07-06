@@ -9,6 +9,7 @@ import {
   Animated,
   FlatList,
   Image,
+  type ImageSourcePropType,
   KeyboardAvoidingView,
   Modal,
   PanResponder,
@@ -1127,7 +1128,23 @@ function UserPostCard({
   );
 }
 
+// Instagram-style aspect clamps so feed media fits its natural scale
+// (4:5 portrait .. 1.91:1 landscape) instead of a fixed crop.
+const FEED_MIN_RATIO = 0.8;
+const FEED_MAX_RATIO = 1.91;
+const clampFeedRatio = (r: number) =>
+  Math.min(Math.max(r, FEED_MIN_RATIO), FEED_MAX_RATIO);
+
+function FeedImageTile({ source, style }: { source: ImageSourcePropType; style: any }) {
+  const ratio = React.useMemo(() => {
+    const res = Image.resolveAssetSource(source as any);
+    return res?.width && res?.height ? clampFeedRatio(res.width / res.height) : 4 / 5;
+  }, [source]);
+  return <Image source={source} style={[style, { aspectRatio: ratio }]} resizeMode="cover" />;
+}
+
 function FeedVideoTile({ source, style, active }: { source: number; style: any; active: boolean }) {
+  const [ratio, setRatio] = useState(4 / 5);
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
@@ -1136,8 +1153,15 @@ function FeedVideoTile({ source, style, active }: { source: number; style: any; 
     if (active) player.play();
     else player.pause();
   }, [active, player]);
+  useEffect(() => {
+    const sub = player.addListener("sourceLoad", (payload) => {
+      const size = payload.availableVideoTracks?.[0]?.size;
+      if (size?.width && size?.height) setRatio(clampFeedRatio(size.width / size.height));
+    });
+    return () => sub.remove();
+  }, [player]);
   return (
-    <View style={[style, ss.feedVideoWrap]}>
+    <View style={[style, { aspectRatio: ratio }, ss.feedVideoWrap]}>
       <VideoView
         player={player}
         style={StyleSheet.absoluteFill}
@@ -1245,7 +1269,7 @@ function FeedPostCard({
           {post.mediaKind === "video" ? (
             <FeedVideoTile source={mediaVideo(post.mediaUrl)!} style={ss.postMedia} active={active} />
           ) : (
-            <Image source={mediaImage(post.mediaUrl)!} style={ss.postMedia} resizeMode="cover" />
+            <FeedImageTile source={mediaImage(post.mediaUrl)!} style={ss.postMedia} />
           )}
           {/* Venue overlay */}
           {post.venue && (
@@ -1632,7 +1656,7 @@ const ss = StyleSheet.create({
   // Media
   postMedia: {
     width: "100%",
-    aspectRatio: 3 / 4,
+    backgroundColor: "#ECE7F6",
   },
   feedVideoWrap: { overflow: "hidden", backgroundColor: "#fff" },
   mediaVenueOverlay: {
