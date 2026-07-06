@@ -37,6 +37,7 @@ export const FAITHS = [
   "Spiritual",
   "Taoism",
   "No faith",
+  "Other",
   PREFER_NOT,
 ];
 
