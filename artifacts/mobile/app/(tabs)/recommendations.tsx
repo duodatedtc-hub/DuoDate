@@ -496,7 +496,7 @@ export default function RecommendationsScreen() {
         <View style={styles.modalBackdrop}>
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
             <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Recommend a place</Text>
+            <Text style={styles.sheetTitle}>Interests &amp; Recommendations</Text>
             {isBusiness ? <Text style={styles.sheetSub}>Business posts appear as sponsored.</Text> : null}
             <ScrollView showsVerticalScrollIndicator={false}>
               <Text style={styles.inputLabel}>Name</Text>
