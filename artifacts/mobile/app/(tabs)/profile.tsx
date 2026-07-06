@@ -656,7 +656,7 @@ export default function ProfileScreen() {
           {[
             { value: postCount,          label: "Posts",     onPress: undefined as undefined | (() => void) },
             { value: vibeCount,          label: "Vibes",     onPress: () => { Haptics.selectionAsync(); setVibesVisible(true); } },
-            { value: circleRooms.length, label: "Circles",   onPress: () => { Haptics.selectionAsync(); setCirclesVisible(true); } },
+            { value: circleRooms.length, label: "Circles",   onPress: () => { Haptics.selectionAsync(); router.push("/(tabs)/circles" as any); } },
             { value: bookings.length,    label: "DuoDates",  onPress: () => { Haptics.selectionAsync(); router.push("/passport" as any); } },
           ].map((stat) => (
             <TouchableOpacity
