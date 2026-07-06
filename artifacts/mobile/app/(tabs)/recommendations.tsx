@@ -20,7 +20,6 @@ import {
   type ViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import {
   PRICE_OPTIONS,
@@ -147,6 +146,7 @@ export default function RecommendationsScreen() {
   // Full-screen reels feed (main view): one recommendation per page, up/down paging.
   const [activeId, setActiveId] = useState<string | null>(null);
   const [listH, setListH] = useState(0);
+  const [headerH, setHeaderH] = useState(72);
   const feedViewCfgRef = useRef({ itemVisiblePercentThreshold: 60 });
   const onFeedViewRef = useRef((info: { viewableItems: ViewToken[] }) => {
     const first = info.viewableItems[0];
@@ -410,33 +410,8 @@ export default function RecommendationsScreen() {
 
   return (
     <View style={styles.container}>
-      <PageHeader title="Local Recommendations" subtitle="Curated by the DuoDate community" showBack={false} />
-
-      {/* Category filter */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipRow}
-        style={{ flexGrow: 0 }}
-      >
-        {catChips.map((c) => {
-          const on = catFilter === c;
-          const color = c === "all" ? PURPLE : recommendCategoryMeta(c).color;
-          return (
-            <TouchableOpacity
-              key={c}
-              style={[styles.filterChip, on && { backgroundColor: color, borderColor: color }]}
-              onPress={() => setCatFilter(c)}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.filterChipText, on && { color: "#fff" }]}>{c === "all" ? "All" : c}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-
       {list.length === 0 ? (
-        <View style={[styles.empty, { flex: 1, justifyContent: "center" }]}>
+        <View style={[styles.empty, StyleSheet.absoluteFill, { justifyContent: "center" }]}>
           <Feather name="search" size={26} color={PURPLE} />
           <Text style={styles.emptyText}>
             No recommendations here yet. Tap + to add the first one.
@@ -446,7 +421,7 @@ export default function RecommendationsScreen() {
         <FlatList
           data={list}
           keyExtractor={(r) => r.id}
-          style={{ flex: 1 }}
+          style={StyleSheet.absoluteFill}
           onLayout={(e) => setListH(e.nativeEvent.layout.height)}
           pagingEnabled
           showsVerticalScrollIndicator={false}
@@ -462,7 +437,7 @@ export default function RecommendationsScreen() {
               r={r}
               height={listH}
               isActive={activeId === r.id}
-              topInset={insets.top}
+              topInset={insets.top + 6 + headerH + 8}
               bottomInset={insets.bottom + TAB_BAR_H}
               onLike={() => toggleRecommendationLike(r.id)}
               onSave={() => toggleRecommendationSave(r.id)}
@@ -480,6 +455,36 @@ export default function RecommendationsScreen() {
           )}
         />
       )}
+
+      {/* Floating header + category filter */}
+      <View
+        style={[styles.floatHeader, { top: insets.top + 6 }]}
+        pointerEvents="box-none"
+        onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}
+      >
+        <Text style={styles.floatTitle}>Interests &amp; Recommendations</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.floatChipRow}
+          style={styles.floatChipScroll}
+        >
+          {catChips.map((c) => {
+            const on = catFilter === c;
+            const color = c === "all" ? PURPLE : recommendCategoryMeta(c).color;
+            return (
+              <TouchableOpacity
+                key={c}
+                style={[styles.floatChip, on && { backgroundColor: color, borderColor: color }]}
+                onPress={() => setCatFilter(c)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.floatChipText, on && { color: "#fff" }]}>{c === "all" ? "All" : c}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       {/* FAB */}
       <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + TAB_BAR_H + 24 }]} onPress={openForm} activeOpacity={0.9}>
@@ -1031,6 +1036,30 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   filterChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000" },
+
+  // Full-screen floating header over the feed
+  floatHeader: { position: "absolute", left: 0, right: 0, zIndex: 20 },
+  floatTitle: {
+    marginHorizontal: 16,
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    color: "#fff",
+    letterSpacing: -0.4,
+    textShadowColor: "rgba(0,0,0,0.5)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
+  },
+  floatChipScroll: { flexGrow: 0, marginTop: 10 },
+  floatChipRow: { paddingHorizontal: 16, gap: 8 },
+  floatChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "rgba(255,255,255,0.92)",
+  },
+  floatChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000" },
 
   empty: { alignItems: "center", gap: 8, paddingVertical: 40, paddingHorizontal: 30 },
   emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", textAlign: "center" },

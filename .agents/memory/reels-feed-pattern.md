@@ -27,3 +27,11 @@ approach described in explore-feed-pattern.md for these three screens.
 - Business Feed specifics: compose form lives in a Modal launched by a FAB
   (business accounts only); gating unchanged (message hidden on own posts,
   edit only on own posts, like/comment/save open to all, poll voting intact).
+- Full-screen chrome pattern: page title + filter chips are an ABSOLUTE
+  overlay on top of the feed (`pointerEvents="box-none"` so gestures pass
+  through to the feed), NOT stacked above it in flow — mirror Discover. To keep
+  the card's top overlays (progress bar/sponsored/tap zones) from colliding
+  with that header, measure the header via `onLayout` and feed the height into
+  the card's `topInset` (`insets.top + gap + headerH`); never hard-code a magic
+  clearance number — architect flags fixed offsets as non-adaptive to font
+  scale / safe-area differences.
