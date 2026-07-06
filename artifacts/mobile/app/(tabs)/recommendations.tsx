@@ -43,6 +43,10 @@ const BORDER = "#000000";
 
 const GAP = 2;
 
+// Height the footer tab bar occupies above the bottom safe-area inset, so the
+// full-screen reels overlays (rail, info, FAB) clear it.
+const TAB_BAR_H = Platform.OS === "web" ? 64 : 49;
+
 const TAG_META: { key: keyof RecommendTags; label: string; icon: React.ComponentProps<typeof Feather>["name"] }[] = [
   { key: "familyFriendly", label: "Family friendly", icon: "smile" },
   { key: "dogFriendly", label: "Dog friendly", icon: "github" },
@@ -459,7 +463,7 @@ export default function RecommendationsScreen() {
               height={listH}
               isActive={activeId === r.id}
               topInset={insets.top}
-              bottomInset={insets.bottom}
+              bottomInset={insets.bottom + TAB_BAR_H}
               onLike={() => toggleRecommendationLike(r.id)}
               onSave={() => toggleRecommendationSave(r.id)}
               onFollow={() => toggleRecommendationFollow(r.id)}
@@ -478,7 +482,7 @@ export default function RecommendationsScreen() {
       )}
 
       {/* FAB */}
-      <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 24 }]} onPress={openForm} activeOpacity={0.9}>
+      <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + TAB_BAR_H + 24 }]} onPress={openForm} activeOpacity={0.9}>
         <Feather name="plus" size={24} color="#fff" />
       </TouchableOpacity>
 

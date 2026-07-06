@@ -525,7 +525,6 @@ export default function FeedScreen() {
         contentContainerStyle={ss.shortcutsContent}
       >
         {[
-          { label: "Recommendations", icon: "star", color: "#B3622E", route: "/recommendations" },
           { label: "Nearby", icon: "map-pin", color: "#E85D9E", route: "/nearby" },
           { label: "Weekly Challenge", icon: "flag", color: "#4C29B3", route: "/challenges" },
           { label: "Duo Connect", icon: "heart", color: "#4C29B3", route: "/duo-connect" },
