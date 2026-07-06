@@ -20,6 +20,7 @@ import {
   type ViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { getBusiness } from "@/data/businessData";
@@ -56,6 +57,16 @@ function shortDistance(km: number): string {
 
 function capitalize(s: string): string {
   return s.length ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+/** Small deterministic string hash — used to place map pins consistently per id. */
+function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
 }
 
 /** Resolve a media item to an expo-image source (asset key → require, else file uri). */
@@ -98,6 +109,9 @@ export default function NearbyScreen() {
   const [filter, setFilter] = useState<"all" | NearbyKind>("all");
   const [savedOnly, setSavedOnly] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
+  // Primary view — a stylized map of nearby activity, with the reels feed a tap away.
+  const [view, setView] = useState<"map" | "feed">("map");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [actionsOn, setActionsOn] = useState<NearbyActivity | null>(null);
   const [commentOn, setCommentOn] = useState<NearbyActivity | null>(null);
@@ -418,6 +432,26 @@ export default function NearbyScreen() {
     <View style={styles.container}>
       <PageHeader title="Nearby" subtitle="What duos around you are up to" />
 
+      {/* Map / Feed toggle */}
+      <View style={styles.viewToggle}>
+        <TouchableOpacity
+          style={[styles.viewTab, view === "map" && styles.viewTabOn]}
+          onPress={() => setView("map")}
+          activeOpacity={0.85}
+        >
+          <Feather name="map" size={14} color={view === "map" ? "#fff" : PURPLE} />
+          <Text style={[styles.viewTabText, view === "map" && styles.viewTabTextOn]}>Map</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.viewTab, view === "feed" && styles.viewTabOn]}
+          onPress={() => setView("feed")}
+          activeOpacity={0.85}
+        >
+          <Feather name="film" size={14} color={view === "feed" ? "#fff" : PURPLE} />
+          <Text style={[styles.viewTabText, view === "feed" && styles.viewTabTextOn]}>Feed</Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Category chips */}
       <View style={styles.chipBar}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
@@ -452,7 +486,21 @@ export default function NearbyScreen() {
         </ScrollView>
       </View>
 
-      {list.length === 0 ? (
+      {view === "map" ? (
+        <NearbyMap
+          list={list}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          bottomInset={insets.bottom}
+          onProfile={openProfile}
+          onLike={toggleNearbyLike}
+          onSave={toggleNearbySave}
+          onComment={(act) => {
+            setCommentText("");
+            setCommentOn(act);
+          }}
+        />
+      ) : list.length === 0 ? (
         <View style={[styles.empty, { flex: 1, justifyContent: "center" }]}>
           <Feather name="map-pin" size={26} color={PURPLE} />
           <Text style={styles.emptyText}>
@@ -918,8 +966,435 @@ function LightboxVideo({ source, active }: { source: number | string; active: bo
   return <VideoView player={player} style={styles.lightboxImg} contentFit="contain" nativeControls />;
 }
 
+/** Stylized map view — plots nearby activity as pins on an illustrated street map. */
+function NearbyMap({
+  list,
+  selectedId,
+  onSelect,
+  bottomInset,
+  onProfile,
+  onLike,
+  onSave,
+  onComment,
+}: {
+  list: NearbyActivity[];
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  bottomInset: number;
+  onProfile: (actor: NearbyActivity["actor"]) => void;
+  onLike: (id: string) => void;
+  onSave: (id: string) => void;
+  onComment: (act: NearbyActivity) => void;
+}) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const { w, h } = size;
+  const cx = w / 2;
+  const cy = h * 0.46;
+  const innerR = 54;
+  const outerR = Math.max(innerR + 40, Math.min(w, h) * 0.42);
+  const maxKm = Math.max(1, ...list.map((a) => a.distanceKm || 0));
+  const bands = [0.34, 0.67, 1];
+
+  const pins = useMemo(() => {
+    if (!w || !h) return [] as { a: NearbyActivity; x: number; y: number }[];
+    return list.map((a) => {
+      const hsh = hashStr(a.id);
+      const ang = ((hsh % 3600) / 3600) * Math.PI * 2;
+      const norm = Math.sqrt(Math.min(1, (a.distanceKm || 0) / maxKm));
+      const jitter = ((((hsh >>> 12) % 100) / 100) - 0.5) * 16;
+      const isMine = a.actor.id === "me";
+      const r = isMine ? 34 : Math.max(innerR, innerR + norm * (outerR - innerR) + jitter);
+      const pad = 34;
+      const x = Math.max(pad, Math.min(w - pad, cx + Math.cos(ang) * r));
+      const y = Math.max(pad, Math.min(h - pad, cy + Math.sin(ang) * r));
+      return { a, x, y };
+    });
+  }, [list, w, h, cx, cy, innerR, outerR, maxKm]);
+
+  const selected = list.find((a) => a.id === selectedId) ?? null;
+
+  return (
+    <View
+      style={mp.root}
+      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+    >
+      {w > 0 ? (
+        <>
+          {/* Illustrated map background */}
+          <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
+            <Rect x={0} y={0} width={w} height={h} fill="#E9F0E8" />
+            <Rect x={w * 0.06} y={h * 0.1} width={w * 0.26} height={h * 0.2} rx={16} fill="#D4E7C4" />
+            <Rect x={w * 0.62} y={h * 0.62} width={w * 0.32} height={h * 0.24} rx={18} fill="#D4E7C4" />
+            <Path
+              d={`M ${-10} ${h * 0.24} Q ${w * 0.4} ${h * 0.34} ${w * 0.55} ${h * 0.6} T ${w + 10} ${h * 0.92}`}
+              stroke="#B7D6EC"
+              strokeWidth={16}
+              fill="none"
+              strokeLinecap="round"
+            />
+            {[0.2, 0.42, 0.64, 0.86].map((f) => (
+              <Line key={`hl-${f}`} x1={0} y1={h * f} x2={w} y2={h * f} stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" />
+            ))}
+            {[0.16, 0.38, 0.6, 0.82].map((f) => (
+              <Line key={`vl-${f}`} x1={w * f} y1={0} x2={w * f} y2={h} stroke="#FFFFFF" strokeWidth={7} strokeLinecap="round" />
+            ))}
+            <Line x1={0} y1={h * 0.02} x2={w} y2={h * 0.72} stroke="#F4F1E8" strokeWidth={9} strokeLinecap="round" />
+            {bands.map((f) => (
+              <Circle
+                key={`ring-${f}`}
+                cx={cx}
+                cy={cy}
+                r={innerR + f * (outerR - innerR)}
+                stroke="rgba(76,41,179,0.28)"
+                strokeWidth={1.5}
+                strokeDasharray="3 7"
+                fill="none"
+              />
+            ))}
+          </Svg>
+
+          {/* Ring distance labels */}
+          {bands.map((f) => (
+            <View
+              key={`rl-${f}`}
+              style={[mp.ringLabel, { left: cx - 22, top: cy - (innerR + f * (outerR - innerR)) - 9 }]}
+              pointerEvents="none"
+            >
+              <Text style={mp.ringLabelText}>{Math.max(1, Math.round(maxKm * f * f))} km</Text>
+            </View>
+          ))}
+
+          {/* You marker */}
+          <View style={[mp.youPulse, { left: cx - 28, top: cy - 28 }]} pointerEvents="none" />
+          <View style={[mp.you, { left: cx - 10, top: cy - 10 }]} pointerEvents="none" />
+          <View style={[mp.youLabelWrap, { left: cx - 40, top: cy + 12 }]} pointerEvents="none">
+            <Text style={mp.youLabel}>You</Text>
+          </View>
+
+          {/* Tap on empty map dismisses selection */}
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => onSelect(null)} />
+
+          {/* Pins */}
+          {pins.map(({ a, x, y }) => {
+            const meta = nearbyKindMeta(a.kind);
+            const isMine = a.actor.id === "me";
+            const sel = a.id === selectedId;
+            const color = isMine ? PURPLE : meta.color;
+            return (
+              <TouchableOpacity
+                key={a.id}
+                activeOpacity={0.9}
+                onPress={() => onSelect(sel ? null : a.id)}
+                style={[mp.pinWrap, { left: x - 20, top: y - 48, zIndex: sel ? 40 : 12 }]}
+              >
+                <View style={[mp.pin, { backgroundColor: color }, sel && mp.pinSel]}>
+                  <Feather name={isMine ? "user" : meta.icon} size={17} color="#fff" />
+                </View>
+                <View style={[mp.pinTip, { borderTopColor: color }]} />
+              </TouchableOpacity>
+            );
+          })}
+
+          {list.length === 0 ? (
+            <View style={mp.emptyWrap} pointerEvents="none">
+              <View style={mp.emptyCard}>
+                <Feather name="map-pin" size={22} color={PURPLE} />
+                <Text style={mp.emptyText}>No nearby activity to show on the map right now.</Text>
+              </View>
+            </View>
+          ) : null}
+
+          {/* Legend / note */}
+          <View style={mp.note} pointerEvents="none">
+            <Feather name="info" size={11} color="rgba(0,0,0,0.5)" />
+            <Text style={mp.noteText}>Approximate locations</Text>
+          </View>
+
+          {/* Selected preview card */}
+          {selected ? (
+            <View style={[mp.preview, { bottom: bottomInset + 16 }]}>
+              <TouchableOpacity style={mp.previewClose} onPress={() => onSelect(null)} hitSlop={8} activeOpacity={0.7}>
+                <Feather name="x" size={16} color="rgba(0,0,0,0.55)" />
+              </TouchableOpacity>
+              <View style={mp.previewTop}>
+                <PreviewThumb act={selected} />
+                <View style={{ flex: 1 }}>
+                  <View
+                    style={[
+                      mp.kindPill,
+                      { backgroundColor: selected.actor.id === "me" ? PURPLE : nearbyKindMeta(selected.kind).color },
+                    ]}
+                  >
+                    <Feather
+                      name={selected.actor.id === "me" ? "user" : nearbyKindMeta(selected.kind).icon}
+                      size={10}
+                      color="#fff"
+                    />
+                    <Text style={mp.kindPillText}>
+                      {selected.actor.id === "me" ? "You" : nearbyKindMeta(selected.kind).label}
+                    </Text>
+                  </View>
+                  <Text style={mp.previewTitle} numberOfLines={2}>{capitalize(selected.text)}</Text>
+                  <View style={mp.previewMeta}>
+                    <Text style={mp.previewMetaText} numberOfLines={1}>
+                      {selected.actor.id === "me" ? "You" : selected.actor.name}
+                    </Text>
+                    {selected.actor.verified ? <Feather name="check-circle" size={10} color={PURPLE} /> : null}
+                    <Text style={mp.previewDot}>·</Text>
+                    <Text style={mp.previewMetaText}>{timeAgo(selected.timestamp)}</Text>
+                    {selected.actor.id !== "me" ? (
+                      <>
+                        <Text style={mp.previewDot}>·</Text>
+                        <Feather name="navigation" size={10} color="rgba(0,0,0,0.55)" />
+                        <Text style={mp.previewMetaText}>{shortDistance(selected.distanceKm)}</Text>
+                      </>
+                    ) : null}
+                  </View>
+                </View>
+              </View>
+
+              {selected.actor.id !== "me" ? (
+                <View style={mp.previewActions}>
+                  <TouchableOpacity style={mp.previewBtn} onPress={() => onLike(selected.id)} activeOpacity={0.7}>
+                    <Feather name="heart" size={15} color={selected.likedByMe ? "#B32922" : "rgba(0,0,0,0.6)"} />
+                    <Text style={[mp.previewBtnText, selected.likedByMe && { color: "#B32922" }]}>{selected.likes}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={mp.previewBtn} onPress={() => onComment(selected)} activeOpacity={0.7}>
+                    <Feather name="message-circle" size={15} color="rgba(0,0,0,0.6)" />
+                    <Text style={mp.previewBtnText}>{selected.comments.length}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={mp.previewBtn} onPress={() => onSave(selected.id)} activeOpacity={0.7}>
+                    <Feather name="bookmark" size={15} color={selected.savedByMe ? PURPLE : "rgba(0,0,0,0.6)"} />
+                    <Text style={[mp.previewBtnText, selected.savedByMe && { color: PURPLE }]}>Save</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={mp.previewProfile} onPress={() => onProfile(selected.actor)} activeOpacity={0.85}>
+                    <Text style={mp.previewProfileText}>View</Text>
+                    <Feather name="chevron-right" size={14} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity style={mp.previewProfileWide} onPress={() => onProfile(selected.actor)} activeOpacity={0.85}>
+                  <Feather name="user" size={13} color="#fff" />
+                  <Text style={mp.previewProfileText}>View your profile</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** Small media thumbnail used in the map preview card. */
+function PreviewThumb({ act }: { act: NearbyActivity }) {
+  const media = act.media && act.media.length > 0 ? act.media[0] : undefined;
+  const meta = nearbyKindMeta(act.kind);
+  if (media && media.kind !== "video") {
+    return <Image source={imageSource(media)} style={mp.thumb} contentFit="cover" />;
+  }
+  return (
+    <View style={[mp.thumb, mp.thumbFallback, { backgroundColor: meta.color }]}>
+      <Feather name={media?.kind === "video" ? "play" : meta.icon} size={20} color="#fff" />
+    </View>
+  );
+}
+
+const mp = StyleSheet.create({
+  root: { flex: 1, overflow: "hidden", backgroundColor: "#E9F0E8" },
+  ringLabel: { position: "absolute", width: 44, alignItems: "center" },
+  ringLabelText: {
+    fontSize: 10,
+    fontFamily: "Inter_600SemiBold",
+    color: "rgba(76,41,179,0.8)",
+    backgroundColor: "rgba(255,255,255,0.78)",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 6,
+    overflow: "hidden",
+  },
+  youPulse: {
+    position: "absolute",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "rgba(76,41,179,0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(76,41,179,0.3)",
+  },
+  you: {
+    position: "absolute",
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: PURPLE,
+    borderWidth: 3,
+    borderColor: "#fff",
+    shadowColor: "#000",
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 3,
+  },
+  youLabelWrap: { position: "absolute", width: 80, alignItems: "center" },
+  youLabel: {
+    fontSize: 10.5,
+    fontFamily: "Inter_700Bold",
+    color: PURPLE,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 6,
+    overflow: "hidden",
+  },
+  pinWrap: { position: "absolute", width: 40, alignItems: "center" },
+  pin: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#fff",
+    shadowColor: "#000",
+    shadowOpacity: 0.28,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 5,
+  },
+  pinSel: { transform: [{ scale: 1.18 }], borderColor: "#FFD36B" },
+  pinTip: {
+    width: 0,
+    height: 0,
+    marginTop: -2,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderTopWidth: 9,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+  },
+  note: {
+    position: "absolute",
+    top: 12,
+    left: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  noteText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
+  emptyWrap: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", padding: 30 },
+  emptyCard: {
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    paddingVertical: 20,
+    paddingHorizontal: 24,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BORDER,
+    maxWidth: 300,
+  },
+  emptyText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center" },
+  preview: {
+    position: "absolute",
+    left: 14,
+    right: 14,
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: BORDER,
+    padding: 14,
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  previewClose: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 2,
+  },
+  previewTop: { flexDirection: "row", gap: 12, paddingRight: 24 },
+  thumb: { width: 58, height: 58, borderRadius: 12, backgroundColor: "#eee" },
+  thumbFallback: { alignItems: "center", justifyContent: "center" },
+  kindPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 9,
+  },
+  kindPillText: { fontSize: 10.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  previewTitle: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000", marginTop: 5, lineHeight: 19 },
+  previewMeta: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 5 },
+  previewMetaText: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", flexShrink: 1 },
+  previewDot: { fontSize: 11, color: "rgba(0,0,0,0.4)" },
+  previewActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 18,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(0,0,0,0.08)",
+  },
+  previewBtn: { flexDirection: "row", alignItems: "center", gap: 5 },
+  previewBtnText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.6)" },
+  previewProfile: {
+    marginLeft: "auto",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: PURPLE,
+    paddingLeft: 12,
+    paddingRight: 8,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+  previewProfileWide: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 14,
+    backgroundColor: PURPLE,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  previewProfileText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
+});
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFFFFF" },
+
+  viewToggle: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 12 },
+  viewTab: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#fff",
+  },
+  viewTabOn: { backgroundColor: PURPLE, borderColor: PURPLE },
+  viewTabText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: PURPLE },
+  viewTabTextOn: { color: "#fff" },
 
   searchBar: {
     flexDirection: "row",
