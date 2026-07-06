@@ -23,7 +23,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from "react-native-svg";
-import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { getBusiness } from "@/data/businessData";
 import type { BucketMedia } from "@/data/bucketData";
@@ -131,6 +130,7 @@ export default function NearbyScreen() {
   // Full-screen reels feed (main view): one activity per page, up/down paging.
   const [activeId, setActiveId] = useState<string | null>(null);
   const [listH, setListH] = useState(0);
+  const [headerH, setHeaderH] = useState(140);
   const feedViewCfgRef = useRef({ itemVisiblePercentThreshold: 60 });
   const onFeedViewRef = useRef((info: { viewableItems: ViewToken[] }) => {
     const first = info.viewableItems[0];
@@ -430,33 +430,103 @@ export default function NearbyScreen() {
     );
   }
 
+  const onMedia = view === "feed" && list.length > 0;
+
   return (
     <View style={styles.container}>
-      <PageHeader title="Nearby" subtitle="What duos around you are up to" />
+      {view === "map" ? (
+        <NearbyMap
+          list={list}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          topInset={insets.top + 6 + headerH}
+          bottomInset={insets.bottom}
+          onProfile={openProfile}
+          onLike={toggleNearbyLike}
+          onSave={toggleNearbySave}
+          onComment={(act) => {
+            setCommentText("");
+            setCommentOn(act);
+          }}
+        />
+      ) : list.length === 0 ? (
+        <View style={[styles.empty, StyleSheet.absoluteFill, { justifyContent: "center" }]}>
+          <Feather name="map-pin" size={26} color={PURPLE} />
+          <Text style={styles.emptyText}>
+            {savedOnly
+              ? "You haven't saved any activity yet."
+              : "No nearby activity to show right now."}
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={list}
+          keyExtractor={(a) => a.id}
+          style={StyleSheet.absoluteFill}
+          onLayout={(e) => setListH(e.nativeEvent.layout.height)}
+          pagingEnabled
+          showsVerticalScrollIndicator={false}
+          extraData={`${activeId}:${listH}`}
+          getItemLayout={(_, i) => ({ length: listH, offset: listH * i, index: i })}
+          onViewableItemsChanged={onFeedViewRef.current}
+          viewabilityConfig={feedViewCfgRef.current}
+          windowSize={5}
+          maxToRenderPerBatch={3}
+          removeClippedSubviews
+          renderItem={({ item: a }) => (
+            <NearbyFeedCard
+              a={a}
+              height={listH}
+              isActive={activeId === a.id}
+              topInset={insets.top + 6 + headerH}
+              bottomInset={insets.bottom}
+              nearbyVisibility={nearbyVisibility}
+              onLike={() => toggleNearbyLike(a.id)}
+              onSave={() => toggleNearbySave(a.id)}
+              onComment={() => {
+                setCommentText("");
+                setCommentOn(a);
+              }}
+              onProfile={() => openProfile(a.actor)}
+              onMenu={() => setActionsOn(a)}
+            />
+          )}
+        />
+      )}
 
-      {/* Map / Feed toggle */}
-      <View style={styles.viewToggle}>
-        <TouchableOpacity
-          style={[styles.viewTab, view === "map" && styles.viewTabOn]}
-          onPress={() => setView("map")}
-          activeOpacity={0.85}
-        >
-          <Feather name="map" size={14} color={view === "map" ? "#fff" : PURPLE} />
-          <Text style={[styles.viewTabText, view === "map" && styles.viewTabTextOn]}>Map</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.viewTab, view === "feed" && styles.viewTabOn]}
-          onPress={() => setView("feed")}
-          activeOpacity={0.85}
-        >
-          <Feather name="film" size={14} color={view === "feed" ? "#fff" : PURPLE} />
-          <Text style={[styles.viewTabText, view === "feed" && styles.viewTabTextOn]}>Feed</Text>
-        </TouchableOpacity>
-      </View>
+      {/* Floating header: title + view toggle + category chips */}
+      <View
+        style={[styles.floatHeader, { top: insets.top + 6 }]}
+        pointerEvents="box-none"
+        onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}
+      >
+        <Text style={[styles.floatTitle, onMedia && styles.floatTitleOnMedia]}>Nearby</Text>
 
-      {/* Category chips */}
-      <View style={styles.chipBar}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+        <View style={styles.viewToggle}>
+          <TouchableOpacity
+            style={[styles.viewTab, view === "map" && styles.viewTabOn]}
+            onPress={() => setView("map")}
+            activeOpacity={0.85}
+          >
+            <Feather name="map" size={14} color={view === "map" ? "#fff" : PURPLE} />
+            <Text style={[styles.viewTabText, view === "map" && styles.viewTabTextOn]}>Map</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.viewTab, view === "feed" && styles.viewTabOn]}
+            onPress={() => setView("feed")}
+            activeOpacity={0.85}
+          >
+            <Feather name="film" size={14} color={view === "feed" ? "#fff" : PURPLE} />
+            <Text style={[styles.viewTabText, view === "feed" && styles.viewTabTextOn]}>Feed</Text>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+          style={styles.chipScroll}
+        >
           <TouchableOpacity style={styles.privacyChip} onPress={() => setShowPrivacy(true)} activeOpacity={0.8}>
             <Feather name="shield" size={13} color={PURPLE} />
           </TouchableOpacity>
@@ -487,65 +557,6 @@ export default function NearbyScreen() {
           </TouchableOpacity>
         </ScrollView>
       </View>
-
-      {view === "map" ? (
-        <NearbyMap
-          list={list}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          bottomInset={insets.bottom}
-          onProfile={openProfile}
-          onLike={toggleNearbyLike}
-          onSave={toggleNearbySave}
-          onComment={(act) => {
-            setCommentText("");
-            setCommentOn(act);
-          }}
-        />
-      ) : list.length === 0 ? (
-        <View style={[styles.empty, { flex: 1, justifyContent: "center" }]}>
-          <Feather name="map-pin" size={26} color={PURPLE} />
-          <Text style={styles.emptyText}>
-            {savedOnly
-              ? "You haven't saved any activity yet."
-              : "No nearby activity to show right now."}
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={list}
-          keyExtractor={(a) => a.id}
-          style={{ flex: 1 }}
-          onLayout={(e) => setListH(e.nativeEvent.layout.height)}
-          pagingEnabled
-          showsVerticalScrollIndicator={false}
-          extraData={`${activeId}:${listH}`}
-          getItemLayout={(_, i) => ({ length: listH, offset: listH * i, index: i })}
-          onViewableItemsChanged={onFeedViewRef.current}
-          viewabilityConfig={feedViewCfgRef.current}
-          windowSize={5}
-          maxToRenderPerBatch={3}
-          removeClippedSubviews
-          renderItem={({ item: a }) => (
-            <NearbyFeedCard
-              a={a}
-              height={listH}
-              isActive={activeId === a.id}
-              topInset={insets.top}
-              bottomInset={insets.bottom}
-              nearbyVisibility={nearbyVisibility}
-              onLike={() => toggleNearbyLike(a.id)}
-              onSave={() => toggleNearbySave(a.id)}
-              onComment={() => {
-                setCommentText("");
-                setCommentOn(a);
-              }}
-              onProfile={() => openProfile(a.actor)}
-              onMenu={() => setActionsOn(a)}
-            />
-          )}
-        />
-      )}
 
       {/* Actions sheet (3-dot menu) */}
       <Modal visible={!!actionsLive} animationType="slide" transparent onRequestClose={() => setActionsOn(null)}>
@@ -1007,6 +1018,7 @@ function NearbyMap({
   list,
   selectedId,
   onSelect,
+  topInset,
   bottomInset,
   onProfile,
   onLike,
@@ -1016,6 +1028,7 @@ function NearbyMap({
   list: NearbyActivity[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  topInset: number;
   bottomInset: number;
   onProfile: (actor: NearbyActivity["actor"]) => void;
   onLike: (id: string) => void;
@@ -1060,10 +1073,10 @@ function NearbyMap({
       const r = isMine ? 34 : Math.max(innerR, innerR + norm * (outerR - innerR) + jitter);
       const pad = 34;
       const x = Math.max(pad, Math.min(w - pad, cx + Math.cos(ang) * r));
-      const y = Math.max(pad, Math.min(h - pad, cy + Math.sin(ang) * r));
+      const y = Math.max(topInset + 10, Math.min(h - pad, cy + Math.sin(ang) * r));
       return { a, x, y };
     });
-  }, [list, w, h, cx, cy, innerR, outerR, maxKm]);
+  }, [list, w, h, cx, cy, innerR, outerR, maxKm, topInset]);
 
   const selected = list.find((a) => a.id === selectedId) ?? null;
 
@@ -1564,7 +1577,23 @@ const mp = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  container: { flex: 1, backgroundColor: "#0A0020" },
+
+  floatHeader: { position: "absolute", left: 0, right: 0, zIndex: 20 },
+  floatTitle: {
+    marginHorizontal: 16,
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    color: "#15101F",
+    letterSpacing: -0.4,
+  },
+  floatTitleOnMedia: {
+    color: "#fff",
+    textShadowColor: "rgba(0,0,0,0.5)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
+  },
+  chipScroll: { flexGrow: 0 },
 
   viewToggle: { flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingTop: 12 },
   viewTab: {
@@ -1647,7 +1676,6 @@ const styles = StyleSheet.create({
   feedBack: { padding: 2 },
   feedTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000" },
 
-  chipBar: { borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.06)" },
   chipRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   privacyChip: {
     width: 34,

@@ -101,6 +101,7 @@ export default function BusinessFeedScreen() {
   // Full-screen reels feed state
   const [activeId, setActiveId] = useState<string | null>(null);
   const [listH, setListH] = useState(0);
+  const [headerH, setHeaderH] = useState(64);
   const feedViewCfgRef = useRef({ itemVisiblePercentThreshold: 60 });
   const onFeedViewRef = useRef(({ viewableItems }: { viewableItems: Array<{ item: BusinessPost }> }) => {
     if (viewableItems.length > 0) setActiveId(viewableItems[0].item.id);
@@ -494,7 +495,7 @@ export default function BusinessFeedScreen() {
 
     return (
       <View style={[bf.card, { height: listH }]}>
-        <BizMedia media={media} isActive={isActive} gradient={post.gradient} topInset={insets.top} />
+        <BizMedia media={media} isActive={isActive} gradient={post.gradient} topInset={topPad + 4 + headerH} />
 
         <LinearGradient colors={["rgba(0,0,0,0.55)", "transparent"]} style={bf.topScrim} pointerEvents="none" />
         <LinearGradient colors={["transparent", "rgba(0,0,0,0.82)"]} style={bf.bottomScrim} pointerEvents="none" />
@@ -611,28 +612,15 @@ export default function BusinessFeedScreen() {
     );
   };
 
-  return (
-    <View style={[s.container, { backgroundColor: c.background }]}>
-      <View style={[s.header, { paddingTop: topPad + 8 }]}>
-        <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Feather name="arrow-left" size={20} color="#15101F" />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <Text style={s.headerTitle} numberOfLines={1}>Business Feed</Text>
-          <Text style={s.headerSub} numberOfLines={1}>Updates, products & polls</Text>
-        </View>
-      </View>
+  const hasPosts = sortedPosts.length > 0;
 
-      {sortedPosts.length === 0 ? (
-        <View style={[bf.empty, { flex: 1, justifyContent: "center" }]}>
-          <Feather name="briefcase" size={26} color={c.primary} />
-          <Text style={[bf.emptyText, { color: c.mutedForeground }]}>No business posts yet.</Text>
-        </View>
-      ) : (
+  return (
+    <View style={[s.container, { backgroundColor: hasPosts ? "#0A0020" : c.background }]}>
+      {hasPosts ? (
         <FlatList
           data={sortedPosts}
           keyExtractor={(p) => p.id}
-          style={{ flex: 1 }}
+          style={StyleSheet.absoluteFill}
           onLayout={(e) => setListH(e.nativeEvent.layout.height)}
           pagingEnabled
           showsVerticalScrollIndicator={false}
@@ -645,7 +633,27 @@ export default function BusinessFeedScreen() {
           removeClippedSubviews
           renderItem={renderBizPost}
         />
+      ) : (
+        <View style={[bf.empty, StyleSheet.absoluteFill, { justifyContent: "center" }]}>
+          <Feather name="briefcase" size={26} color={c.primary} />
+          <Text style={[bf.emptyText, { color: c.mutedForeground }]}>No business posts yet.</Text>
+        </View>
       )}
+
+      {/* Floating header */}
+      <View
+        style={[s.header, { top: topPad + 4 }]}
+        pointerEvents="box-none"
+        onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}
+      >
+        <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
+          <Feather name="arrow-left" size={20} color="#15101F" />
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Text style={[s.headerTitle, hasPosts && s.headerTitleOnMedia]} numberOfLines={1}>Business Feed</Text>
+          <Text style={[s.headerSub, hasPosts && s.headerSubOnMedia]} numberOfLines={1}>Updates, products & polls</Text>
+        </View>
+      </View>
 
       {isBusiness ? (
         <TouchableOpacity style={[bf.fab, { bottom: insets.bottom + 24, backgroundColor: c.primary }]} onPress={handleStartPost} activeOpacity={0.9}>
@@ -1183,15 +1191,21 @@ const bf = StyleSheet.create({
 const s = StyleSheet.create({
   container: { flex: 1 },
   header: {
+    position: "absolute", left: 0, right: 0, zIndex: 20,
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.08)",
   },
   backBtn: {
-    width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)", alignItems: "center", justifyContent: "center",
+    width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.92)",
+    borderWidth: 1, borderColor: "rgba(0,0,0,0.12)", alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.7)", marginTop: 1 },
+  headerTitleOnMedia: {
+    color: "#fff", textShadowColor: "rgba(0,0,0,0.5)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6,
+  },
+  headerSubOnMedia: {
+    color: "rgba(255,255,255,0.9)", textShadowColor: "rgba(0,0,0,0.5)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 5,
+  },
 
   section: { paddingHorizontal: 20, paddingTop: 18 },
   composeCta: {

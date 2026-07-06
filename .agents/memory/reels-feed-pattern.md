@@ -35,3 +35,9 @@ approach described in explore-feed-pattern.md for these three screens.
   the card's `topInset` (`insets.top + gap + headerH`); never hard-code a magic
   clearance number — architect flags fixed offsets as non-adaptive to font
   scale / safe-area differences.
+- Nearby has TWO base layers under one floating header (Map + Feed toggle):
+  pass the SAME measured `topInset` to both the feed card AND NearbyMap (map
+  clamps pin Y below the chrome). The floating title color must adapt to what's
+  behind it — dark over the light illustrated map, white+shadow over dark feed
+  media (`onMedia = view==="feed" && list.length>0`). A single fixed title color
+  is invisible on one of the two backgrounds.
