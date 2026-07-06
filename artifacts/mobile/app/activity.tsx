@@ -14,6 +14,7 @@ import PageHeader from "@/components/PageHeader";
 import PostViewer, { type ViewerItem } from "@/components/PostViewer";
 import PostComments from "@/components/PostComments";
 import ShareSheet from "@/components/ShareSheet";
+import VibePickerSheet from "@/components/VibePickerSheet";
 import { useApp } from "@/context/AppContext";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage } from "@/data/imageAssets";
@@ -38,10 +39,13 @@ export default function ActivityScreen() {
     isFollowing,
     followCouple,
     unfollowCouple,
+    hasVibed,
+    sendVibe,
   } = useApp();
   const [tab, setTab] = useState<Tab>("liked");
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [sharePost, setSharePost] = useState<FeedPost | null>(null);
+  const [vibeTarget, setVibeTarget] = useState<{ coupleId: string; coupleName: string } | null>(null);
   const [commentsPost, setCommentsPost] = useState<{ id: string; title: string } | null>(null);
 
   const feedById = useMemo(
@@ -224,10 +228,27 @@ export default function ActivityScreen() {
         onToggleFollow={handleToggleFollow}
         onOpenComments={(id, title) => setCommentsPost({ id, title })}
         onShare={(post) => setSharePost(post)}
+        hasVibed={hasVibed}
+        onVibe={(post) =>
+          setVibeTarget({
+            coupleId: post.coupleId,
+            coupleName: `${post.coupleNames[0]} & ${post.coupleNames[1]}`,
+          })
+        }
         onProfilePress={(coupleId) => router.push(`/couple/${coupleId}` as any)}
       />
 
       <ShareSheet post={sharePost} onClose={() => setSharePost(null)} />
+
+      <VibePickerSheet
+        visible={vibeTarget !== null}
+        coupleName={vibeTarget?.coupleName ?? ""}
+        onClose={() => setVibeTarget(null)}
+        onSend={(vibeId) => {
+          if (vibeTarget) sendVibe(vibeTarget.coupleId, vibeId);
+          setVibeTarget(null);
+        }}
+      />
 
       <PostComments
         visible={commentsPost !== null}

@@ -60,6 +60,8 @@ interface PostViewerProps {
   onToggleFollow: (coupleId: string) => void;
   onOpenComments: (id: string, title: string) => void;
   onShare: (post: FeedPost) => void;
+  hasVibed: (coupleId: string) => boolean;
+  onVibe: (post: FeedPost) => void;
   onProfilePress: (coupleId: string) => void;
 }
 
@@ -80,6 +82,8 @@ export default function PostViewer({
   onToggleFollow,
   onOpenComments,
   onShare,
+  hasVibed,
+  onVibe,
   onProfilePress,
 }: PostViewerProps) {
   const insets = useSafeAreaInsets();
@@ -143,6 +147,8 @@ export default function PostViewer({
             onSave={() => onToggleSave(item.post.id)}
             onToggleFollow={() => onToggleFollow(item.post.coupleId)}
             onShare={() => onShare(item.post)}
+            hasVibed={hasVibed(item.post.coupleId)}
+            onVibe={() => onVibe(item.post)}
             onProfilePress={() => onProfilePress(item.post.coupleId)}
             onOpenComments={() =>
               onOpenComments(
@@ -421,6 +427,8 @@ function FeedPage({
   onSave,
   onToggleFollow,
   onShare,
+  hasVibed,
+  onVibe,
   onProfilePress,
   onOpenComments,
 }: {
@@ -436,6 +444,8 @@ function FeedPage({
   onSave: () => void;
   onToggleFollow: () => void;
   onShare: () => void;
+  hasVibed: boolean;
+  onVibe: () => void;
   onProfilePress: () => void;
   onOpenComments: () => void;
 }) {
@@ -571,11 +581,11 @@ function FeedPage({
           onLike={onLike}
           onSave={onSave}
           onOpenComments={onOpenComments}
-          primary={{
-            label: "Share",
-            icon: "share-2",
-            onPress: onShare,
-          }}
+          primary={
+            hasVibed
+              ? { label: "Share", icon: "share-2", onPress: onShare }
+              : { label: "Vibe", icon: "zap", onPress: onVibe }
+          }
         />
       </View>
     </View>

@@ -29,6 +29,7 @@ import StoryViewer from "@/components/StoryViewer";
 import MyStoryViewer from "@/components/MyStoryViewer";
 import PostComments from "@/components/PostComments";
 import ShareSheet from "@/components/ShareSheet";
+import VibePickerSheet from "@/components/VibePickerSheet";
 import { useApp, STORY_TTL_MS, type UserPost, type PostMention } from "@/context/AppContext";
 import { type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
@@ -74,7 +75,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, addRecommendation, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, addRecommendation, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hasVibed, sendVibe } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
@@ -83,6 +84,7 @@ export default function FeedScreen() {
   const likedSet = React.useMemo(() => new Set(postLikes), [postLikes]);
   const savedSet = React.useMemo(() => new Set(postSaves), [postSaves]);
   const [sharePost, setSharePost] = useState<FeedPost | null>(null);
+  const [vibeTarget, setVibeTarget] = useState<{ coupleId: string; coupleName: string } | null>(null);
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftMedia, setDraftMedia] = useState<PickedMedia[]>([]);
@@ -428,6 +430,14 @@ export default function FeedScreen() {
     setSharePost(post);
   }
 
+  function handleVibePost(post: FeedPost) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setVibeTarget({
+      coupleId: post.coupleId,
+      coupleName: `${post.coupleNames[0]} & ${post.coupleNames[1]}`,
+    });
+  }
+
   const header = (
     <>
       {/* ── Compact header ── */}
@@ -604,6 +614,8 @@ export default function FeedScreen() {
               onLike={() => handleLikePost(item.post.id)}
               onSave={() => handleSavePost(item.post.id)}
               onShare={() => handleSharePost(item.post)}
+              hasVibed={hasVibed(item.post.coupleId)}
+              onVibe={() => handleVibePost(item.post)}
               onProfilePress={() => router.push(`/couple/${item.post.coupleId}` as any)}
               onOpenComments={() =>
                 setCommentsPost({
@@ -688,11 +700,24 @@ export default function FeedScreen() {
         onToggleFollow={handleToggleFollow}
         onOpenComments={(id, title) => setCommentsPost({ id, title })}
         onShare={(post) => handleSharePost(post)}
+        hasVibed={hasVibed}
+        onVibe={(post) => handleVibePost(post)}
         onProfilePress={(coupleId) => router.push(`/couple/${coupleId}` as any)}
       />
 
       {/* ── Share sheet ── */}
       <ShareSheet post={sharePost} onClose={() => setSharePost(null)} />
+
+      {/* ── Vibe picker ── */}
+      <VibePickerSheet
+        visible={vibeTarget !== null}
+        coupleName={vibeTarget?.coupleName ?? ""}
+        onClose={() => setVibeTarget(null)}
+        onSend={(vibeId) => {
+          if (vibeTarget) sendVibe(vibeTarget.coupleId, vibeId);
+          setVibeTarget(null);
+        }}
+      />
 
       {/* ── Post composer modal ── */}
       <Modal
@@ -1136,6 +1161,8 @@ function FeedPostCard({
   onLike,
   onSave,
   onShare,
+  hasVibed,
+  onVibe,
   onProfilePress,
   onOpenComments,
   onOpenPost,
@@ -1152,6 +1179,8 @@ function FeedPostCard({
   onLike: () => void;
   onSave: () => void;
   onShare: () => void;
+  hasVibed: boolean;
+  onVibe: () => void;
   onProfilePress: () => void;
   onOpenComments: () => void;
   onOpenPost: () => void;
@@ -1250,10 +1279,17 @@ function FeedPostCard({
           <Text style={ss.actionCount}>{commentCount}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={ss.actionBtn} onPress={onShare} activeOpacity={0.7}>
-          <Feather name="share-2" size={17} color="#000" />
-          <Text style={ss.actionCount}>{shareCount > 0 ? shareCount : "Share"}</Text>
-        </TouchableOpacity>
+        {hasVibed ? (
+          <TouchableOpacity style={ss.actionBtn} onPress={onShare} activeOpacity={0.7}>
+            <Feather name="share-2" size={17} color="#000" />
+            <Text style={ss.actionCount}>{shareCount > 0 ? shareCount : "Share"}</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity style={ss.actionBtn} onPress={onVibe} activeOpacity={0.7}>
+            <Feather name="zap" size={17} color="#4C29B3" />
+            <Text style={[ss.actionCount, { color: "#4C29B3" }]}>Vibe</Text>
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity style={[ss.actionBtn, ss.actionBtnRight]} onPress={onSave} activeOpacity={0.7}>
           <Feather name="bookmark" size={17} color={isSaved ? "#B3622E" : "#000"} />
