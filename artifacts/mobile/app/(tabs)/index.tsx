@@ -1136,11 +1136,30 @@ const clampFeedRatio = (r: number) =>
   Math.min(Math.max(r, FEED_MIN_RATIO), FEED_MAX_RATIO);
 
 function FeedImageTile({ source, style }: { source: ImageSourcePropType; style: any }) {
-  const ratio = React.useMemo(() => {
-    const res = Image.resolveAssetSource(source as any);
-    return res?.width && res?.height ? clampFeedRatio(res.width / res.height) : 4 / 5;
-  }, [source]);
-  return <Image source={source} style={[style, { aspectRatio: ratio }]} resizeMode="cover" />;
+  // resolveAssetSource is native-only; on web it's undefined, so fall back to onLoad.
+  const [ratio, setRatio] = useState<number | null>(() => {
+    if (typeof Image.resolveAssetSource === "function") {
+      const res = Image.resolveAssetSource(source as any);
+      if (res?.width && res?.height) return clampFeedRatio(res.width / res.height);
+    }
+    return null;
+  });
+  return (
+    <Image
+      source={source}
+      style={[style, { aspectRatio: ratio ?? 4 / 5 }]}
+      resizeMode="cover"
+      onLoad={
+        ratio == null
+          ? (e) => {
+              const w = e?.nativeEvent?.source?.width;
+              const h = e?.nativeEvent?.source?.height;
+              if (w && h) setRatio(clampFeedRatio(w / h));
+            }
+          : undefined
+      }
+    />
+  );
 }
 
 function FeedVideoTile({ source, style, active }: { source: number; style: any; active: boolean }) {
