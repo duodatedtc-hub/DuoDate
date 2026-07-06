@@ -632,7 +632,7 @@ export default function CoupleDetailScreen() {
               </View>
             </TouchableOpacity>
             <TouchableOpacity style={s.secondaryBtn} onPress={handleVibePress} activeOpacity={0.7}>
-              <Feather name={vibed ? "check" : "heart"} size={15} color={TEXT} />
+              <Feather name={vibed ? "check" : "zap"} size={15} color={TEXT} />
               <Text style={s.secondaryBtnText}>{vibed ? "Vibed" : "Send Vibe"}</Text>
             </TouchableOpacity>
           </View>
@@ -645,7 +645,7 @@ export default function CoupleDetailScreen() {
               </View>
             </View>
             <TouchableOpacity style={s.secondaryBtn} onPress={handleVibePress} activeOpacity={0.7}>
-              <Feather name={vibed ? "check" : "heart"} size={15} color={TEXT} />
+              <Feather name={vibed ? "check" : "zap"} size={15} color={TEXT} />
               <Text style={s.secondaryBtnText}>{vibed ? "Vibed" : "Send Vibe"}</Text>
             </TouchableOpacity>
           </View>
@@ -658,7 +658,7 @@ export default function CoupleDetailScreen() {
               </View>
             </TouchableOpacity>
             <TouchableOpacity style={s.secondaryBtn} onPress={handleVibePress} activeOpacity={0.7}>
-              <Feather name={vibed ? "check" : "heart"} size={15} color={TEXT} />
+              <Feather name={vibed ? "check" : "zap"} size={15} color={TEXT} />
               <Text style={s.secondaryBtnText}>{vibed ? "Vibed" : "Send Vibe"}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.iconActionBtn} onPress={handlePass} activeOpacity={0.7}>

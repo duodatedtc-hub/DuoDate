@@ -290,7 +290,7 @@ export default function FeedCard({
           color="#FFFFFF"
         />
         <RailButton
-          icon="heart"
+          icon="zap"
           label="Vibe"
           onPress={onLike}
           bg="#4C29B3"
