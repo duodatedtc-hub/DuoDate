@@ -696,6 +696,12 @@ export default function ProfileScreen() {
               <View style={[s.accountPill, { backgroundColor: accountPillColor, borderColor: "#000000"}]}>
                 <Text style={[s.accountPillText, { color: "#FFFFFF" }]}>{accountLabel}</Text>
               </View>
+              {isPremium && (
+                <View style={s.premiumPill}>
+                  <Feather name="star" size={10} color="#4C29B3" />
+                  <Text style={s.premiumPillText}>Premium</Text>
+                </View>
+              )}
               {profile.relationshipStatus ? (
                 <View style={s.relationshipPill}>
                   <Text style={s.relationshipPillText} numberOfLines={1}>
@@ -1582,6 +1588,8 @@ const s = StyleSheet.create({
   accountPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: MUTED },
   relationshipPill: { backgroundColor: "rgba(76,41,179,0.08)", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: "#000000" },
   relationshipPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#4C29B3" },
+  premiumPill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(76,41,179,0.08)", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: "#000000" },
+  premiumPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
   vibeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   vibeText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
   travelBadge: {

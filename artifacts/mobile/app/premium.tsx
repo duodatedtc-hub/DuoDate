@@ -21,6 +21,18 @@ const FEATURES = [
   { icon: "shield", title: "Premium safety tools", sub: "Advanced controls and verified badge" },
 ];
 
+const COMPARE = [
+  { feature: "Daily swipes", free: "25 / day", premium: "Unlimited" },
+  { feature: "Daily likes", free: "10 / day", premium: "Unlimited" },
+  { feature: "See who liked you", free: "1 / day", premium: "Unlimited" },
+  { feature: "Daily stories", free: "3 / day", premium: "Unlimited" },
+  { feature: "Weekly posts", free: "5 / week", premium: "Unlimited" },
+  { feature: "Profile photos", free: "Up to 10", premium: "Unlimited" },
+  { feature: "Pause matching", free: false, premium: true },
+  { feature: "Priority matching", free: false, premium: true },
+  { feature: "Premium badge", free: false, premium: true },
+];
+
 const PLANS = [
   { id: "annual", label: "Annual", price: "£149.99", per: "/year", note: "Best value · £12.50/mo", highlight: true },
   { id: "monthly", label: "Monthly", price: "£24.99", per: "/month", note: "Cancel anytime", highlight: false },
@@ -60,6 +72,50 @@ export default function PremiumScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={s.featureTitle}>{f.title}</Text>
                 <Text style={s.featureSub}>{f.sub}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* Standard vs Premium comparison */}
+        <Text style={s.plansLabel}>Standard vs Premium</Text>
+        <View style={s.compare}>
+          <View style={s.compareHead}>
+            <View style={{ flex: 1 }} />
+            <View style={s.compareCol}>
+              <Text style={s.compareColFree}>Standard</Text>
+            </View>
+            <View style={s.compareCol}>
+              <View style={s.comparePremiumPill}>
+                <Feather name="star" size={10} color="#4C29B3" />
+                <Text style={s.comparePremiumText}>Premium</Text>
+              </View>
+            </View>
+          </View>
+          {COMPARE.map((row, i) => (
+            <View key={row.feature} style={[s.compareRow, i > 0 && s.compareRowBorder]}>
+              <Text style={s.compareFeature}>{row.feature}</Text>
+              <View style={s.compareCol}>
+                {typeof row.free === "boolean" ? (
+                  row.free ? (
+                    <Feather name="check" size={16} color="rgba(0,0,0,0.4)" />
+                  ) : (
+                    <Feather name="x" size={16} color="rgba(0,0,0,0.25)" />
+                  )
+                ) : (
+                  <Text style={s.compareFreeVal}>{row.free}</Text>
+                )}
+              </View>
+              <View style={s.compareCol}>
+                {typeof row.premium === "boolean" ? (
+                  row.premium ? (
+                    <Feather name="check" size={16} color="#4C29B3" />
+                  ) : (
+                    <Feather name="x" size={16} color="rgba(0,0,0,0.25)" />
+                  )
+                ) : (
+                  <Text style={s.comparePremiumVal}>{row.premium}</Text>
+                )}
               </View>
             </View>
           ))}
@@ -120,6 +176,17 @@ const s = StyleSheet.create({
   featureTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
   featureSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", marginTop: 1 },
   plansLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.56)", textTransform: "uppercase", letterSpacing: 0.5, marginLeft: 4, marginTop: 4 },
+  compare: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 14, borderWidth: 1, borderColor: "#000000" },
+  compareHead: { flexDirection: "row", alignItems: "center", paddingBottom: 10 },
+  compareCol: { width: 80, alignItems: "center" },
+  compareColFree: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.56)" },
+  comparePremiumPill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(76,41,179,0.08)", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  comparePremiumText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  compareRow: { flexDirection: "row", alignItems: "center", paddingVertical: 11 },
+  compareRowBorder: { borderTopWidth: 1, borderTopColor: "rgba(0,0,0,0.08)" },
+  compareFeature: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000" },
+  compareFreeVal: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", textAlign: "center" },
+  comparePremiumVal: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4C29B3", textAlign: "center" },
   plans: { gap: 12 },
   plan: { flexDirection: "row", alignItems: "center", gap: 12, padding: 18, borderRadius: 16, borderWidth: 1 },
   planTag: { position: "absolute", top: -10, left: 16, backgroundColor: "#4C29B3", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
