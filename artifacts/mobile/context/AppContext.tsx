@@ -1015,7 +1015,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [joinedChallenges, setJoinedChallenges] = useState<string[]>([]);
   const [nearbyActivity, setNearbyActivity] = useState<NearbyActivity[]>(SEED_NEARBY_ACTIVITY);
   const [nearbyVisibility, setNearbyVisibilityState] = useState<NearbyVisibility>("everyone");
-  const [matchingEnabled, setMatchingEnabledState] = useState(true);
+  const [matchingEnabled, setMatchingEnabledState] = useState(false);
   const [weekendAvailability, setWeekendAvailability] = useState<WeekendAvailability[]>(SEED_WEEKEND_AVAILABILITY);
   const [myWeekendAvailability, setMyWeekendAvailability] = useState<WeekendAvailability | null>(null);
   const [weekendFreeReceived, setWeekendFreeReceived] = useState<WeekendFreeSignal[]>(SEED_WEEKEND_FREE_RECEIVED);
