@@ -545,7 +545,8 @@ export default function FeedScreen() {
             <View style={ss.myStoryDuo}>
               {([0, 1] as const).map((i) => {
                 const cover = profile?.storyCovers?.[i];
-                const uri = cover || (i === 0 ? profile?.profilePhoto : undefined);
+                // Fall back to the profile pic (both circles) when no cover is set.
+                const uri = cover || profile?.profilePhoto;
                 const initial =
                   i === 0
                     ? (profile?.name1?.[0] ?? "Y").toUpperCase()

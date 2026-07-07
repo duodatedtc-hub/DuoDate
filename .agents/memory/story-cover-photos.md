@@ -9,7 +9,7 @@ Users pick up to 2 Live Story cover images — the two circles of the "duo" ring
 
 **Fit/crop:** the round slot + `StoryRing` cover Images are explicitly `resizeMode="cover"` (fill the circle, no distortion). "Allow crop" = the native square-crop editor in the upload path; existing post photos just cover-fit. Do NOT switch covers to `contain` (letterboxes a circle, looks broken).
 
-**Canonical render:** `StoryRing` (the ring shown in Feed/Discover/self-preview) must prefer `couple.storyCovers[0]/[1]` (plain `{uri}` Images) before the `photoUrl`/gradient fallbacks. `Couple.storyCovers` and `buildSelfCouple` must carry it, or the account's own ring won't reflect the covers. The home "Our Story" tile also renders these two circles.
+**Canonical render + fallback chain:** BOTH cover circles fall back the same way: `storyCovers[slot]` → profile pic → gradient-with-initial. In `StoryRing` that's `cover → couple.photoUrl (coupleImage) → gradient`; in the home "Our Story" tile (index.tsx) that's `cover → profile.profilePhoto → gradient`. Keep both slots symmetric — the right/second circle previously had NO profile-pic fallback; don't reintroduce that asymmetry. `Couple.storyCovers` and `buildSelfCouple` must carry storyCovers or the account's own ring won't reflect the covers.
 
 **Mutations:** `setStoryCover(slot, uri)` / `clearStoryCover(slot)` in AppContext use the functional `setProfile` updater (atomic — rapid two-in-a-row picks won't clobber) and persist to AsyncStorage + `putProfile`. Shared UI is `components/StoryCoverSheet.tsx` (slot previews + remove + active-slot targeting + source grid), reused by both the feed tile long-press and the profile grid. Profile grid long-press on an image also offers a direct "Use as Live Story Cover".
 
