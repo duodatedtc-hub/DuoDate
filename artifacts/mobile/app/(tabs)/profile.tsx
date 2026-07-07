@@ -27,6 +27,7 @@ import { coupleImage } from "@/data/imageAssets";
 import { captureMedia, pickMedia, pickMediaMulti } from "@/utils/media";
 import { confirmDialog, notify } from "@/utils/dialog";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
+import CaptionComposer, { type ComposerMedia } from "@/components/CaptionComposer";
 import StoryCoverSheet from "@/components/StoryCoverSheet";
 import Badge from "@/components/Badge";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
@@ -101,9 +102,9 @@ const MATCH_META: Record<string, { icon: string; label: string; color: string }>
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const {
-    profile, matches, couples, photos, photoCaptions, addPhoto, removePhoto, updateProfile,
+    profile, matches, couples, photos, photoCaptions, addPhoto, removePhoto, updatePhotoCaption, updateProfile,
     setStoryCover, clearStoryCover,
-    userPosts, removeUserPost,
+    userPosts, removeUserPost, updateUserPostCaption,
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
     bookings, setMatchingInterests, businessPosts,
@@ -121,6 +122,14 @@ export default function ProfileScreen() {
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const [storyReminderVisible, setStoryReminderVisible] = useState(false);
   const [coverSheetOpen, setCoverSheetOpen] = useState(false);
+  // Caption composer: opened after picking media (add), or from a grid item's
+  // long-press menu (edit an existing post/photo caption).
+  const [captionTarget, setCaptionTarget] = useState<
+    | { mode: "add"; media: ComposerMedia[] }
+    | { mode: "edit-post"; id: string; media: ComposerMedia[]; initial: string }
+    | { mode: "edit-photo"; uri: string; media: ComposerMedia[]; initial: string }
+    | null
+  >(null);
   const storyReminderChecked = useRef(false);
 
   // Remind new accounts (business excluded) to fill in their Our Story section
@@ -299,19 +308,58 @@ export default function ProfileScreen() {
               `Only ${remaining.photos} more ${remaining.photos === 1 ? "photo" : "photos"} fit on the free plan. The rest weren't added.`,
             );
           }
-          items.forEach((m) => addPhoto(m.uri));
-          if (items.length) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          // Collect a caption before publishing to the grid.
+          setCaptionTarget({
+            mode: "add",
+            media: items.map((m) => ({ uri: m.uri, kind: m.kind })),
+          });
         }
         return;
       }
       const media = await captureMedia();
       if (media) {
-        addPhoto(media.uri);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setCaptionTarget({ mode: "add", media: [{ uri: media.uri, kind: media.kind }] });
       }
     } finally {
       setMediaLoading(false);
     }
+  }
+
+  // Publish the picked media (with an optional caption) to the profile grid.
+  function publishPickedMedia(caption: string) {
+    if (captionTarget?.mode !== "add") return;
+    const items = captionTarget.media;
+    const cap = caption.trim();
+    items.forEach((m) => addPhoto(m.uri, cap || undefined));
+    setCaptionTarget(null);
+    if (items.length) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }
+
+  function openEditCaption(item: {
+    type: "post" | "photo";
+    removeId: string;
+    source: { uri: string };
+    video: boolean;
+    caption?: string;
+  }) {
+    const media: ComposerMedia[] = [
+      { uri: item.source.uri, kind: item.video ? "video" : "image" },
+    ];
+    if (item.type === "post") {
+      setCaptionTarget({ mode: "edit-post", id: item.removeId, media, initial: item.caption ?? "" });
+    } else {
+      setCaptionTarget({ mode: "edit-photo", uri: item.removeId, media, initial: item.caption ?? "" });
+    }
+  }
+
+  function saveCaptionEdit(caption: string) {
+    if (captionTarget?.mode === "edit-post") {
+      updateUserPostCaption(captionTarget.id, caption);
+    } else if (captionTarget?.mode === "edit-photo") {
+      updatePhotoCaption(captionTarget.uri, caption);
+    }
+    setCaptionTarget(null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }
 
   async function changeProfilePhotoFrom(source: "camera" | "library") {
@@ -439,30 +487,23 @@ export default function ProfileScreen() {
     removeId: string;
     source: { uri: string };
     video: boolean;
+    caption?: string;
   }) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const isPost = item.type === "post";
     const doDelete = () => (isPost ? removeUserPost(item.removeId) : removePhoto(item.removeId));
+    const hasCaption = !!item.caption?.trim();
+    const captionLabel = hasCaption ? "Edit Caption" : "Add Caption";
 
-    // Videos can't be Live Story covers — keep the simple delete confirm.
-    if (item.video) {
-      confirmDialog({
-        title: isPost ? "Delete Post" : "Remove Media",
-        message: isPost
-          ? "Remove this post from your feed and profile? This can't be undone."
-          : "Remove this from your profile?",
-        confirmText: isPost ? "Delete" : "Remove",
-        destructive: true,
-        onConfirm: doDelete,
-      });
-      return;
-    }
-
-    // Images: offer "Use as Live Story Cover" alongside delete. Web has no native
-    // action sheet, so step through two explicit yes/no prompts (each cancellable).
+    // Web has no native action sheet, so step through explicit yes/no prompts
+    // (each cancellable). Caption first, then cover (images only), then delete.
     if (Platform.OS === "web") {
       if (typeof window === "undefined") return;
-      if (window.confirm("Use this photo as a Live Story cover?")) {
+      if (window.confirm(`${captionLabel}?`)) {
+        openEditCaption(item);
+        return;
+      }
+      if (!item.video && window.confirm("Use this photo as a Live Story cover?")) {
         handleUseAsCover(item.source.uri);
         return;
       }
@@ -478,11 +519,19 @@ export default function ProfileScreen() {
       return;
     }
 
-    Alert.alert("Photo options", undefined, [
-      { text: "Use as Live Story Cover", onPress: () => handleUseAsCover(item.source.uri) },
+    // Native action sheet. Videos can't be Live Story covers, so that option is
+    // only offered for images.
+    const buttons: NonNullable<Parameters<typeof Alert.alert>[2]> = [
+      { text: captionLabel, onPress: () => openEditCaption(item) },
+    ];
+    if (!item.video) {
+      buttons.push({ text: "Use as Live Story Cover", onPress: () => handleUseAsCover(item.source.uri) });
+    }
+    buttons.push(
       { text: isPost ? "Delete Post" : "Remove", style: "destructive", onPress: doDelete },
       { text: "Cancel", style: "cancel" },
-    ]);
+    );
+    Alert.alert(isPost ? "Post options" : "Photo options", undefined, buttons);
   }
 
   function handleSetting(label: string) {
@@ -1208,6 +1257,16 @@ export default function ProfileScreen() {
 
       </View>
       <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
+
+      <CaptionComposer
+        visible={!!captionTarget}
+        media={captionTarget?.media ?? []}
+        initialCaption={captionTarget && captionTarget.mode !== "add" ? captionTarget.initial : ""}
+        title={captionTarget?.mode === "add" ? "Add a caption" : "Edit caption"}
+        saveLabel={captionTarget?.mode === "add" ? "Publish" : "Save"}
+        onSave={(cap) => (captionTarget?.mode === "add" ? publishPickedMedia(cap) : saveCaptionEdit(cap))}
+        onCancel={() => setCaptionTarget(null)}
+      />
 
       <StoryCoverSheet
         visible={coverSheetOpen}

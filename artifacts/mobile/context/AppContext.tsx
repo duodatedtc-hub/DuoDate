@@ -564,12 +564,14 @@ interface AppContextType {
   markReviewed: (bookingId: string) => void;
   addPhoto: (uri: string, caption?: string) => void;
   removePhoto: (uri: string) => void;
+  updatePhotoCaption: (uri: string, caption: string) => void;
   createCircleRoom: (input: { name: string; type: CircleType; visibility: CircleVisibility }) => string;
   sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
   joinCircle: (circleId: string) => void;
   leaveCircle: (circleId: string) => void;
   addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" }; mediaItems?: { uri: string; kind: "image" | "video" }[]; mentions?: PostMention[] }) => void;
   removeUserPost: (id: string) => void;
+  updateUserPostCaption: (id: string, caption: string) => void;
   addStorySegment: (media: { uri: string; kind: "image" | "video" }, caption?: string) => void;
   addStoryCard: (card: StoryCard, caption?: string) => void;
   removeStorySegment: (id: string) => void;
@@ -1870,6 +1872,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  /** Edit or clear the caption on a gallery photo. Empty string removes it. */
+  function updatePhotoCaption(uri: string, caption: string) {
+    const trimmed = caption.trim();
+    setPhotoCaptions((prev) => {
+      const next = { ...prev };
+      if (trimmed) next[uri] = trimmed;
+      else delete next[uri];
+      AsyncStorage.setItem(STORAGE_KEYS.PHOTO_CAPTIONS, JSON.stringify(next));
+      return next;
+    });
+  }
+
   function createCircleRoom(input: { name: string; type: CircleType; visibility: CircleVisibility }): string {
     const id = Date.now().toString() + Math.random().toString(36).substr(2, 5);
     const selfName = profile ? `${profile.name1} & ${profile.name2}` : "You";
@@ -1987,6 +2001,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function removeUserPost(id: string) {
     setUserPosts((prev) => {
       const updated = prev.filter((p) => p.id !== id);
+      AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  /** Edit or clear the caption on a feed/profile post. Empty string clears it. */
+  function updateUserPostCaption(id: string, caption: string) {
+    const trimmed = caption.trim();
+    setUserPosts((prev) => {
+      const updated = prev.map((p) =>
+        p.id === id ? { ...p, caption: trimmed } : p,
+      );
       AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
       return updated;
     });
@@ -3523,12 +3549,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         markReviewed,
         addPhoto,
         removePhoto,
+        updatePhotoCaption,
         createCircleRoom,
         sendCircleMessage,
         joinCircle,
         leaveCircle,
         addUserPost,
         removeUserPost,
+        updateUserPostCaption,
         addStorySegment,
         removeStorySegment,
         addPostComment,
