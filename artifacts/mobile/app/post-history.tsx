@@ -29,7 +29,7 @@ interface Item {
   bg?: string;
 }
 
-const CATS: { key: Cat; label: string; icon: React.ComponentProps<typeof Feather>["name"] }[] = [
+const ALL_CATS: { key: Cat; label: string; icon: React.ComponentProps<typeof Feather>["name"] }[] = [
   { key: "profile", label: "Profile", icon: "user" },
   { key: "feed", label: "Feed", icon: "layout" },
   { key: "recommendations", label: "Interests & Recommendations", icon: "map-pin" },
@@ -39,8 +39,14 @@ const CATS: { key: Cat; label: string; icon: React.ComponentProps<typeof Feather
 export default function PostHistoryScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { photos, userPosts, recommendations, businessPosts } = useApp();
+  const { photos, userPosts, recommendations, businessPosts, isBusiness } = useApp();
   const [cat, setCat] = useState<Cat>("profile");
+
+  // Business Feed history is only relevant to business accounts.
+  const cats = useMemo(
+    () => ALL_CATS.filter((c) => c.key !== "business" || isBusiness),
+    [isBusiness],
+  );
 
   const profileItems = useMemo<Item[]>(
     () => photos.map((uri, i) => ({ id: `photo-${i}-${uri}`, uri, isVideo: false })),
@@ -118,7 +124,7 @@ export default function PostHistoryScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={s.tabs}
         >
-          {CATS.map((c) => {
+          {cats.map((c) => {
             const active = cat === c.key;
             return (
               <TouchableOpacity
@@ -138,7 +144,7 @@ export default function PostHistoryScreen() {
           <View style={s.empty}>
             <Feather name="image" size={26} color={BORDER} style={{ opacity: 0.25 }} />
             <Text style={s.emptyText}>
-              Nothing here yet. Posts you share to {CATS.find((c) => c.key === cat)?.label} will appear here.
+              Nothing here yet. Posts you share to {cats.find((c) => c.key === cat)?.label} will appear here.
             </Text>
           </View>
         ) : (
