@@ -39,8 +39,11 @@ import {
   faithMax,
   KIDS_OPTIONS,
   parseFaiths,
-  RELATIONSHIP_STATUSES,
+  parseRelationships,
+  relationshipIsMulti,
+  relationshipStatusesFor,
   toggleFaith,
+  toggleRelationship,
 } from "@/constants/profileDetails";
 
 const MATCH_OPTIONS = [
@@ -259,7 +262,7 @@ export default function EditProfileScreen() {
       showDateBudget,
       ...(showRelationship
         ? {
-            relationshipStatus: isCoupleLike ? relationshipStatus || undefined : undefined,
+            relationshipStatus: relationshipStatus || undefined,
             togetherSince: showTogether ? togetherSince || undefined : undefined,
             kids: kids || undefined,
             faith: faith || undefined,
@@ -572,33 +575,40 @@ export default function EditProfileScreen() {
           {/* Relationship, family & faith — duo & business accounts */}
           {showRelationship && (
             <CollapsibleSection title="Relationship & family" subtitle="Status, children and faith">
-              {isCoupleLike && (
-                <>
-                  <Text style={s.label}>Relationship status</Text>
-                  <View style={s.wrap}>
-                    {RELATIONSHIP_STATUSES.map((opt) => {
-                      const sel = relationshipStatus === opt;
-                      return (
-                        <TouchableOpacity
-                          key={opt}
-                          style={[s.vibeChip, sel && s.vibeChipActive]}
-                          onPress={() => {
-                            Haptics.selectionAsync();
-                            setRelationshipStatus((cur) => {
-                              const next = cur === opt ? "" : opt;
-                              if (next !== "Partners" && next !== "Married") setTogetherSince("");
-                              return next;
-                            });
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={[s.vibeChipText, sel && { color: "#fff" }]}>{opt}</Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                </>
-              )}
+              <Text style={s.label}>
+                {relationshipIsMulti(profile.accountType)
+                  ? "Relationships (choose any)"
+                  : "Relationship status"}
+              </Text>
+              <View style={s.wrap}>
+                {relationshipStatusesFor(profile.accountType).map((opt) => {
+                  const multi = relationshipIsMulti(profile.accountType);
+                  const sel = multi
+                    ? parseRelationships(relationshipStatus).includes(opt)
+                    : relationshipStatus === opt;
+                  return (
+                    <TouchableOpacity
+                      key={opt}
+                      style={[s.vibeChip, sel && s.vibeChipActive]}
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        if (multi) {
+                          setRelationshipStatus((cur) => toggleRelationship(cur, opt));
+                          return;
+                        }
+                        setRelationshipStatus((cur) => {
+                          const next = cur === opt ? "" : opt;
+                          if (next !== "Partners" && next !== "Married") setTogetherSince("");
+                          return next;
+                        });
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[s.vibeChipText, sel && { color: "#fff" }]}>{opt}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
               {showTogether && (
                 <>

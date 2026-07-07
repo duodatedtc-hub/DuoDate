@@ -4,8 +4,75 @@
 
 export const PREFER_NOT = "Prefer not to say";
 
-// Relationship status — couple accounts only.
-export const RELATIONSHIP_STATUSES = ["Married", "Partners"];
+// Relationship status options, per account type.
+// - Couple: romantic pair.
+// - Duo (friends): platonic pairings.
+// - Business: social pairings plus romantic (reps may be a couple too).
+// - Group: any mix — chosen as MULTIPLE, stored comma-joined like faith.
+export const COUPLE_RELATIONSHIP_STATUSES = ["Married", "Partners"];
+export const DUO_RELATIONSHIP_STATUSES = [
+  "Friends",
+  "Siblings",
+  "Family",
+  "Business partners",
+];
+export const BUSINESS_RELATIONSHIP_STATUSES = [
+  "Friends",
+  "Siblings",
+  "Family",
+  "Business partners",
+  "Married",
+  "Partners",
+];
+export const GROUP_RELATIONSHIP_STATUSES = [
+  "Friends",
+  "Family",
+  "Business partners",
+  "Married",
+  "Partners",
+  "Siblings",
+];
+
+// Back-compat alias — couple accounts. Existing imports keep working.
+export const RELATIONSHIP_STATUSES = COUPLE_RELATIONSHIP_STATUSES;
+
+export function relationshipStatusesFor(accountType?: string): string[] {
+  switch (accountType) {
+    case "friends":
+      return DUO_RELATIONSHIP_STATUSES;
+    case "business":
+      return BUSINESS_RELATIONSHIP_STATUSES;
+    case "group":
+      return GROUP_RELATIONSHIP_STATUSES;
+    case "couple":
+    default:
+      return COUPLE_RELATIONSHIP_STATUSES;
+  }
+}
+
+// Group accounts may select several relationships at once; everyone else picks one.
+export function relationshipIsMulti(accountType?: string): boolean {
+  return accountType === "group";
+}
+
+// Multi-select relationships share the comma-joined storage format used by faith.
+export function parseRelationships(value?: string | null): string[] {
+  return parseFaiths(value);
+}
+
+export function toggleRelationship(
+  current: string | undefined,
+  opt: string,
+): string {
+  const list = parseRelationships(current);
+  const idx = list.indexOf(opt);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+  } else {
+    list.push(opt);
+  }
+  return joinFaiths(list);
+}
 
 // Family / children. Stored verbatim so displays need no extra formatting.
 export const KIDS_OPTIONS = [
