@@ -219,11 +219,11 @@ export const BADGES: BadgeDef[] = [
     name: "Founding Duo",
     meaning: "Here from the start",
     description:
-      "A permanent badge for the first 1,000 verified members of DuoDate. Once earned, it is always yours.",
+      "A permanent badge for the first 500 verified members of DuoDate. Once earned, it is always yours.",
     category: "status",
     color: "#4C29B3",
     requirements: [
-      "Be one of the first 1,000 verified accounts",
+      "Be one of the first 500 verified accounts",
       "Complete onboarding & verification",
       "Accept the Founder Programme terms",
     ],

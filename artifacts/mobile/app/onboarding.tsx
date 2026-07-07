@@ -899,7 +899,7 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
             <View style={styles.gateFounderText}>
               <Text style={styles.gateFounderTitle}>Founder offer</Text>
               <Text style={styles.gateFounderBody}>
-                The first 1,000 members get 12 months of Premium free.
+                The first 500 members get 12 months of Premium free.
                 {" "}
                 <Text style={styles.gateFounderStrong}>
                   {founderRemaining.toLocaleString()} spots left.
@@ -2274,7 +2274,7 @@ function StepTerms({
       <Text style={step.subtitle}>
         {founderClosed
           ? "The Founder Programme is now full, but you're moments away from joining DuoDate."
-          : "The first 1,000 verified members become founding members — with perks that are theirs forever."}
+          : "The first 500 verified members become founding members — with perks that are theirs forever."}
       </Text>
 
       {!founderClosed && (
@@ -2287,7 +2287,7 @@ function StepTerms({
           </View>
           <Text style={step.founderCount}>
             {founderCount.toLocaleString()}
-            <Text style={step.founderCountTotal}> / {founderCap.toLocaleString()} claimed</Text>
+            <Text style={step.founderCountTotal}> / {founderCap.toLocaleString()} Founder Badges Claimed</Text>
           </Text>
           <View style={step.founderTrack}>
             <View style={[step.founderFill, { width: `${pct}%` }]} />

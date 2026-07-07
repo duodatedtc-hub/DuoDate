@@ -49,7 +49,7 @@ export default function FounderCelebration({
             <Text style={styles.eyebrow}>FOUNDER PROGRAMME</Text>
             <Text style={styles.title}>You're a Founding Member</Text>
             <Text style={styles.subtitle}>
-              You're founder #{founderNumber.toLocaleString()} of the first 1,000. Thank you for
+              You're founder #{founderNumber.toLocaleString()} of the first 500. Thank you for
               being here from the start.
             </Text>
           </View>
