@@ -26,6 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
 import MediaCarousel from "@/components/MediaCarousel";
 import PostViewer from "@/components/PostViewer";
+import VideoTrimSheet from "@/components/VideoTrimSheet";
 import StoryRing from "@/components/StoryRing";
 import StoryViewer from "@/components/StoryViewer";
 import MyStoryViewer from "@/components/MyStoryViewer";
@@ -101,6 +102,7 @@ export default function FeedScreen() {
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftMedia, setDraftMedia] = useState<PickedMedia[]>([]);
+  const [trimIndex, setTrimIndex] = useState<number | null>(null);
   const [draftCaption, setDraftCaption] = useState("");
   const [draftMentions, setDraftMentions] = useState<PostMention[]>([]);
   const [captionSel, setCaptionSel] = useState({ start: 0, end: 0 });
@@ -328,7 +330,12 @@ export default function FeedScreen() {
     if (dests.length === 0) return;
 
     const rec = dests.includes("recommendation");
-    const media = draftMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
+    const media = draftMedia.map((m) => ({
+      uri: m.uri,
+      kind: m.kind,
+      trimStart: m.trimStart,
+      trimEnd: m.trimEnd,
+    }));
 
     // Recommendations can be text-only (matching the dedicated add-form); every
     // other destination requires at least one photo/video.
@@ -449,6 +456,7 @@ export default function FeedScreen() {
 
   function cancelPost() {
     setComposerOpen(false);
+    setTrimIndex(null);
     setDraftMedia([]);
     setDraftCaption("");
     setDraftMentions([]);
@@ -856,7 +864,30 @@ export default function FeedScreen() {
               bounces={false}
             >
             {draftMedia.length === 1 && (
-              <MediaView uri={draftMedia[0].uri} kind={draftMedia[0].kind} style={ss.previewMedia} autoPlay scale contentFit="contain" />
+              <View>
+                <MediaView
+                  uri={draftMedia[0].uri}
+                  kind={draftMedia[0].kind}
+                  style={ss.previewMedia}
+                  autoPlay
+                  scale
+                  contentFit="contain"
+                  trimStart={draftMedia[0].trimStart}
+                  trimEnd={draftMedia[0].trimEnd}
+                />
+                {draftMedia[0].kind === "video" && (
+                  <TouchableOpacity
+                    style={ss.trimBtn}
+                    onPress={() => setTrimIndex(0)}
+                    activeOpacity={0.85}
+                  >
+                    <Feather name="scissors" size={13} color="#fff" />
+                    <Text style={ss.trimBtnText}>
+                      {draftMedia[0].trimStart != null || draftMedia[0].trimEnd != null ? "Trimmed" : "Trim"}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             )}
             {draftMedia.length > 1 && (
               <ScrollView
@@ -877,9 +908,14 @@ export default function FeedScreen() {
                       <Feather name="x" size={13} color="#fff" />
                     </TouchableOpacity>
                     {m.kind === "video" && (
-                      <View style={ss.previewThumbVideo}>
-                        <Feather name="play" size={11} color="#fff" />
-                      </View>
+                      <TouchableOpacity
+                        style={ss.previewThumbVideo}
+                        onPress={() => setTrimIndex(i)}
+                        hitSlop={6}
+                        activeOpacity={0.85}
+                      >
+                        <Feather name="scissors" size={11} color="#fff" />
+                      </TouchableOpacity>
                     )}
                   </View>
                 ))}
@@ -1047,6 +1083,26 @@ export default function FeedScreen() {
               <Feather name="send" size={17} color="#fff" />
               <Text style={ss.publishBtnText}>{publishLabel}</Text>
             </TouchableOpacity>
+
+            {trimIndex !== null && draftMedia[trimIndex]?.kind === "video" && (
+              <VideoTrimSheet
+                visible
+                uri={draftMedia[trimIndex].uri}
+                initialStart={draftMedia[trimIndex].trimStart}
+                initialEnd={draftMedia[trimIndex].trimEnd}
+                onClose={() => setTrimIndex(null)}
+                onSave={(start, end) => {
+                  setDraftMedia((prev) =>
+                    prev.map((m, i) =>
+                      i === trimIndex
+                        ? { ...m, trimStart: start > 0.05 ? start : undefined, trimEnd: end }
+                        : m,
+                    ),
+                  );
+                  setTrimIndex(null);
+                }}
+              />
+            )}
           </Animated.View>
         </KeyboardAvoidingView>
       </Modal>
@@ -1588,6 +1644,11 @@ const ss = themed((c) => StyleSheet.create({
   modalCancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: c.text },
   modalShare: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text },
   previewMedia: { width: "100%", aspectRatio: 3 / 4, borderRadius: 16, marginBottom: 16 },
+  trimBtn: {
+    position: "absolute", top: 10, right: 10, flexDirection: "row", alignItems: "center", gap: 5,
+    backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6,
+  },
+  trimBtnText: { color: "#fff", fontSize: 12, fontFamily: "Inter_600SemiBold" },
   previewStrip: { marginBottom: 16 },
   previewStripContent: { gap: 10, paddingRight: 4 },
   previewThumbWrap: { position: "relative", width: 104, height: 130 },

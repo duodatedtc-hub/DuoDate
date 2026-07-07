@@ -211,18 +211,37 @@ export default function PostViewer({
 function ViewerVideo({
   source,
   active,
+  trimStart,
+  trimEnd,
 }: {
   source: number | { uri: string };
   active: boolean;
+  trimStart?: number;
+  trimEnd?: number;
 }) {
+  const hasTrim = (trimStart ?? 0) > 0 || trimEnd != null;
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
+    if (hasTrim) {
+      p.timeUpdateEventInterval = 0.25;
+      p.currentTime = trimStart ?? 0;
+    }
   });
   useEffect(() => {
     if (active) player.play();
     else player.pause();
   }, [active, player]);
+  useEffect(() => {
+    if (!hasTrim) return;
+    const s = trimStart ?? 0;
+    const sub = player.addListener("timeUpdate", ({ currentTime }) => {
+      if ((trimEnd != null && currentTime >= trimEnd) || currentTime < Math.max(0, s - 0.5)) {
+        player.currentTime = s;
+      }
+    });
+    return () => sub.remove();
+  }, [player, hasTrim, trimStart, trimEnd]);
   return (
     <VideoView
       player={player}
@@ -364,7 +383,7 @@ function UserPage({
     <View style={styles.page}>
       {media ? (
         media.kind === "video" ? (
-          <ViewerVideo source={{ uri: media.uri }} active={active} />
+          <ViewerVideo source={{ uri: media.uri }} active={active} trimStart={media.trimStart} trimEnd={media.trimEnd} />
         ) : (
           <Image source={{ uri: media.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
         )

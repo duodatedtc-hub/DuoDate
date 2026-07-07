@@ -44,6 +44,8 @@ export default function MediaCarousel({ items, style, onPressItem, singleScale =
           style={style}
           scale={singleScale}
           contentFit="contain"
+          trimStart={only.trimStart}
+          trimEnd={only.trimEnd}
         />
       </TouchableOpacity>
     );
@@ -70,7 +72,7 @@ export default function MediaCarousel({ items, style, onPressItem, singleScale =
             onPress={() => onPressItem?.(i)}
             style={width > 0 ? { width } : undefined}
           >
-            <MediaView uri={m.uri} kind={m.kind} style={styles.tile} contentFit="contain" />
+            <MediaView uri={m.uri} kind={m.kind} style={styles.tile} contentFit="contain" trimStart={m.trimStart} trimEnd={m.trimEnd} />
           </TouchableOpacity>
         ))}
       </ScrollView>

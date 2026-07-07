@@ -130,13 +130,22 @@ export interface PostMention {
   name: string;
 }
 
+export interface PostMediaItem {
+  uri: string;
+  kind: "image" | "video";
+  /** Playback window start (seconds) — set when the user trimmed a video. */
+  trimStart?: number;
+  /** Playback window end (seconds) — set when the user trimmed a video. */
+  trimEnd?: number;
+}
+
 export interface UserPost {
   id: string;
   caption: string;
   /** First media item; retained for backward compatibility with legacy posts. */
-  media: { uri: string; kind: "image" | "video" };
+  media: PostMediaItem;
   /** Full ordered media list. Falls back to [media] for legacy single-item posts. */
-  mediaItems?: { uri: string; kind: "image" | "video" }[];
+  mediaItems?: PostMediaItem[];
   mentions?: PostMention[];
   timestamp: string;
 }
@@ -681,7 +690,7 @@ interface AppContextType {
   sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
   joinCircle: (circleId: string) => void;
   leaveCircle: (circleId: string) => void;
-  addUserPost: (post: { caption: string; media: { uri: string; kind: "image" | "video" }; mediaItems?: { uri: string; kind: "image" | "video" }[]; mentions?: PostMention[] }) => void;
+  addUserPost: (post: { caption: string; media: PostMediaItem; mediaItems?: PostMediaItem[]; mentions?: PostMention[] }) => void;
   removeUserPost: (id: string) => void;
   updateUserPostCaption: (id: string, caption: string) => void;
   addStorySegment: (media: { uri: string; kind: "image" | "video" }, caption?: string) => void;
@@ -2332,7 +2341,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_ROOMS, JSON.stringify(updatedRooms));
   }
 
-  function addUserPost(post: { caption: string; media: { uri: string; kind: "image" | "video" }; mediaItems?: { uri: string; kind: "image" | "video" }[]; mentions?: PostMention[] }) {
+  function addUserPost(post: { caption: string; media: PostMediaItem; mediaItems?: PostMediaItem[]; mentions?: PostMention[] }) {
     const items = post.mediaItems && post.mediaItems.length ? post.mediaItems : [post.media];
     const newPost: UserPost = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),

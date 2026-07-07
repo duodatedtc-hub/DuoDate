@@ -26,10 +26,14 @@ interface MediaViewProps {
   scale?: boolean;
   /** How media fills its box. "cover" crops to fill; "contain" shows the whole frame. Defaults to "cover". */
   contentFit?: "cover" | "contain";
+  /** Playback window start (seconds) — set when the user trimmed the video. */
+  trimStart?: number;
+  /** Playback window end (seconds) — set when the user trimmed the video. */
+  trimEnd?: number;
 }
 
 export default function MediaView({
-  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false, contentFit = "cover",
+  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false, contentFit = "cover", trimStart, trimEnd,
 }: MediaViewProps) {
   if (kind === "video") {
     return (
@@ -42,6 +46,8 @@ export default function MediaView({
         controls={controls}
         onEnd={onEnd}
         contentFit={contentFit}
+        trimStart={trimStart}
+        trimEnd={trimEnd}
       />
     );
   }
@@ -70,7 +76,7 @@ function ImageTile({ uri, style, scale, contentFit }: { uri: string; style?: Sty
 }
 
 function VideoTile({
-  uri, style, autoPlay, loop, paused, controls, onEnd, contentFit,
+  uri, style, autoPlay, loop, paused, controls, onEnd, contentFit, trimStart, trimEnd,
 }: {
   uri: string;
   style?: StyleProp<ViewStyle>;
@@ -80,10 +86,18 @@ function VideoTile({
   controls: boolean;
   onEnd?: () => void;
   contentFit: "cover" | "contain";
+  trimStart?: number;
+  trimEnd?: number;
 }) {
+  const hasTrim = (trimStart ?? 0) > 0 || trimEnd != null;
+
   const player = useVideoPlayer(uri, (p) => {
-    p.loop = loop;
+    p.loop = loop && !hasTrim;
     p.muted = autoPlay;
+    if (hasTrim) {
+      p.timeUpdateEventInterval = 0.25;
+      p.currentTime = trimStart ?? 0;
+    }
     if (autoPlay) p.play();
   });
 
@@ -91,6 +105,31 @@ function VideoTile({
     if (paused) player.pause();
     else if (autoPlay) player.play();
   }, [paused, autoPlay, player]);
+
+  // Keep playback inside the trimmed window.
+  useEffect(() => {
+    if (!hasTrim) return;
+    const s = trimStart ?? 0;
+    const sub = player.addListener("timeUpdate", ({ currentTime }) => {
+      if (trimEnd != null && currentTime >= trimEnd) {
+        if (loop) {
+          player.currentTime = s;
+        } else {
+          player.pause();
+          onEnd?.();
+        }
+      } else if (currentTime < Math.max(0, s - 0.5)) {
+        player.currentTime = s;
+      }
+    });
+    const endSub = player.addListener("playToEnd", () => {
+      if (loop) player.currentTime = s;
+    });
+    return () => {
+      sub.remove();
+      endSub.remove();
+    };
+  }, [player, hasTrim, trimStart, trimEnd, loop, onEnd]);
 
   useEffect(() => {
     if (!onEnd) return;

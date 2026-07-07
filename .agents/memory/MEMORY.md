@@ -45,6 +45,7 @@
 - [Matching on/off toggle](matching-toggle.md) — persisted AppContext flag (default ON) gates Discover swipe UI; keep existing matches; gate every new matching entry point, not just Discover; turning matching OFF is Premium-only
 - [Premium-gated messaging](premium-gated-messaging.md) — couple profile not-matched button is "Open chat" (Premium: opens /chat/[id], free: promptUpgrade); matched "Message" stays free
 - [Two community features](community-namespace-split.md) — app-wide couples community (communityData/app/community, likes/follows) vs Business Hub Q&A (businessData/app/business/community, Biz*/BIZ_ prefixed, upvotes); never share names or storage-key values
+- [Video trim = playback window](video-trim-playback-window.md) — no re-encoding in Expo Go; trimStart/trimEnd metadata enforced at playback everywhere video renders
 - [Full-screen reels feeds](reels-feed-pattern.md) — Nearby/Recommendations/Business Feed are all full-screen paging feeds now; multi-media needs per-card index state + tap zones + progress segments (not just media[0]); reels card = dark-theme exception
 - [Theme system](theme-system.md) — light/dark/system via module-level activeScheme + themed() proxy + KeyedNav remount; color literals live in 4 places (StyleSheet/inline-obj/JSX-attr/light-only consts); accent PURPLE is an OBJECT not a string
 - [Creator Badge](creator-badge.md) — free INSTANT-switch badge (no verification/review, status none|approved) above Business Verify; owner previews via /couple/me; excluded from mock CARD_STATUS_BADGES

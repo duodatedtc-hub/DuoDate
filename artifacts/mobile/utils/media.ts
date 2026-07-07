@@ -7,6 +7,10 @@ export type MediaKind = "image" | "video";
 export interface PickedMedia {
   uri: string;
   kind: MediaKind;
+  /** Playback window start (seconds) chosen by the user when trimming a video. */
+  trimStart?: number;
+  /** Playback window end (seconds) chosen by the user when trimming a video. */
+  trimEnd?: number;
 }
 
 function toKind(asset: ImagePicker.ImagePickerAsset): MediaKind {
