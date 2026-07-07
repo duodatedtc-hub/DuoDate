@@ -513,7 +513,7 @@ export default function RecommendationsScreen() {
           adjustsFontSizeToFit
           minimumFontScale={0.6}
         >
-          Moments, Interest &amp; Recommendations
+          Moments, Interests &amp; Recommendations
         </Text>
         <ScrollView
           horizontal
@@ -549,7 +549,7 @@ export default function RecommendationsScreen() {
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>
-              {editId ? "Edit recommendation" : "Moments, Interest & Recommendations"}
+              {editId ? "Edit recommendation" : "Moments, Interests & Recommendations"}
             </Text>
             {isBusiness ? <Text style={styles.sheetSub}>Business posts appear as sponsored.</Text> : null}
             <ScrollView showsVerticalScrollIndicator={false}>

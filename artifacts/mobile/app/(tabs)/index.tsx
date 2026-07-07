@@ -1459,9 +1459,9 @@ const ss = StyleSheet.create({
   },
 
   // Your Story ring
-  myStoryContainer: { alignItems: "center", gap: 6, width: 96 },
+  myStoryContainer: { alignItems: "center", gap: 8, width: 108 },
   myStoryPinned: {
-    paddingLeft: 20, paddingRight: 12, paddingBottom: 4,
+    paddingLeft: 20, paddingRight: 18, paddingBottom: 4,
     zIndex: 2,
   },
   myStoryAddBadge: {
@@ -1473,7 +1473,7 @@ const ss = StyleSheet.create({
   },
   myStoryLabel: {
     fontSize: 11, lineHeight: 14, fontFamily: "Inter_500Medium",
-    color: "#000000", textAlign: "center", maxWidth: 92,
+    color: "#000000", textAlign: "center", maxWidth: 104,
   },
 
   // Two-circle "duo" story icon (mirrors what other users see)
