@@ -1,0 +1,50 @@
+## **Prompt: Implement Creator Badge Verification**
+
+Implement a new **Creator Badge** verification system within **Settings**, positioned directly **above Business Verification**.
+
+The Creator Badge is designed for Couples, Duos, and Groups who want to create public content on DuoDate, including influencers, educators, entertainers, travel creators, fitness creators, lifestyle creators, business educators, and community leaders.
+
+### Creator Badge Verification
+
+* Creator Badge verification should be **free** and available through an application process.
+* Applicants must complete a Creator Profile, select one or more content categories, provide a short description of the content they intend to create, agree to the DuoDate Creator Guidelines, and optionally link their existing social media accounts or website.
+* Applications should be reviewed before approval.
+* Once approved, display a **Creator Badge** on the user's profile and all public content.
+
+### Creator Features
+
+Verified Creator accounts should receive:
+
+* Creator Badge
+* Public creator profile
+* Creator category labels (e.g. Lifestyle, Travel, Fitness, Food, Business, Education, Comedy, Entertainment, Family, Relationships, etc.)
+* Eligibility to appear in future Creator recommendations
+* Access to future creator campaigns and partnerships
+
+### Premium Creator Features
+
+Creator Badge verification remains **free**, but advanced creator tools should be included with **DuoDate Premium**, such as:
+
+* Advanced analytics and audience insights
+* Content performance metrics
+* Priority placement in Discover (where relevant)
+* Creator growth tools
+* Featured Creator opportunities
+* Future monetisation features
+* Early access to new creator tools
+* Additional customisation options for creator profiles
+
+### Settings
+
+Add **Creator Verification** directly above **Business Verification** in the Settings menu.
+
+Users should be able to:
+
+* Apply for Creator Verification
+* View application status
+* Edit their Creator Profile
+* Remove Creator status at any time (with confirmation)
+
+### Goal
+
+Create a trusted creator ecosystem that encourages high-quality content across DuoDate while keeping verification accessible to everyone. Monetise advanced creator tools through **DuoDate Premium**, rather than charging users to become verified creators, ensuring more creators contribute engaging content that benefits the entire platform.

@@ -152,6 +152,14 @@ function buildSelfCouple(p: MyProfile): Couple {
           logo: p.business.logo,
         }
       : undefined,
+    creator:
+      p.creator?.status === "approved"
+        ? {
+            categories: p.creator.categories,
+            description: p.creator.description,
+            links: p.creator.links,
+          }
+        : undefined,
   };
 }
 
@@ -248,6 +256,7 @@ export default function CoupleDetailScreen() {
     const i = idx >= 0 ? idx : 0;
     const ids: string[] = [];
     if (couple.verified) ids.push("trusted");
+    if (couple.creator) ids.push("creator");
     ids.push(CARD_STATUS_BADGES[i % CARD_STATUS_BADGES.length]);
     if (i % 2 === 0) ids.push(CARD_STATUS_BADGES[(i + 1) % CARD_STATUS_BADGES.length]);
     return Array.from(new Set(ids));

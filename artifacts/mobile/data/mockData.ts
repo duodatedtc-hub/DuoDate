@@ -45,6 +45,8 @@ export interface Couple {
   availability?: string[];
   /** Business accounts: public details + external links (registration number is never shown). */
   business?: { name?: string; industry?: string; description?: string; links?: BusinessLink[]; logo?: string };
+  /** Verified Creator: shows the Creator Badge + category labels on the public profile. */
+  creator?: { categories: string[]; description?: string; links?: BusinessLink[] };
 }
 
 export interface Experience {

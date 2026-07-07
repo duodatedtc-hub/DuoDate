@@ -27,6 +27,7 @@ export interface ActivitySnapshot {
   reportsReceived: number;
   foundingMember: boolean;
   trending: boolean;
+  creator: boolean;
 }
 
 export interface BadgeDef {
@@ -228,6 +229,22 @@ export const BADGES: BadgeDef[] = [
       "Accept the Founder Programme terms",
     ],
     check: (a) => a.foundingMember,
+  },
+  {
+    id: "creator",
+    emoji: "🎬",
+    name: "Creator",
+    meaning: "Verified content creator",
+    description:
+      "A verified badge for duos and groups approved to create public content on DuoDate — influencers, educators, entertainers and community leaders.",
+    category: "status",
+    color: "#B3622E",
+    requirements: [
+      "Creator application approved",
+      "Creator profile & content categories completed",
+      "Accepted the DuoDate Creator Guidelines",
+    ],
+    check: (a) => a.creator,
   },
 ];
 

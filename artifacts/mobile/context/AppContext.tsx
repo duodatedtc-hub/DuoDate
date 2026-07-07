@@ -412,6 +412,26 @@ export interface BusinessProfile {
   verified: boolean;
 }
 
+export type CreatorStatus = "none" | "pending" | "approved";
+
+export interface CreatorProfile {
+  status: CreatorStatus;
+  /** Selected content category ids (see data/creatorData CREATOR_CATEGORIES). */
+  categories: string[];
+  /** Short description of the content the duo intends to create. */
+  description: string;
+  /** Optional existing social / website links. */
+  links?: BusinessLink[];
+  /** ISO timestamp of when the application was submitted (review simulation). */
+  appliedAt?: string;
+}
+
+export interface CreatorApplyInput {
+  categories: string[];
+  description: string;
+  links?: BusinessLink[];
+}
+
 export interface FlagReport {
   id: string;
   coupleId: string;
@@ -450,6 +470,7 @@ export interface MyProfile {
   location?: string;
   travel?: TravelMode;
   business?: BusinessProfile;
+  creator?: CreatorProfile;
   coupleLevel: number;
   accountType: AccountType;
   availability: string[];
@@ -621,6 +642,9 @@ interface AppContextType {
   isBusiness: boolean;
   isVerifiedBusiness: boolean;
   verifyBusiness: () => void;
+  applyCreator: (input: CreatorApplyInput) => void;
+  updateCreatorProfile: (partial: Partial<CreatorProfile>) => void;
+  removeCreator: () => void;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
   saveCredentials: (entries: { email: string; password: string }[]) => Promise<void>;
   isEmailRegistered: (email: string) => Promise<boolean>;
@@ -1594,6 +1618,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (prev?.storyCovers?.length) {
             next = { ...next, storyCovers: prev.storyCovers };
           }
+          // Creator Badge status is a frontend-only concept the API doesn't
+          // persist yet — carry it over so server hydration doesn't wipe it.
+          if (prev?.creator) {
+            next = { ...next, creator: prev.creator };
+          }
           AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(next));
           return next;
         });
@@ -1857,6 +1886,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function verifyBusiness() {
     if (profile?.accountType !== "business" || !profile.business) return;
     updateProfile({ business: { ...profile.business, verified: true } });
+  }
+
+  // ── Creator Badge (free, application-based verification) ──
+  function applyCreator(input: CreatorApplyInput) {
+    updateProfile({
+      creator: {
+        status: "pending",
+        categories: input.categories,
+        description: input.description.trim(),
+        links: input.links,
+        appliedAt: new Date().toISOString(),
+      },
+    });
+  }
+
+  function updateCreatorProfile(partial: Partial<CreatorProfile>) {
+    if (!profile?.creator) return;
+    updateProfile({ creator: { ...profile.creator, ...partial } });
+  }
+
+  function removeCreator() {
+    updateProfile({ creator: undefined });
+  }
+
+  // Flip creator status without clobbering concurrent edits: reads the latest
+  // creator from the functional updater rather than a captured closure value.
+  function setCreatorStatus(status: CreatorStatus) {
+    setProfile((prev) => {
+      if (!prev?.creator) return prev;
+      const updated = { ...prev, creator: { ...prev.creator, status } };
+      AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
+      putProfile(myProfileToInput(updated)).catch(() => {});
+      return updated;
+    });
   }
 
   async function likeCouple(id: string): Promise<boolean> {
@@ -3693,6 +3756,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reportsReceived: 0,
       foundingMember: isFounder,
       trending: recentVibes >= 3,
+      creator: profile?.creator?.status === "approved",
     };
   }, [profile, photos, userPosts, myStory, sentVibes, receivedVibes, following, followerIds.length, matches, conversations, streakDays, bookings, isFounder]);
 
@@ -3729,6 +3793,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return changed ? next : prev;
     });
   }, [activity, isLoading]);
+
+  // Creator Badge review simulation (frontend-only). A submitted application
+  // stays "pending" for a short review window, then is auto-approved — mirroring
+  // a real "reviewed before approval" flow without a backend. Promotion is
+  // derived from the persisted appliedAt so it survives reloads.
+  useEffect(() => {
+    if (isLoading || !profile?.creator) return;
+    if (profile.creator.status !== "pending") return;
+    const REVIEW_MS = 15_000;
+    const parsed = profile.creator.appliedAt
+      ? new Date(profile.creator.appliedAt).getTime()
+      : Date.now();
+    const appliedAt = Number.isFinite(parsed) ? parsed : Date.now();
+    const elapsed = Date.now() - appliedAt;
+    if (elapsed >= REVIEW_MS) {
+      setCreatorStatus("approved");
+      return;
+    }
+    const t = setTimeout(() => setCreatorStatus("approved"), REVIEW_MS - elapsed);
+    return () => clearTimeout(t);
+  }, [isLoading, profile?.creator?.status, profile?.creator?.appliedAt]);
 
   // Founder Badge Programme qualification (frontend-only simulation).
   // The first FOUNDER_CAP accounts that (1) finish onboarding, (2) pass identity
@@ -3878,6 +3963,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isBusiness,
         isVerifiedBusiness,
         verifyBusiness,
+        applyCreator,
+        updateCreatorProfile,
+        removeCreator,
         dismissUpgrade,
         setupProfile,
         saveCredentials,

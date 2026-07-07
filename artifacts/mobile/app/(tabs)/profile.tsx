@@ -724,6 +724,9 @@ export default function ProfileScreen() {
               {topBadge && (
                 <Badge id={topBadge} size="md" onPress={() => setBadgeModal(topBadge)} />
               )}
+              {profile.creator?.status === "approved" && (
+                <Badge id="creator" size="md" onPress={() => setBadgeModal("creator")} />
+              )}
             </View>
             {showMemberNames && (
               <Text

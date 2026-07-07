@@ -115,6 +115,34 @@ export default function SettingsScreen() {
           ))}
         </View>
 
+        {/* ─────────── CREATOR VERIFICATION (free, application-based) ─────────── */}
+        <TouchableOpacity
+          style={s.verifyBizBtn}
+          activeOpacity={0.85}
+          onPress={() => go("/settings/creator")}
+        >
+          <View style={[s.verifyBizIcon, { backgroundColor: "#B3622E" }]}>
+            <Feather name="award" size={15} color="#fff" />
+          </View>
+          <View style={s.verifyBizText}>
+            <Text style={s.verifyBizTitle}>
+              {profile?.creator?.status === "approved"
+                ? "Creator Badge"
+                : profile?.creator?.status === "pending"
+                  ? "Creator — under review"
+                  : "Creator Verification"}
+            </Text>
+            <Text style={s.verifyBizSub}>
+              {profile?.creator?.status === "approved"
+                ? "Manage your creator profile & tools"
+                : profile?.creator?.status === "pending"
+                  ? "Your application is being reviewed"
+                  : "Get a free Creator Badge for public content"}
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={16} color={FAINT} />
+        </TouchableOpacity>
+
         {/* ─────────── VERIFY BUSINESS (non-business accounts) ─────────── */}
         {profile?.accountType !== "business" && (
           <TouchableOpacity
