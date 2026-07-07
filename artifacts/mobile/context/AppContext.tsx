@@ -296,6 +296,7 @@ const STORAGE_KEYS = {
   MY_COMMENTS:   "@duodate:myComments",
   POST_SHARES:   "@duodate:postShares",
   SHARE_STATS:   "@duodate:shareStats",
+  INVITE_MILESTONES: "@duodate:inviteMilestones",
   CREDENTIALS:   "@duodate:credentials",
   PASSWORD_FPS:  "@duodate:passwordFingerprints",
   USAGE:         "@duodate:usage",
@@ -429,6 +430,47 @@ export interface MyProfile {
 export interface ShareStats {
   total: number;
   byType: Partial<Record<ShareContentType, number>>;
+}
+
+/**
+ * Moments that trigger the "Invite your friends" prompt. Each fires at most once
+ * per account (tracked in AsyncStorage): after onboarding, after the first post,
+ * and when profile completion crosses 25 / 50 / 75 / 100%.
+ */
+export type InviteMilestone =
+  | "onboarding"
+  | "first_post"
+  | "c25"
+  | "c50"
+  | "c75"
+  | "c100";
+
+/**
+ * Profile completion as a 0-100 percentage. Account-type aware: business
+ * accounts are scored on their business fields instead of a personal photo.
+ * Kept in sync with the sections ProfileReminder nudges users to fill in.
+ */
+export function computeProfileCompletion(p: MyProfile): number {
+  const isBusiness = p.accountType === "business";
+  const slots: boolean[] = [
+    !!p.about?.trim(),
+    p.interests.length > 0,
+    !!p.vibe?.trim(),
+    p.matchTypes.length > 0,
+    !!p.location?.trim(),
+    p.availability.length > 0,
+  ];
+  if (isBusiness) {
+    slots.push(
+      !!p.business?.industry?.trim(),
+      !!p.business?.description?.trim(),
+      !!p.business?.logo,
+    );
+  } else {
+    slots.push(!!p.profilePhoto);
+  }
+  const filled = slots.filter(Boolean).length;
+  return Math.round((filled / slots.length) * 100);
 }
 
 export interface HouseMessage {
@@ -592,6 +634,9 @@ interface AppContextType {
   // External sharing analytics
   shareStats: ShareStats;
   recordExternalShare: (type: ShareContentType) => void;
+  profileCompletion: number;
+  inviteVisible: boolean;
+  dismissInvite: () => void;
   // Follow system
   following: string[];
   isFollowing: (coupleId: string) => boolean;
@@ -989,7 +1034,111 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [myComments, setMyComments] = useState<CommentRef[]>([]);
   const [postShares, setPostShares] = useState<Record<string, number>>({});
   const [shareStats, setShareStats] = useState<ShareStats>({ total: 0, byType: {} });
+  // Invite-friends prompt: which milestones have already fired (persisted) and
+  // whether the prompt is currently on screen. The ref is a synchronous mirror
+  // so multiple triggers in the same tick stay atomic and idempotent.
+  const [shownInviteMilestones, setShownInviteMilestones] = useState<InviteMilestone[]>([]);
+  const shownInviteRef = useRef<InviteMilestone[]>([]);
+  const [inviteVisible, setInviteVisible] = useState(false);
+  // Baseline guard: for existing accounts we seed already-achieved milestones on
+  // first load (no retroactive popup); only crossings AFTER that point trigger.
+  // `inviteBaselineRef` prevents the seed running twice; `inviteBaselineReady`
+  // gates the threshold effect so it only fires ONCE the async seed/load has
+  // finished (otherwise it would run against an empty ref and pop retroactively).
+  const inviteBaselineRef = useRef(false);
+  const [inviteBaselineReady, setInviteBaselineReady] = useState(false);
   const [usage, setUsage] = useState<Usage>(freshUsage());
+  const profileCompletion = useMemo(
+    () => (profile ? computeProfileCompletion(profile) : 0),
+    [profile],
+  );
+
+  function persistInviteMilestones(next: InviteMilestone[]) {
+    shownInviteRef.current = next;
+    setShownInviteMilestones(next);
+    AsyncStorage.setItem(
+      STORAGE_KEYS.INVITE_MILESTONES,
+      JSON.stringify(next),
+    ).catch(() => {});
+  }
+
+  /** Show the invite prompt for a milestone the first time it's reached. */
+  function triggerInviteMilestone(m: InviteMilestone) {
+    if (shownInviteRef.current.includes(m)) return;
+    persistInviteMilestones([...shownInviteRef.current, m]);
+    setInviteVisible(true);
+  }
+
+  /** Record milestones as already-seen WITHOUT showing the prompt (baseline). */
+  function seedInviteMilestones(ms: InviteMilestone[]) {
+    const merged = Array.from(new Set([...shownInviteRef.current, ...ms]));
+    persistInviteMilestones(merged);
+  }
+
+  function dismissInvite() {
+    setInviteVisible(false);
+  }
+
+  // Which milestones a profile has already satisfied — used to seed the baseline
+  // for existing accounts so they aren't nagged about progress made in the past.
+  function achievedInviteMilestones(p: MyProfile, posts: number): InviteMilestone[] {
+    const pct = computeProfileCompletion(p);
+    const ms: InviteMilestone[] = ["onboarding"];
+    if (posts > 0) ms.push("first_post");
+    if (pct >= 25) ms.push("c25");
+    if (pct >= 50) ms.push("c50");
+    if (pct >= 75) ms.push("c75");
+    if (pct >= 100) ms.push("c100");
+    return ms;
+  }
+
+  // Establish the invite baseline once the profile is first available.
+  useEffect(() => {
+    if (inviteBaselineRef.current || !profile) return;
+    inviteBaselineRef.current = true;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(STORAGE_KEYS.INVITE_MILESTONES);
+        if (raw != null) {
+          const parsed: InviteMilestone[] = JSON.parse(raw);
+          shownInviteRef.current = parsed;
+          setShownInviteMilestones(parsed);
+        } else {
+          // Existing account with no record yet: mark current progress as seen
+          // so we only prompt on milestones crossed from here on. Read posts
+          // straight from storage so seeding doesn't race userPosts hydration.
+          let postCount = userPosts.length;
+          try {
+            const postsRaw = await AsyncStorage.getItem(STORAGE_KEYS.USER_POSTS);
+            const parsedPosts = postsRaw ? JSON.parse(postsRaw) : null;
+            if (Array.isArray(parsedPosts)) postCount = parsedPosts.length;
+          } catch {
+            // Fall back to the in-memory count if the read fails.
+          }
+          seedInviteMilestones(achievedInviteMilestones(profile, postCount));
+        }
+      } catch {
+        // If storage is unreadable, leave the baseline empty; triggers are
+        // idempotent so at worst the user sees the prompt once.
+      } finally {
+        // Only now is it safe for the threshold effect to fire — the ref
+        // reflects what the account has already achieved.
+        setInviteBaselineReady(true);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile]);
+
+  // Fire the invite prompt as profile completion crosses each threshold. Gated
+  // on `inviteBaselineReady` so it never runs against a not-yet-seeded ref.
+  useEffect(() => {
+    if (!inviteBaselineReady || !profile) return;
+    if (profileCompletion >= 25) triggerInviteMilestone("c25");
+    if (profileCompletion >= 50) triggerInviteMilestone("c50");
+    if (profileCompletion >= 75) triggerInviteMilestone("c75");
+    if (profileCompletion >= 100) triggerInviteMilestone("c100");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileCompletion, inviteBaselineReady]);
   // Synchronous mirror of `usage` so back-to-back limit checks (e.g. rapid taps)
   // read the freshest counts and stay atomic — React state alone lags a tick.
   const usageRef = useRef<Usage>(usage);
@@ -1446,6 +1595,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   async function setupProfile(data: Omit<MyProfile, "coupleLevel">) {
     const fullProfile: MyProfile = { ...data, coupleLevel: 1 };
     setProfile(fullProfile);
+    // Fresh account: claim the baseline synchronously so the baseline effect
+    // won't silently seed "onboarding", mark it ready so completion thresholds
+    // can fire, then show the invite prompt for the onboarding milestone.
+    inviteBaselineRef.current = true;
+    setInviteBaselineReady(true);
+    triggerInviteMilestone("onboarding");
     setConversations(INITIAL_CONVERSATIONS);
     setHouseMessages([]);
     const freshDuo = freshDuoConnect();
@@ -2005,10 +2160,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       mentions: post.mentions && post.mentions.length ? post.mentions : undefined,
       timestamp: new Date().toISOString(),
     };
+    const firstPost = userPosts.length === 0;
     const updated = [newPost, ...userPosts];
     setUserPosts(updated);
     AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
     bumpUsage((u) => ({ ...u, posts: u.posts + 1 }));
+    if (firstPost) triggerInviteMilestone("first_post");
   }
 
   function removeUserPost(id: string) {
@@ -3526,6 +3683,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         recordPostShare,
         shareStats,
         recordExternalShare,
+        profileCompletion,
+        inviteVisible,
+        dismissInvite,
         addStoryCard,
         isPremium,
         premiumUntil,

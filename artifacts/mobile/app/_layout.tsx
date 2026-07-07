@@ -16,6 +16,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import UpgradePrompt from "@/components/UpgradePrompt";
+import InvitePrompt from "@/components/InvitePrompt";
 import ProfileReminder from "@/components/ProfileReminder";
 import AccountChatButton from "@/components/AccountChatButton";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
@@ -145,6 +146,8 @@ function RootLayoutNav() {
       />
 
       <ProfileReminder />
+
+      <InvitePrompt />
 
       {isSignedIn && profile ? <AccountChatButton /> : null}
     </>
