@@ -540,6 +540,13 @@ export default function CoupleDetailScreen() {
               <View style={[s.accountPill, { backgroundColor: accountPillColor, borderColor: "#000000"}]}>
                 <Text style={[s.accountPillText, { color: "#FFFFFF" }]}>{accountLabel}</Text>
               </View>
+              {couple.relationshipStatus ? (
+                <View style={s.relationshipPill}>
+                  <Text style={s.relationshipPillText} numberOfLines={1}>
+                    {couple.relationshipStatus}
+                  </Text>
+                </View>
+              ) : null}
               {topBadge && (
                 <Badge id={topBadge} size="md" onPress={() => setBadgeModalId(topBadge)} />
               )}
@@ -1164,6 +1171,8 @@ const s = StyleSheet.create({
   memberNames: { fontSize: 13, fontFamily: "Inter_700Bold", color: TEXT, marginTop: -2 },
   accountPill: { backgroundColor: "#fff", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: "#000000"},
   accountPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: MUTED },
+  relationshipPill: { backgroundColor: "rgba(76,41,179,0.08)", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: "#000000" },
+  relationshipPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#4C29B3" },
   vibeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   vibeText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
 
