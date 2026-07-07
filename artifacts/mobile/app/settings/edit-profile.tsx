@@ -37,7 +37,6 @@ import {
   duoQuestions,
   FAITHS,
   faithMax,
-  KIDS_OPTIONS,
   parseFaiths,
   parseRelationships,
   relationshipIsMulti,
@@ -620,24 +619,14 @@ export default function EditProfileScreen() {
               )}
 
               <Text style={s.label}>Children</Text>
-              <View style={s.wrap}>
-                {KIDS_OPTIONS.map((opt) => {
-                  const sel = kids === opt;
-                  return (
-                    <TouchableOpacity
-                      key={opt}
-                      style={[s.vibeChip, sel && s.vibeChipActive]}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        setKids((cur) => (cur === opt ? "" : opt));
-                      }}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={[s.vibeChipText, sel && { color: "#fff" }]}>{opt}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              <TextInput
+                style={s.input}
+                value={kids}
+                onChangeText={setKids}
+                placeholder="e.g. 2 kids, expecting, no kids"
+                placeholderTextColor="#9a9a9a"
+                maxLength={60}
+              />
 
               <Text style={s.label}>Faith (up to {faithMax(profile.accountType)})</Text>
               <View style={s.wrap}>
