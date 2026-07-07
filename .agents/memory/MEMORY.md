@@ -52,3 +52,4 @@
 - [Weekend signals lifecycle](weekend-signals-lifecycle.md) — Who's-Free per-weekend signals (availability/free-sent/free-received) must carry weekendOf + prune via isWeekendActive; sent-days re-validated vs target's current days
 - [Story cover photos](story-cover-photos.md) — storyCovers[] (2 imgs picked from OWN posts, not library) = duo two-circle StoryRing icon app-wide; frontend-only so MUST be carried forward in hydrateFromServer like business.links or it wipes
 - [Profile post captions](profile-post-captions.md) — two separate stores (photoCaptions/UserPost.caption); empty caption=delete; upload opens CaptionComposer first; captionTarget union routes add vs edit-photo/post
+- [Expo Go icon fonts](expo-icon-fonts.md) — every @expo/vector-icons family used ANYWHERE must be preloaded in useFonts (…Family.font) or its glyphs render blank in Expo Go
