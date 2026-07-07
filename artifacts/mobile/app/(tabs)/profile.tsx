@@ -25,8 +25,9 @@ import { useAuth } from "@/context/LocalAuthContext";
 import { MOCK_COUPLES, ALL_INTERESTS } from "@/data/mockData";
 import { coupleImage } from "@/data/imageAssets";
 import { captureMedia, pickMedia, pickMediaMulti } from "@/utils/media";
-import { confirmDialog } from "@/utils/dialog";
+import { confirmDialog, notify } from "@/utils/dialog";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
+import StoryCoverSheet from "@/components/StoryCoverSheet";
 import Badge from "@/components/Badge";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
 import { FollowCounts } from "@/components/FollowButton";
@@ -101,6 +102,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const {
     profile, matches, couples, photos, photoCaptions, addPhoto, removePhoto, updateProfile,
+    setStoryCover, clearStoryCover,
     userPosts, removeUserPost,
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
@@ -118,6 +120,7 @@ export default function ProfileScreen() {
   const [prefsLocation, setPrefsLocation] = useState("");
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const [storyReminderVisible, setStoryReminderVisible] = useState(false);
+  const [coverSheetOpen, setCoverSheetOpen] = useState(false);
   const storyReminderChecked = useRef(false);
 
   // Remind new accounts (business excluded) to fill in their Our Story section
@@ -171,6 +174,17 @@ export default function ProfileScreen() {
       removeId: uri,
     })),
   ];
+
+  // Live Story covers are chosen from the user's own profile posts (images only).
+  const storyCoverSources = Array.from(
+    new Set([
+      ...userPosts.flatMap((p) => {
+        const items = p.mediaItems?.length ? p.mediaItems : [p.media];
+        return items.filter((m) => m.kind === "image").map((m) => m.uri);
+      }),
+      ...photos.filter((uri) => !isVideoUri(uri)),
+    ]),
+  );
 
   if (!profile) return null;
 
@@ -404,19 +418,71 @@ export default function ProfileScreen() {
     });
   }
 
-  function handleLongPressGridItem(item: { type: "post" | "photo"; removeId: string }) {
-    if (item.type === "post") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  function handleUseAsCover(uri: string) {
+    const covers = profile?.storyCovers ?? [];
+    const emptySlot = !covers[0] ? 0 : !covers[1] ? 1 : -1;
+    if (emptySlot === -1) {
+      // Both circles are taken — open the manager so they choose which to replace.
+      setCoverSheetOpen(true);
+      return;
+    }
+    setStoryCover(emptySlot, uri);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    notify(
+      "Added to your Live Story",
+      emptySlot === 0 ? "Set as the left circle." : "Set as the right circle.",
+    );
+  }
+
+  function handleLongPressGridItem(item: {
+    type: "post" | "photo";
+    removeId: string;
+    source: { uri: string };
+    video: boolean;
+  }) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const isPost = item.type === "post";
+    const doDelete = () => (isPost ? removeUserPost(item.removeId) : removePhoto(item.removeId));
+
+    // Videos can't be Live Story covers — keep the simple delete confirm.
+    if (item.video) {
       confirmDialog({
-        title: "Delete Post",
-        message: "Remove this post from your feed and profile? This can't be undone.",
-        confirmText: "Delete",
+        title: isPost ? "Delete Post" : "Remove Media",
+        message: isPost
+          ? "Remove this post from your feed and profile? This can't be undone."
+          : "Remove this from your profile?",
+        confirmText: isPost ? "Delete" : "Remove",
         destructive: true,
-        onConfirm: () => removeUserPost(item.removeId),
+        onConfirm: doDelete,
       });
       return;
     }
-    handleLongPressMedia(item.removeId);
+
+    // Images: offer "Use as Live Story Cover" alongside delete. Web has no native
+    // action sheet, so step through two explicit yes/no prompts (each cancellable).
+    if (Platform.OS === "web") {
+      if (typeof window === "undefined") return;
+      if (window.confirm("Use this photo as a Live Story cover?")) {
+        handleUseAsCover(item.source.uri);
+        return;
+      }
+      confirmDialog({
+        title: isPost ? "Delete Post?" : "Remove Media?",
+        message: isPost
+          ? "Remove this post from your feed and profile? This can't be undone."
+          : "Remove this from your profile?",
+        confirmText: isPost ? "Delete" : "Remove",
+        destructive: true,
+        onConfirm: doDelete,
+      });
+      return;
+    }
+
+    Alert.alert("Photo options", undefined, [
+      { text: "Use as Live Story Cover", onPress: () => handleUseAsCover(item.source.uri) },
+      { text: isPost ? "Delete Post" : "Remove", style: "destructive", onPress: doDelete },
+      { text: "Cancel", style: "cancel" },
+    ]);
   }
 
   function handleSetting(label: string) {
@@ -997,10 +1063,20 @@ export default function ProfileScreen() {
           <Feather name="grid" size={16} color="#4C29B3" />
           <Text style={s.gridTabText}>Posts</Text>
         </View>
-        <TouchableOpacity style={s.gridAddBtn} onPress={handleAddMedia} activeOpacity={0.8} disabled={mediaLoading}>
-          <Feather name={mediaLoading ? "loader" : "plus"} size={14} color="#4C29B3" />
-          <Text style={s.gridAddText}>{mediaLoading ? "Loading…" : "Add"}</Text>
-        </TouchableOpacity>
+        <View style={s.gridHeaderActions}>
+          <TouchableOpacity
+            style={s.gridAddBtn}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setCoverSheetOpen(true); }}
+            activeOpacity={0.8}
+          >
+            <Feather name="aperture" size={14} color="#4C29B3" />
+            <Text style={s.gridAddText}>Live Story cover</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={s.gridAddBtn} onPress={handleAddMedia} activeOpacity={0.8} disabled={mediaLoading}>
+            <Feather name={mediaLoading ? "loader" : "plus"} size={14} color="#4C29B3" />
+            <Text style={s.gridAddText}>{mediaLoading ? "Loading…" : "Add"}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {gridItems.length === 0 ? (
@@ -1132,6 +1208,15 @@ export default function ProfileScreen() {
 
       </View>
       <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
+
+      <StoryCoverSheet
+        visible={coverSheetOpen}
+        onClose={() => setCoverSheetOpen(false)}
+        covers={profile?.storyCovers ?? []}
+        sources={storyCoverSources}
+        onSetCover={setStoryCover}
+        onClearCover={clearStoryCover}
+      />
 
       <Modal
         visible={vibesVisible}
@@ -1474,6 +1559,7 @@ const s = StyleSheet.create({
   },
   gridTab: { flexDirection: "row", alignItems: "center", gap: 7 },
   gridTabText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
+  gridHeaderActions: { flexDirection: "row", alignItems: "center", gap: 16 },
   gridAddBtn: { flexDirection: "row", alignItems: "center", gap: 5 },
   gridAddText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
 

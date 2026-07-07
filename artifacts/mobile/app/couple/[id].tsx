@@ -129,6 +129,7 @@ function buildSelfCouple(p: MyProfile): Couple {
     lat: 0,
     lng: 0,
     photoUrl: p.profilePhoto,
+    storyCovers: p.storyCovers,
     duoName: p.accountName,
     accountType: p.accountType,
     careers: p.careers,

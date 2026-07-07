@@ -546,6 +546,8 @@ interface AppContextType {
   isPasswordRegistered: (password: string) => Promise<boolean>;
   verifyCredentials: (email: string, password: string) => Promise<boolean>;
   updateProfile: (partial: Partial<MyProfile>) => void;
+  setStoryCover: (slot: number, uri: string) => void;
+  clearStoryCover: (slot: number) => void;
   likeCouple: (id: string) => Promise<boolean>;
   passCouple: (id: string) => void;
   sendMessage: (
@@ -1511,6 +1513,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
       // Fire-and-forget sync to the backend; local state stays authoritative
       // for the UI so edits feel instant even on a slow connection.
+      putProfile(myProfileToInput(updated)).catch(() => {});
+      return updated;
+    });
+  }
+
+  // Set one of the two Live Story cover images (slot 0 = left, 1 = right).
+  // Kept atomic via the functional updater so rapid back-to-back picks (e.g.
+  // filling both slots) don't clobber each other.
+  function setStoryCover(slot: number, uri: string) {
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const covers = [...(prev.storyCovers ?? [])];
+      while (covers.length < 2) covers.push("");
+      covers[slot] = uri;
+      const updated = { ...prev, storyCovers: covers };
+      AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
+      putProfile(myProfileToInput(updated)).catch(() => {});
+      return updated;
+    });
+  }
+
+  function clearStoryCover(slot: number) {
+    setProfile((prev) => {
+      if (!prev) return prev;
+      const covers = [...(prev.storyCovers ?? [])];
+      while (covers.length < 2) covers.push("");
+      covers[slot] = "";
+      const updated = { ...prev, storyCovers: covers.some(Boolean) ? covers : [] };
+      AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
       putProfile(myProfileToInput(updated)).catch(() => {});
       return updated;
     });
@@ -3471,6 +3502,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isPasswordRegistered,
         verifyCredentials,
         updateProfile,
+        setStoryCover,
+        clearStoryCover,
         likeCouple,
         passCouple,
         sendMessage,

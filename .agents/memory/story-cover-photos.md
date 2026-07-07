@@ -1,12 +1,16 @@
 ---
 name: Story cover photos
-description: The two cover photos users pick for their live story icon (duo two-circle ring)
+description: The two Live Story cover images users pick for their duo two-circle ring icon
 ---
 
-Users can pick up to 2 cover photos for their live story icon — the two-circle "duo" ring other users see. Stored as `MyProfile.storyCovers?: string[]` ([left, right]).
+Users pick up to 2 Live Story cover images — the two circles of the "duo" ring other duos see across the app. Stored as `MyProfile.storyCovers` ([left, right]; empty string = unset slot; collapses to `[]` when both cleared).
 
-**Rendering:** own "Our Story" tile in `app/(tabs)/index.tsx` renders two overlapping circles from `storyCovers[0]/[1]`, falling back to `profilePhoto` (left only) then a brand-gradient initial. Solid black border = live story, dashed = none.
+**Source rule (important):** covers must come from the user's OWN profile posts (post `media`/`mediaItems` images + gallery `photos`), NOT the OS image library. Videos are excluded. Build the source list by flattening `mediaItems` when present, else `media`, and filtering `kind === "image"`.
 
-**Entry point:** long-press the "Our Story" tile opens a bottom-sheet editor with 2 slots (pick via `pickImage()` images-only picker in utils/media.ts; remove sets slot to ""). Cleared-both collapses to `[]`.
+**Canonical render:** `StoryRing` (the ring shown in Feed/Discover/self-preview) must prefer `couple.storyCovers[0]/[1]` (plain `{uri}` Images) before the `photoUrl`/gradient fallbacks. `Couple.storyCovers` and `buildSelfCouple` must carry it, or the account's own ring won't reflect the covers. The home "Our Story" tile also renders these two circles.
 
-**Why the persistence gotcha:** storyCovers is frontend-only (not in the OpenAPI ApiProfile). `updateProfile` persists it to AsyncStorage fine, and hydration reads via direct `JSON.parse` so it survives relaunch. BUT `hydrateFromServer()` rebuilds profile via `apiToMyProfile` (which omits storyCovers) — so you MUST carry `prev.storyCovers` forward there, exactly like `business.links`, or a sign-in/hydrate cycle wipes the covers.
+**Mutations:** `setStoryCover(slot, uri)` / `clearStoryCover(slot)` in AppContext use the functional `setProfile` updater (atomic — rapid two-in-a-row picks won't clobber) and persist to AsyncStorage + `putProfile`. Shared UI is `components/StoryCoverSheet.tsx` (slot previews + remove + active-slot targeting + source grid), reused by both the feed tile long-press and the profile grid. Profile grid long-press on an image also offers a direct "Use as Live Story Cover".
+
+**Persistence gotcha (why carry-forward is required):** storyCovers is frontend-only (absent from the OpenAPI ApiProfile). `hydrateFromServer()` rebuilds the profile via `apiToMyProfile`, which drops it — you MUST carry `prev.storyCovers` forward there (same pattern as `business.links`) or a sign-in/hydrate cycle wipes the covers.
+
+**Cross-platform:** native uses `Alert.alert` 3-button action sheet; web has no action sheet, so step through two explicit cancellable confirms (use-as-cover, then delete).

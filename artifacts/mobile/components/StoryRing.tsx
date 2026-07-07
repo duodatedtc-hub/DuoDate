@@ -39,6 +39,10 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
   const opacity = viewed ? 0.65 : 1;
 
   const photo = couple.photoUrl ? coupleImage(couple.photoUrl) : null;
+  // Live Story cover images (picked from profile posts) take priority over the
+  // profile photo / gradient fallbacks. These are plain URIs, not asset keys.
+  const cover0 = couple.storyCovers?.[0] || undefined;
+  const cover1 = couple.storyCovers?.[1] || undefined;
 
   return (
     <TouchableOpacity
@@ -55,7 +59,9 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
             { borderColor, backgroundColor: colors.background },
           ]}
         >
-          {photo ? (
+          {cover0 ? (
+            <Image source={{ uri: cover0 }} style={[ss.photo, { opacity }]} />
+          ) : photo ? (
             <Image source={photo} style={[ss.photo, { opacity }]} />
           ) : (
             <LinearGradient
@@ -78,14 +84,18 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
             { borderColor, backgroundColor: colors.background },
           ]}
         >
-          <LinearGradient
-            colors={[...couple.gradientColors].reverse() as [string, string]}
-            style={ss.photo}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <Text style={[ss.initial, { opacity }]}>{initial2 || initial1}</Text>
-          </LinearGradient>
+          {cover1 ? (
+            <Image source={{ uri: cover1 }} style={[ss.photo, { opacity }]} />
+          ) : (
+            <LinearGradient
+              colors={[...couple.gradientColors].reverse() as [string, string]}
+              style={ss.photo}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <Text style={[ss.initial, { opacity }]}>{initial2 || initial1}</Text>
+            </LinearGradient>
+          )}
         </View>
       </View>
 

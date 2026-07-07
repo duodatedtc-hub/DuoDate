@@ -22,6 +22,9 @@ export interface Couple {
   lat: number;
   lng: number;
   photoUrl?: string;
+  /** Up to 2 Live Story cover images (picked from profile posts) shown as the
+   *  two circles of the duo story icon others see. [left, right], image URIs. */
+  storyCovers?: string[];
   /** Multiple media (photos + video clips) shown story-style in the Discover feed. */
   media?: FeedMedia[];
   /** Optional shared handle/name for the duo or group (e.g. "The Brixton Two"). */

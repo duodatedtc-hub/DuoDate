@@ -41,7 +41,8 @@ import {
 } from "@/data/recommendData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
-import { captureMedia, pickImage, pickMediaMulti, type PickedMedia } from "@/utils/media";
+import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
+import StoryCoverSheet from "@/components/StoryCoverSheet";
 import { confirmDialog } from "@/utils/dialog";
 
 type FeedItem =
@@ -75,7 +76,17 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, addRecommendation, profile, updateProfile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hasVibed, sendVibe } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hasVibed, sendVibe } = useApp();
+
+  // Live Story covers are picked from the user's own profile posts (images only).
+  const storyCoverSources = React.useMemo(() => {
+    const fromPosts = userPosts.flatMap((p) => {
+      const items = p.mediaItems?.length ? p.mediaItems : [p.media];
+      return items.filter((m) => m.kind === "image").map((m) => m.uri);
+    });
+    const fromPhotos = photos.filter((uri) => !/\.(mp4|mov|m4v|webm|avi|mkv)(\?|$)/i.test(uri));
+    return Array.from(new Set([...fromPosts, ...fromPhotos]));
+  }, [userPosts, photos]);
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
@@ -272,24 +283,6 @@ export default function FeedScreen() {
   function openCoverEditor() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setCoverEditorOpen(true);
-  }
-
-  async function pickStoryCover(slot: 0 | 1) {
-    const uri = await pickImage();
-    if (!uri) return;
-    const covers = [...(profile?.storyCovers ?? [])];
-    while (covers.length < 2) covers.push("");
-    covers[slot] = uri;
-    updateProfile({ storyCovers: covers });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }
-
-  function removeStoryCover(slot: 0 | 1) {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const covers = [...(profile?.storyCovers ?? [])];
-    while (covers.length < 2) covers.push("");
-    covers[slot] = "";
-    updateProfile({ storyCovers: covers.some(Boolean) ? covers : [] });
   }
 
   function handleDeletePost(id: string) {
@@ -754,67 +747,14 @@ export default function FeedScreen() {
         onDelete={removeStorySegment}
       />
 
-      <Modal
+      <StoryCoverSheet
         visible={coverEditorOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCoverEditorOpen(false)}
-      >
-        <TouchableOpacity
-          style={ss.coverBackdrop}
-          activeOpacity={1}
-          onPress={() => setCoverEditorOpen(false)}
-        />
-        <View style={ss.coverSheet}>
-          <View style={ss.coverHandle} />
-          <Text style={ss.coverTitle}>Story cover photos</Text>
-          <Text style={ss.coverSubtitle}>
-            Pick two photos for your live story icon — this is what other duos see when you post.
-          </Text>
-          <View style={ss.coverSlots}>
-            {([0, 1] as const).map((i) => {
-              const cover = profile?.storyCovers?.[i];
-              return (
-                <View key={i} style={ss.coverSlotWrap}>
-                  <TouchableOpacity
-                    style={ss.coverSlot}
-                    activeOpacity={0.85}
-                    onPress={() => pickStoryCover(i)}
-                  >
-                    {cover ? (
-                      <Image source={{ uri: cover }} style={ss.coverSlotImg} />
-                    ) : (
-                      <View style={ss.coverSlotEmpty}>
-                        <Feather name="plus" size={22} color="#4C29B3" />
-                        <Text style={ss.coverSlotHint}>Add photo</Text>
-                      </View>
-                    )}
-                  </TouchableOpacity>
-                  {cover ? (
-                    <TouchableOpacity
-                      style={ss.coverRemove}
-                      onPress={() => removeStoryCover(i)}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      <Feather name="x" size={13} color="#fff" />
-                    </TouchableOpacity>
-                  ) : null}
-                  <Text style={ss.coverSlotLabel}>
-                    {i === 0 ? "Left circle" : "Right circle"}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-          <TouchableOpacity
-            style={ss.coverDone}
-            activeOpacity={0.9}
-            onPress={() => setCoverEditorOpen(false)}
-          >
-            <Text style={ss.coverDoneText}>Done</Text>
-          </TouchableOpacity>
-        </View>
-      </Modal>
+        onClose={() => setCoverEditorOpen(false)}
+        covers={profile?.storyCovers ?? []}
+        sources={storyCoverSources}
+        onSetCover={setStoryCover}
+        onClearCover={clearStoryCover}
+      />
 
       <PostComments
         visible={commentsPost !== null}
@@ -1548,46 +1488,6 @@ const ss = StyleSheet.create({
   myStoryCircleImg: { width: "100%", height: "100%" },
   myStoryCircleFill: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center" },
   myStoryCircleInitial: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
-
-  // Story cover editor sheet
-  coverBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
-  coverSheet: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 20, borderTopRightRadius: 20,
-    borderWidth: 1, borderColor: "#000000",
-    paddingHorizontal: 22, paddingTop: 10, paddingBottom: 34,
-  },
-  coverHandle: {
-    alignSelf: "center", width: 40, height: 4, borderRadius: 2,
-    backgroundColor: "#00000022", marginBottom: 14,
-  },
-  coverTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  coverSubtitle: {
-    fontSize: 13, lineHeight: 18, fontFamily: "Inter_400Regular",
-    color: "#555555", marginTop: 4, marginBottom: 20,
-  },
-  coverSlots: { flexDirection: "row", justifyContent: "center", gap: 20 },
-  coverSlotWrap: { alignItems: "center", gap: 8 },
-  coverSlot: {
-    width: 128, height: 128, borderRadius: 16, overflow: "hidden",
-    borderWidth: 1, borderColor: "#000000", backgroundColor: "#F5F3FA",
-  },
-  coverSlotImg: { width: "100%", height: "100%" },
-  coverSlotEmpty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6 },
-  coverSlotHint: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#4C29B3" },
-  coverRemove: {
-    position: "absolute", top: -6, right: 4,
-    width: 24, height: 24, borderRadius: 12,
-    backgroundColor: "#000000", alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "#FFFFFF",
-  },
-  coverSlotLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#000000" },
-  coverDone: {
-    marginTop: 24, height: 50, borderRadius: 14,
-    backgroundColor: "#4C29B3", alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "#000000",
-  },
-  coverDoneText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
 
   // Following rail
   followingSection: { paddingBottom: 12, paddingTop: 6, backgroundColor: "#FFFFFF" },
