@@ -856,6 +856,7 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
   bottomPad: number;
   onSelect: (c: "social" | "business") => void;
 }) {
+  const { founderRemaining, founderClosed } = useApp();
   const OPTIONS = [
     {
       type: "social" as const,
@@ -886,6 +887,28 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
         <Text style={styles.gateSubtitle}>
           The premium social platform for building real connections. How are you joining?
         </Text>
+        {!founderClosed && (
+          <LinearGradient
+            colors={["#4C29B3", "#2E1873"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.gateFounder}
+          >
+            <View style={styles.gateFounderIcon}>
+              <Feather name="star" size={16} color="#FFFFFF" />
+            </View>
+            <View style={styles.gateFounderText}>
+              <Text style={styles.gateFounderTitle}>Founder offer</Text>
+              <Text style={styles.gateFounderBody}>
+                The first 1,000 members get 12 months of Premium free.
+                {" "}
+                <Text style={styles.gateFounderStrong}>
+                  {founderRemaining.toLocaleString()} spots left.
+                </Text>
+              </Text>
+            </View>
+          </LinearGradient>
+        )}
         <View style={styles.gateGrid}>
           {OPTIONS.map(({ type, icon, title, desc, accent }) => (
             <TouchableOpacity
@@ -2526,7 +2549,19 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(76,41,179,0.08)", borderWidth: 1, borderColor: "#000000", marginBottom: 16,
   },
   gateTitle: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#000000", letterSpacing: -0.6 },
-  gateSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 22, marginTop: 8, marginBottom: 24 },
+  gateSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 22, marginTop: 8, marginBottom: 20 },
+  gateFounder: {
+    flexDirection: "row", alignItems: "center", gap: 12,
+    borderRadius: 16, padding: 14, marginBottom: 24, borderWidth: 1, borderColor: "#000000",
+  },
+  gateFounderIcon: {
+    width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.18)",
+  },
+  gateFounderText: { flex: 1 },
+  gateFounderTitle: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#FFFFFF", letterSpacing: 0.2 },
+  gateFounderBody: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.9)", lineHeight: 18, marginTop: 2 },
+  gateFounderStrong: { fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
   gateGrid: { gap: 14 },
   gateCard: {
     backgroundColor: "#FFFFFF", borderRadius: 20, padding: 20, gap: 10,
