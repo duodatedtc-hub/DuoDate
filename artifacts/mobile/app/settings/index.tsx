@@ -34,6 +34,7 @@ const SETTINGS_ROWS: SettingRow[] = [
   { icon: "eye", label: "Visibility", sub: "Travel mode, discovery display & matching", color: "#248B3E", route: "/settings/visibility" },
   { icon: "bell", label: "Notifications", sub: "Alerts, reminders & updates", color: "#B3622E", route: "/settings/notifications" },
   { icon: "moon", label: "Theme", sub: "Light, dark or match your phone", color: "#4C29B3", route: "/settings/theme" },
+  { icon: "award", label: "Badges", sub: "What each badge means & how to earn it", color: "#B39600", route: "/settings/badges" },
   { icon: "calendar", label: "My Bookings", sub: "View your experience bookings", color: "#34659E", route: "/bookings" },
   { icon: "help-circle", label: "Help & Support", sub: "FAQ, contact us & feedback", color: "#B32922", route: "/help" },
   { icon: "shield", label: "Privacy & Safety", sub: "Block list, data & visibility", color: "#248B3E", route: "/legal/safety" },
