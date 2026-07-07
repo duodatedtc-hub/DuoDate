@@ -26,7 +26,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
 import MediaCarousel from "@/components/MediaCarousel";
 import PostViewer from "@/components/PostViewer";
-import HashtagSearch from "@/components/HashtagSearch";
 import StoryRing from "@/components/StoryRing";
 import StoryViewer from "@/components/StoryViewer";
 import MyStoryViewer from "@/components/MyStoryViewer";
@@ -138,7 +137,6 @@ export default function FeedScreen() {
   ).current;
 
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
 
   function openViewer(index: number) {
     Haptics.selectionAsync();
@@ -515,16 +513,6 @@ export default function FeedScreen() {
             <TouchableOpacity
               style={[ss.headerBtn, { backgroundColor: activeColors().card, borderColor: activeColors().border}]}
               activeOpacity={0.8}
-              onPress={() => {
-                Haptics.selectionAsync();
-                setSearchOpen(true);
-              }}
-            >
-              <Feather name="search" size={18} color={activeColors().text} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[ss.headerBtn, { backgroundColor: activeColors().card, borderColor: activeColors().border}]}
-              activeOpacity={0.8}
               onPress={() => router.push("/notifications" as any)}
             >
               <Feather name="bell" size={18} color={activeColors().text} />
@@ -789,29 +777,6 @@ export default function FeedScreen() {
             savedAt: new Date().toISOString(),
           })
         }
-      />
-
-      <HashtagSearch
-        visible={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        placeholder="Search the feed or #hashtags"
-        posts={feedItems.map((item) =>
-          item.kind === "user"
-            ? { id: `user:${item.post.id}`, title: "Your post", text: item.post.caption }
-            : {
-                id: `feed:${item.post.id}`,
-                title: `${item.post.coupleNames[0]} & ${item.post.coupleNames[1]}`,
-                text: item.post.content,
-                tag: item.post.tag,
-              },
-        )}
-        onSelect={(id) => {
-          const idx = feedItems.findIndex(
-            (item) => `${item.kind}:${item.post.id}` === id,
-          );
-          setSearchOpen(false);
-          if (idx >= 0) setViewerIndex(idx);
-        }}
       />
 
       <PostViewer
