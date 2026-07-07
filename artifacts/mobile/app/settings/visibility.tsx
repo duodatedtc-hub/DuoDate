@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -15,7 +16,6 @@ import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 
 const DISPLAY_KEY = "@duodate:discoveryDisplay";
-const FAINT = "rgba(0,0,0,0.35)";
 
 interface Option {
   key: string;
@@ -241,7 +241,7 @@ export default function VisibilityScreen() {
                   value={travelCountry}
                   onChangeText={setTravelCountry}
                   placeholder="e.g. Spain"
-                  placeholderTextColor={FAINT}
+                  placeholderTextColor={activeColors().mutedForeground}
                 />
                 <Text style={s.inputLabel}>City</Text>
                 <TextInput
@@ -249,7 +249,7 @@ export default function VisibilityScreen() {
                   value={travelCity}
                   onChangeText={setTravelCity}
                   placeholder="e.g. Barcelona"
-                  placeholderTextColor={FAINT}
+                  placeholderTextColor={activeColors().mutedForeground}
                 />
                 <Text style={s.inputLabel}>From (optional)</Text>
                 <TextInput
@@ -257,7 +257,7 @@ export default function VisibilityScreen() {
                   value={travelStart}
                   onChangeText={setTravelStart}
                   placeholder="e.g. 12 Jun"
-                  placeholderTextColor={FAINT}
+                  placeholderTextColor={activeColors().mutedForeground}
                 />
                 <Text style={s.inputLabel}>To (optional)</Text>
                 <TextInput
@@ -265,7 +265,7 @@ export default function VisibilityScreen() {
                   value={travelEnd}
                   onChangeText={setTravelEnd}
                   placeholder="e.g. 18 Jun"
-                  placeholderTextColor={FAINT}
+                  placeholderTextColor={activeColors().mutedForeground}
                 />
                 <TouchableOpacity style={s.saveBtn} onPress={saveTravel} activeOpacity={0.85}>
                   <Text style={s.saveBtnText}>{travelActive ? "Update trip" : "Save trip"}</Text>
@@ -279,15 +279,15 @@ export default function VisibilityScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   content: { padding: 16, paddingBottom: 60, gap: 10 },
-  sectionTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#000000", paddingHorizontal: 4 },
-  intro: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", lineHeight: 19, paddingHorizontal: 4 },
-  card: { backgroundColor: "#FFFFFF", borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: "#000000" },
+  sectionTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: c.text, paddingHorizontal: 4 },
+  intro: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 19, paddingHorizontal: 4 },
+  card: { backgroundColor: c.card, borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: c.border },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  label: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  label: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text },
   labelRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   premiumPill: {
     flexDirection: "row",
@@ -298,29 +298,29 @@ const s = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  premiumPillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
-  sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
+  premiumPillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: c.primary },
+  sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(76,41,179,0.34)" },
-  note: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", lineHeight: 18, paddingHorizontal: 4 },
+  note: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 18, paddingHorizontal: 4 },
   travelBody: { paddingBottom: 16, paddingTop: 4 },
-  inputLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.6)", marginBottom: 6, marginTop: 12 },
+  inputLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.mutedForeground, marginBottom: 6, marginTop: 12 },
   input: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: "#000000",
+    color: c.text,
   },
   saveBtn: {
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: "center",
     marginTop: 18,
   },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
-});
+}));

@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -56,7 +57,7 @@ export default function ProfileViewsScreen() {
       <View style={[ss.header, { paddingTop: topPad }]}>
         <View style={ss.headerInner}>
           <TouchableOpacity style={ss.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-            <Feather name="arrow-left" size={20} color="#000000" />
+            <Feather name="arrow-left" size={20} color={activeColors().text} />
           </TouchableOpacity>
           <View>
             <Text style={ss.headerTitle}>Profile views</Text>
@@ -94,7 +95,7 @@ export default function ProfileViewsScreen() {
         {views.length === 0 ? (
           <View style={ss.empty}>
             <View style={ss.emptyIcon}>
-              <Feather name="eye" size={28} color="#000000" />
+              <Feather name="eye" size={28} color={activeColors().text} />
             </View>
             <Text style={ss.emptyTitle}>No profile views yet</Text>
             <Text style={ss.emptySub}>
@@ -162,23 +163,23 @@ export default function ProfileViewsScreen() {
   );
 }
 
-const ss = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF" },
+const ss = themed((c) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.card },
 
-  header: { paddingHorizontal: 20, paddingBottom: 8, backgroundColor: "#FFFFFF" },
+  header: { paddingHorizontal: 20, paddingBottom: 8, backgroundColor: c.card },
   headerInner: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 2 },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { fontSize: 24, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.4 },
-  headerSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: 2 },
+  headerTitle: { fontSize: 24, fontFamily: "Inter_600SemiBold", color: c.text, letterSpacing: -0.4 },
+  headerSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
 
   scroll: { padding: 20, gap: 14 },
 
@@ -190,7 +191,7 @@ const ss = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
   },
   upsellIcon: {
     width: 34,
@@ -200,25 +201,25 @@ const ss = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  upsellTitle: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  upsellSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginTop: 1 },
+  upsellTitle: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: c.text },
+  upsellSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
 
   list: { gap: 10 },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
   },
   avatarWrap: { position: "relative" },
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   avatarBlurred: { opacity: 0.9 },
-  avatarFallback: { backgroundColor: "#F2F2F5", borderWidth: 1, borderColor: "#000000" },
-  avatarInitials: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  avatarFallback: { backgroundColor: c.muted, borderWidth: 1, borderColor: c.border },
+  avatarInitials: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: c.text },
   lockBadge: {
     position: "absolute",
     bottom: -2,
@@ -226,15 +227,15 @@ const ss = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.5,
     borderColor: "#FFFFFF",
   },
   rowMid: { flex: 1, gap: 3 },
-  rowName: { fontSize: 15.5, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  rowMeta: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)" },
+  rowName: { fontSize: 15.5, fontFamily: "Inter_600SemiBold", color: c.text },
+  rowMeta: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: c.mutedForeground },
 
   empty: { alignItems: "center", gap: 12, paddingHorizontal: 30, paddingTop: 60 },
   emptyIcon: {
@@ -243,10 +244,10 @@ const ss = StyleSheet.create({
     borderRadius: 34,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F2F2F5",
+    backgroundColor: c.muted,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
   },
-  emptyTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center", lineHeight: 22 },
-});
+  emptyTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: c.text },
+  emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center", lineHeight: 22 },
+}));

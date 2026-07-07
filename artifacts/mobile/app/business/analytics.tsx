@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -58,7 +59,7 @@ export default function AnalyticsScreen() {
     <View style={[s.container, { backgroundColor: c.background }]}>
       <View style={[s.header, { paddingTop: topPad + 8 }]}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Feather name="arrow-left" size={20} color="#000000" />
+          <Feather name="arrow-left" size={20} color={activeColors().text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle} numberOfLines={1}>Business Analytics</Text>
@@ -70,7 +71,7 @@ export default function AnalyticsScreen() {
         {/* Headline metrics */}
         <View style={s.metricGrid}>
           {headline.map((m) => (
-            <View key={m.key} style={[s.metricCard, { backgroundColor: c.card, borderColor: "#000000"}]}>
+            <View key={m.key} style={[s.metricCard, { backgroundColor: c.card, borderColor: activeColors().border}]}>
               <View style={[s.metricIcon, { backgroundColor: m.tint + "16" }]}>
                 <Feather name={m.icon} size={18} color={m.tint} />
               </View>
@@ -81,7 +82,7 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Funnel */}
-        <View style={[s.panel, { backgroundColor: c.card, borderColor: "#000000"}]}>
+        <View style={[s.panel, { backgroundColor: c.card, borderColor: activeColors().border}]}>
           <Text style={[s.panelTitle, { color: c.foreground }]}>Engagement funnel</Text>
           <View style={{ gap: 14, marginTop: 4 }}>
             {funnel.map((f, i) => {
@@ -103,7 +104,7 @@ export default function AnalyticsScreen() {
         </View>
 
         {/* Breakdown */}
-        <View style={[s.panel, { backgroundColor: c.card, borderColor: "#000000"}]}>
+        <View style={[s.panel, { backgroundColor: c.card, borderColor: activeColors().border}]}>
           <Text style={[s.panelTitle, { color: c.foreground }]}>Activity breakdown</Text>
           <View style={{ marginTop: 4 }}>
             {breakdown.map((b, i) => (
@@ -126,15 +127,15 @@ export default function AnalyticsScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#000000",
+    backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.border,
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.7)", marginTop: 1 },
@@ -165,4 +166,4 @@ const s = StyleSheet.create({
   rowValue: { fontSize: 15, fontFamily: "Inter_700Bold" },
 
   footNote: { fontSize: 12.5, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 18, paddingHorizontal: 16 },
-});
+}));

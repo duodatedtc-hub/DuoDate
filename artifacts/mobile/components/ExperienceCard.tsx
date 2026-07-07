@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
@@ -32,7 +33,7 @@ export default function ExperienceCard({ experience, onPress }: ExperienceCardPr
 
   return (
     <TouchableOpacity
-      style={[styles.card, { backgroundColor: colors.background, borderColor: "#000000"}]}
+      style={[styles.card, { backgroundColor: colors.background, borderColor: activeColors().border}]}
       onPress={onPress}
       activeOpacity={0.85}
     >
@@ -67,7 +68,7 @@ export default function ExperienceCard({ experience, onPress }: ExperienceCardPr
 
         <View style={styles.row}>
           <View style={styles.ratingRow}>
-            <Feather name="star" size={12} color="#000000" />
+            <Feather name="star" size={12} color={activeColors().text} />
             <Text style={[styles.rating, { color: colors.foreground }]}>
               {experience.rating}
             </Text>
@@ -104,11 +105,11 @@ export default function ExperienceCard({ experience, onPress }: ExperienceCardPr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   card: {
     borderRadius: 20,
     overflow: "hidden",
-    shadowColor: "#4C29B3",
+    shadowColor: c.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 16,
@@ -224,4 +225,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_400Regular",
   },
-});
+}));

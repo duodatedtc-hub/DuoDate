@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useState } from "react";
@@ -165,7 +166,7 @@ function DropdownButton({
   );
 }
 
-const mp = StyleSheet.create({
+const mp = themed((c) => StyleSheet.create({
   wrap: { gap: 8 },
   row: { flexDirection: "row", gap: 10 },
   clear: {
@@ -189,8 +190,8 @@ const mp = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#000000",
-    backgroundColor: "#FFFFFF",
+    borderColor: c.border,
+    backgroundColor: c.card,
   },
   buttonText: {
     fontSize: 14.5,
@@ -204,7 +205,7 @@ const mp = StyleSheet.create({
     paddingHorizontal: 32,
   },
   sheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderRadius: 20,
     paddingVertical: 16,
     paddingHorizontal: 8,
@@ -228,4 +229,4 @@ const mp = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     color: "#15101F",
   },
-});
+}));

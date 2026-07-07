@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { Link, Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -24,7 +25,7 @@ export default function NotFoundScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   container: {
     flex: 1,
     alignItems: "center",
@@ -42,4 +43,4 @@ const styles = StyleSheet.create({
   linkText: {
     fontSize: 14,
   },
-});
+}));

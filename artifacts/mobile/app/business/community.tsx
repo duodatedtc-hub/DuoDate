@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -117,7 +118,7 @@ export default function CommunityScreen() {
     <View style={[s.container, { backgroundColor: c.background }]}>
       <View style={[s.header, { paddingTop: topPad + 8 }]}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Feather name="arrow-left" size={20} color="#000000" />
+          <Feather name="arrow-left" size={20} color={activeColors().text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle} numberOfLines={1}>Ask the Community</Text>
@@ -152,7 +153,7 @@ export default function CommunityScreen() {
             return (
               <TouchableOpacity
                 key={f}
-                style={[s.filterChip, { backgroundColor: sel ? c.primary : c.muted, borderColor: "#000000" }]}
+                style={[s.filterChip, { backgroundColor: sel ? c.primary : c.muted, borderColor: activeColors().border }]}
                 onPress={() => { Haptics.selectionAsync(); setFilter(f); }}
                 activeOpacity={0.85}
               >
@@ -187,7 +188,7 @@ export default function CommunityScreen() {
             const mine = q.authorId === "me";
             const answerCount = q.answers.length;
             return (
-              <View key={q.id} style={[s.card, { backgroundColor: c.card, borderColor: "#000000" }]}>
+              <View key={q.id} style={[s.card, { backgroundColor: c.card, borderColor: activeColors().border }]}>
                 <View style={s.cardTop}>
                   <View style={[s.typeTag, { backgroundColor: c.primary + "12" }]}>
                     <Text style={[s.typeTagText, { color: c.primary }]}>{q.topic}</Text>
@@ -283,7 +284,7 @@ export default function CommunityScreen() {
 
                     <View style={s.replyRow}>
                       <TextInput
-                        style={[s.replyInput, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000" }]}
+                        style={[s.replyInput, { backgroundColor: c.muted, color: c.foreground, borderColor: activeColors().border }]}
                         placeholder={isBusiness ? "Share your advice…" : "Business accounts can answer"}
                         placeholderTextColor={c.mutedForeground}
                         value={drafts[q.id] ?? ""}
@@ -319,7 +320,7 @@ export default function CommunityScreen() {
       <Modal visible={composeOpen} transparent animationType="slide" onRequestClose={() => setComposeOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.modalOverlay}>
           <TouchableOpacity style={s.modalBackdrop} activeOpacity={1} onPress={() => setComposeOpen(false)} />
-          <View style={[s.sheet, { backgroundColor: c.card, borderColor: "#000000" }]}>
+          <View style={[s.sheet, { backgroundColor: c.card, borderColor: activeColors().border }]}>
             <View style={s.handle} />
             <View style={s.sheetHeadRow}>
               <Text style={[s.sheetTitle, { color: c.foreground }]}>Ask the community</Text>
@@ -329,7 +330,7 @@ export default function CommunityScreen() {
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
               <TextInput
-                style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000" }]}
+                style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: activeColors().border }]}
                 placeholder="Your question in one line"
                 placeholderTextColor={c.mutedForeground}
                 value={qTitle}
@@ -337,7 +338,7 @@ export default function CommunityScreen() {
                 maxLength={120}
               />
               <TextInput
-                style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000" }]}
+                style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: activeColors().border }]}
                 placeholder="Add context so people can help… #hashtags welcome"
                 placeholderTextColor={c.mutedForeground}
                 value={qBody}
@@ -352,7 +353,7 @@ export default function CommunityScreen() {
                   return (
                     <TouchableOpacity
                       key={t}
-                      style={[s.typeChipSel, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: "#000000" }]}
+                      style={[s.typeChipSel, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: activeColors().border }]}
                       onPress={() => { Haptics.selectionAsync(); setQTopic(t); }}
                     >
                       <Text style={[s.typeChipSelText, { color: sel ? c.primary : c.mutedForeground }]}>{t}</Text>
@@ -375,15 +376,15 @@ export default function CommunityScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#000000",
+    backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.border,
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center",
   },
   newBtn: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
@@ -396,7 +397,7 @@ const s = StyleSheet.create({
   introPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999 },
   introPillText: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
-  filterWrap: { borderBottomWidth: 1, borderBottomColor: "#000000", paddingBottom: 8 },
+  filterWrap: { borderBottomWidth: 1, borderBottomColor: c.border, paddingBottom: 8 },
   filterRow: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4, gap: 8 },
   filterChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },
   filterText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
@@ -459,4 +460,4 @@ const s = StyleSheet.create({
   typeChipSelText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   submitBtn: { paddingVertical: 15, borderRadius: 14, alignItems: "center", marginTop: 4 },
   submitText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-});
+}));

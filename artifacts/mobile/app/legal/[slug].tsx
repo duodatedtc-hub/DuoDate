@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import React from "react";
@@ -28,7 +29,7 @@ export default function LegalScreen() {
         contentContainerStyle={s.content}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[s.introCard, { backgroundColor: "#FFFFFF", borderColor: "#000000"}]}>
+        <View style={[s.introCard, { backgroundColor: activeColors().card, borderColor: activeColors().border}]}>
           <View style={[s.introIcon, { backgroundColor: "rgba(76,41,179,0.12)" }]}>
             <Feather name={doc.icon as any} size={18} color={doc.accent} />
           </View>
@@ -51,8 +52,8 @@ export default function LegalScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   content: { padding: 16, paddingBottom: 60, gap: 18 },
   introCard: {
     flexDirection: "row",
@@ -69,17 +70,17 @@ const s = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: "rgba(0,0,0,0.5)",
+    color: c.mutedForeground,
     lineHeight: 20,
   },
   section: { gap: 8 },
   sectionHeadingRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   sectionNum: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  sectionHeading: { flex: 1, fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  sectionHeading: { flex: 1, fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text },
   sectionBody: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: "rgba(0,0,0,0.5)",
+    color: c.mutedForeground,
     lineHeight: 22,
     paddingLeft: 33,
   },
@@ -87,9 +88,9 @@ const s = StyleSheet.create({
     textAlign: "center",
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: "rgba(0,0,0,0.35)",
+    color: c.mutedForeground,
     marginTop: 8,
   },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  missingText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)" },
-});
+  missingText: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground },
+}));

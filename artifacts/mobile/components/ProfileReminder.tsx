@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
@@ -153,17 +154,17 @@ export default function ProfileReminder() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed((c) => StyleSheet.create({
   overlay: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28 },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(20,16,31,0.55)" },
   card: {
     width: "100%",
     maxWidth: 360,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderRadius: 20,
     padding: 24,
     alignItems: "center",
-    shadowColor: "#4C29B3",
+    shadowColor: c.primary,
     shadowOpacity: 0.14,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 8 },
@@ -176,19 +177,19 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
   },
   title: {
     fontSize: 19,
     fontFamily: "Inter_600SemiBold",
-    color: "#000000",
+    color: c.text,
     textAlign: "center",
     letterSpacing: -0.3,
   },
   message: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: "rgba(0,0,0,0.55)",
+    color: c.mutedForeground,
     textAlign: "center",
     lineHeight: 20,
     marginTop: 8,
@@ -208,18 +209,18 @@ const s = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontFamily: "Inter_500Medium",
-    color: "#000000",
+    color: c.text,
     lineHeight: 19,
   },
   more: {
     fontSize: 13,
     fontFamily: "Inter_500Medium",
-    color: "rgba(0,0,0,0.45)",
+    color: c.mutedForeground,
     marginLeft: 17,
   },
   cta: { width: "100%", borderRadius: 14, overflow: "hidden" },
-  ctaSolid: { alignItems: "center", paddingVertical: 14, backgroundColor: "#4C29B3" },
+  ctaSolid: { alignItems: "center", paddingVertical: 14, backgroundColor: c.primary },
   ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   later: { marginTop: 12, paddingVertical: 6 },
-  laterText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.4)" },
-});
+  laterText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
+}));

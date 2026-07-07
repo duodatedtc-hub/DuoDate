@@ -37,6 +37,44 @@ const colors = {
     levelGold: "#B39600",
   },
 
+  dark: {
+    text: "#F5F5F7",
+    tint: "#9B7BF0",
+
+    background: "#0E0E12",
+    foreground: "#F5F5F7",
+
+    card: "#17171C",
+    cardForeground: "#F5F5F7",
+
+    primary: "#9B7BF0",
+    primaryForeground: "#FFFFFF",
+
+    secondary: "#6FA0D8",
+    secondaryForeground: "#FFFFFF",
+
+    muted: "#22222A",
+    mutedForeground: "rgba(245,245,247,0.6)",
+
+    accent: "#E08A4F",
+    accentForeground: "#FFFFFF",
+
+    destructive: "#E5645C",
+    destructiveForeground: "#FFFFFF",
+
+    border: "rgba(245,245,247,0.18)",
+    input: "rgba(245,245,247,0.18)",
+
+    success: "#4CB86A",
+    verified: "#6FA0D8",
+
+    like: "#9B7BF0",
+    pass: "#E5645C",
+
+    streakOrange: "#E08A4F",
+    levelGold: "#D4B23A",
+  },
+
   radius: 14,
 };
 

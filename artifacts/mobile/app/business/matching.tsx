@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -263,15 +264,15 @@ function AdCard({
   );
 }
 
-const s = StyleSheet.create({
+const s = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.08)",
+    backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.border,
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.08)", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.7)", marginTop: 1 },
@@ -309,7 +310,7 @@ const s = StyleSheet.create({
   adBannerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   adRating: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(0,0,0,0.22)", paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999 },
   adRatingText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  adVerified: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#34659E", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  adVerified: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: c.secondary, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   adVerifiedText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
   adLogoWrap: { flex: 1, justifyContent: "center", alignItems: "flex-start" },
   adLogo: {
@@ -352,4 +353,4 @@ const s = StyleSheet.create({
   matchPrimaryText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   matchSecondary: { paddingVertical: 8 },
   matchSecondaryText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-});
+}));

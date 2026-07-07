@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, useRouter } from "expo-router";
@@ -81,7 +82,7 @@ export default function SignInScreen() {
               value={email}
               onChangeText={setEmail}
               placeholder="you@example.com"
-              placeholderTextColor="rgba(0,0,0,0.3)"
+              placeholderTextColor={activeColors().mutedForeground}
               autoCapitalize="none"
               keyboardType="email-address"
               autoComplete="email"
@@ -93,7 +94,7 @@ export default function SignInScreen() {
               value={password}
               onChangeText={setPassword}
               placeholder="Your password"
-              placeholderTextColor="rgba(0,0,0,0.3)"
+              placeholderTextColor={activeColors().mutedForeground}
               secureTextEntry
               autoComplete="password"
             />
@@ -135,8 +136,8 @@ export default function SignInScreen() {
   );
 }
 
-const ss = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const ss = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   flex: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 28 },
   logoWrap: { alignItems: "center", marginBottom: 40 },
@@ -151,12 +152,12 @@ const ss = StyleSheet.create({
   brand: {
     fontSize: 30,
     fontFamily: "Inter_700Bold",
-    color: "#000000",
+    color: c.text,
     letterSpacing: -0.5,
   },
   tagline: {
     fontSize: 14,
-    color: "rgba(0,0,0,0.5)",
+    color: c.mutedForeground,
     marginTop: 6,
     fontFamily: "Inter_400Regular",
   },
@@ -164,23 +165,23 @@ const ss = StyleSheet.create({
   label: {
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
-    color: "rgba(0,0,0,0.6)",
+    color: c.mutedForeground,
     marginBottom: 8,
     marginTop: 14,
   },
   input: {
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 15,
-    color: "#000000",
+    color: c.text,
     fontFamily: "Inter_400Regular",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
   error: {
-    color: "#B32922",
+    color: c.destructive,
     fontSize: 13,
     marginTop: 12,
     fontFamily: "Inter_400Regular",
@@ -195,6 +196,6 @@ const ss = StyleSheet.create({
     gap: 6,
     marginTop: 32,
   },
-  footerText: { color: "rgba(0,0,0,0.5)", fontSize: 14, fontFamily: "Inter_400Regular" },
-  footerLink: { color: "#4C29B3", fontSize: 14, fontFamily: "Inter_700Bold" },
-});
+  footerText: { color: c.mutedForeground, fontSize: 14, fontFamily: "Inter_400Regular" },
+  footerLink: { color: c.primary, fontSize: 14, fontFamily: "Inter_700Bold" },
+}));

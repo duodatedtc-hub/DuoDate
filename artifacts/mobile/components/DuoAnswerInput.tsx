@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
@@ -7,8 +8,6 @@ import type { DuoAnswerMedia } from "@/context/AppContext";
 import type { DuoQuestionType } from "@/data/duoConnectData";
 import { captureMedia, pickMedia } from "@/utils/media";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 
 export interface DuoAnswerPayload {
   text?: string;
@@ -59,7 +58,7 @@ export default function DuoAnswerInput({ type, options, memberLabel, onSubmit }:
           value={emojis}
           onChangeText={setEmojis}
           placeholder="😍 🎉 ✨"
-          placeholderTextColor="rgba(0,0,0,0.4)"
+          placeholderTextColor={activeColors().mutedForeground}
           maxLength={12}
         />
         <SubmitButton
@@ -94,11 +93,11 @@ export default function DuoAnswerInput({ type, options, memberLabel, onSubmit }:
         ) : (
           <View style={styles.mediaRow}>
             <TouchableOpacity style={styles.mediaBtn} activeOpacity={0.85} disabled={busy} onPress={() => grab(true)}>
-              <Feather name={type === "video" ? "video" : "camera"} size={16} color={PURPLE} />
+              <Feather name={type === "video" ? "video" : "camera"} size={16} color={activeColors().primary} />
               <Text style={styles.mediaBtnText}>Capture</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.mediaBtn} activeOpacity={0.85} disabled={busy} onPress={() => grab(false)}>
-              <Feather name="image" size={16} color={PURPLE} />
+              <Feather name="image" size={16} color={activeColors().primary} />
               <Text style={styles.mediaBtnText}>Choose</Text>
             </TouchableOpacity>
           </View>
@@ -120,7 +119,7 @@ export default function DuoAnswerInput({ type, options, memberLabel, onSubmit }:
         value={text}
         onChangeText={setText}
         placeholder={`Answer as ${memberLabel}...`}
-        placeholderTextColor="rgba(0,0,0,0.4)"
+        placeholderTextColor={activeColors().mutedForeground}
         multiline
         maxLength={500}
       />
@@ -147,22 +146,22 @@ function SubmitButton({ label, disabled, onPress }: { label: string; disabled: b
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   choiceCol: { gap: 10 },
   torRow: { flexDirection: "row", gap: 10 },
   choiceBtn: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
   torBtn: { flex: 1, alignItems: "center" },
-  choiceText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000", textAlign: "center" },
+  choiceText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text, textAlign: "center" },
   emojiInput: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 16,
@@ -170,11 +169,11 @@ const styles = StyleSheet.create({
     letterSpacing: 4,
     textAlign: "center",
     marginBottom: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
   textInput: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingTop: 12,
@@ -182,10 +181,10 @@ const styles = StyleSheet.create({
     minHeight: 92,
     fontSize: 15,
     fontFamily: "Inter_400Regular",
-    color: "#000000",
+    color: c.text,
     textAlignVertical: "top",
     marginBottom: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
   mediaRow: { flexDirection: "row", gap: 10, marginBottom: 12 },
   mediaBtn: {
@@ -195,12 +194,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     paddingVertical: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
-  mediaBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  mediaBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
   mediaPreview: { position: "relative", marginBottom: 12 },
   mediaClear: {
     position: "absolute",
@@ -218,13 +217,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     paddingVertical: 14,
   },
-  submitDisabled: { backgroundColor: "#F2F2F5" },
+  submitDisabled: { backgroundColor: c.muted },
   submitText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
-  submitTextDisabled: { color: "rgba(0,0,0,0.4)" },
-});
+  submitTextDisabled: { color: c.mutedForeground },
+}));

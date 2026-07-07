@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { reloadAppAsync } from "expo";
 import React, { useState } from "react";
@@ -171,7 +172,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   container: {
     flex: 1,
     width: "100%",
@@ -214,7 +215,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 24,
     minWidth: 200,
-    shadowColor: "#4C29B3",
+    shadowColor: c.primary,
     shadowOffset: {
       width: 0,
       height: 2,
@@ -275,4 +276,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     width: "100%",
   },
-});
+}));

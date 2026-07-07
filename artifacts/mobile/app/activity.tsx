@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
@@ -20,8 +21,6 @@ import { useApp, type CommentRef } from "@/context/AppContext";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 
 type Tab = "liked" | "saved" | "comments" | "likedComments";
 
@@ -121,7 +120,7 @@ export default function ActivityScreen() {
           <Feather
             name={tab === "liked" ? "heart" : "bookmark"}
             size={26}
-            color={BORDER}
+            color={activeColors().border}
             style={{ opacity: 0.25 }}
           />
           <Text style={s.emptyText}>
@@ -171,7 +170,7 @@ export default function ActivityScreen() {
     if (items.length === 0) {
       return (
         <View style={s.empty}>
-          <Feather name="message-circle" size={26} color={BORDER} style={{ opacity: 0.25 }} />
+          <Feather name="message-circle" size={26} color={activeColors().border} style={{ opacity: 0.25 }} />
           <Text style={s.emptyText}>
             {liked
               ? "No liked comments yet. Tap the heart on a comment to save it here."
@@ -223,13 +222,13 @@ export default function ActivityScreen() {
             onPress={() => router.push("/post-history" as any)}
           >
             <View style={[s.collectionIcon, { backgroundColor: "rgba(76,41,179,0.08)" }]}>
-              <Feather name="grid" size={19} color={PURPLE} />
+              <Feather name="grid" size={19} color={activeColors().primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.collectionTitle}>Post History</Text>
               <Text style={s.collectionSub}>Everything you've shared, by category</Text>
             </View>
-            <Feather name="chevron-right" size={18} color={BORDER} />
+            <Feather name="chevron-right" size={18} color={activeColors().border} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -238,13 +237,13 @@ export default function ActivityScreen() {
             onPress={() => router.push("/bucket-list" as any)}
           >
             <View style={[s.collectionIcon, { backgroundColor: "rgba(76,41,179,0.08)" }]}>
-              <Feather name="check-square" size={19} color={PURPLE} />
+              <Feather name="check-square" size={19} color={activeColors().primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.collectionTitle}>Bucket List</Text>
               <Text style={s.collectionSub}>Shared goals & adventures to tick off</Text>
             </View>
-            <Feather name="chevron-right" size={18} color={BORDER} />
+            <Feather name="chevron-right" size={18} color={activeColors().border} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -259,7 +258,7 @@ export default function ActivityScreen() {
               <Text style={s.collectionTitle}>Passport</Text>
               <Text style={s.collectionSub}>Collect a stamp for every experience</Text>
             </View>
-            <Feather name="chevron-right" size={18} color={BORDER} />
+            <Feather name="chevron-right" size={18} color={activeColors().border} />
           </TouchableOpacity>
         </View>
 
@@ -350,20 +349,20 @@ function TabButton({
 }) {
   return (
     <TouchableOpacity style={[s.tab, active && s.tabActive]} activeOpacity={0.8} onPress={onPress}>
-      <Feather name={icon} size={14} color={active ? "#FFFFFF" : BORDER} />
+      <Feather name={icon} size={14} color={active ? "#FFFFFF" : activeColors().border} />
       <Text style={[s.tabText, active && s.tabTextActive]}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
 
   section: { paddingHorizontal: 20, paddingTop: 22 },
   sectionLabel: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
-    color: BORDER,
+    color: activeColors().border,
     opacity: 0.5,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -375,7 +374,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     padding: 14,
     marginBottom: 10,
@@ -387,11 +386,11 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  collectionTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: BORDER },
+  collectionTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: activeColors().border },
   collectionSub: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: BORDER,
+    color: activeColors().border,
     opacity: 0.5,
     marginTop: 2,
   },
@@ -403,20 +402,20 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 10,
     paddingVertical: 9,
     paddingHorizontal: 12,
   },
-  tabActive: { backgroundColor: PURPLE, borderColor: PURPLE },
-  tabText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: BORDER },
+  tabActive: { backgroundColor: activeColors().primary, borderColor: activeColors().primary },
+  tabText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: activeColors().border },
   tabTextActive: { color: "#FFFFFF" },
 
   empty: { alignItems: "center", gap: 12, paddingVertical: 40, paddingHorizontal: 30 },
   emptyText: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: BORDER,
+    color: activeColors().border,
     opacity: 0.5,
     textAlign: "center",
     lineHeight: 19,
@@ -427,8 +426,8 @@ const s = StyleSheet.create({
     borderRadius: 6,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#F2F2F5",
+    borderColor: activeColors().border,
+    backgroundColor: c.muted,
   },
   cellImg: { width: "100%", height: "100%" },
   cellFallback: { flex: 1, alignItems: "center", justifyContent: "center" },
@@ -447,31 +446,31 @@ const s = StyleSheet.create({
 
   commentCard: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     padding: 14,
     marginBottom: 10,
   },
   commentTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  commentAuthor: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: BORDER },
-  commentTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: BORDER, opacity: 0.45 },
+  commentAuthor: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: activeColors().border },
+  commentTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: activeColors().border, opacity: 0.45 },
   commentText: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: BORDER,
+    color: activeColors().border,
     lineHeight: 20,
     marginTop: 6,
   },
   commentMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
   sourceChip: {
     borderWidth: 1,
-    borderColor: PURPLE,
+    borderColor: activeColors().primary,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  sourceChipText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: PURPLE },
-  commentTarget: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular", color: BORDER, opacity: 0.55 },
+  sourceChipText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: activeColors().primary },
+  commentTarget: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular", color: activeColors().border, opacity: 0.55 },
   unlikeBtn: {
     width: 28,
     height: 28,
@@ -479,6 +478,6 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
   },
-});
+}));

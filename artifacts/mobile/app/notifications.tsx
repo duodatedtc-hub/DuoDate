@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
@@ -378,7 +379,7 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row",
@@ -423,7 +424,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
   },
   rowBody: { flex: 1, gap: 2 },
   title: { fontSize: 14.5, fontFamily: "Inter_600SemiBold" },
@@ -441,4 +442,4 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
   emptyBody: { fontSize: 13.5, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20 },
-});
+}));

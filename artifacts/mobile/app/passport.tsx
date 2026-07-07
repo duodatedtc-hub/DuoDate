@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useMemo, useState } from "react";
@@ -21,8 +22,6 @@ import { useShare } from "@/context/ShareContext";
 import { passportForCouple, type PassportEntry } from "@/data/bucketData";
 import { confirmDialog } from "@/utils/dialog";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 
 function formatDate(iso?: string) {
   if (!iso) return "";
@@ -167,7 +166,7 @@ export default function PassportScreen() {
             onPress={() => setShowHidden((s) => !s)}
             activeOpacity={0.8}
           >
-            <Feather name={showHidden ? "eye-off" : "eye"} size={14} color={PURPLE} />
+            <Feather name={showHidden ? "eye-off" : "eye"} size={14} color={activeColors().primary} />
             <Text style={styles.hiddenToggleText}>
               {showHidden ? "Hide private stamps" : "Show private stamps"}
             </Text>
@@ -177,7 +176,7 @@ export default function PassportScreen() {
         {/* Stamp grid */}
         {visible.length === 0 ? (
           <View style={styles.empty}>
-            <Feather name="map-pin" size={28} color={PURPLE} />
+            <Feather name="map-pin" size={28} color={activeColors().primary} />
             <Text style={styles.emptyTitle}>No stamps yet</Text>
             <Text style={styles.emptyText}>
               {isVisitor
@@ -248,7 +247,7 @@ export default function PassportScreen() {
                       onPress={() => sharePassportEntry(detail)}
                       activeOpacity={0.7}
                     >
-                      <Feather name="share-2" size={18} color={PURPLE} />
+                      <Feather name="share-2" size={18} color={activeColors().primary} />
                     </TouchableOpacity>
                   ) : null}
                 </View>
@@ -313,7 +312,7 @@ export default function PassportScreen() {
                       onChangeText={setNoteDraft}
                       onBlur={saveNote}
                       placeholder="Add a memory…"
-                      placeholderTextColor="rgba(0,0,0,0.35)"
+                      placeholderTextColor={activeColors().mutedForeground}
                       multiline
                     />
                   </>
@@ -331,7 +330,7 @@ export default function PassportScreen() {
                         togglePassportHidden(detail.id);
                         setDetail((prev) => (prev ? { ...prev, hidden: !prev.hidden } : prev));
                       }}
-                      trackColor={{ true: PURPLE, false: "#ccc" }}
+                      trackColor={{ true: activeColors().primary, false: "#ccc" }}
                     />
                   </View>
                 ) : null}
@@ -363,15 +362,15 @@ export default function PassportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const styles = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   cover: {
     margin: 16,
     padding: 18,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: PURPLE,
+    borderColor: activeColors().border,
+    backgroundColor: activeColors().primary,
   },
   coverTop: { flexDirection: "row", alignItems: "center", gap: 10 },
   coverTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.3 },
@@ -391,10 +390,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#F7F4FF",
   },
-  hiddenToggleText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: PURPLE },
+  hiddenToggleText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: activeColors().primary },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -411,15 +410,15 @@ const styles = StyleSheet.create({
     height: 76,
     borderRadius: 38,
     borderWidth: 2,
-    borderColor: PURPLE,
+    borderColor: activeColors().primary,
     borderStyle: "dashed",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#F7F4FF",
   },
   stampEmoji: { fontSize: 34 },
-  stampName: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#000", textAlign: "center", marginTop: 8 },
-  stampDate: { fontSize: 10.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 2 },
+  stampName: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: c.text, textAlign: "center", marginTop: 8 },
+  stampDate: { fontSize: 10.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
   stampLock: {
     position: "absolute",
     top: 6,
@@ -432,48 +431,48 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   empty: { alignItems: "center", gap: 8, paddingVertical: 40, paddingHorizontal: 40 },
-  emptyTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000" },
-  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", textAlign: "center", lineHeight: 20 },
+  emptyTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text },
+  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center", lineHeight: 20 },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 10,
     maxHeight: "90%",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
   },
   sheetHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "#ddd", marginBottom: 12 },
   detailHead: { flexDirection: "row", alignItems: "center", gap: 14 },
   detailShareBtn: {
     width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "#000000", backgroundColor: "rgba(76,41,179,0.06)",
+    borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(76,41,179,0.06)",
   },
   detailEmoji: { fontSize: 44 },
-  detailName: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000" },
-  detailMeta: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginTop: 2 },
-  detailMedia: { width: 220, height: 220, borderRadius: 14, borderWidth: 1, borderColor: BORDER },
-  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000", marginTop: 18, marginBottom: 6 },
+  detailName: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: c.text },
+  detailMeta: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
+  detailMedia: { width: 220, height: 220, borderRadius: 14, borderWidth: 1, borderColor: activeColors().border },
+  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 18, marginBottom: 6 },
   input: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: Platform.OS === "ios" ? 12 : 9,
     fontSize: 14.5,
     fontFamily: "Inter_400Regular",
-    color: "#000",
-    backgroundColor: "#fff",
+    color: c.text,
+    backgroundColor: c.card,
   },
   inputMultiline: { minHeight: 72, textAlignVertical: "top" },
-  readNote: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.75)", lineHeight: 21 },
+  readNote: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 21 },
   starRow: { flexDirection: "row", gap: 10, marginTop: 2 },
   stampStars: { flexDirection: "row", gap: 1, marginTop: 3 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 },
-  switchLabel: { fontSize: 14, fontFamily: "Inter_500Medium", color: "#000" },
-  switchSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: 2 },
+  switchLabel: { fontSize: 14, fontFamily: "Inter_500Medium", color: c.text },
+  switchSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
   sheetActions: { flexDirection: "row", gap: 12, marginTop: 20, marginBottom: 8 },
   removeBtn: {
     flexDirection: "row",
@@ -484,10 +483,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#B32922",
-    backgroundColor: "#fff",
+    borderColor: c.destructive,
+    backgroundColor: c.card,
   },
-  removeBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#B32922" },
-  saveBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: "center", backgroundColor: PURPLE },
+  removeBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.destructive },
+  saveBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: "center", backgroundColor: activeColors().primary },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));

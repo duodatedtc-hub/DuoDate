@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -185,7 +186,7 @@ function CirclesView({
                 styles.circleTabBtn,
                 {
                   backgroundColor: active ? tab.color : colors.muted,
-                  borderColor: "#000000",
+                  borderColor: activeColors().border,
                 },
               ]}
               onPress={() => { Haptics.selectionAsync(); onTabChange(tab.key); }}
@@ -207,7 +208,7 @@ function CirclesView({
 
       <ScrollView contentContainerStyle={styles.circleContent} showsVerticalScrollIndicator={false}>
         {/* Circle description */}
-        <View style={[styles.circleDescCard, { backgroundColor: activeCircle.color + "12", borderColor: "#000000"}]}>
+        <View style={[styles.circleDescCard, { backgroundColor: activeCircle.color + "12", borderColor: activeColors().border}]}>
           <Feather name={activeCircle.icon as "users"} size={18} color={activeCircle.color} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.circleDescTitle, { color: activeCircle.color }]}>
@@ -290,7 +291,7 @@ function CircleCoupleRow({
 }) {
   const initials = couple.names[0][0].toUpperCase() + couple.names[1][0].toUpperCase();
   return (
-    <View style={[styles.circleRow, { backgroundColor: colors.card, borderColor: "#000000"}]}>
+    <View style={[styles.circleRow, { backgroundColor: colors.card, borderColor: activeColors().border}]}>
       <LinearGradient
         colors={couple.gradientColors as [string, string]}
         style={styles.circleRowAvatar}
@@ -312,7 +313,7 @@ function CircleCoupleRow({
           styles.circleToggleBtn,
           {
             backgroundColor: isInCircle ? circleColor : "transparent",
-            borderColor: "#000000",
+            borderColor: activeColors().border,
           },
         ]}
         onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onToggle(); }}
@@ -388,7 +389,7 @@ function FeedCard({
   const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
 
   return (
-    <View style={[styles.feedCard, { backgroundColor: colors.background, borderColor: "#000000"}]}>
+    <View style={[styles.feedCard, { backgroundColor: colors.background, borderColor: activeColors().border}]}>
       {/* Card header */}
       <TouchableOpacity
         style={styles.feedCardHeader}
@@ -408,7 +409,7 @@ function FeedCard({
             {post.coupleNames[0]} & {post.coupleNames[1]}
           </Text>
           <View style={styles.feedMetaRow}>
-            <View style={[styles.feedTag, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
+            <View style={[styles.feedTag, { backgroundColor: colors.muted, borderColor: activeColors().border}]}>
               <Text style={[styles.feedTagText, { color: colors.mutedForeground }]}>{post.tag}</Text>
             </View>
             <Text style={[styles.feedTime, { color: colors.mutedForeground }]}>{post.timeAgo}</Text>
@@ -421,7 +422,7 @@ function FeedCard({
 
       {/* Venue */}
       {post.venue && (
-        <View style={[styles.feedVenueRow, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
+        <View style={[styles.feedVenueRow, { backgroundColor: colors.muted, borderColor: activeColors().border}]}>
           <Feather name="map-pin" size={12} color={colors.primary} />
           <Text style={[styles.feedVenueText, { color: colors.primary }]}>{post.venue}</Text>
         </View>
@@ -469,10 +470,10 @@ function FeedCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 12, gap: 2 },
-  title: { fontSize: 26, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.5 },
+  title: { fontSize: 26, fontFamily: "Inter_600SemiBold", color: c.text, letterSpacing: -0.5 },
   subtitle: { fontSize: 14, fontFamily: "Inter_400Regular" },
 
   // Segment
@@ -490,7 +491,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   segmentBtnActive: {
-    shadowColor: "#4C29B3",
+    shadowColor: c.primary,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
@@ -501,13 +502,13 @@ const styles = StyleSheet.create({
 
   // Matches list
   list: { paddingHorizontal: 20, paddingBottom: 100, gap: 12 },
-  card: { borderRadius: 20, overflow: "hidden", shadowColor: "#4C29B3", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 12, elevation: 4 },
+  card: { borderRadius: 20, overflow: "hidden", shadowColor: c.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 12, elevation: 4 },
   cardGradient: { borderRadius: 20 },
   cardInner: { flexDirection: "row", alignItems: "center", padding: 16, gap: 14 },
   avatarContainer: { position: "relative" },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#000000"},
+  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.border},
   avatarText: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#ffffff" },
-  verifiedBadge: { position: "absolute", bottom: 0, right: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: "#34659E", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#000000"},
+  verifiedBadge: { position: "absolute", bottom: 0, right: 0, width: 18, height: 18, borderRadius: 9, backgroundColor: c.secondary, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.border},
   cardContent: { flex: 1, gap: 4 },
   coupleNames: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#ffffff" },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
@@ -538,7 +539,7 @@ const styles = StyleSheet.create({
 
   // Feed
   feedList: { paddingHorizontal: 20, paddingTop: 4, gap: 14 },
-  feedCard: { borderRadius: 20, padding: 16, gap: 12, shadowColor: "#4C29B3", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 16, elevation: 2, borderWidth: 1 },
+  feedCard: { borderRadius: 20, padding: 16, gap: 12, shadowColor: c.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 16, elevation: 2, borderWidth: 1 },
   feedCardHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
   feedAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   feedAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
@@ -557,4 +558,4 @@ const styles = StyleSheet.create({
   emptyState: { alignItems: "center", gap: 12, paddingTop: 80, paddingHorizontal: 40 },
   emptyTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", textAlign: "center" },
   emptySub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 21 },
-});
+}));

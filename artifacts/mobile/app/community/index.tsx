@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
@@ -22,8 +23,6 @@ import {
 } from "@/data/communityData";
 import { notify } from "@/utils/dialog";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 
 type Sort = "trending" | "recent" | "following" | "saved";
 
@@ -165,8 +164,8 @@ export default function CommunityScreen() {
             onPress={() => toggleFollowQuestion(q.id)}
             activeOpacity={0.7}
           >
-            <Feather name={q.followedByMe ? "bell" : "bell"} size={15} color={q.followedByMe ? PURPLE : "rgba(0,0,0,0.55)"} />
-            <Text style={[styles.actionText, q.followedByMe && { color: PURPLE }]}>
+            <Feather name={q.followedByMe ? "bell" : "bell"} size={15} color={q.followedByMe ? activeColors().primary : "rgba(0,0,0,0.55)"} />
+            <Text style={[styles.actionText, q.followedByMe && { color: activeColors().primary }]}>
               {q.followedByMe ? "Following" : "Follow"}
             </Text>
           </TouchableOpacity>
@@ -178,7 +177,7 @@ export default function CommunityScreen() {
             <Feather
               name="bookmark"
               size={16}
-              color={q.savedByMe ? PURPLE : "rgba(0,0,0,0.55)"}
+              color={q.savedByMe ? activeColors().primary : "rgba(0,0,0,0.55)"}
             />
           </TouchableOpacity>
         </View>
@@ -203,7 +202,7 @@ export default function CommunityScreen() {
             value={search}
             onChangeText={setSearch}
             placeholder="Search questions…"
-            placeholderTextColor="rgba(0,0,0,0.35)"
+            placeholderTextColor={activeColors().mutedForeground}
           />
           {search ? (
             <TouchableOpacity onPress={() => setSearch("")}>
@@ -219,7 +218,7 @@ export default function CommunityScreen() {
             return (
               <TouchableOpacity
                 key={s.key}
-                style={[styles.sortChip, on && { backgroundColor: PURPLE, borderColor: PURPLE }]}
+                style={[styles.sortChip, on && { backgroundColor: activeColors().primary, borderColor: activeColors().primary }]}
                 onPress={() => setSort(s.key)}
                 activeOpacity={0.8}
               >
@@ -251,7 +250,7 @@ export default function CommunityScreen() {
         {/* List */}
         {list.length === 0 ? (
           <View style={styles.empty}>
-            <Feather name="message-circle" size={26} color={PURPLE} />
+            <Feather name="message-circle" size={26} color={activeColors().primary} />
             <Text style={styles.emptyText}>
               {sort === "saved"
                 ? "You haven't saved any questions yet."
@@ -306,7 +305,7 @@ export default function CommunityScreen() {
                 value={aTitle}
                 onChangeText={setATitle}
                 placeholder="e.g. Best date night spots in Peckham?"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
               />
 
               <Text style={styles.inputLabel}>Add detail (optional)</Text>
@@ -315,7 +314,7 @@ export default function CommunityScreen() {
                 value={aBody}
                 onChangeText={setABody}
                 placeholder="Context helps people give better answers… add #hashtags"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
                 multiline
               />
             </ScrollView>
@@ -335,8 +334,8 @@ export default function CommunityScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const styles = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -347,10 +346,10 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  searchInput: { flex: 1, fontSize: 14.5, fontFamily: "Inter_400Regular", color: "#000" },
+  searchInput: { flex: 1, fontSize: 14.5, fontFamily: "Inter_400Regular", color: c.text },
   chipRow: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
   sortChip: {
     flexDirection: "row",
@@ -360,27 +359,27 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  sortChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000" },
+  sortChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.text },
   filterChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  filterChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000" },
+  filterChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.text },
   card: {
     marginHorizontal: 16,
     marginTop: 12,
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
   cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   catPill: {
@@ -392,20 +391,20 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   catPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  timeText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)" },
-  cardTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000", lineHeight: 22 },
-  cardBody: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.65)", marginTop: 6, lineHeight: 19 },
+  timeText: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground },
+  cardTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text, lineHeight: 22 },
+  cardBody: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 6, lineHeight: 19 },
   authorRow: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12 },
   avatar: {
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  authorName: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000", maxWidth: 160 },
+  authorName: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.text, maxWidth: 160 },
   bizTag: { backgroundColor: "#15101F", borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
   bizTagText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#fff" },
   cardActions: {
@@ -415,13 +414,13 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.08)",
+    borderTopColor: c.border,
   },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
   actionBtnEnd: { marginLeft: "auto" },
-  actionText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
+  actionText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   empty: { alignItems: "center", gap: 10, paddingVertical: 40, paddingHorizontal: 40 },
-  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", textAlign: "center", lineHeight: 20 },
+  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center", lineHeight: 20 },
   fab: {
     position: "absolute",
     right: 20,
@@ -431,10 +430,10 @@ const styles = StyleSheet.create({
     height: 52,
     paddingHorizontal: 20,
     borderRadius: 26,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     alignSelf: "flex-end",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     shadowColor: "#000",
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -444,28 +443,28 @@ const styles = StyleSheet.create({
   fabText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 10,
     maxHeight: "90%",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
   },
   sheetHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "#ddd", marginBottom: 12 },
-  sheetTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000", marginBottom: 4 },
-  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000", marginTop: 14, marginBottom: 6 },
+  sheetTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: c.text, marginBottom: 4 },
+  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 14, marginBottom: 6 },
   input: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: Platform.OS === "ios" ? 12 : 9,
     fontSize: 14.5,
     fontFamily: "Inter_400Regular",
-    color: "#000",
-    backgroundColor: "#fff",
+    color: c.text,
+    backgroundColor: c.card,
   },
   inputMultiline: { minHeight: 90, textAlignVertical: "top" },
   catWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -477,21 +476,21 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  catChipText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#000" },
+  catChipText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: c.text },
   sheetActions: { flexDirection: "row", gap: 12, marginTop: 16 },
   cancelBtn: {
     flex: 1,
     paddingVertical: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
   },
-  cancelBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000" },
-  saveBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: "center", backgroundColor: PURPLE },
+  cancelBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text },
+  saveBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: "center", backgroundColor: activeColors().primary },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));

@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -180,7 +181,7 @@ export default function BusinessHubScreen() {
       <View style={[s.container, { backgroundColor: c.background }]}>
         <View style={[s.header, { paddingTop: topPad + 8 }]}>
           <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-            <Feather name="arrow-left" size={20} color="#000000" />
+            <Feather name="arrow-left" size={20} color={activeColors().text} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={s.headerTitle} numberOfLines={1}>DuoDate Business Hub</Text>
@@ -208,7 +209,7 @@ export default function BusinessHubScreen() {
     <View style={[s.container, { backgroundColor: c.background }]}>
       <View style={[s.header, { paddingTop: topPad + 8 }]}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Feather name="arrow-left" size={20} color="#000000" />
+          <Feather name="arrow-left" size={20} color={activeColors().text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle} numberOfLines={1}>DuoDate Business Hub</Text>
@@ -251,7 +252,7 @@ export default function BusinessHubScreen() {
         {/* ── Create a post ────────────────────────────────────────── */}
         <View style={s.createWrap}>
           <TouchableOpacity
-            style={[s.createCta, { backgroundColor: c.card, borderColor: "#000000" }]}
+            style={[s.createCta, { backgroundColor: c.card, borderColor: activeColors().border }]}
             activeOpacity={0.85}
             onPress={handleCreatePost}
           >
@@ -267,7 +268,7 @@ export default function BusinessHubScreen() {
             {isVerifiedBusiness ? (
               <Feather name="chevron-right" size={20} color={c.mutedForeground} />
             ) : (
-              <View style={[s.premiumPill, { backgroundColor: c.primary + "15", borderColor: "#000000" }]}>
+              <View style={[s.premiumPill, { backgroundColor: c.primary + "15", borderColor: activeColors().border }]}>
                 <Feather name="shield" size={11} color={c.primary} />
                 <Text style={[s.premiumPillText, { color: c.primary }]}>Premium</Text>
               </View>
@@ -460,7 +461,7 @@ export default function BusinessHubScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row",
@@ -468,9 +469,9 @@ const s = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 20,
     paddingBottom: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.08)",
+    borderBottomColor: c.border,
   },
   backBtn: {
     width: 38,
@@ -478,7 +479,7 @@ const s = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: "#F4F4F7",
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
+    borderColor: c.border,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -504,7 +505,7 @@ const s = StyleSheet.create({
   },
   lockedBtn: {
     marginTop: 6,
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
     paddingHorizontal: 28,
     paddingVertical: 13,
     borderRadius: 14,
@@ -638,4 +639,4 @@ const s = StyleSheet.create({
   bizYouPillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: 0.2 },
   bizStoryName: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "#fff", letterSpacing: -0.2, lineHeight: 17 },
   bizStoryMeta: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.82)", marginTop: 1 },
-});
+}));

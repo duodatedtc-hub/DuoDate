@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
@@ -45,7 +46,7 @@ export default function Badge({
             height: s.box,
             borderRadius: s.box / 2,
             backgroundColor: def.color + "1A",
-            borderColor: "#000000",
+            borderColor: activeColors().border,
           },
         ]}
       >
@@ -69,7 +70,7 @@ export default function Badge({
   return content;
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -84,4 +85,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
   },
-});
+}));

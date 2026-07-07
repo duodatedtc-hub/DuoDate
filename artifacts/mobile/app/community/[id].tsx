@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
@@ -18,8 +19,6 @@ import { useApp } from "@/context/AppContext";
 import { communityCategoryMeta } from "@/data/communityData";
 import { confirmDialog, notify } from "@/utils/dialog";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 
 function relative(iso: string) {
   const diff = Math.max(0, Date.now() - new Date(iso).getTime());
@@ -59,7 +58,7 @@ export default function CommunityDetailScreen() {
       <View style={styles.container}>
         <PageHeader title="Question" />
         <View style={styles.missing}>
-          <Feather name="help-circle" size={28} color={PURPLE} />
+          <Feather name="help-circle" size={28} color={activeColors().primary} />
           <Text style={styles.missingText}>This question is no longer available.</Text>
           <TouchableOpacity style={styles.backLink} onPress={() => router.back()} activeOpacity={0.8}>
             <Text style={styles.backLinkText}>Go back</Text>
@@ -156,14 +155,14 @@ export default function CommunityDetailScreen() {
                 <Text style={[styles.actionText, question.likedByMe && { color: "#B32922" }]}>{question.likes}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={() => toggleFollowQuestion(question.id)} activeOpacity={0.7}>
-                <Feather name="bell" size={16} color={question.followedByMe ? PURPLE : "rgba(0,0,0,0.55)"} />
-                <Text style={[styles.actionText, question.followedByMe && { color: PURPLE }]}>
+                <Feather name="bell" size={16} color={question.followedByMe ? activeColors().primary : "rgba(0,0,0,0.55)"} />
+                <Text style={[styles.actionText, question.followedByMe && { color: activeColors().primary }]}>
                   {question.followedByMe ? "Following" : "Follow"}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={() => toggleSaveQuestion(question.id)} activeOpacity={0.7}>
-                <Feather name="bookmark" size={16} color={question.savedByMe ? PURPLE : "rgba(0,0,0,0.55)"} />
-                <Text style={[styles.actionText, question.savedByMe && { color: PURPLE }]}>
+                <Feather name="bookmark" size={16} color={question.savedByMe ? activeColors().primary : "rgba(0,0,0,0.55)"} />
+                <Text style={[styles.actionText, question.savedByMe && { color: activeColors().primary }]}>
                   {question.savedByMe ? "Saved" : "Save"}
                 </Text>
               </TouchableOpacity>
@@ -220,7 +219,7 @@ export default function CommunityDetailScreen() {
             value={reply}
             onChangeText={setReply}
             placeholder="Share your advice…"
-            placeholderTextColor="rgba(0,0,0,0.4)"
+            placeholderTextColor={activeColors().mutedForeground}
             multiline
           />
           <TouchableOpacity
@@ -237,19 +236,19 @@ export default function CommunityDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const styles = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   missing: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 40 },
-  missingText: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center" },
-  backLink: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12, backgroundColor: PURPLE },
+  missingText: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center" },
+  backLink: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12, backgroundColor: activeColors().primary },
   backLinkText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
   qCard: {
     margin: 16,
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
   qHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   catPill: {
@@ -261,16 +260,16 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   catPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  qTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold", color: "#000", lineHeight: 26 },
-  qBody: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.72)", marginTop: 10, lineHeight: 21 },
+  qTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold", color: c.text, lineHeight: 26 },
+  qBody: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 10, lineHeight: 21 },
   authorRow: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 14 },
-  avatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: PURPLE, alignItems: "center", justifyContent: "center" },
+  avatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: activeColors().primary, alignItems: "center", justifyContent: "center" },
   avatarSm: { width: 26, height: 26, borderRadius: 13 },
   avatarText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  authorName: { fontSize: 13.5, fontFamily: "Inter_500Medium", color: "#000", maxWidth: 150 },
+  authorName: { fontSize: 13.5, fontFamily: "Inter_500Medium", color: c.text, maxWidth: 150 },
   bizTag: { backgroundColor: "#15101F", borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
   bizTagText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  timeText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)" },
+  timeText: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground },
   actionRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -278,15 +277,15 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.08)",
+    borderTopColor: c.border,
   },
   actionBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
   actionBtnEnd: { marginLeft: "auto" },
-  actionText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
+  actionText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   repliesLabel: {
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
-    color: "rgba(0,0,0,0.55)",
+    color: c.mutedForeground,
     marginHorizontal: 16,
     marginTop: 4,
     marginBottom: 8,
@@ -294,21 +293,21 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   noReplies: { alignItems: "center", paddingVertical: 24 },
-  noRepliesText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
+  noRepliesText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground },
   replyCard: {
     marginHorizontal: 16,
     marginBottom: 10,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#FAFAFC",
   },
   replyHead: { flexDirection: "row", alignItems: "center", gap: 7 },
-  replyAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000", maxWidth: 150 },
-  replyText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.8)", marginTop: 8, lineHeight: 20 },
+  replyAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text, maxWidth: 150 },
+  replyText: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 8, lineHeight: 20 },
   replyLike: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 10 },
-  replyLikeText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.45)" },
+  replyLikeText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   composer: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -316,30 +315,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: BORDER,
-    backgroundColor: "#fff",
+    borderTopColor: activeColors().border,
+    backgroundColor: c.card,
   },
   composerInput: {
     flex: 1,
     maxHeight: 100,
     minHeight: 44,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 22,
     paddingHorizontal: 16,
     paddingTop: Platform.OS === "ios" ? 12 : 8,
     paddingBottom: Platform.OS === "ios" ? 12 : 8,
     fontSize: 14.5,
     fontFamily: "Inter_400Regular",
-    color: "#000",
+    color: c.text,
   },
   sendBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     alignItems: "center",
     justifyContent: "center",
   },
   sendBtnDisabled: { opacity: 0.4 },
-});
+}));

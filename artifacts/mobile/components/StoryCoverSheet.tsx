@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useState } from "react";
@@ -16,8 +17,6 @@ interface StoryCoverSheetProps {
   onClearCover: (slot: number) => void;
 }
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 
 export default function StoryCoverSheet({
   visible,
@@ -77,7 +76,7 @@ export default function StoryCoverSheet({
             <Image source={{ uri }} style={ss.slotImg} resizeMode="cover" />
           ) : (
             <View style={ss.slotEmpty}>
-              <Feather name="plus" size={20} color={isActive ? PURPLE : "#9A93AE"} />
+              <Feather name="plus" size={20} color={isActive ? activeColors().primary : "#9A93AE"} />
             </View>
           )}
         </TouchableOpacity>
@@ -115,7 +114,7 @@ export default function StoryCoverSheet({
         </View>
 
         <TouchableOpacity style={ss.cropBtn} activeOpacity={0.85} onPress={uploadAndCrop}>
-          <Feather name="crop" size={15} color={PURPLE} />
+          <Feather name="crop" size={15} color={activeColors().primary} />
           <Text style={ss.cropBtnText}>Upload &amp; crop a photo</Text>
         </TouchableOpacity>
 
@@ -167,14 +166,14 @@ export default function StoryCoverSheet({
   );
 }
 
-const ss = StyleSheet.create({
+const ss = themed((c) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
   sheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     paddingHorizontal: 22,
     paddingTop: 10,
     maxHeight: "88%",
@@ -187,7 +186,7 @@ const ss = StyleSheet.create({
     backgroundColor: "#00000022",
     marginBottom: 14,
   },
-  title: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: BORDER },
+  title: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: activeColors().border },
   subtitle: {
     fontSize: 13,
     lineHeight: 18,
@@ -204,12 +203,12 @@ const ss = StyleSheet.create({
     borderRadius: 48,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#F5F3FA",
     alignItems: "center",
     justifyContent: "center",
   },
-  slotActive: { borderWidth: 3, borderColor: PURPLE },
+  slotActive: { borderWidth: 3, borderColor: activeColors().primary },
   slotImg: { width: "100%", height: "100%" },
   slotEmpty: { flex: 1, width: "100%", alignItems: "center", justifyContent: "center" },
   slotRemove: {
@@ -219,13 +218,13 @@ const ss = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: BORDER,
+    backgroundColor: activeColors().border,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "#FFFFFF",
   },
-  slotLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: BORDER },
+  slotLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: activeColors().border },
   cropBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -237,10 +236,10 @@ const ss = StyleSheet.create({
     height: 42,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#F5F3FA",
   },
-  cropBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: PURPLE },
+  cropBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: activeColors().primary },
   pickHint: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
@@ -265,7 +264,7 @@ const ss = StyleSheet.create({
     borderRadius: 10,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#F5F3FA",
   },
   thumbImg: { width: "100%", height: "100%" },
@@ -279,11 +278,11 @@ const ss = StyleSheet.create({
     marginTop: 18,
     height: 50,
     borderRadius: 14,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
   },
   doneText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
-});
+}));

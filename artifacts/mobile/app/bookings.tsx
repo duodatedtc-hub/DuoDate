@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -79,7 +80,7 @@ function ReviewSheet({
               key={tag}
               style={[rs.tagChip, {
                 backgroundColor: sel ? colors.primary + "15" : colors.muted,
-                borderColor: "#000000",
+                borderColor: activeColors().border,
               }]}
               onPress={() => { Haptics.selectionAsync(); setTags((prev) => sel ? prev.filter((t) => t !== tag) : [...prev, tag]); }}
             >
@@ -90,7 +91,7 @@ function ReviewSheet({
       </View>
 
       <View style={rs.actions}>
-        <TouchableOpacity style={[rs.skipBtn, { borderColor: "#000000"}]} onPress={onClose}>
+        <TouchableOpacity style={[rs.skipBtn, { borderColor: activeColors().border}]} onPress={onClose}>
           <Text style={[rs.skipText, { color: colors.mutedForeground }]}>Skip</Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -121,7 +122,7 @@ function BookingCard({
   const pm = CANCELLATION_POLICY_TEXT[booking.cancellationPolicy];
 
   return (
-    <View style={[bs.card, { backgroundColor: colors.card, borderColor: "#000000"}]}>
+    <View style={[bs.card, { backgroundColor: colors.card, borderColor: activeColors().border}]}>
       <View style={bs.cardTop}>
         <View style={{ flex: 1 }}>
           <Text style={[bs.cardTitle, { color: colors.foreground }]} numberOfLines={1}>{booking.experienceName}</Text>
@@ -160,14 +161,14 @@ function BookingCard({
       </View>
 
       <View style={bs.chipsRow}>
-        <View style={[bs.policyChip, { backgroundColor: pm.color + "12", borderColor: "#000000"}]}>
+        <View style={[bs.policyChip, { backgroundColor: pm.color + "12", borderColor: activeColors().border}]}>
           <Feather name="shield" size={11} color={pm.color} />
           <Text style={[bs.policyChipText, { color: pm.color }]}>{pm.label}</Text>
         </View>
         {booking.splitPayment && (
-          <View style={[bs.policyChip, { backgroundColor: "#B3622E12", borderColor: "#000000"}]}>
+          <View style={[bs.policyChip, { backgroundColor: "#B3622E12", borderColor: activeColors().border}]}>
             <Feather name="users" size={11} color="#B3622E" />
-            <Text style={[bs.policyChipText, { color: "#000000" }]}>Split payment</Text>
+            <Text style={[bs.policyChipText, { color: activeColors().text }]}>Split payment</Text>
           </View>
         )}
       </View>
@@ -178,13 +179,13 @@ function BookingCard({
           <Text style={[bs.actBtnText, { color: colors.foreground }]}>Receipt</Text>
         </TouchableOpacity>
         {booking.status === "completed" && !booking.reviewId && (
-          <TouchableOpacity style={[bs.actBtn, { backgroundColor: colors.primary + "10", borderColor: "#000000", borderWidth: 1 }]} onPress={onReview}>
+          <TouchableOpacity style={[bs.actBtn, { backgroundColor: colors.primary + "10", borderColor: activeColors().border, borderWidth: 1 }]} onPress={onReview}>
             <Feather name="star" size={14} color={colors.primary} />
             <Text style={[bs.actBtnText, { color: colors.primary }]}>Review</Text>
           </TouchableOpacity>
         )}
         {(booking.status === "confirmed" || booking.status === "awaiting_venue") && (
-          <TouchableOpacity style={[bs.actBtn, { backgroundColor: "#B3292210", borderColor: "#000000", borderWidth: 1 }]} onPress={onCancel}>
+          <TouchableOpacity style={[bs.actBtn, { backgroundColor: "#B3292210", borderColor: activeColors().border, borderWidth: 1 }]} onPress={onCancel}>
             <Feather name="x-circle" size={14} color="#B32922" />
             <Text style={[bs.actBtnText, { color: "#B32922" }]}>Cancel</Text>
           </TouchableOpacity>
@@ -318,7 +319,7 @@ export default function BookingsScreen() {
   );
 }
 
-const bs = StyleSheet.create({
+const bs = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingHorizontal: 20, paddingBottom: 14 },
   backBtn: { padding: 4, marginTop: 2 },
@@ -354,9 +355,9 @@ const bs = StyleSheet.create({
   emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 21 },
   browseBtn: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 14, marginTop: 4 },
   browseBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));
 
-const rs = StyleSheet.create({
+const rs = themed((c) => StyleSheet.create({
   sheet: {
     position: "absolute", bottom: 0, left: 0, right: 0,
     borderTopLeftRadius: 20, borderTopRightRadius: 20,
@@ -376,4 +377,4 @@ const rs = StyleSheet.create({
   skipText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
   submitBtn: { flex: 2, paddingVertical: 14, borderRadius: 14, alignItems: "center" },
   submitText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));

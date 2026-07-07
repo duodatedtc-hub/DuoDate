@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
@@ -30,8 +31,6 @@ import {
 } from "@/data/weekendData";
 import { confirmDialog, notify } from "@/utils/dialog";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 
 const VIS_OPTIONS: { key: AvailabilityVisibility; label: string }[] = [
   { key: "public", label: "Everyone" },
@@ -175,7 +174,7 @@ export default function WeekendScreen() {
                 <View key={d} style={styles.tag}><Text style={styles.tagText}>{d}</Text></View>
               ))}
               {myWeekendAvailability.slots.map((s) => (
-                <View key={s} style={[styles.tag, styles.tagGhost]}><Text style={[styles.tagText, { color: PURPLE }]}>{s}</Text></View>
+                <View key={s} style={[styles.tag, styles.tagGhost]}><Text style={[styles.tagText, { color: activeColors().primary }]}>{s}</Text></View>
               ))}
             </View>
             {myWeekendAvailability.activities.length > 0 ? (
@@ -184,7 +183,7 @@ export default function WeekendScreen() {
             {myWeekendAvailability.note ? <Text style={styles.myNote}>"{myWeekendAvailability.note}"</Text> : null}
             <View style={styles.myActions}>
               <TouchableOpacity style={styles.editBtn} onPress={openForm} activeOpacity={0.85}>
-                <Feather name="edit-2" size={14} color={PURPLE} />
+                <Feather name="edit-2" size={14} color={activeColors().primary} />
                 <Text style={styles.editBtnText}>Edit</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.clearBtn} onPress={onClear} activeOpacity={0.85}>
@@ -212,7 +211,7 @@ export default function WeekendScreen() {
             return (
               <TouchableOpacity
                 key={d}
-                style={[styles.filterChip, on && { backgroundColor: PURPLE, borderColor: PURPLE }]}
+                style={[styles.filterChip, on && { backgroundColor: activeColors().primary, borderColor: activeColors().primary }]}
                 onPress={() => setDayFilter(d)}
                 activeOpacity={0.8}
               >
@@ -225,7 +224,7 @@ export default function WeekendScreen() {
         <Text style={styles.sectionLabel}>Free this weekend</Text>
         {others.length === 0 ? (
           <View style={styles.empty}>
-            <Feather name="calendar" size={26} color={PURPLE} />
+            <Feather name="calendar" size={26} color={activeColors().primary} />
             <Text style={styles.emptyText}>No duos free for that day yet. Check back soon!</Text>
           </View>
         ) : (
@@ -240,7 +239,7 @@ export default function WeekendScreen() {
                 <View style={{ flex: 1 }}>
                   <View style={styles.nameRow}>
                     <Text style={styles.authorName} numberOfLines={1}>{w.actor.name}</Text>
-                    {w.actor.verified ? <Feather name="check-circle" size={13} color={PURPLE} /> : null}
+                    {w.actor.verified ? <Feather name="check-circle" size={13} color={activeColors().primary} /> : null}
                   </View>
                   {typeof w.actor.distanceKm === "number" ? (
                     <Text style={styles.distText}>about {w.actor.distanceKm} km away</Text>
@@ -253,7 +252,7 @@ export default function WeekendScreen() {
                   <View key={d} style={styles.tag}><Text style={styles.tagText}>{d}</Text></View>
                 ))}
                 {w.slots.map((s) => (
-                  <View key={s} style={[styles.tag, styles.tagGhost]}><Text style={[styles.tagText, { color: PURPLE }]}>{s}</Text></View>
+                  <View key={s} style={[styles.tag, styles.tagGhost]}><Text style={[styles.tagText, { color: activeColors().primary }]}>{s}</Text></View>
                 ))}
               </View>
 
@@ -308,7 +307,7 @@ export default function WeekendScreen() {
                   <View style={{ flex: 1 }}>
                     <View style={styles.nameRow}>
                       <Text style={styles.authorName} numberOfLines={1}>{w.actor.name}</Text>
-                      {w.actor.verified ? <Feather name="check-circle" size={13} color={PURPLE} /> : null}
+                      {w.actor.verified ? <Feather name="check-circle" size={13} color={activeColors().primary} /> : null}
                     </View>
                     <Text style={styles.freeSince}>said they're free · {w.days.join(", ")}</Text>
                   </View>
@@ -348,7 +347,7 @@ export default function WeekendScreen() {
                   return (
                     <TouchableOpacity
                       key={d}
-                      style={[styles.pick, on && { backgroundColor: PURPLE, borderColor: PURPLE }]}
+                      style={[styles.pick, on && { backgroundColor: activeColors().primary, borderColor: activeColors().primary }]}
                       onPress={() => setFDays((prev) => toggle(prev, d))}
                       activeOpacity={0.8}
                     >
@@ -365,7 +364,7 @@ export default function WeekendScreen() {
                   return (
                     <TouchableOpacity
                       key={s}
-                      style={[styles.pick, on && { backgroundColor: PURPLE, borderColor: PURPLE }]}
+                      style={[styles.pick, on && { backgroundColor: activeColors().primary, borderColor: activeColors().primary }]}
                       onPress={() => setFSlots((prev) => toggle(prev, s))}
                       activeOpacity={0.8}
                     >
@@ -399,7 +398,7 @@ export default function WeekendScreen() {
                 value={fNote}
                 onChangeText={setFNote}
                 placeholder="e.g. Fancy a double date?"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
                 multiline
                 maxLength={120}
               />
@@ -411,7 +410,7 @@ export default function WeekendScreen() {
                   return (
                     <TouchableOpacity
                       key={v.key}
-                      style={[styles.pick, on && { backgroundColor: PURPLE, borderColor: PURPLE }]}
+                      style={[styles.pick, on && { backgroundColor: activeColors().primary, borderColor: activeColors().primary }]}
                       onPress={() => setFVis(v.key)}
                       activeOpacity={0.8}
                     >
@@ -449,7 +448,7 @@ export default function WeekendScreen() {
                 return (
                   <TouchableOpacity
                     key={d}
-                    style={[styles.pick, on && { backgroundColor: PURPLE, borderColor: PURPLE }]}
+                    style={[styles.pick, on && { backgroundColor: activeColors().primary, borderColor: activeColors().primary }]}
                     onPress={() => setFreeDays((prev) => toggle(prev, d))}
                     activeOpacity={0.8}
                   >
@@ -478,22 +477,22 @@ export default function WeekendScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const styles = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   myCard: {
     margin: 16,
     marginBottom: 6,
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#F5FBF6",
   },
   myTop: { flexDirection: "row", alignItems: "center", gap: 10 },
-  myBadge: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#248B3E", alignItems: "center", justifyContent: "center" },
-  myTitle: { fontSize: 15.5, fontFamily: "Inter_600SemiBold", color: "#000" },
-  myActivities: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.65)", marginTop: 10 },
-  myNote: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.7)", fontStyle: "italic", marginTop: 8 },
+  myBadge: { width: 26, height: 26, borderRadius: 13, backgroundColor: c.success, alignItems: "center", justifyContent: "center" },
+  myTitle: { fontSize: 15.5, fontFamily: "Inter_600SemiBold", color: c.text },
+  myActivities: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 10 },
+  myNote: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, fontStyle: "italic", marginTop: 8 },
   myActions: { flexDirection: "row", gap: 10, marginTop: 14 },
   editBtn: {
     flexDirection: "row",
@@ -503,10 +502,10 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: PURPLE,
-    backgroundColor: "#fff",
+    borderColor: activeColors().primary,
+    backgroundColor: c.card,
   },
-  editBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: PURPLE },
+  editBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: activeColors().primary },
   clearBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -515,28 +514,28 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  clearBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "#B32922" },
+  clearBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: c.destructive },
   promptCard: {
     margin: 16,
     marginBottom: 6,
     padding: 20,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#F7F4FF",
     alignItems: "center",
   },
   promptEmoji: { fontSize: 34 },
-  promptTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: "#000", marginTop: 8, letterSpacing: -0.3 },
-  promptSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", textAlign: "center", marginTop: 6, lineHeight: 19 },
+  promptTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: c.text, marginTop: 8, letterSpacing: -0.3 },
+  promptSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center", marginTop: 6, lineHeight: 19 },
   promptBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     paddingHorizontal: 22,
     paddingVertical: 12,
     borderRadius: 12,
@@ -549,14 +548,14 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  filterChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000" },
+  filterChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.text },
   sectionLabel: {
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
-    color: "rgba(0,0,0,0.55)",
+    color: c.mutedForeground,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginHorizontal: 16,
@@ -564,25 +563,25 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   empty: { alignItems: "center", gap: 8, paddingVertical: 30, paddingHorizontal: 30 },
-  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", textAlign: "center" },
+  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center" },
   card: {
     marginHorizontal: 16,
     marginBottom: 12,
     padding: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
   cardTop: { flexDirection: "row", alignItems: "center", gap: 12 },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: PURPLE, alignItems: "center", justifyContent: "center" },
+  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: activeColors().primary, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  authorName: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000" },
-  distText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
+  authorName: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: c.text },
+  distText: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
   tagWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-  tag: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: PURPLE },
-  tagGhost: { backgroundColor: "#fff", borderWidth: 1, borderColor: PURPLE },
+  tag: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: activeColors().primary },
+  tagGhost: { backgroundColor: c.card, borderWidth: 1, borderColor: activeColors().primary },
   tagText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
   actChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   actChip: {
@@ -592,12 +591,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
   },
-  actChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.7)" },
-  note: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.7)", fontStyle: "italic", marginTop: 10 },
+  actChipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground },
+  note: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, fontStyle: "italic", marginTop: 10 },
   freeBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -605,14 +604,14 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     marginTop: 14,
   },
-  freeBtnSent: { backgroundColor: "#248B3E" },
+  freeBtnSent: { backgroundColor: c.success },
   freeBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
   receivedCard: { backgroundColor: "#F5FBF6" },
-  avatarGreen: { backgroundColor: "#248B3E" },
-  freeSince: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#248B3E", marginTop: 1 },
+  avatarGreen: { backgroundColor: c.success },
+  freeSince: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: c.success, marginTop: 1 },
   respondBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -620,24 +619,24 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     marginTop: 14,
   },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 10,
     maxHeight: "90%",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
   },
   sheetHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "#ddd", marginBottom: 12 },
-  sheetTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000", marginBottom: 4 },
-  sheetSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginBottom: 8 },
-  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000", marginTop: 16, marginBottom: 8 },
+  sheetTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: c.text, marginBottom: 4 },
+  sheetSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginBottom: 8 },
+  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 16, marginBottom: 8 },
   pickWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   pick: {
     flexDirection: "row",
@@ -647,20 +646,20 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  pickText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000" },
+  pickText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.text },
   input: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: Platform.OS === "ios" ? 12 : 9,
     fontSize: 14.5,
     fontFamily: "Inter_400Regular",
-    color: "#000",
-    backgroundColor: "#fff",
+    color: c.text,
+    backgroundColor: c.card,
   },
   inputMultiline: { minHeight: 64, textAlignVertical: "top" },
   sheetActions: { flexDirection: "row", gap: 12, marginTop: 16 },
@@ -670,10 +669,10 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  cancelBtnText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000" },
-  saveBtn: { flex: 1, alignItems: "center", paddingVertical: 13, borderRadius: 12, backgroundColor: PURPLE },
+  cancelBtnText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: c.text },
+  saveBtn: { flex: 1, alignItems: "center", paddingVertical: 13, borderRadius: 12, backgroundColor: activeColors().primary },
   saveBtnText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));

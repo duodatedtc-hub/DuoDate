@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useEffect, useMemo, useState } from "react";
@@ -30,8 +31,6 @@ import {
 } from "@/utils/challengeReminders";
 import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -194,7 +193,7 @@ export default function ChallengesScreen() {
               }
               activeOpacity={0.7}
             >
-              <Feather name="share-2" size={18} color={PURPLE} />
+              <Feather name="share-2" size={18} color={activeColors().primary} />
             </TouchableOpacity>
           </View>
 
@@ -210,13 +209,13 @@ export default function ChallengesScreen() {
               <Text style={styles.badgeText}>{weeklyChallenge.difficulty}</Text>
             </View>
             <View style={[styles.badge, styles.badgeGhost]}>
-              <Feather name="clock" size={12} color={PURPLE} />
-              <Text style={[styles.badgeText, { color: PURPLE }]}>{weeklyChallenge.estimatedTime}</Text>
+              <Feather name="clock" size={12} color={activeColors().primary} />
+              <Text style={[styles.badgeText, { color: activeColors().primary }]}>{weeklyChallenge.estimatedTime}</Text>
             </View>
           </View>
 
           <View style={styles.joinedStat}>
-            <Feather name="users" size={14} color={PURPLE} />
+            <Feather name="users" size={14} color={activeColors().primary} />
             <Text style={styles.joinedStatText}>
               {joinedCount.toLocaleString()} duos joined this week
             </Text>
@@ -227,7 +226,7 @@ export default function ChallengesScreen() {
               <Feather
                 name={runningOut ? "alert-triangle" : "clock"}
                 size={15}
-                color={runningOut ? "#B32922" : PURPLE}
+                color={runningOut ? "#B32922" : activeColors().primary}
               />
               <Text
                 style={[styles.reminderText, runningOut && styles.reminderTextUrgent]}
@@ -246,8 +245,8 @@ export default function ChallengesScreen() {
                 onPress={handleLeave}
                 activeOpacity={0.85}
               >
-                <Feather name="check" size={15} color={PURPLE} />
-                <Text style={[styles.joinBtnText, { color: PURPLE }]}>Joined</Text>
+                <Feather name="check" size={15} color={activeColors().primary} />
+                <Text style={[styles.joinBtnText, { color: activeColors().primary }]}>Joined</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
@@ -274,7 +273,7 @@ export default function ChallengesScreen() {
 
         {completions.length === 0 ? (
           <View style={styles.empty}>
-            <Feather name="award" size={26} color={PURPLE} />
+            <Feather name="award" size={26} color={activeColors().primary} />
             <Text style={styles.emptyText}>Be the first duo to complete this challenge!</Text>
           </View>
         ) : (
@@ -288,7 +287,7 @@ export default function ChallengesScreen() {
                   <View style={styles.nameRow}>
                     <Text style={styles.authorName} numberOfLines={1}>{c.author.name}</Text>
                     {c.author.verified ? (
-                      <Feather name="check-circle" size={13} color={PURPLE} />
+                      <Feather name="check-circle" size={13} color={activeColors().primary} />
                     ) : null}
                   </View>
                   <Text style={styles.timeText}>{timeAgo(c.timestamp)}</Text>
@@ -368,11 +367,11 @@ export default function ChallengesScreen() {
               <Text style={styles.inputLabel}>Add photos or video (optional)</Text>
               <View style={styles.mediaBtnRow}>
                 <TouchableOpacity style={styles.mediaBtn} onPress={() => addMedia(true)} activeOpacity={0.8}>
-                  <Feather name="camera" size={15} color={PURPLE} />
+                  <Feather name="camera" size={15} color={activeColors().primary} />
                   <Text style={styles.mediaBtnText}>Camera</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.mediaBtn} onPress={() => addMedia(false)} activeOpacity={0.8}>
-                  <Feather name="image" size={15} color={PURPLE} />
+                  <Feather name="image" size={15} color={activeColors().primary} />
                   <Text style={styles.mediaBtnText}>Gallery</Text>
                 </TouchableOpacity>
               </View>
@@ -398,17 +397,17 @@ export default function ChallengesScreen() {
                 value={cCaption}
                 onChangeText={setCCaption}
                 placeholder="How did it go? Add a few #hashtags"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
                 multiline
               />
 
               <View style={styles.switchRow}>
                 <Text style={[styles.switchLabel, { flex: 1 }]}>Share to feed</Text>
-                <Switch value={cFeed} onValueChange={setCFeed} trackColor={{ true: PURPLE, false: "#ccc" }} />
+                <Switch value={cFeed} onValueChange={setCFeed} trackColor={{ true: activeColors().primary, false: "#ccc" }} />
               </View>
               <View style={styles.switchRow}>
                 <Text style={[styles.switchLabel, { flex: 1 }]}>Add to our Story (24h)</Text>
-                <Switch value={cStory} onValueChange={setCStory} trackColor={{ true: PURPLE, false: "#ccc" }} />
+                <Switch value={cStory} onValueChange={setCStory} trackColor={{ true: activeColors().primary, false: "#ccc" }} />
               </View>
               {cMedia.length === 0 && (cFeed || cStory) ? (
                 <Text style={styles.hintText}>Add media to share to your feed or story.</Text>
@@ -439,7 +438,7 @@ export default function ChallengesScreen() {
                 value={commentText}
                 onChangeText={setCommentText}
                 placeholder="Say something nice…"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
                 multiline
                 autoFocus
               />
@@ -464,20 +463,20 @@ export default function ChallengesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const styles = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   hero: {
     margin: 16,
     padding: 18,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#F7F4FF",
   },
   heroTopRow: { flexDirection: "row", alignItems: "center", gap: 14 },
   heroShareBtn: {
     width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "#000000", backgroundColor: "rgba(76,41,179,0.06)",
+    borderWidth: 1, borderColor: c.border, backgroundColor: "rgba(76,41,179,0.06)",
   },
   emojiWrap: {
     width: 54,
@@ -490,11 +489,11 @@ const styles = StyleSheet.create({
   heroLabel: {
     fontSize: 11,
     fontFamily: "Inter_600SemiBold",
-    color: PURPLE,
+    color: activeColors().primary,
     letterSpacing: 0.6,
   },
-  heroTitle: { fontSize: 19, fontFamily: "Inter_700Bold", color: "#000", marginTop: 3, letterSpacing: -0.3 },
-  heroDesc: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.7)", lineHeight: 20, marginTop: 14 },
+  heroTitle: { fontSize: 19, fontFamily: "Inter_700Bold", color: c.text, marginTop: 3, letterSpacing: -0.3 },
+  heroDesc: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 20, marginTop: 14 },
   badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
   badge: {
     flexDirection: "row",
@@ -504,7 +503,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 20,
   },
-  badgeGhost: { backgroundColor: "#fff", borderWidth: 1, borderColor: BORDER },
+  badgeGhost: { backgroundColor: c.card, borderWidth: 1, borderColor: activeColors().border },
   badgeText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
   heroActions: { flexDirection: "row", gap: 10, marginTop: 18 },
   joinBtn: {
@@ -517,14 +516,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "#15101F",
   },
-  joinedBtn: { backgroundColor: "#fff", borderWidth: 1, borderColor: PURPLE },
+  joinedBtn: { backgroundColor: c.card, borderWidth: 1, borderColor: activeColors().primary },
   joinedStat: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     marginTop: 14,
   },
-  joinedStatText: { color: PURPLE, fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  joinedStatText: { color: activeColors().primary, fontSize: 13, fontFamily: "Inter_600SemiBold" },
   reminder: {
     flexDirection: "row",
     alignItems: "center",
@@ -534,18 +533,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: PURPLE,
+    borderColor: activeColors().primary,
     backgroundColor: "#F1ECFB",
   },
-  reminderUrgent: { borderColor: "#B32922", backgroundColor: "#FBECEA" },
+  reminderUrgent: { borderColor: c.destructive, backgroundColor: "#FBECEA" },
   reminderText: {
     flex: 1,
-    color: PURPLE,
+    color: activeColors().primary,
     fontSize: 12.5,
     lineHeight: 17,
     fontFamily: "Inter_600SemiBold",
   },
-  reminderTextUrgent: { color: "#B32922" },
+  reminderTextUrgent: { color: c.destructive },
   joinBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
   completeBtn: {
     flex: 1,
@@ -555,7 +554,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
   },
   completeBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
   feedHeader: {
@@ -566,34 +565,34 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 8,
   },
-  feedTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000" },
-  feedCount: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.4)" },
+  feedTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text },
+  feedCount: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
   empty: { alignItems: "center", gap: 8, paddingVertical: 30, paddingHorizontal: 30 },
-  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", textAlign: "center" },
+  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center" },
   card: {
     marginHorizontal: 16,
     marginBottom: 12,
     padding: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
   cardTop: { flexDirection: "row", alignItems: "center", gap: 12 },
   avatar: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  authorName: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000" },
-  timeText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
-  caption: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.8)", lineHeight: 20, marginTop: 10 },
-  thumbWrap: { width: 84, height: 84, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: BORDER },
+  authorName: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: c.text },
+  timeText: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
+  caption: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 20, marginTop: 10 },
+  thumbWrap: { width: 84, height: 84, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: activeColors().border },
   thumb: { width: "100%", height: "100%" },
   playBadge: {
     position: "absolute",
@@ -619,21 +618,21 @@ const styles = StyleSheet.create({
   },
   socialRow: { flexDirection: "row", gap: 18, marginTop: 14 },
   socialBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
-  socialText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
-  comments: { marginTop: 12, gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(0,0,0,0.08)" },
+  socialText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.mutedForeground },
+  comments: { marginTop: 12, gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.border },
   commentRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000" },
-  commentText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.75)", flex: 1 },
+  commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text },
+  commentText: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, flex: 1 },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 10,
     maxHeight: "90%",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
   },
   sheetHandle: {
     alignSelf: "center",
@@ -643,23 +642,23 @@ const styles = StyleSheet.create({
     backgroundColor: "#ddd",
     marginBottom: 12,
   },
-  sheetTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000", marginBottom: 4 },
-  sheetSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginBottom: 8 },
-  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000", marginTop: 14, marginBottom: 6 },
+  sheetTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: c.text, marginBottom: 4 },
+  sheetSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginBottom: 8 },
+  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 14, marginBottom: 6 },
   input: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: Platform.OS === "ios" ? 12 : 9,
     fontSize: 14.5,
     fontFamily: "Inter_400Regular",
-    color: "#000",
-    backgroundColor: "#fff",
+    color: c.text,
+    backgroundColor: c.card,
   },
   inputMultiline: { minHeight: 72, textAlignVertical: "top", marginTop: 6 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 },
-  switchLabel: { fontSize: 14, fontFamily: "Inter_500Medium", color: "#000" },
+  switchLabel: { fontSize: 14, fontFamily: "Inter_500Medium", color: c.text },
   mediaBtnRow: { flexDirection: "row", gap: 10, marginBottom: 10 },
   mediaBtn: {
     flex: 1,
@@ -670,11 +669,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#F7F4FF",
   },
-  mediaBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: PURPLE },
-  hintText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#B3622E", marginTop: 8 },
+  mediaBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: activeColors().primary },
+  hintText: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.accent, marginTop: 8 },
   sheetActions: { flexDirection: "row", gap: 12, marginTop: 16 },
   cancelBtn: {
     flex: 1,
@@ -682,17 +681,17 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  cancelBtnText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000" },
+  cancelBtnText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: c.text },
   saveBtn: {
     flex: 1,
     alignItems: "center",
     paddingVertical: 13,
     borderRadius: 12,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
   },
   saveBtnDisabled: { opacity: 0.4 },
   saveBtnText: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));

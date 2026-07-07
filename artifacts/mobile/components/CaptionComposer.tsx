@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -189,18 +190,18 @@ function PreviewVideo({ uri, active }: { uri: string; active: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   fill: { flex: 1, justifyContent: "flex-end" },
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(8,5,18,0.5)" },
   sheet: {
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingHorizontal: H_PADDING,
     paddingTop: 10,
     paddingBottom: Platform.OS === "ios" ? 34 : 20,
     borderWidth: 1,
-    borderColor: "#000",
+    borderColor: c.border,
     maxHeight: SCREEN.height * 0.9,
   },
   handle: {
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#0B0B0F" },
   cancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "#6B7280" },
-  save: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  save: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.primary },
   body: { flexGrow: 0 },
   bodyContent: { paddingBottom: 4 },
   previewBlock: { marginBottom: 14 },
@@ -230,7 +231,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "#F2F3F5",
     borderWidth: 1,
-    borderColor: "#000",
+    borderColor: c.border,
   },
   playBadge: {
     position: "absolute",
@@ -255,7 +256,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: "#D6D8DD",
   },
-  dotActive: { backgroundColor: "#4C29B3", width: 18 },
+  dotActive: { backgroundColor: c.primary, width: 18 },
   input: {
     minHeight: 96,
     maxHeight: 160,
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     color: "#0B0B0F",
     borderWidth: 1,
-    borderColor: "#000",
+    borderColor: c.border,
     borderRadius: 14,
     padding: 14,
   },
@@ -282,4 +283,4 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   removeText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "#C0392B" },
-});
+}));

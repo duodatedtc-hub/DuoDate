@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -321,7 +322,7 @@ export default function EditProfileScreen() {
                 value={accountName}
                 onChangeText={setAccountName}
                 placeholder={accountNamePlaceholder}
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
                 autoCapitalize="words"
               />
             </>
@@ -335,7 +336,7 @@ export default function EditProfileScreen() {
               value={name1}
               onChangeText={setName1}
               placeholder={isBusiness ? "First representative's name" : "First name"}
-              placeholderTextColor="rgba(0,0,0,0.35)"
+              placeholderTextColor={activeColors().mutedForeground}
             />
             <TextInput
               style={s.input}
@@ -344,7 +345,7 @@ export default function EditProfileScreen() {
               placeholder={
                 isBusiness ? "Second representative's name" : isGroup ? "Second member's name" : "Partner's name"
               }
-              placeholderTextColor="rgba(0,0,0,0.35)"
+              placeholderTextColor={activeColors().mutedForeground}
             />
             {isGroup && groupMembers.map((m, i) => (
               <View key={`gm-${i}`} style={s.memberRow}>
@@ -355,7 +356,7 @@ export default function EditProfileScreen() {
                     setGroupMembers((arr) => arr.map((v, idx) => (idx === i ? t : v)))
                   }
                   placeholder={`Member ${i + 3}'s name`}
-                  placeholderTextColor="rgba(0,0,0,0.35)"
+                  placeholderTextColor={activeColors().mutedForeground}
                 />
                 <TouchableOpacity
                   style={s.memberRemove}
@@ -391,7 +392,7 @@ export default function EditProfileScreen() {
             value={aboutUs}
             onChangeText={setAboutUs}
             placeholder="What should people know about you? Your story, what you love doing together, what you're looking for…"
-            placeholderTextColor="rgba(0,0,0,0.35)"
+            placeholderTextColor={activeColors().mutedForeground}
             multiline
             maxLength={200}
             textAlignVertical="top"
@@ -428,7 +429,7 @@ export default function EditProfileScreen() {
                 value={bizName}
                 onChangeText={setBizName}
                 placeholder="e.g. The Clapham Grand"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
                 autoCapitalize="words"
               />
 
@@ -438,7 +439,7 @@ export default function EditProfileScreen() {
                 value={bizIndustry}
                 onChangeText={setBizIndustry}
                 placeholder="e.g. Hospitality, Events, Wellness"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
                 autoCapitalize="words"
               />
 
@@ -448,7 +449,7 @@ export default function EditProfileScreen() {
                 value={bizDescription}
                 onChangeText={setBizDescription}
                 placeholder="What does your business offer couples and groups?"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
                 multiline
                 maxLength={200}
                 textAlignVertical="top"
@@ -486,7 +487,7 @@ export default function EditProfileScreen() {
                 <TextInput
                   style={[s.input, s.linkInput]}
                   placeholder={linkMeta(linkType).placeholder}
-                  placeholderTextColor="rgba(0,0,0,0.4)"
+                  placeholderTextColor={activeColors().mutedForeground}
                   value={linkUrl}
                   onChangeText={setLinkUrl}
                   autoCapitalize="none"
@@ -668,7 +669,7 @@ export default function EditProfileScreen() {
                       })
                     }
                     placeholder="Your answer…"
-                    placeholderTextColor="rgba(0,0,0,0.4)"
+                    placeholderTextColor={activeColors().mutedForeground}
                     maxLength={DUO_MAX_ANSWER}
                   />
                   <Text style={s.aboutCounter}>
@@ -719,7 +720,7 @@ export default function EditProfileScreen() {
                   key={m.id}
                   style={[
                     s.matchCard,
-                    sel && { borderColor: "#000000", backgroundColor: "rgba(76,41,179,0.1)" }
+                    sel && { borderColor: activeColors().border, backgroundColor: "rgba(76,41,179,0.1)" }
                   ]}
                   onPress={() => toggle(matchTypes, setMatchTypes, m.id)}
                   activeOpacity={0.8}
@@ -788,7 +789,7 @@ export default function EditProfileScreen() {
             value={location}
             onChangeText={setLocation}
             placeholder="e.g. Clapham, South London"
-            placeholderTextColor="rgba(0,0,0,0.35)"
+            placeholderTextColor={activeColors().mutedForeground}
             autoCapitalize="words"
           />
 
@@ -824,7 +825,7 @@ export default function EditProfileScreen() {
                     <TextInput
                       style={s.input}
                       placeholder="Type a career"
-                      placeholderTextColor="rgba(0,0,0,0.4)"
+                      placeholderTextColor={activeColors().mutedForeground}
                       value={careerOther[m.i] ?? ""}
                       onChangeText={(t) => setCareerOtherText(m.i, t)}
                       maxLength={CAREER_OTHER_MAX}
@@ -846,7 +847,7 @@ export default function EditProfileScreen() {
               return (
                 <TouchableOpacity
                   key={slot}
-                  style={[s.chip, sel && { backgroundColor: "#248B3E", borderColor: "#000000"}]}
+                  style={[s.chip, sel && { backgroundColor: "#248B3E", borderColor: activeColors().border}]}
                   onPress={() => toggle(availability, setAvailability, slot)}
                   activeOpacity={0.8}
                 >
@@ -869,15 +870,15 @@ export default function EditProfileScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   content: { padding: 16, paddingBottom: 60, gap: 10 },
-  label: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000", marginTop: 10 },
-  labelCount: { color: "rgba(0,0,0,0.5)", fontFamily: "Inter_500Medium" },
+  label: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 10 },
+  labelCount: { color: c.mutedForeground, fontFamily: "Inter_500Medium" },
   row: { flexDirection: "row", gap: 10 },
   nameStack: { gap: 10 },
   careerMember: { marginTop: 14 },
-  careerMemberLabel: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.7)", marginBottom: 8 },
+  careerMemberLabel: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: c.mutedForeground, marginBottom: 8 },
   careerOtherWrap: { gap: 6, marginTop: 10 },
   readonlyField: {
     flexDirection: "row",
@@ -885,13 +886,13 @@ const s = StyleSheet.create({
     gap: 10,
     backgroundColor: "rgba(0,0,0,0.04)",
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 13,
   },
-  readonlyValue: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.6)" },
-  readonlyPlaceholder: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)" },
+  readonlyValue: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium", color: c.mutedForeground },
+  readonlyPlaceholder: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular", color: c.mutedForeground },
   linkRemoveBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -904,11 +905,11 @@ const s = StyleSheet.create({
   linkRemoveText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#E0533D" },
   section: {
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
     borderRadius: 14,
     marginTop: 14,
     overflow: "hidden",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -917,32 +918,32 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 15,
   },
-  sectionTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  sectionSubtitle: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: 2 },
+  sectionTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text },
+  sectionSubtitle: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
   sectionBody: {
     paddingHorizontal: 16,
     paddingBottom: 16,
     paddingTop: 2,
     borderTopWidth: 1,
-    borderTopColor: "#000000",
+    borderTopColor: c.border,
   },
   input: {
     flex: 1,
-    backgroundColor: "#F2F2F5",
+    backgroundColor: c.muted,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 13,
     fontSize: 15,
     fontFamily: "Inter_500Medium",
-    color: "#000000",
+    color: c.text,
   },
   aboutInput: { minHeight: 110, paddingTop: 13, lineHeight: 21 },
-  aboutCounter: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.4)", alignSelf: "flex-end", marginTop: 6 },
-  qaHint: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 4, marginBottom: 4 },
+  aboutCounter: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground, alignSelf: "flex-end", marginTop: 6 },
+  qaHint: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 4, marginBottom: 4 },
   qaItem: { marginTop: 12 },
-  qaQuestion: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000", marginBottom: 7 },
+  qaQuestion: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text, marginBottom: 7 },
   logoRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 4 },
   logoPicker: {
     width: 84,
@@ -950,26 +951,26 @@ const s = StyleSheet.create({
     borderRadius: 42,
     backgroundColor: "#F4F4F7",
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
   logoPreview: { width: 84, height: 84, borderRadius: 42 },
   logoEmoji: { fontSize: 38 },
-  logoHint: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)" },
-  logoRemove: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#B32922", marginTop: 8 },
+  logoHint: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground },
+  logoRemove: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.destructive, marginTop: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 10,
-    backgroundColor: "#F2F2F5",
+    backgroundColor: c.muted,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
   },
-  chipActive: { backgroundColor: "#4C29B3", borderColor: "#000000"},
-  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  chipActive: { backgroundColor: c.primary, borderColor: c.border},
+  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   memberRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   memberInput: { flex: 1 },
   memberRemove: {
@@ -981,27 +982,27 @@ const s = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 6,
     alignSelf: "flex-start",
     paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10,
-    borderWidth: 1, borderColor: "#000000",
+    borderWidth: 1, borderColor: c.border,
     backgroundColor: "#F3EEFE",
   },
-  addMemberText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
-  vibeHint: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: -4, marginBottom: 10 },
+  addMemberText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.primary },
+  vibeHint: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: -4, marginBottom: 10 },
   vibeChip: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 13, paddingVertical: 9, borderRadius: 10,
-    backgroundColor: "#F2F2F5",
-    borderWidth: 1, borderColor: "#000000",
+    backgroundColor: c.muted,
+    borderWidth: 1, borderColor: c.border,
   },
-  vibeChipActive: { backgroundColor: "#4C29B3", borderColor: "#000000"},
-  vibeChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  vibeChipActive: { backgroundColor: c.primary, borderColor: c.border},
+  vibeChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   budgetToggleRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     marginTop: 12,
   },
-  budgetToggleLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.82)" },
-  budgetToggleHint: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.45)", marginTop: 2 },
+  budgetToggleLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
+  budgetToggleHint: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
   matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   matchCard: {
     width: "47.5%",
@@ -1011,28 +1012,28 @@ const s = StyleSheet.create({
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
-    backgroundColor: "#F2F2F5",
-    borderColor: "#000000",
+    backgroundColor: c.muted,
+    borderColor: c.border,
   },
   matchIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   matchLabel: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold" },
-  linksHint: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)", marginTop: -2 },
+  linksHint: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground, marginTop: -2 },
   linkChips: { gap: 8, paddingVertical: 4 },
   linkChip: {
     flexDirection: "row", alignItems: "center", gap: 6,
     paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
-    backgroundColor: "#F2F2F5",
-    borderWidth: 1, borderColor: "#000000",
+    backgroundColor: c.muted,
+    borderWidth: 1, borderColor: c.border,
   },
-  linkChipActive: { backgroundColor: "#4C29B3", borderColor: "#000000"},
-  linkChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#4C29B3" },
+  linkChipActive: { backgroundColor: c.primary, borderColor: c.border},
+  linkChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.primary },
   linkChipTextActive: { color: "#FFFFFF" },
   linkInputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   linkInput: { flex: 1 },
   linkAddBtn: {
     width: 48, height: 48, borderRadius: 14,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
   },
   linkAddBtnDisabled: { backgroundColor: "rgba(76,41,179,0.4)" },
   linkList: { gap: 8, marginTop: 4 },
@@ -1040,12 +1041,12 @@ const s = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 10,
     paddingHorizontal: 12, paddingVertical: 11, borderRadius: 12,
     backgroundColor: "#F4F0FF",
-    borderWidth: 1, borderColor: "#000000",
+    borderWidth: 1, borderColor: c.border,
   },
   linkRowText: { flex: 1 },
-  linkRowLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  linkRowUrl: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
+  linkRowLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text },
+  linkRowUrl: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   saveBtn: { marginTop: 24, borderRadius: 14, overflow: "hidden" },
-  saveBtnSolid: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, backgroundColor: "#4C29B3" },
+  saveBtnSolid: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, backgroundColor: c.primary },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));

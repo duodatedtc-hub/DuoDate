@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
@@ -78,7 +79,7 @@ export default function FounderCelebration({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   fill: { flex: 1 },
   content: { flex: 1, paddingHorizontal: 28, justifyContent: "space-between" },
   hero: { alignItems: "center", marginTop: 24 },
@@ -148,9 +149,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderRadius: 16,
     paddingVertical: 16,
   },
-  ctaText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
-});
+  ctaText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.primary },
+}));

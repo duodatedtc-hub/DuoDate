@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -17,7 +18,6 @@ import {
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 
-const FAINT = "rgba(0,0,0,0.35)";
 
 interface SettingRow {
   icon: string;
@@ -33,6 +33,7 @@ const SETTINGS_ROWS: SettingRow[] = [
   { icon: "activity", label: "Activity", sub: "Liked & saved posts, bucket list & passport", color: "#4C29B3", route: "/activity" },
   { icon: "eye", label: "Visibility", sub: "Travel mode, discovery display & matching", color: "#248B3E", route: "/settings/visibility" },
   { icon: "bell", label: "Notifications", sub: "Alerts, reminders & updates", color: "#B3622E", route: "/settings/notifications" },
+  { icon: "moon", label: "Theme", sub: "Light, dark or match your phone", color: "#4C29B3", route: "/settings/theme" },
   { icon: "calendar", label: "My Bookings", sub: "View your experience bookings", color: "#34659E", route: "/bookings" },
   { icon: "help-circle", label: "Help & Support", sub: "FAQ, contact us & feedback", color: "#B32922", route: "/help" },
   { icon: "shield", label: "Privacy & Safety", sub: "Block list, data & visibility", color: "#248B3E", route: "/legal/safety" },
@@ -109,7 +110,7 @@ export default function SettingsScreen() {
                   <Text style={s.label}>{row.label}</Text>
                   <Text style={s.sub}>{row.sub}</Text>
                 </View>
-                <Feather name="chevron-right" size={16} color={FAINT} />
+                <Feather name="chevron-right" size={16} color={activeColors().mutedForeground} />
               </TouchableOpacity>
             </React.Fragment>
           ))}
@@ -136,7 +137,7 @@ export default function SettingsScreen() {
                 : "Switch on your free Creator Badge"}
             </Text>
           </View>
-          <Feather name="chevron-right" size={16} color={FAINT} />
+          <Feather name="chevron-right" size={16} color={activeColors().mutedForeground} />
         </TouchableOpacity>
 
         {/* ─────────── VERIFY BUSINESS (non-business accounts) ─────────── */}
@@ -153,7 +154,7 @@ export default function SettingsScreen() {
               <Text style={s.verifyBizTitle}>Verify Business</Text>
               <Text style={s.verifyBizSub}>Turn your profile into a business account</Text>
             </View>
-            <Feather name="chevron-right" size={16} color={FAINT} />
+            <Feather name="chevron-right" size={16} color={activeColors().mutedForeground} />
           </TouchableOpacity>
         )}
 
@@ -171,7 +172,7 @@ export default function SettingsScreen() {
               <Text style={s.verifyBizTitle}>Upgrade to Group</Text>
               <Text style={s.verifyBizSub}>Add members and turn your duo into a group</Text>
             </View>
-            <Feather name="chevron-right" size={16} color={FAINT} />
+            <Feather name="chevron-right" size={16} color={activeColors().mutedForeground} />
           </TouchableOpacity>
         )}
 
@@ -220,7 +221,7 @@ export default function SettingsScreen() {
               value={bizNameInput}
               onChangeText={setBizNameInput}
               placeholder="e.g. Bloom Studios Ltd"
-              placeholderTextColor={FAINT}
+              placeholderTextColor={activeColors().mutedForeground}
               maxLength={60}
             />
             <Text style={s.inputLabel}>Company registration number</Text>
@@ -229,7 +230,7 @@ export default function SettingsScreen() {
               value={bizRegInput}
               onChangeText={(t) => setBizRegInput(t.replace(/[^0-9]/g, "").slice(0, 8))}
               placeholder="e.g. 12345678"
-              placeholderTextColor={FAINT}
+              placeholderTextColor={activeColors().mutedForeground}
               keyboardType="number-pad"
               maxLength={8}
             />
@@ -245,15 +246,15 @@ export default function SettingsScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   content: { padding: 16, paddingBottom: 60 },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderRadius: 20,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
   },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   icon: {
@@ -262,13 +263,13 @@ const s = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
   },
   text: { flex: 1, gap: 2 },
-  label: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
+  label: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
+  sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(76,41,179,0.34)" },
 
   // ── Verify Business ──
@@ -277,9 +278,9 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     borderRadius: 20,
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
     padding: 14,
     marginTop: 16,
   },
@@ -292,8 +293,8 @@ const s = StyleSheet.create({
     backgroundColor: "#1D4ED8",
   },
   verifyBizText: { flex: 1 },
-  verifyBizTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  verifyBizSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
+  verifyBizTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
+  verifyBizSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground },
 
   // ── Preview Premium (demo toggle) ──
   previewCard: {
@@ -301,27 +302,27 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     borderRadius: 20,
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
     padding: 14,
     marginTop: 16,
   },
-  previewNote: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.4)", marginTop: 8, paddingHorizontal: 4 },
+  previewNote: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 8, paddingHorizontal: 4 },
 
   // ── Verify Business modal ──
   vibesOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   vibesBackdrop: { ...StyleSheet.absoluteFillObject },
-  vibesSheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32 },
+  vibesSheet: { backgroundColor: c.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 32 },
   vibesHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.15)", marginBottom: 14 },
-  vibesTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  vibesSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 2, marginBottom: 12 },
-  inputLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)", marginTop: 12, marginBottom: 5 },
+  vibesTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: c.text },
+  vibesSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2, marginBottom: 12 },
+  inputLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground, marginTop: 12, marginBottom: 5 },
   input: {
-    borderWidth: 1, borderColor: "#000000", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14,
-    fontSize: 14, fontFamily: "Inter_400Regular", color: "#000000", backgroundColor: "#fff",
+    borderWidth: 1, borderColor: c.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14,
+    fontSize: 14, fontFamily: "Inter_400Regular", color: c.text, backgroundColor: c.card,
   },
-  saveBtn: { borderRadius: 14, overflow: "hidden", marginTop: 16, backgroundColor: "#4C29B3" },
+  saveBtn: { borderRadius: 14, overflow: "hidden", marginTop: 16, backgroundColor: c.primary },
   saveBtnGrad: { paddingVertical: 14, alignItems: "center", justifyContent: "center" },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));

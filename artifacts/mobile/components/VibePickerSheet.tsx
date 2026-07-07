@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
@@ -162,11 +163,11 @@ export default function VibePickerSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   backdrop: { ...StyleSheet.absoluteFillObject },
   sheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 20,
@@ -180,15 +181,15 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginBottom: 16,
   },
-  title: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000", textAlign: "center" },
+  title: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: c.text, textAlign: "center" },
   sub: {
     fontSize: 13.5,
-    color: "rgba(0,0,0,0.55)",
+    color: c.mutedForeground,
     textAlign: "center",
     marginTop: 4,
     marginBottom: 18,
   },
-  subStrong: { color: "#000000", fontFamily: "Inter_600SemiBold" },
+  subStrong: { color: c.text, fontFamily: "Inter_600SemiBold" },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -197,20 +198,20 @@ const styles = StyleSheet.create({
   },
   tile: {
     width: "31%",
-    backgroundColor: "#F2F2F5",
+    backgroundColor: c.muted,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 6,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
   },
   tileActive: {
-    borderColor: "#4C29B3",
+    borderColor: c.primary,
     borderWidth: 2,
     backgroundColor: "rgba(76,41,179,0.14)",
     transform: [{ scale: 1.05 }],
-    shadowColor: "#4C29B3",
+    shadowColor: c.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 10,
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
@@ -233,24 +234,24 @@ const styles = StyleSheet.create({
   tileCheckMark: { color: "#FFFFFF", fontSize: 11, fontFamily: "Inter_700Bold", lineHeight: 14 },
   tileEmoji: { fontSize: 28, marginBottom: 6 },
   tileEmojiActive: { fontSize: 30 },
-  tileTitle: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  tileTitleActive: { color: "#4C29B3", fontFamily: "Inter_700Bold" },
-  tileMeaning: { fontSize: 10.5, color: "rgba(0,0,0,0.45)", marginTop: 1 },
+  tileTitle: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: c.text },
+  tileTitleActive: { color: c.primary, fontFamily: "Inter_700Bold" },
+  tileMeaning: { fontSize: 10.5, color: c.mutedForeground, marginTop: 1 },
   tileMeaningActive: { color: "rgba(76,41,179,0.75)" },
   purpose: {
     fontSize: 13,
     lineHeight: 19,
-    color: "rgba(0,0,0,0.6)",
+    color: c.mutedForeground,
     textAlign: "center",
     marginTop: 16,
     paddingHorizontal: 8,
   },
   sendBtn: { marginTop: 18, borderRadius: 14, overflow: "hidden" },
   sendBtnDisabled: { opacity: 0.6 },
-  sendBtnSolid: { paddingVertical: 14, alignItems: "center", backgroundColor: "#4C29B3" },
+  sendBtnSolid: { paddingVertical: 14, alignItems: "center", backgroundColor: c.primary },
   sendBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_600SemiBold" },
   sentBox: { alignItems: "center", paddingVertical: 30 },
   sentEmoji: { fontSize: 48, marginBottom: 12 },
-  sentTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  sentSub: { fontSize: 14, color: "rgba(0,0,0,0.55)", marginTop: 4 },
-});
+  sentTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: c.text },
+  sentSub: { fontSize: 14, color: c.mutedForeground, marginTop: 4 },
+}));

@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef } from "react";
@@ -125,7 +126,7 @@ export default function NotificationPrompt({
           </Text>
 
           {/* Benefits */}
-          <View style={[styles.benefitsList, { borderColor: "#000000"}]}>
+          <View style={[styles.benefitsList, { borderColor: activeColors().border}]}>
             {BENEFITS.map((b, i) => (
               <View
                 key={i}
@@ -180,7 +181,7 @@ export default function NotificationPrompt({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: "flex-end",
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 12,
     gap: 0,
-    shadowColor: "#4C29B3",
+    shadowColor: c.primary,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.14,
     shadowRadius: 20,
@@ -287,4 +288,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_500Medium",
   },
-});
+}));

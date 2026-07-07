@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useMemo, useState } from "react";
@@ -26,8 +27,6 @@ import {
 import { confirmDialog, notify } from "@/utils/dialog";
 import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 
 function formatDate(iso?: string) {
   if (!iso) return "";
@@ -246,7 +245,7 @@ export default function BucketListScreen() {
         >
           {chips.map((c) => {
             const activeChip = filter === c;
-            const color = c === "All" ? PURPLE : bucketCategoryMeta(c).color;
+            const color = c === "All" ? activeColors().primary : bucketCategoryMeta(c).color;
             return (
               <TouchableOpacity
                 key={c}
@@ -264,7 +263,7 @@ export default function BucketListScreen() {
         <Text style={styles.sectionLabel}>To do</Text>
         {active.length === 0 ? (
           <View style={styles.empty}>
-            <Feather name="flag" size={26} color={PURPLE} />
+            <Feather name="flag" size={26} color={activeColors().primary} />
             <Text style={styles.emptyText}>No goals here yet. Tap + to add one.</Text>
           </View>
         ) : (
@@ -315,7 +314,7 @@ export default function BucketListScreen() {
                     <Text style={styles.primaryBtnText}>Mark done</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.iconBtn} onPress={() => openEdit(item)} activeOpacity={0.7}>
-                    <Feather name="edit-2" size={14} color="#000" />
+                    <Feather name="edit-2" size={14} color={activeColors().text} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.iconBtn, idx === 0 && styles.iconBtnDisabled]}
@@ -323,7 +322,7 @@ export default function BucketListScreen() {
                     onPress={() => reorderBucketItem(item.id, "up")}
                     activeOpacity={0.7}
                   >
-                    <Feather name="arrow-up" size={14} color="#000" />
+                    <Feather name="arrow-up" size={14} color={activeColors().text} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.iconBtn, idx === active.length - 1 && styles.iconBtnDisabled]}
@@ -331,7 +330,7 @@ export default function BucketListScreen() {
                     onPress={() => reorderBucketItem(item.id, "down")}
                     activeOpacity={0.7}
                   >
-                    <Feather name="arrow-down" size={14} color="#000" />
+                    <Feather name="arrow-down" size={14} color={activeColors().text} />
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.iconBtn} onPress={() => onDelete(item)} activeOpacity={0.7}>
                     <Feather name="trash-2" size={14} color="#B32922" />
@@ -366,7 +365,7 @@ export default function BucketListScreen() {
                         style={styles.visBtn}
                         activeOpacity={0.7}
                       >
-                        <Feather name="share-2" size={14} color={PURPLE} />
+                        <Feather name="share-2" size={14} color={activeColors().primary} />
                       </TouchableOpacity>
                     ) : null}
                     <TouchableOpacity
@@ -425,7 +424,7 @@ export default function BucketListScreen() {
                 value={fTitle}
                 onChangeText={setFTitle}
                 placeholder="e.g. Visit Paris together"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
               />
 
               <Text style={styles.inputLabel}>Description (optional)</Text>
@@ -434,7 +433,7 @@ export default function BucketListScreen() {
                 value={fDesc}
                 onChangeText={setFDesc}
                 placeholder="Add a few details…"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
                 multiline
               />
 
@@ -462,7 +461,7 @@ export default function BucketListScreen() {
                 value={fLocation}
                 onChangeText={setFLocation}
                 placeholder="e.g. South London"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
               />
 
               <Text style={styles.inputLabel}>Target date (optional)</Text>
@@ -471,7 +470,7 @@ export default function BucketListScreen() {
                 value={fTargetDate}
                 onChangeText={setFTargetDate}
                 placeholder="e.g. Summer 2026"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
               />
 
               <View style={styles.switchRow}>
@@ -482,7 +481,7 @@ export default function BucketListScreen() {
                 <Switch
                   value={fPublic}
                   onValueChange={setFPublic}
-                  trackColor={{ true: PURPLE, false: "#ccc" }}
+                  trackColor={{ true: activeColors().primary, false: "#ccc" }}
                 />
               </View>
             </ScrollView>
@@ -517,11 +516,11 @@ export default function BucketListScreen() {
               <Text style={styles.inputLabel}>Add photos or video (optional)</Text>
               <View style={styles.mediaBtnRow}>
                 <TouchableOpacity style={styles.mediaBtn} onPress={() => addCompleteMedia(true)} activeOpacity={0.8}>
-                  <Feather name="camera" size={15} color={PURPLE} />
+                  <Feather name="camera" size={15} color={activeColors().primary} />
                   <Text style={styles.mediaBtnText}>Camera</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.mediaBtn} onPress={() => addCompleteMedia(false)} activeOpacity={0.8}>
-                  <Feather name="image" size={15} color={PURPLE} />
+                  <Feather name="image" size={15} color={activeColors().primary} />
                   <Text style={styles.mediaBtnText}>Gallery</Text>
                 </TouchableOpacity>
               </View>
@@ -547,17 +546,17 @@ export default function BucketListScreen() {
                 value={cNotes}
                 onChangeText={setCNotes}
                 placeholder="How was it?"
-                placeholderTextColor="rgba(0,0,0,0.35)"
+                placeholderTextColor={activeColors().mutedForeground}
                 multiline
               />
 
               <View style={styles.switchRow}>
                 <Text style={[styles.switchLabel, { flex: 1 }]}>Share to feed</Text>
-                <Switch value={cPost} onValueChange={setCPost} trackColor={{ true: PURPLE, false: "#ccc" }} />
+                <Switch value={cPost} onValueChange={setCPost} trackColor={{ true: activeColors().primary, false: "#ccc" }} />
               </View>
               <View style={styles.switchRow}>
                 <Text style={[styles.switchLabel, { flex: 1 }]}>Add to our Story (24h)</Text>
-                <Switch value={cStory} onValueChange={setCStory} trackColor={{ true: PURPLE, false: "#ccc" }} />
+                <Switch value={cStory} onValueChange={setCStory} trackColor={{ true: activeColors().primary, false: "#ccc" }} />
               </View>
               {cMedia.length === 0 && (cPost || cStory) ? (
                 <Text style={styles.hintText}>Add media to share to your feed or story.</Text>
@@ -579,8 +578,8 @@ export default function BucketListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const styles = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   progressCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -589,11 +588,11 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#F7F4FF",
   },
-  progressTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000" },
-  progressSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginTop: 2 },
+  progressTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text },
+  progressSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
   progressTrack: {
     height: 8,
     borderRadius: 4,
@@ -601,21 +600,21 @@ const styles = StyleSheet.create({
     marginTop: 12,
     overflow: "hidden",
   },
-  progressFill: { height: 8, borderRadius: 4, backgroundColor: PURPLE },
+  progressFill: { height: 8, borderRadius: 4, backgroundColor: activeColors().primary },
   chipRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   filterChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  filterChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000" },
+  filterChipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.text },
   sectionLabel: {
     fontSize: 13,
     fontFamily: "Inter_600SemiBold",
-    color: "rgba(0,0,0,0.55)",
+    color: c.mutedForeground,
     textTransform: "uppercase",
     letterSpacing: 0.5,
     marginHorizontal: 16,
@@ -628,8 +627,8 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
   cardDone: { backgroundColor: "#F5FBF6" },
   cardTop: { flexDirection: "row", alignItems: "center", gap: 12 },
@@ -640,26 +639,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cardTitle: { fontSize: 15.5, fontFamily: "Inter_600SemiBold", color: "#000" },
-  cardTitleDone: { textDecorationLine: "line-through", color: "rgba(0,0,0,0.55)" },
+  cardTitle: { fontSize: 15.5, fontFamily: "Inter_600SemiBold", color: c.text },
+  cardTitleDone: { textDecorationLine: "line-through", color: c.mutedForeground },
   metaRow: { flexDirection: "row", flexWrap: "wrap", marginTop: 2 },
-  metaText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)" },
+  metaText: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground },
   visBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     alignItems: "center",
     justifyContent: "center",
   },
-  cardDesc: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.7)", marginTop: 10, lineHeight: 19 },
+  cardDesc: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 10, lineHeight: 19 },
   actionRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12 },
   primaryBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 12,
@@ -670,13 +669,13 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
   },
   iconBtnDisabled: { opacity: 0.3 },
-  thumbWrap: { width: 84, height: 84, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: BORDER },
+  thumbWrap: { width: 84, height: 84, borderRadius: 12, overflow: "hidden", borderWidth: 1, borderColor: activeColors().border },
   thumb: { width: "100%", height: "100%" },
   playBadge: {
     position: "absolute",
@@ -701,18 +700,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   empty: { alignItems: "center", gap: 8, paddingVertical: 30, paddingHorizontal: 30 },
-  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", textAlign: "center" },
+  emptyText: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center" },
   fab: {
     position: "absolute",
     right: 20,
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     shadowColor: "#000",
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -721,14 +720,14 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 10,
     maxHeight: "90%",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
   },
   sheetHandle: {
     alignSelf: "center",
@@ -738,19 +737,19 @@ const styles = StyleSheet.create({
     backgroundColor: "#ddd",
     marginBottom: 12,
   },
-  sheetTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000", marginBottom: 4 },
-  sheetSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginBottom: 8 },
-  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000", marginTop: 14, marginBottom: 6 },
+  sheetTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: c.text, marginBottom: 4 },
+  sheetSub: { fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginBottom: 8 },
+  inputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 14, marginBottom: 6 },
   input: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: Platform.OS === "ios" ? 12 : 9,
     fontSize: 14.5,
     fontFamily: "Inter_400Regular",
-    color: "#000",
-    backgroundColor: "#fff",
+    color: c.text,
+    backgroundColor: c.card,
   },
   inputMultiline: { minHeight: 72, textAlignVertical: "top" },
   catWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -762,13 +761,13 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#fff",
+    borderColor: activeColors().border,
+    backgroundColor: c.card,
   },
-  catChipText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#000" },
+  catChipText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: c.text },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16 },
-  switchLabel: { fontSize: 14, fontFamily: "Inter_500Medium", color: "#000" },
-  switchSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: 2 },
+  switchLabel: { fontSize: 14, fontFamily: "Inter_500Medium", color: c.text },
+  switchSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
   mediaBtnRow: { flexDirection: "row", gap: 10, marginBottom: 10 },
   mediaBtn: {
     flex: 1,
@@ -779,22 +778,22 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     backgroundColor: "#F7F4FF",
   },
-  mediaBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: PURPLE },
-  hintText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#B3622E", marginTop: 8 },
+  mediaBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: activeColors().primary },
+  hintText: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.accent, marginTop: 8 },
   sheetActions: { flexDirection: "row", gap: 12, marginTop: 16 },
   cancelBtn: {
     flex: 1,
     paddingVertical: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
   },
-  cancelBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000" },
-  saveBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: "center", backgroundColor: PURPLE },
+  cancelBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text },
+  saveBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: "center", backgroundColor: activeColors().primary },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));

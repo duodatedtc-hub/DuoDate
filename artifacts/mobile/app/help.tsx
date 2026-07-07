@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -174,29 +175,29 @@ export default function HelpScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   content: { padding: 16, paddingBottom: 60, gap: 16 },
 
-  contactCard: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: "#000000"},
-  blockTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  blockSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginBottom: 4, lineHeight: 19 },
+  contactCard: { backgroundColor: c.card, borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: c.border},
+  blockTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: c.text },
+  blockSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginBottom: 4, lineHeight: 19 },
   contactBtn: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(76,41,179,0.12)", borderRadius: 14, padding: 12 },
   contactIcon: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  contactLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  contactValue: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
+  contactLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
+  contactValue: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
 
-  sectionLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.5)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4, marginLeft: 4 },
+  sectionLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.mutedForeground, textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4, marginLeft: 4 },
 
-  faqCard: { backgroundColor: "#FFFFFF", borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: "#000000"},
+  faqCard: { backgroundColor: c.card, borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: c.border},
   faqRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 15 },
-  faqQ: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  faqA: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", lineHeight: 21, paddingBottom: 15 },
+  faqQ: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
+  faqA: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 21, paddingBottom: 15 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(76,41,179,0.15)" },
 
   legalRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   legalIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  legalLabel: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  legalLabel: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
 
-  version: { textAlign: "center", fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", marginTop: 8 },
-});
+  version: { textAlign: "center", fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 8 },
+}));

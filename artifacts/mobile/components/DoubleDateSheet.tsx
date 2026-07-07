@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -199,7 +200,7 @@ export default function DoubleDateSheet({
                 <View
                   style={[
                     styles.previewBubble,
-                    { backgroundColor: colors.primary + "10", borderColor: "#000000"},
+                    { backgroundColor: colors.primary + "10", borderColor: activeColors().border},
                   ]}
                 >
                   <Text style={[styles.previewText, { color: colors.primary }]}>
@@ -242,7 +243,7 @@ export default function DoubleDateSheet({
                 <View
                   style={[
                     styles.venueRecap,
-                    { backgroundColor: "#FFFFFF", borderColor: "#000000"},
+                    { backgroundColor: activeColors().card, borderColor: activeColors().border},
                   ]}
                 >
                   <View style={[styles.venueRecapIcon, { backgroundColor: colors.primary }]}>
@@ -267,7 +268,7 @@ export default function DoubleDateSheet({
                   <View
                     style={[
                       styles.noMatchesBanner,
-                      { backgroundColor: colors.muted, borderColor: "#000000"},
+                      { backgroundColor: colors.muted, borderColor: activeColors().border},
                     ]}
                   >
                     <Feather name="heart" size={16} color={colors.mutedForeground} />
@@ -290,7 +291,7 @@ export default function DoubleDateSheet({
                               backgroundColor: active
                                 ? colors.primary + "10"
                                 : "#FFFFFF",
-                              borderColor: "#000000",
+                              borderColor: activeColors().border,
                             },
                           ]}
                           onPress={() => {
@@ -344,7 +345,7 @@ export default function DoubleDateSheet({
                           styles.dayChip,
                           {
                             backgroundColor: active ? colors.primary : colors.muted,
-                            borderColor: "#000000",
+                            borderColor: activeColors().border,
                           },
                         ]}
                         onPress={() => {
@@ -380,7 +381,7 @@ export default function DoubleDateSheet({
                           styles.timeChip,
                           {
                             backgroundColor: active ? colors.primary : colors.muted,
-                            borderColor: "#000000",
+                            borderColor: activeColors().border,
                           },
                         ]}
                         onPress={() => {
@@ -454,7 +455,7 @@ export default function DoubleDateSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   overlay: { flex: 1, justifyContent: "flex-end" },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
@@ -464,7 +465,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "92%",
-    shadowColor: "#4C29B3",
+    shadowColor: c.primary,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.14,
     shadowRadius: 16,
@@ -662,4 +663,4 @@ const styles = StyleSheet.create({
   goToChatText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   doneBtn: { paddingVertical: 10 },
   doneBtnText: { fontSize: 14, fontFamily: "Inter_500Medium" },
-});
+}));

@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React from "react";
@@ -31,7 +32,7 @@ export function BusinessLockedScreen({
     <View style={[s.container, { backgroundColor: c.background }]}>
       <View style={[s.header, { paddingTop: topPad + 8 }]}>
         <TouchableOpacity style={s.backBtn} onPress={onBack} activeOpacity={0.8}>
-          <Feather name="arrow-left" size={20} color="#000000" />
+          <Feather name="arrow-left" size={20} color={activeColors().text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle} numberOfLines={1}>{title}</Text>
@@ -60,15 +61,15 @@ export function BusinessLockedScreen({
   );
 }
 
-const s = StyleSheet.create({
+const s = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#000000",
+    backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.border,
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center",
   },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
   headerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(21,16,31,0.55)", marginTop: 1 },
@@ -81,4 +82,4 @@ const s = StyleSheet.create({
   lockMsg: { fontSize: 14.5, fontFamily: "Inter_400Regular", lineHeight: 21, textAlign: "center" },
   cta: { marginTop: 10, paddingHorizontal: 28, paddingVertical: 14, borderRadius: 14, minWidth: 220, alignItems: "center" },
   ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));

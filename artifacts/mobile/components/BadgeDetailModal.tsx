@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
@@ -44,7 +45,7 @@ export default function BadgeDetailModal({
           {def && (
             <>
               <View style={[styles.badgeHero, { backgroundColor: def.color + "14" }]}>
-                <View style={[styles.badgeCircle, { borderColor: "#000000"}]}>
+                <View style={[styles.badgeCircle, { borderColor: activeColors().border}]}>
                   <Text style={styles.badgeEmoji}>{def.emoji}</Text>
                 </View>
               </View>
@@ -98,11 +99,11 @@ export default function BadgeDetailModal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   overlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   backdrop: { ...StyleSheet.absoluteFillObject },
   sheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 24,
@@ -129,7 +130,7 @@ const styles = StyleSheet.create({
     width: 78,
     height: 78,
     borderRadius: 39,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
@@ -138,7 +139,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 22,
     fontFamily: "Inter_600SemiBold",
-    color: "#000000",
+    color: c.text,
     textAlign: "center",
     letterSpacing: -0.5,
   },
@@ -162,29 +163,29 @@ const styles = StyleSheet.create({
   desc: {
     fontSize: 14,
     lineHeight: 21,
-    color: "rgba(0,0,0,0.6)",
+    color: c.mutedForeground,
     textAlign: "center",
     marginTop: 16,
   },
   reqBox: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderRadius: 14,
     padding: 16,
     marginTop: 20,
     gap: 10,
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
   },
   reqHeader: {
     fontSize: 11,
     letterSpacing: 1,
     fontFamily: "Inter_600SemiBold",
-    color: "rgba(0,0,0,0.4)",
+    color: c.mutedForeground,
     marginBottom: 2,
   },
   reqRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   reqDot: { width: 6, height: 6, borderRadius: 3 },
-  reqText: { fontSize: 13.5, color: "#000000", fontFamily: "Inter_400Regular", flex: 1 },
+  reqText: { fontSize: 13.5, color: c.text, fontFamily: "Inter_400Regular", flex: 1 },
   closeBtn: {
     backgroundColor: "#15101F",
     borderRadius: 14,
@@ -193,4 +194,4 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
   closeBtnText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Inter_600SemiBold" },
-});
+}));

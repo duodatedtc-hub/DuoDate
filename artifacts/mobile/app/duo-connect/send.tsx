@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useMemo, useState } from "react";
@@ -26,8 +27,6 @@ import {
 } from "@/data/duoConnectData";
 import { notify } from "@/utils/dialog";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 const EVERYONE = DUO_EVERYONE;
 
 export default function DuoConnectSendScreen() {
@@ -145,7 +144,7 @@ export default function DuoConnectSendScreen() {
             value={customText}
             onChangeText={setCustomText}
             placeholder="Type a question..."
-            placeholderTextColor="rgba(0,0,0,0.4)"
+            placeholderTextColor={activeColors().mutedForeground}
             maxLength={200}
             multiline
           />
@@ -192,7 +191,7 @@ export default function DuoConnectSendScreen() {
                 onPress={() => send(q.id, q.type, q.category)}
               >
                 <Text style={styles.bankText}>{q.prompt}</Text>
-                <Feather name="send" size={16} color={PURPLE} />
+                <Feather name="send" size={16} color={activeColors().primary} />
               </TouchableOpacity>
             ))
           )}
@@ -275,7 +274,7 @@ function SentCard({
         </View>
       ) : myAnswer ? (
         <View style={styles.sentWaiting}>
-          <Feather name="check-circle" size={15} color={PURPLE} />
+          <Feather name="check-circle" size={15} color={activeColors().primary} />
           <Text style={styles.sentWaitingText}>Answered — waiting to reveal.</Text>
         </View>
       ) : speakerIsTarget ? (
@@ -299,27 +298,27 @@ function SentCard({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const styles = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   scroll: { padding: 20 },
-  label: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000", marginTop: 16, marginBottom: 8 },
+  label: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 16, marginBottom: 8 },
   chips: { gap: 8, paddingRight: 8 },
   chip: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 999,
     paddingVertical: 8,
     paddingHorizontal: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
-  chipActive: { backgroundColor: PURPLE },
-  chipText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  chipActive: { backgroundColor: activeColors().primary },
+  chipText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text },
   chipTextActive: { color: "#FFFFFF" },
   customRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   customInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingTop: 12,
@@ -327,20 +326,20 @@ const styles = StyleSheet.create({
     minHeight: 48,
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: "#000000",
+    color: c.text,
     textAlignVertical: "top",
   },
   customSend: {
     width: 46,
     height: 46,
     borderRadius: 14,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     alignItems: "center",
     justifyContent: "center",
   },
-  customSendOff: { backgroundColor: "#F2F2F5" },
+  customSendOff: { backgroundColor: c.muted },
   bankList: { gap: 10, marginTop: 12 },
   bankItem: {
     flexDirection: "row",
@@ -348,26 +347,26 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
-  bankText: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium", color: "#000000", lineHeight: 20 },
-  empty: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", textAlign: "center", paddingVertical: 20 },
-  sectionTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000", marginTop: 24, marginBottom: 12 },
+  bankText: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium", color: c.text, lineHeight: 20 },
+  empty: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center", paddingVertical: 20 },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 24, marginBottom: 12 },
   sentCard: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 16,
     padding: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
   sentTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-  sentRoute: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: PURPLE },
-  sentCat: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
-  sentPrompt: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000", lineHeight: 22 },
-  sentWaiting: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: "#F2F2F5" },
-  sentWaitingText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
-});
+  sentRoute: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: activeColors().primary },
+  sentCat: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground },
+  sentPrompt: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text, lineHeight: 22 },
+  sentWaiting: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: c.muted },
+  sentWaitingText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", color: c.text },
+}));

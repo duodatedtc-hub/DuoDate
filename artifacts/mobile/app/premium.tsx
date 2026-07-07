@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -176,7 +177,7 @@ export default function PremiumScreen() {
             return (
               <TouchableOpacity
                 key={p.id}
-                style={[s.plan, { borderColor: "#000000", backgroundColor: sel ? "rgba(76,41,179,0.04)" : "#FFFFFF" }]}
+                style={[s.plan, { borderColor: activeColors().border, backgroundColor: sel ? "rgba(76,41,179,0.04)" : "#FFFFFF" }]}
                 onPress={() => { Haptics.selectionAsync(); setPlan(p.id); }}
                 activeOpacity={0.85}
               >
@@ -191,7 +192,7 @@ export default function PremiumScreen() {
                   <Text style={s.planPrice}>{p.price}</Text>
                   <Text style={s.planPer}>{p.per}</Text>
                 </View>
-                <View style={[s.radio, sel && { borderColor: "#000000"}]}>
+                <View style={[s.radio, sel && { borderColor: activeColors().border}]}>
                   {sel && <View style={s.radioDot} />}
                 </View>
               </TouchableOpacity>
@@ -210,46 +211,46 @@ export default function PremiumScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   content: { padding: 20, paddingBottom: 60, gap: 20 },
-  hero: { borderRadius: 20, padding: 22, alignItems: "center", gap: 8, backgroundColor: "#FF8C1F", borderWidth: 1, borderColor: "#000000"},
+  hero: { borderRadius: 20, padding: 22, alignItems: "center", gap: 8, backgroundColor: "#FF8C1F", borderWidth: 1, borderColor: c.border},
   heroBadge: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 4, backgroundColor: "rgba(255,255,255,0.35)" },
-  heroTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.5 },
-  heroSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", textAlign: "center", lineHeight: 20 },
-  matchBanner: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(76,41,179,0.06)", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#000000" },
+  heroTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: c.text, letterSpacing: -0.5 },
+  heroSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center", lineHeight: 20 },
+  matchBanner: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(76,41,179,0.06)", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: c.border },
   matchBannerIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(76,41,179,0.12)", alignItems: "center", justifyContent: "center" },
-  matchBannerTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  matchBannerSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginTop: 2, lineHeight: 18 },
-  features: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 8, borderWidth: 1, borderColor: "#000000"},
+  matchBannerTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
+  matchBannerSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2, lineHeight: 18 },
+  features: { backgroundColor: c.card, borderRadius: 20, padding: 8, borderWidth: 1, borderColor: c.border},
   featureRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10 },
   featureIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(76,41,179,0.1)", alignItems: "center", justifyContent: "center" },
-  featureTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  featureSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", marginTop: 1 },
-  plansLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.56)", textTransform: "uppercase", letterSpacing: 0.5, marginLeft: 4, marginTop: 4 },
-  compare: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 14, borderWidth: 1, borderColor: "#000000" },
+  featureTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
+  featureSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
+  plansLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.mutedForeground, textTransform: "uppercase", letterSpacing: 0.5, marginLeft: 4, marginTop: 4 },
+  compare: { backgroundColor: c.card, borderRadius: 20, padding: 14, borderWidth: 1, borderColor: c.border },
   compareHead: { flexDirection: "row", alignItems: "center", paddingBottom: 10 },
   compareCol: { width: 80, alignItems: "center" },
-  compareColFree: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.56)" },
+  compareColFree: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
   comparePremiumPill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(76,41,179,0.08)", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
-  comparePremiumText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  comparePremiumText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.primary },
   compareRow: { flexDirection: "row", alignItems: "center", paddingVertical: 11 },
-  compareRowBorder: { borderTopWidth: 1, borderTopColor: "rgba(0,0,0,0.08)" },
-  compareFeature: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000" },
-  compareFreeVal: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", textAlign: "center" },
-  comparePremiumVal: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4C29B3", textAlign: "center" },
+  compareRowBorder: { borderTopWidth: 1, borderTopColor: c.border },
+  compareFeature: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: c.text },
+  compareFreeVal: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center" },
+  comparePremiumVal: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.primary, textAlign: "center" },
   plans: { gap: 12 },
   plan: { flexDirection: "row", alignItems: "center", gap: 12, padding: 18, borderRadius: 16, borderWidth: 1 },
-  planTag: { position: "absolute", top: -10, left: 16, backgroundColor: "#4C29B3", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  planTag: { position: "absolute", top: -10, left: 16, backgroundColor: c.primary, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
   planTagText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: 0.5 },
-  planLabel: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  planNote: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", marginTop: 2 },
-  planPrice: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.3 },
-  planPer: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center", marginLeft: 4 },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: "#4C29B3" },
+  planLabel: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text },
+  planNote: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
+  planPrice: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: c.text, letterSpacing: -0.3 },
+  planPer: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", marginLeft: 4 },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.primary },
   cta: { borderRadius: 14, overflow: "hidden", marginTop: 4 },
-  ctaBtn: { alignItems: "center", paddingVertical: 14, backgroundColor: "#4C29B3", borderRadius: 14 },
+  ctaBtn: { alignItems: "center", paddingVertical: 14, backgroundColor: c.primary, borderRadius: 14 },
   ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
-  note: { textAlign: "center", fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.4)" },
-});
+  note: { textAlign: "center", fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground },
+}));

@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -69,9 +70,6 @@ const MEDIA_COLS = 3;
 const MEDIA_SIZE = (SW - MEDIA_GAP * (MEDIA_COLS - 1)) / MEDIA_COLS;
 
 // Light theme tokens (mirrors the own-profile screen)
-const BG = "#FFFFFF";
-const TEXT = "#000000";
-const MUTED = "rgba(0,0,0,0.5)";
 
 const MATCH_META: Record<string, { icon: string; label: string; color: string }> = {
   "double-date": { icon: "coffee",    label: "Double Dates",  color: "#B3622E" },
@@ -273,7 +271,7 @@ export default function CoupleDetailScreen() {
   if (!couple) {
     return (
       <View style={[s.container, { padding: 24 }]}>
-        <Text style={{ color: TEXT }}>Couple not found.</Text>
+        <Text style={{ color: activeColors().text }}>Couple not found.</Text>
       </View>
     );
   }
@@ -465,24 +463,24 @@ export default function CoupleDetailScreen() {
         {/* ─────────── TOP BAR ─────────── */}
         <View style={[s.topBar, { paddingTop: topPad + 6 }]}>
           <TouchableOpacity style={s.iconBtn} onPress={() => router.back()} activeOpacity={0.7}>
-            <Feather name="arrow-left" size={20} color="#000" />
+            <Feather name="arrow-left" size={20} color={activeColors().text} />
           </TouchableOpacity>
           <View style={s.topActions}>
             <TouchableOpacity style={s.iconBtn} onPress={handleShareProfile} activeOpacity={0.7}>
-              <Feather name="share-2" size={18} color="#000" />
+              <Feather name="share-2" size={18} color={activeColors().text} />
             </TouchableOpacity>
             {isMatch && (
               <TouchableOpacity style={s.iconBtn} onPress={handleUnmatch} activeOpacity={0.7}>
-                <Feather name="user-x" size={18} color="#000" />
+                <Feather name="user-x" size={18} color={activeColors().text} />
               </TouchableOpacity>
             )}
             {!isSelf && (
               <>
                 <TouchableOpacity style={s.iconBtn} onPress={handleReport} activeOpacity={0.7}>
-                  <Feather name="flag" size={18} color="#000" />
+                  <Feather name="flag" size={18} color={activeColors().text} />
                 </TouchableOpacity>
                 <TouchableOpacity style={s.iconBtn} onPress={handleBlock} activeOpacity={0.7}>
-                  <Feather name="slash" size={18} color="#000" />
+                  <Feather name="slash" size={18} color={activeColors().text} />
                 </TouchableOpacity>
               </>
             )}
@@ -547,7 +545,7 @@ export default function CoupleDetailScreen() {
               >
                 {accountTitle}
               </Text>
-              <View style={[s.accountPill, { backgroundColor: accountPillColor, borderColor: "#000000"}]}>
+              <View style={[s.accountPill, { backgroundColor: accountPillColor, borderColor: activeColors().border}]}>
                 <Text style={[s.accountPillText, { color: "#FFFFFF" }]}>{accountLabel}</Text>
               </View>
               {isSelf && isPremium && (
@@ -584,13 +582,13 @@ export default function CoupleDetailScreen() {
             {couple.location ? (
               <View style={[s.vibeRow, isBusiness && s.rowCenter]}>
                 <Feather name="map-pin" size={12} color="#34659E" />
-                <Text style={[s.vibeText, { color: "#000000" }]}>{couple.location} · {couple.distance}</Text>
+                <Text style={[s.vibeText, { color: activeColors().text }]}>{couple.location} · {couple.distance}</Text>
               </View>
             ) : null}
             {couple.ages[0] > 0 ? (
               <View style={[s.vibeRow, isBusiness && s.rowCenter]}>
                 <Feather name="users" size={12} color="#B3622E" />
-                <Text style={[s.vibeText, { color: "#000000" }]}>
+                <Text style={[s.vibeText, { color: activeColors().text }]}>
                   {couple.ages[1] > 0 ? `${couple.ages[0]} & ${couple.ages[1]}` : `${couple.ages[0]}`}
                 </Text>
               </View>
@@ -628,7 +626,7 @@ export default function CoupleDetailScreen() {
               disabled={!stat.onPress}
               activeOpacity={0.7}
             >
-              <Text style={[s.statValue, { color: "#000000" }]} numberOfLines={1}>{stat.value}</Text>
+              <Text style={[s.statValue, { color: activeColors().text }]} numberOfLines={1}>{stat.value}</Text>
               <Text
                 style={s.statLabel}
                 numberOfLines={1}
@@ -684,7 +682,7 @@ export default function CoupleDetailScreen() {
               </View>
             </TouchableOpacity>
             <TouchableOpacity style={s.secondaryBtn} onPress={handleVibePress} activeOpacity={0.7}>
-              <Feather name={vibed ? "check" : "zap"} size={15} color={TEXT} />
+              <Feather name={vibed ? "check" : "zap"} size={15} color={activeColors().text} />
               <Text style={s.secondaryBtnText}>{vibed ? "Vibed" : "Send Vibe"}</Text>
             </TouchableOpacity>
           </View>
@@ -697,7 +695,7 @@ export default function CoupleDetailScreen() {
               </View>
             </View>
             <TouchableOpacity style={s.secondaryBtn} onPress={handleVibePress} activeOpacity={0.7}>
-              <Feather name={vibed ? "check" : "zap"} size={15} color={TEXT} />
+              <Feather name={vibed ? "check" : "zap"} size={15} color={activeColors().text} />
               <Text style={s.secondaryBtnText}>{vibed ? "Vibed" : "Send Vibe"}</Text>
             </TouchableOpacity>
           </View>
@@ -710,11 +708,11 @@ export default function CoupleDetailScreen() {
               </View>
             </TouchableOpacity>
             <TouchableOpacity style={s.secondaryBtn} onPress={handleVibePress} activeOpacity={0.7}>
-              <Feather name={vibed ? "check" : "zap"} size={15} color={TEXT} />
+              <Feather name={vibed ? "check" : "zap"} size={15} color={activeColors().text} />
               <Text style={s.secondaryBtnText}>{vibed ? "Vibed" : "Send Vibe"}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.iconActionBtn} onPress={handlePass} activeOpacity={0.7}>
-              <Feather name="x" size={18} color={TEXT} />
+              <Feather name="x" size={18} color={activeColors().text} />
             </TouchableOpacity>
           </View>
         ))}
@@ -726,7 +724,7 @@ export default function CoupleDetailScreen() {
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                     <Feather name="align-left" size={13} color={BLUE.solid} />
                   </View>
                   <Text style={s.cardTitle}>About</Text>
@@ -741,7 +739,7 @@ export default function CoupleDetailScreen() {
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                     <Feather name="video" size={13} color="#B3622E" />
                   </View>
                   <Text style={s.cardTitle}>Creator</Text>
@@ -768,7 +766,7 @@ export default function CoupleDetailScreen() {
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                     <Feather name="briefcase" size={13} color={BLUE.solid} />
                   </View>
                   <Text style={s.cardTitle}>Business</Text>
@@ -799,7 +797,7 @@ export default function CoupleDetailScreen() {
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                     <Feather name="tag" size={13} color={BLUE.solid} />
                   </View>
                   <Text style={s.cardTitle}>Our Interests</Text>
@@ -812,8 +810,8 @@ export default function CoupleDetailScreen() {
                 {couple.interests.map((interest, i) => {
                   const acc = accentAt(i);
                   return (
-                    <View key={interest} style={[s.chip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
-                      <Text style={[s.chipText, { color: "#000000" }]}>{interest}</Text>
+                    <View key={interest} style={[s.chip, { backgroundColor: activeColors().card, borderColor: activeColors().border}]}>
+                      <Text style={[s.chipText, { color: activeColors().text }]}>{interest}</Text>
                     </View>
                   );
                 })}
@@ -826,7 +824,7 @@ export default function CoupleDetailScreen() {
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                     <Feather name="briefcase" size={13} color={BLUE.solid} />
                   </View>
                   <Text style={s.cardTitle}>Careers</Text>
@@ -839,8 +837,8 @@ export default function CoupleDetailScreen() {
                 {couple.careers.map((career, i) => {
                   const acc = accentAt(i);
                   return (
-                    <View key={`${career}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
-                      <Text style={[s.chipText, { color: "#000000" }]}>{career}</Text>
+                    <View key={`${career}-${i}`} style={[s.chip, { backgroundColor: activeColors().card, borderColor: activeColors().border}]}>
+                      <Text style={[s.chipText, { color: activeColors().text }]}>{career}</Text>
                     </View>
                   );
                 })}
@@ -871,7 +869,7 @@ export default function CoupleDetailScreen() {
               <View style={s.card}>
                 <View style={s.cardHeader}>
                   <View style={s.cardHeaderLeft}>
-                    <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                    <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                       <Feather name="heart" size={13} color={PURPLE.solid} />
                     </View>
                     <Text style={s.cardTitle}>Relationship & Family</Text>
@@ -897,7 +895,7 @@ export default function CoupleDetailScreen() {
             <View style={[s.card, s.cardCompact]}>
               <View style={[s.cardHeader, { marginBottom: 2 }]}>
                 <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                     <Feather name="credit-card" size={13} color={ORANGE.solid} />
                   </View>
                   <Text style={s.cardTitle}>Date Budget</Text>
@@ -912,7 +910,7 @@ export default function CoupleDetailScreen() {
             <View style={[s.card, s.cardCompact]}>
               <View style={[s.cardHeader, { marginBottom: 2 }]}>
                 <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                     <Feather name="search" size={13} color={ORANGE.solid} />
                   </View>
                   <Text style={s.cardTitle}>Looking For</Text>
@@ -925,12 +923,12 @@ export default function CoupleDetailScreen() {
                   return (
                     <View
                       key={type}
-                      style={[s.matchCard, { borderColor: "#000000", backgroundColor: "#fff" }]}
+                      style={[s.matchCard, { borderColor: activeColors().border, backgroundColor: activeColors().card }]}
                     >
-                      <View style={[s.matchIconWrap, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                      <View style={[s.matchIconWrap, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                         <Feather name={m.icon as any} size={17} color={acc.solid} />
                       </View>
-                      <Text style={[s.matchLabel, { color: "#000000" }]}>{m.label}</Text>
+                      <Text style={[s.matchLabel, { color: activeColors().text }]}>{m.label}</Text>
                     </View>
                   );
                 })}
@@ -943,7 +941,7 @@ export default function CoupleDetailScreen() {
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                     <Feather name="zap" size={13} color={PURPLE.solid} />
                   </View>
                   <Text style={s.cardTitle}>Why You'd Get Along</Text>
@@ -973,7 +971,7 @@ export default function CoupleDetailScreen() {
             <View style={s.card}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                     <Feather name="sliders" size={13} color={PINK.solid} />
                   </View>
                   <Text style={s.cardTitle}>Connection Preferences</Text>
@@ -981,7 +979,7 @@ export default function CoupleDetailScreen() {
               </View>
               {couple.location ? (
                 <View style={s.prefRow}>
-                  <Feather name="map-pin" size={13} color={MUTED} />
+                  <Feather name="map-pin" size={13} color={activeColors().mutedForeground} />
                   <Text style={s.prefLabel}>Area:</Text>
                   <Text style={s.prefValue}>{couple.location}</Text>
                 </View>
@@ -989,15 +987,15 @@ export default function CoupleDetailScreen() {
               {couple.matchingInterests && couple.matchingInterests.length > 0 ? (
                 <View>
                   <View style={s.prefRow}>
-                    <Feather name="users" size={13} color={MUTED} />
+                    <Feather name="users" size={13} color={activeColors().mutedForeground} />
                     <Text style={s.prefLabel}>Who they want to connect with</Text>
                   </View>
                   <View style={[s.chipsWrap, { marginTop: 8 }]}>
                     {couple.matchingInterests.map((interest, i) => {
                       const acc = accentAt(i);
                       return (
-                        <View key={`mi-${interest}-${i}`} style={[s.chip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
-                          <Text style={[s.chipText, { color: "#000000" }]}>{interest}</Text>
+                        <View key={`mi-${interest}-${i}`} style={[s.chip, { backgroundColor: activeColors().card, borderColor: activeColors().border}]}>
+                          <Text style={[s.chipText, { color: activeColors().text }]}>{interest}</Text>
                         </View>
                       );
                     })}
@@ -1012,18 +1010,18 @@ export default function CoupleDetailScreen() {
             <View style={[s.card, s.cardCompact]}>
               <View style={s.cardHeader}>
                 <View style={s.cardHeaderLeft}>
-                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <View style={[s.cardIconGrad, { backgroundColor: activeColors().card, borderWidth: 1, borderColor: activeColors().border}]}>
                     <Feather name="clock" size={13} color={BLUE.solid} />
                   </View>
                   <Text style={s.cardTitle}>When We're Free</Text>
                 </View>
-                <View style={[s.countPill, { backgroundColor: "#fff" }]}>
-                  <Text style={[s.countPillText, { color: "#000000" }]}>{couple.availability.length}</Text>
+                <View style={[s.countPill, { backgroundColor: activeColors().card }]}>
+                  <Text style={[s.countPillText, { color: activeColors().text }]}>{couple.availability.length}</Text>
                 </View>
               </View>
               <View style={s.chipsWrap}>
                 {couple.availability.map((slot, i) => (
-                  <View key={`av-${slot}-${i}`} style={[s.availChip, { backgroundColor: "#fff", borderColor: "#000000"}]}>
+                  <View key={`av-${slot}-${i}`} style={[s.availChip, { backgroundColor: activeColors().card, borderColor: activeColors().border}]}>
                     <Feather name="calendar" size={10} color={accentAt(i).solid} />
                     <Text style={s.availChipText}>{slot}</Text>
                   </View>
@@ -1150,7 +1148,7 @@ export default function CoupleDetailScreen() {
                   value={reportDescription}
                   onChangeText={setReportDescription}
                   placeholder="Tell us what happened so we can review it faster…"
-                  placeholderTextColor="rgba(0,0,0,0.35)"
+                  placeholderTextColor={activeColors().mutedForeground}
                   multiline
                   maxLength={500}
                 />
@@ -1175,8 +1173,8 @@ export default function CoupleDetailScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: activeColors().card },
 
   // ── Top bar ──
   topBar: {
@@ -1192,13 +1190,13 @@ const s = StyleSheet.create({
   // ── Identity row ──
   identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 14, marginTop: 4 },
   avatarWrap: { position: "relative" },
-  avatarRing: { width: 82, height: 82, borderRadius: 41, padding: 2, backgroundColor: "#fff", borderWidth: 2, borderColor: "#000000"},
-  avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: "#fff" },
+  avatarRing: { width: 82, height: 82, borderRadius: 41, padding: 2, backgroundColor: c.card, borderWidth: 2, borderColor: c.border},
+  avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: c.card },
   avatarPhoto: { width: "100%", height: "100%", resizeMode: "cover" },
   avatarGrad: { flex: 1, alignItems: "center", justifyContent: "center" },
   avatarInitials: { fontSize: 30, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  previewBanner: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 16, marginBottom: 4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: "rgba(76,41,179,0.08)", borderWidth: 1, borderColor: "#000000"},
-  previewBannerText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#4C29B3" },
+  previewBanner: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 16, marginBottom: 4, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: "rgba(76,41,179,0.08)", borderWidth: 1, borderColor: c.border},
+  previewBannerText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: c.primary },
 
   identityMeta: { flex: 1, gap: 6 },
   identityMetaCenter: { alignItems: "center", flexGrow: 0, alignSelf: "stretch", marginTop: 4 },
@@ -1206,56 +1204,56 @@ const s = StyleSheet.create({
   avatarGroupCenter: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 14 },
   rowCenter: { justifyContent: "center" },
   textCenter: { textAlign: "center" },
-  bizLogoEmojiWrap: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
+  bizLogoEmojiWrap: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.card },
   bizLogoThumbEmoji: { fontSize: 34 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  names: { flexShrink: 1, fontSize: 19, fontFamily: "Inter_600SemiBold", color: TEXT, letterSpacing: -0.3 },
-  memberNames: { fontSize: 13, fontFamily: "Inter_700Bold", color: TEXT, marginTop: -2 },
-  accountPill: { backgroundColor: "#fff", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: "#000000"},
-  accountPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: MUTED },
-  relationshipPill: { backgroundColor: "rgba(76,41,179,0.08)", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: "#000000" },
-  relationshipPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#4C29B3" },
-  premiumPill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(76,41,179,0.08)", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: "#000000" },
-  premiumPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  names: { flexShrink: 1, fontSize: 19, fontFamily: "Inter_600SemiBold", color: activeColors().text, letterSpacing: -0.3 },
+  memberNames: { fontSize: 13, fontFamily: "Inter_700Bold", color: activeColors().text, marginTop: -2 },
+  accountPill: { backgroundColor: c.card, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: c.border},
+  accountPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: activeColors().mutedForeground },
+  relationshipPill: { backgroundColor: "rgba(76,41,179,0.08)", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: c.border },
+  relationshipPillText: { fontSize: 11, fontFamily: "Inter_500Medium", color: c.primary },
+  premiumPill: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(76,41,179,0.08)", borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1, borderColor: c.border },
+  premiumPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: c.primary },
   vibeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  vibeText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
+  vibeText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.text },
 
   // ── Stats ──
   statsRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, marginTop: 16 },
   statCol: { flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 2 },
-  statValue: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: TEXT },
-  statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: MUTED, textAlign: "center", letterSpacing: -0.2, alignSelf: "stretch" },
+  statValue: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: activeColors().text },
+  statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: activeColors().mutedForeground, textAlign: "center", letterSpacing: -0.2, alignSelf: "stretch" },
 
   // ── Follow counts ──
   followRow: { alignItems: "center", paddingTop: 14, gap: 10 },
 
   // ── Action buttons ──
   actionRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingTop: 16 },
-  primaryBtn: { flex: 1, borderRadius: 14, overflow: "hidden", backgroundColor: "#4C29B3" },
+  primaryBtn: { flex: 1, borderRadius: 14, overflow: "hidden", backgroundColor: c.primary },
   primaryBtnGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 14 },
   primaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   secondaryBtn: {
     flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
-    paddingVertical: 14, borderRadius: 14, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#000000",
+    paddingVertical: 14, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
   },
-  secondaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: TEXT },
+  secondaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: activeColors().text },
   iconActionBtn: {
     width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center",
-    backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#000000",
+    backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
   },
 
   // ── Grid header ──
   gridHeader: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 20, marginTop: 24, paddingBottom: 10,
-    borderBottomWidth: 1, borderBottomColor: "#000000",
+    borderBottomWidth: 1, borderBottomColor: c.border,
   },
   gridTab: { flexDirection: "row", alignItems: "center", gap: 7 },
-  gridTabText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
+  gridTabText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: activeColors().text },
 
   // ── Media grid ──
   mediaGrid: { flexDirection: "row", flexWrap: "wrap", gap: MEDIA_GAP, paddingTop: 2 },
-  mediaSlot: { width: MEDIA_SIZE, height: MEDIA_SIZE, overflow: "hidden", position: "relative", backgroundColor: "#ECE7F6" },
+  mediaSlot: { width: MEDIA_SIZE, height: MEDIA_SIZE, overflow: "hidden", position: "relative", backgroundColor: activeColors().muted },
   mediaImage: { width: "100%", height: "100%", resizeMode: "cover" },
   videoOverlay: { position: "absolute", top: 6, right: 6 },
   playBtn: {
@@ -1274,7 +1272,7 @@ const s = StyleSheet.create({
     marginHorizontal: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
+    borderColor: c.border,
     backgroundColor: "#FAF8FF",
   },
   mediaEmptyIcon: {
@@ -1286,11 +1284,11 @@ const s = StyleSheet.create({
     backgroundColor: "rgba(76,41,179,0.1)",
     marginBottom: 12,
   },
-  mediaEmptyTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000", marginBottom: 4 },
+  mediaEmptyTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text, marginBottom: 4 },
   mediaEmptySub: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: "rgba(0,0,0,0.5)",
+    color: c.mutedForeground,
     textAlign: "center",
     lineHeight: 18,
   },
@@ -1299,19 +1297,19 @@ const s = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingTop: 16, gap: 10 },
 
   // ── Section card ──
-  card: { borderRadius: 16, backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000", padding: 13, gap: 9 },
+  card: { borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, padding: 13, gap: 9 },
   cardCompact: { padding: 10, gap: 6 },
   cardHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cardHeaderLeft: { flexDirection: "row", alignItems: "center", gap: 9, flex: 1 },
   cardIconGrad: { width: 26, height: 26, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  cardTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT },
-  countPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"},
-  budgetValue: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: TEXT },
+  cardTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: activeColors().text },
+  countPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.border},
+  budgetValue: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: activeColors().text },
   detailRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
-  detailLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.5)" },
-  detailValue: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: TEXT, flexShrink: 1, textAlign: "right" },
-  countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  cardBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", lineHeight: 21 },
+  detailLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.mutedForeground },
+  detailValue: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: activeColors().text, flexShrink: 1, textAlign: "right" },
+  countPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: c.text },
+  cardBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 21 },
 
   // ── Insights ──
   insightsList: { gap: 7 },
@@ -1324,20 +1322,20 @@ const s = StyleSheet.create({
 
   // ── Chips ──
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"},
-  chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.border},
+  chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   prefRow: { flexDirection: "row", alignItems: "center", gap: 7, flexWrap: "wrap" },
-  prefLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: MUTED },
-  prefValue: { fontSize: 13, fontFamily: "Inter_500Medium", color: TEXT },
-  availChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, borderWidth: 1, borderColor: "#000000", backgroundColor: "#fff" },
-  availChipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)" },
+  prefLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: activeColors().mutedForeground },
+  prefValue: { fontSize: 13, fontFamily: "Inter_500Medium", color: activeColors().text },
+  availChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+  availChipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   bizLinksWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" },
   bizLinkPill: {
     flexDirection: "row", alignItems: "center", gap: 5,
     paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10,
     backgroundColor: "#F3EEFF", borderWidth: 1, borderColor: "rgba(76,41,179,0.18)",
   },
-  bizLinkPillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  bizLinkPillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.primary },
 
   // ── Match grid ──
   matchGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
@@ -1353,10 +1351,10 @@ const s = StyleSheet.create({
   modalOverlay: { flex: 1, justifyContent: "flex-end" },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.6)" },
   reportSheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderTopLeftRadius: 28, borderTopRightRadius: 28,
     padding: 20,
-    borderTopWidth: 1, borderColor: "#000000",
+    borderTopWidth: 1, borderColor: c.border,
     gap: 16,
   },
   sheetHandle: {
@@ -1364,33 +1362,33 @@ const s = StyleSheet.create({
     backgroundColor: "rgba(76,41,179,0.28)",
     alignSelf: "center", marginBottom: 4,
   },
-  sheetTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  sheetSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: -8 },
+  sheetTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: c.text },
+  sheetSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: -8 },
   reasonList: { gap: 0, marginBottom: 8 },
   reasonOption: {
     flexDirection: "row", alignItems: "center",
     paddingVertical: 14, paddingHorizontal: 16,
-    borderRadius: 14, borderWidth: 1, borderColor: "#000000",
+    borderRadius: 14, borderWidth: 1, borderColor: c.border,
     backgroundColor: "#F4F0FC", marginBottom: 8,
   },
-  reasonOptionSelected: { borderColor: "#000000", backgroundColor: "rgba(76,41,179,0.08)" },
+  reasonOptionSelected: { borderColor: c.border, backgroundColor: "rgba(76,41,179,0.08)" },
   reasonText: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium", color: "#2A2540" },
-  reasonTextSelected: { color: "#000000", fontFamily: "Inter_600SemiBold" },
+  reasonTextSelected: { color: c.text, fontFamily: "Inter_600SemiBold" },
   reasonCheck: {
-    width: 22, height: 22, borderRadius: 11, backgroundColor: "#4C29B3",
+    width: 22, height: 22, borderRadius: 11, backgroundColor: c.primary,
     alignItems: "center", justifyContent: "center", marginLeft: 8,
   },
   reportInputLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#2A2540", marginBottom: 8 },
   reportInput: {
-    minHeight: 84, borderRadius: 14, borderWidth: 1, borderColor: "#000000",
+    minHeight: 84, borderRadius: 14, borderWidth: 1, borderColor: c.border,
     backgroundColor: "#F4F0FC", padding: 14, fontSize: 14, fontFamily: "Inter_400Regular",
     color: "#2A2540", textAlignVertical: "top", marginBottom: 14,
   },
   reportSubmitBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    backgroundColor: "#B32922", borderRadius: 14, paddingVertical: 15, marginTop: 8,
+    backgroundColor: c.destructive, borderRadius: 14, paddingVertical: 15, marginTop: 8,
   },
   reportSubmitText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   sentConfirmation: { alignItems: "center", gap: 12, paddingVertical: 24 },
-  sentTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000" },
-});
+  sentTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: c.text },
+}));

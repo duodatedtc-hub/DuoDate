@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -44,7 +45,7 @@ export default function FollowButton({
         onPress={handlePress}
         activeOpacity={0.85}
       >
-        <Feather name="check" size={sm ? 14 : 16} color="#000000" />
+        <Feather name="check" size={sm ? 14 : 16} color={activeColors().text} />
         <Text style={[styles.outlineText, { fontSize }]}>Following</Text>
       </TouchableOpacity>
     );
@@ -62,7 +63,7 @@ export default function FollowButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   wrap: { borderRadius: 14, overflow: "hidden" },
   solid: {
     flexDirection: "row",
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     borderRadius: 14,
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
   },
   solidText: { color: "#FFFFFF", fontFamily: "Inter_600SemiBold" },
   outline: {
@@ -80,11 +81,11 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#000000",
-    backgroundColor: "#FFFFFF",
+    borderColor: c.border,
+    backgroundColor: c.card,
   },
-  outlineText: { color: "#000000", fontFamily: "Inter_600SemiBold" },
-});
+  outlineText: { color: c.text, fontFamily: "Inter_600SemiBold" },
+}));
 
 // Re-export a small inline counts row helper for convenience in profiles/cards.
 export function FollowCounts({
@@ -123,10 +124,10 @@ export function FollowCounts({
   );
 }
 
-const countStyles = StyleSheet.create({
+const countStyles = themed((c) => StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
   item: { alignItems: "center", paddingHorizontal: 18 },
-  value: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  label: { fontSize: 11.5, color: "rgba(0,0,0,0.5)", marginTop: 1 },
+  value: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: c.text },
+  label: { fontSize: 11.5, color: c.mutedForeground, marginTop: 1 },
   divider: { width: 1, height: 26, backgroundColor: "rgba(76,41,179,0.28)" },
-});
+}));

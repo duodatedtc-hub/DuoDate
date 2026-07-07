@@ -24,6 +24,7 @@ import FounderCelebration from "@/components/FounderCelebration";
 import { AppProvider, useApp } from "@/context/AppContext";
 import { ShareProvider } from "@/context/ShareContext";
 import { LocalAuthProvider, useAuth } from "@/context/LocalAuthContext";
+import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -107,6 +108,7 @@ function RootLayoutNav() {
         <Stack.Screen name="settings/visibility" options={{ headerShown: false }} />
         <Stack.Screen name="settings/upgrade-to-group" options={{ headerShown: false }} />
         <Stack.Screen name="settings/notifications" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/theme" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="house-chat" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="duo-connect/index" options={{ headerShown: false, presentation: "card" }} />
@@ -155,6 +157,15 @@ function RootLayoutNav() {
   );
 }
 
+// Remount the whole navigation tree when the color scheme changes. Most screens
+// build their StyleSheets at module level via themed() and don't subscribe to
+// the theme context, so a keyed remount is what repaints them against the new
+// palette. Theme changes are rare, so the reset-to-root cost is acceptable.
+function KeyedNav() {
+  const { scheme } = useTheme();
+  return <RootLayoutNav key={scheme} />;
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -181,17 +192,19 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        <LocalAuthProvider>
-          <QueryClientProvider client={queryClient}>
-            <AppProvider>
-              <ShareProvider>
-                <GestureHandlerRootView style={{ flex: 1 }}>
-                  <RootLayoutNav />
-                </GestureHandlerRootView>
-              </ShareProvider>
-            </AppProvider>
-          </QueryClientProvider>
-        </LocalAuthProvider>
+        <ThemeProvider>
+          <LocalAuthProvider>
+            <QueryClientProvider client={queryClient}>
+              <AppProvider>
+                <ShareProvider>
+                  <GestureHandlerRootView style={{ flex: 1 }}>
+                    <KeyedNav />
+                  </GestureHandlerRootView>
+                </ShareProvider>
+              </AppProvider>
+            </QueryClientProvider>
+          </LocalAuthProvider>
+        </ThemeProvider>
       </ErrorBoundary>
     </SafeAreaProvider>
   );

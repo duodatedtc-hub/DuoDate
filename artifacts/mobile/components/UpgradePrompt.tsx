@@ -1,3 +1,4 @@
+import { themed } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React from "react";
@@ -52,7 +53,7 @@ export default function UpgradePrompt({
   );
 }
 
-const s = StyleSheet.create({
+const s = themed((c) => StyleSheet.create({
   overlay: {
     flex: 1,
     alignItems: "center",
@@ -66,11 +67,11 @@ const s = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 360,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderRadius: 20,
     padding: 24,
     alignItems: "center",
-    shadowColor: "#4C29B3",
+    shadowColor: c.primary,
     shadowOpacity: 0.14,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 8 },
@@ -83,19 +84,19 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
   },
   title: {
     fontSize: 19,
     fontFamily: "Inter_600SemiBold",
-    color: "#000000",
+    color: c.text,
     textAlign: "center",
     letterSpacing: -0.3,
   },
   message: {
     fontSize: 14,
     fontFamily: "Inter_400Regular",
-    color: "rgba(0,0,0,0.55)",
+    color: c.mutedForeground,
     textAlign: "center",
     lineHeight: 20,
     marginTop: 8,
@@ -109,9 +110,9 @@ const s = StyleSheet.create({
   ctaSolid: {
     alignItems: "center",
     paddingVertical: 14,
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
   },
   ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   later: { marginTop: 12, paddingVertical: 6 },
-  laterText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.4)" },
-});
+  laterText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
+}));

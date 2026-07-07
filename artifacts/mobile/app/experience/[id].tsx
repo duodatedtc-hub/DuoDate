@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -124,7 +125,7 @@ export default function ExperienceDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Facts row */}
-        <View style={[ss.factsRow, { backgroundColor: colors.card, borderColor: "#000000"}]}>
+        <View style={[ss.factsRow, { backgroundColor: colors.card, borderColor: activeColors().border}]}>
           {([
             { icon: "clock" as const,   label: exp.duration },
             { icon: "map-pin" as const, label: exp.location },
@@ -138,14 +139,14 @@ export default function ExperienceDetailScreen() {
         </View>
 
         {/* Price card */}
-        <View style={[ss.priceCard, { backgroundColor: colors.primary + "10", borderColor: "#000000"}]}>
+        <View style={[ss.priceCard, { backgroundColor: colors.primary + "10", borderColor: activeColors().border}]}>
           <View>
             <Text style={[ss.priceAmt, { color: colors.primary }]}>£{pkg.priceAmount}</Text>
             <Text style={[ss.priceType, { color: colors.mutedForeground }]}>
               {pkg.pricingType === "per_couple" ? "per couple" : "per person"}
             </Text>
           </View>
-          <View style={[ss.policyChip, { backgroundColor: policy.color + "15", borderColor: "#000000"}]}>
+          <View style={[ss.policyChip, { backgroundColor: policy.color + "15", borderColor: activeColors().border}]}>
             <Feather name="shield" size={12} color={policy.color} />
             <Text style={[ss.policyChipText, { color: policy.color }]}>{policy.label}</Text>
           </View>
@@ -180,14 +181,14 @@ export default function ExperienceDetailScreen() {
           <Text style={[ss.sectionTitle, { color: colors.foreground }]}>Available Dates</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={ss.datesRow}>
             {pkg.availableDates.map((d) => (
-              <View key={d} style={[ss.dateChip, { backgroundColor: colors.primary + "10", borderColor: "#000000"}]}>
+              <View key={d} style={[ss.dateChip, { backgroundColor: colors.primary + "10", borderColor: activeColors().border}]}>
                 <Text style={[ss.dateChipText, { color: colors.primary }]}>{d}</Text>
               </View>
             ))}
           </ScrollView>
           <View style={ss.timesRow}>
             {pkg.availableTimes.map((t) => (
-              <View key={t} style={[ss.timeChip, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
+              <View key={t} style={[ss.timeChip, { backgroundColor: colors.muted, borderColor: activeColors().border}]}>
                 <Feather name="clock" size={12} color={colors.mutedForeground} />
                 <Text style={[ss.timeChipText, { color: colors.foreground }]}>{t}</Text>
               </View>
@@ -198,7 +199,7 @@ export default function ExperienceDetailScreen() {
         {/* Cancellation policy */}
         <View style={[ss.section, { backgroundColor: colors.card }]}>
           <Text style={[ss.sectionTitle, { color: colors.foreground }]}>Cancellation Policy</Text>
-          <View style={[ss.policyBox, { backgroundColor: policy.color + "10", borderColor: "#000000"}]}>
+          <View style={[ss.policyBox, { backgroundColor: policy.color + "10", borderColor: activeColors().border}]}>
             <Feather name="shield" size={18} color={policy.color} />
             <View style={{ flex: 1 }}>
               <Text style={[ss.policyLabel, { color: policy.color }]}>{policy.label}</Text>
@@ -224,7 +225,7 @@ export default function ExperienceDetailScreen() {
         </View>
 
         {/* Disclaimer */}
-        <View style={[ss.disclaimerBox, { backgroundColor: colors.muted, borderColor: "#000000"}]}>
+        <View style={[ss.disclaimerBox, { backgroundColor: colors.muted, borderColor: activeColors().border}]}>
           <Text style={[ss.disclaimerTitle, { color: colors.foreground }]}>Booking Disclaimer</Text>
           <Text style={[ss.disclaimerText, { color: colors.mutedForeground }]}>
             DuoDate acts as the booking platform facilitating experiences with partner venues. Venue partners are responsible for delivering the booked experience. Any food, drinks, services or upgrades outside the listed package are payable directly to the venue and are not included in your DuoDate booking unless expressly stated.
@@ -258,7 +259,7 @@ export default function ExperienceDetailScreen() {
   );
 }
 
-const ss = StyleSheet.create({
+const ss = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   hero: { height: 290, position: "relative" },
   heroImg: { width: "100%", height: "100%" },
@@ -280,14 +281,14 @@ const ss = StyleSheet.create({
   starText: { fontSize: 12, fontFamily: "Inter_400Regular", marginLeft: 4 },
   body: { gap: 12, paddingTop: 16, paddingHorizontal: 16 },
   factsRow: {
-    flexDirection: "row", borderRadius: 14, borderWidth: 1, borderColor: "#000000",
+    flexDirection: "row", borderRadius: 14, borderWidth: 1, borderColor: c.border,
     paddingVertical: 14, paddingHorizontal: 12, justifyContent: "space-around",
   },
   factItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   factText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   priceCard: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    borderRadius: 16, borderWidth: 1, borderColor: "#000000", paddingHorizontal: 18, paddingVertical: 14,
+    borderRadius: 16, borderWidth: 1, borderColor: c.border, paddingHorizontal: 18, paddingVertical: 14,
   },
   priceAmt: { fontSize: 32, fontFamily: "Inter_600SemiBold", letterSpacing: -0.5 },
   priceType: { fontSize: 13, fontFamily: "Inter_400Regular" },
@@ -307,17 +308,17 @@ const ss = StyleSheet.create({
   includedDot: { width: 20, height: 20, borderRadius: 10, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   includedText: { fontSize: 14, fontFamily: "Inter_400Regular", flex: 1 },
   datesRow: { gap: 8, paddingVertical: 4 },
-  dateChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: "#000000"},
+  dateChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: c.border},
   dateChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   timesRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  timeChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: "#000000"},
+  timeChip: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: c.border},
   timeChipText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   policyBox: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderRadius: 12, borderWidth: 1, padding: 14 },
   policyLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   policyDetail: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 2, lineHeight: 18 },
   ruleRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   ruleText: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1, lineHeight: 20 },
-  disclaimerBox: { borderRadius: 14, borderWidth: 1, borderColor: "#000000", padding: 14, gap: 6 },
+  disclaimerBox: { borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 14, gap: 6 },
   disclaimerTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   disclaimerText: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
   cta: {
@@ -332,4 +333,4 @@ const ss = StyleSheet.create({
     paddingHorizontal: 24, paddingVertical: 14, borderRadius: 14,
   },
   ctaBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#fff" },
-});
+}));

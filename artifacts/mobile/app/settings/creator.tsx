@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -23,8 +24,6 @@ import {
 } from "@/data/creatorData";
 import type { BusinessLink } from "@/constants/businessLinks";
 
-const FAINT = "rgba(0,0,0,0.35)";
-const ACCENT = "#B3622E";
 const MAX_DESC = 220;
 
 export default function CreatorScreen() {
@@ -182,7 +181,7 @@ export default function CreatorScreen() {
           value={description}
           onChangeText={(t) => setDescription(t.slice(0, MAX_DESC))}
           placeholder="e.g. We share date-night ideas and hidden gems across South London."
-          placeholderTextColor={FAINT}
+          placeholderTextColor={activeColors().mutedForeground}
           multiline
         />
         <Text style={s.counter}>{description.length}/{MAX_DESC}</Text>
@@ -195,12 +194,12 @@ export default function CreatorScreen() {
               const meta = LINK_PLATFORMS.find((t) => t.type === l.type);
               return (
                 <View key={`${l.type}-${i}`} style={s.linkRow}>
-                  <Feather name={(meta?.icon as any) ?? "link"} size={14} color={ACCENT} />
+                  <Feather name={(meta?.icon as any) ?? "link"} size={14} color={activeColors().accent} />
                   <Text style={s.linkRowText} numberOfLines={1}>
                     {l.url}
                   </Text>
                   <TouchableOpacity onPress={() => removeLink(i)} hitSlop={8}>
-                    <Feather name="x" size={16} color={FAINT} />
+                    <Feather name="x" size={16} color={activeColors().mutedForeground} />
                   </TouchableOpacity>
                 </View>
               );
@@ -233,7 +232,7 @@ export default function CreatorScreen() {
             value={linkUrl}
             onChangeText={setLinkUrl}
             placeholder={`${linkTypeMeta?.label ?? "Link"} URL or handle`}
-            placeholderTextColor={FAINT}
+            placeholderTextColor={activeColors().mutedForeground}
             autoCapitalize="none"
           />
           <TouchableOpacity style={s.linkAddBtn} onPress={addLink} activeOpacity={0.85}>
@@ -335,7 +334,7 @@ export default function CreatorScreen() {
                 const meta = LINK_PLATFORMS.find((t) => t.type === l.type);
                 return (
                   <View key={`${l.type}-${i}`} style={s.linkRow}>
-                    <Feather name={(meta?.icon as any) ?? "link"} size={14} color={ACCENT} />
+                    <Feather name={(meta?.icon as any) ?? "link"} size={14} color={activeColors().accent} />
                     <Text style={s.linkRowText} numberOfLines={1}>{l.url}</Text>
                   </View>
                 );
@@ -344,7 +343,7 @@ export default function CreatorScreen() {
           )}
         </View>
         <TouchableOpacity style={s.editBtn} onPress={() => setEditing(true)} activeOpacity={0.8}>
-          <Feather name="edit-2" size={14} color="#000" />
+          <Feather name="edit-2" size={14} color={activeColors().text} />
           <Text style={s.editBtnText}>Edit creator profile</Text>
         </TouchableOpacity>
 
@@ -376,7 +375,7 @@ export default function CreatorScreen() {
               <Feather
                 name={isPremium ? "check-circle" : "lock"}
                 size={15}
-                color={isPremium ? "#248B3E" : FAINT}
+                color={isPremium ? "#248B3E" : activeColors().mutedForeground}
               />
               <Text style={[s.featureText, !isPremium && { color: "rgba(0,0,0,0.5)" }]}>{f}</Text>
             </View>
@@ -423,99 +422,99 @@ export default function CreatorScreen() {
 
 const ACCENT_SOFT = "rgba(179,98,46,0.10)";
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   content: { padding: 16, paddingBottom: 64, gap: 10 },
 
   // Hero
   heroCard: {
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#000000",
-    backgroundColor: "#fff",
+    borderColor: c.border,
+    backgroundColor: c.card,
     padding: 18,
     alignItems: "center",
     gap: 8,
   },
   heroIcon: {
     width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center",
-    backgroundColor: ACCENT_SOFT, borderWidth: 1, borderColor: "#000000",
+    backgroundColor: ACCENT_SOFT, borderWidth: 1, borderColor: c.border,
   },
-  heroTitle: { fontSize: 19, fontFamily: "Inter_700Bold", color: "#000000", textAlign: "center" },
-  heroSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", textAlign: "center", lineHeight: 19 },
+  heroTitle: { fontSize: 19, fontFamily: "Inter_700Bold", color: c.text, textAlign: "center" },
+  heroSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center", lineHeight: 19 },
   freePill: {
     flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(36,139,62,0.10)",
     borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginTop: 2,
   },
-  freePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#248B3E" },
+  freePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.success },
 
-  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#000000", marginTop: 8, paddingHorizontal: 2 },
-  sectionSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", paddingHorizontal: 2, marginBottom: 2 },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: c.text, marginTop: 8, paddingHorizontal: 2 },
+  sectionSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, paddingHorizontal: 2, marginBottom: 2 },
 
   // Chips
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
-    borderWidth: 1, borderColor: "#000000", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8,
-    backgroundColor: "#fff",
+    borderWidth: 1, borderColor: c.border, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8,
+    backgroundColor: c.card,
   },
-  chipOn: { backgroundColor: ACCENT, borderColor: ACCENT },
-  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
+  chipOn: { backgroundColor: activeColors().accent, borderColor: activeColors().accent },
+  chipText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.text },
   chipTextOn: { color: "#fff", fontFamily: "Inter_600SemiBold" },
 
   // Text area
   textArea: {
-    borderWidth: 1, borderColor: "#000000", borderRadius: 14, padding: 14, minHeight: 96,
-    fontSize: 14, fontFamily: "Inter_400Regular", color: "#000000", textAlignVertical: "top", backgroundColor: "#fff",
+    borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 14, minHeight: 96,
+    fontSize: 14, fontFamily: "Inter_400Regular", color: c.text, textAlignVertical: "top", backgroundColor: c.card,
   },
-  counter: { fontSize: 11, fontFamily: "Inter_400Regular", color: FAINT, alignSelf: "flex-end", marginTop: -4 },
+  counter: { fontSize: 11, fontFamily: "Inter_400Regular", color: activeColors().mutedForeground, alignSelf: "flex-end", marginTop: -4 },
 
   // Links
   linkList: { gap: 8, marginBottom: 4 },
   linkRow: {
-    flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: "#000000",
-    borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: "#fff",
+    flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: c.border,
+    borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: c.card,
   },
-  linkRowText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000" },
+  linkRowText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: c.text },
   linkAddRow: { marginBottom: 2 },
   linkTypeScroll: {},
   linkTypePill: {
-    flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1, borderColor: "#000000",
-    borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginRight: 8, backgroundColor: "#fff",
+    flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1, borderColor: c.border,
+    borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, marginRight: 8, backgroundColor: c.card,
   },
   linkTypePillOn: { backgroundColor: "#000000" },
-  linkTypePillText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#000000" },
+  linkTypePillText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: c.text },
   linkInputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   linkInput: {
-    flex: 1, borderWidth: 1, borderColor: "#000000", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
-    fontSize: 14, fontFamily: "Inter_400Regular", color: "#000000", backgroundColor: "#fff",
+    flex: 1, borderWidth: 1, borderColor: c.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
+    fontSize: 14, fontFamily: "Inter_400Regular", color: c.text, backgroundColor: c.card,
   },
   linkAddBtn: {
-    width: 44, height: 44, borderRadius: 12, backgroundColor: ACCENT, alignItems: "center", justifyContent: "center",
+    width: 44, height: 44, borderRadius: 12, backgroundColor: activeColors().accent, alignItems: "center", justifyContent: "center",
   },
 
   // Guidelines
   guidelinesCard: {
-    borderWidth: 1, borderColor: "#000000", borderRadius: 16, padding: 14, gap: 10, backgroundColor: "#fff",
+    borderWidth: 1, borderColor: c.border, borderRadius: 16, padding: 14, gap: 10, backgroundColor: c.card,
   },
   guidelineRow: { flexDirection: "row", alignItems: "flex-start", gap: 9 },
-  guidelineText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.7)", lineHeight: 18 },
+  guidelineText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 18 },
   agreeRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 2, marginTop: 4 },
   checkbox: {
-    width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center",
-    backgroundColor: "#fff",
+    width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center",
+    backgroundColor: c.card,
   },
-  checkboxOn: { backgroundColor: ACCENT, borderColor: ACCENT },
-  agreeText: { flex: 1, fontSize: 13.5, fontFamily: "Inter_500Medium", color: "#000000" },
+  checkboxOn: { backgroundColor: activeColors().accent, borderColor: activeColors().accent },
+  agreeText: { flex: 1, fontSize: 13.5, fontFamily: "Inter_500Medium", color: c.text },
 
   // Buttons
-  primaryBtn: { backgroundColor: ACCENT, borderRadius: 14, paddingVertical: 15, alignItems: "center", marginTop: 14 },
+  primaryBtn: { backgroundColor: activeColors().accent, borderRadius: 14, paddingVertical: 15, alignItems: "center", marginTop: 14 },
   primaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   secondaryBtn: { paddingVertical: 12, alignItems: "center" },
-  secondaryBtnText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
+  secondaryBtnText: { fontSize: 14, fontFamily: "Inter_500Medium", color: c.mutedForeground },
 
   // Status
   statusCard: {
-    borderRadius: 20, borderWidth: 1, borderColor: "#000000", padding: 18, alignItems: "center", gap: 8,
+    borderRadius: 20, borderWidth: 1, borderColor: c.border, padding: 18, alignItems: "center", gap: 8,
   },
   statusApproved: { backgroundColor: "rgba(36,139,62,0.07)" },
   previewBtn: {
@@ -524,37 +523,37 @@ const s = StyleSheet.create({
   },
   previewBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
   statusIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  statusTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#000000", textAlign: "center" },
-  statusSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", textAlign: "center", lineHeight: 19 },
+  statusTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: c.text, textAlign: "center" },
+  statusSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center", lineHeight: 19 },
 
-  card: { borderRadius: 16, borderWidth: 1, borderColor: "#000000", padding: 14, backgroundColor: "#fff", gap: 8 },
-  cardLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.5)" },
-  cardValue: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 20 },
+  card: { borderRadius: 16, borderWidth: 1, borderColor: c.border, padding: 14, backgroundColor: c.card, gap: 8 },
+  cardLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
+  cardValue: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.text, lineHeight: 20 },
   cardDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "rgba(0,0,0,0.15)", marginVertical: 4 },
 
   editBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7,
-    borderWidth: 1, borderColor: "#000000", borderRadius: 12, paddingVertical: 12, backgroundColor: "#fff",
+    borderWidth: 1, borderColor: c.border, borderRadius: 12, paddingVertical: 12, backgroundColor: c.card,
   },
-  editBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  editBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
 
   featureRow: { flexDirection: "row", alignItems: "center", gap: 9 },
-  featureText: { flex: 1, fontSize: 13.5, fontFamily: "Inter_400Regular", color: "#000000" },
+  featureText: { flex: 1, fontSize: 13.5, fontFamily: "Inter_400Regular", color: c.text },
 
   premiumHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
   premiumPill: {
     flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "rgba(76,41,179,0.10)",
     borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2,
   },
-  premiumPillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  premiumPillText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: c.primary },
   upgradeBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    backgroundColor: "#4C29B3", borderRadius: 14, paddingVertical: 14,
+    backgroundColor: c.primary, borderRadius: 14, paddingVertical: 14,
   },
   upgradeBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
 
   removeBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingVertical: 14, marginTop: 6,
   },
-  removeBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#B32922" },
-});
+  removeBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.destructive },
+}));

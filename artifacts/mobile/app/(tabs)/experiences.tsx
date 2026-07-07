@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -65,7 +66,7 @@ export default function ExperiencesScreen() {
           </Text>
         </View>
         <TouchableOpacity
-          style={[styles.doubleDateBadge, { backgroundColor: BLUE.soft, borderColor: "#000000"}]}
+          style={[styles.doubleDateBadge, { backgroundColor: BLUE.soft, borderColor: activeColors().border}]}
           onPress={() => {
             Haptics.selectionAsync();
             router.push("/bookings");
@@ -73,7 +74,7 @@ export default function ExperiencesScreen() {
           activeOpacity={0.8}
         >
           <Feather name="calendar" size={12} color={BLUE.solid} />
-          <Text style={[styles.doubleDateBadgeText, { color: "#000000" }]}>
+          <Text style={[styles.doubleDateBadgeText, { color: activeColors().text }]}>
             My Bookings
           </Text>
         </TouchableOpacity>
@@ -95,7 +96,7 @@ export default function ExperiencesScreen() {
                 styles.categoryChip,
                 {
                   backgroundColor: active ? accent.solid : accent.soft,
-                  borderColor: "#000000",
+                  borderColor: activeColors().border,
                 },
               ]}
               onPress={() => {
@@ -123,7 +124,7 @@ export default function ExperiencesScreen() {
       </ScrollView>
 
       {/* Invite hint banner */}
-      <View style={[styles.hintBanner, { backgroundColor: ORANGE.soft, borderColor: "#000000"}]}>
+      <View style={[styles.hintBanner, { backgroundColor: ORANGE.soft, borderColor: activeColors().border}]}>
         <Feather name="calendar" size={13} color={ORANGE.solid} />
         <Text style={[styles.hintText, { color: colors.foreground }]}>
           Tap any venue to propose it as a double date with one of your matches
@@ -161,7 +162,7 @@ export default function ExperiencesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row",
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontFamily: "Inter_600SemiBold",
-    color: "#000000",
+    color: c.text,
     letterSpacing: -0.5,
   },
   subtitle: {
@@ -256,4 +257,4 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     textAlign: "center",
   },
-});
+}));

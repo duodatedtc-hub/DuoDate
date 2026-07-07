@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
@@ -127,7 +128,7 @@ export default function CircleRoomScreen() {
         style={[s.header, { paddingTop: Platform.OS === "web" ? 60 : insets.top + 6 }]}
       >
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-          <Feather name="arrow-left" size={22} color="#000000" />
+          <Feather name="arrow-left" size={22} color={activeColors().text} />
         </TouchableOpacity>
 
         <LinearGradient colors={meta.gradient} style={s.headerIcon} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
@@ -222,7 +223,7 @@ export default function CircleRoomScreen() {
         <TextInput
           style={s.input}
           placeholder="Message the circle..."
-          placeholderTextColor="rgba(0,0,0,0.35)"
+          placeholderTextColor={activeColors().mutedForeground}
           value={inputText}
           onChangeText={setInputText}
           multiline
@@ -281,66 +282,66 @@ export default function CircleRoomScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
-  missing: { color: "rgba(0,0,0,0.6)", fontFamily: "Inter_500Medium", fontSize: 15 },
-  missingBtn: { marginTop: 14, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: "#4C29B3", borderRadius: 12 },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
+  missing: { color: c.mutedForeground, fontFamily: "Inter_500Medium", fontSize: 15 },
+  missingBtn: { marginTop: 14, paddingHorizontal: 20, paddingVertical: 10, backgroundColor: c.primary, borderRadius: 12 },
   missingBtnText: { color: "#fff", fontFamily: "Inter_700Bold" },
 
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: "#FFFFFF", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#000000"},
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 12, backgroundColor: c.card, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border},
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   headerIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   headerInfo: { flex: 1 },
-  headerName: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  headerName: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text },
   headerMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#248B3E" },
-  headerMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
-  leaveBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "rgba(179,41,34,0.10)", borderWidth: 1, borderColor: "#000000"},
-  leaveBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#B32922" },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.success },
+  headerMeta: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground },
+  leaveBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: "rgba(179,41,34,0.10)", borderWidth: 1, borderColor: c.border},
+  leaveBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.destructive },
 
   list: { paddingHorizontal: 14, paddingVertical: 16, gap: 12 },
   systemRow: { alignItems: "center", marginVertical: 6, paddingHorizontal: 30 },
-  systemText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.56)", textAlign: "center", backgroundColor: "#F2F2F5", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, overflow: "hidden" },
+  systemText: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground, textAlign: "center", backgroundColor: c.muted, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, overflow: "hidden" },
 
   msgRow: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginBottom: 4 },
   msgRowMe: { justifyContent: "flex-end" },
   msgRowThem: { justifyContent: "flex-start" },
   avatar: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  senderName: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.56)", marginLeft: 4 },
+  senderName: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: c.mutedForeground, marginLeft: 4 },
 
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
-  bubbleMe: { backgroundColor: "#4C29B3", borderBottomRightRadius: 4 },
-  bubbleThem: { backgroundColor: "#F2F2F5", borderBottomLeftRadius: 4 },
+  bubbleMe: { backgroundColor: c.primary, borderBottomRightRadius: 4 },
+  bubbleThem: { backgroundColor: c.muted, borderBottomLeftRadius: 4 },
   bubbleMedia: { padding: 6 },
   media: { width: 220, aspectRatio: 4 / 3, borderRadius: 12 },
   bubbleText: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 21, paddingHorizontal: 4 },
-  time: { fontSize: 10, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.40)", paddingHorizontal: 4 },
+  time: { fontSize: 10, fontFamily: "Inter_400Regular", color: c.mutedForeground, paddingHorizontal: 4 },
 
   composer: {
     flexDirection: "row", alignItems: "flex-end", gap: 8,
     paddingHorizontal: 12, paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#000000",
-    backgroundColor: "#FFFFFF",
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border,
+    backgroundColor: c.card,
   },
-  mediaBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "#F2F2F5" },
+  mediaBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.muted },
 
   modalOverlay: { flex: 1, justifyContent: "flex-end" },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.4)" },
-  modalSheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10, maxHeight: "70%" },
+  modalSheet: { backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10, maxHeight: "70%" },
   modalHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.15)", marginBottom: 12 },
   modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
   modalTitle: { fontSize: 19, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.4 },
   modalList: { marginTop: 4 },
-  modalEmpty: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", paddingVertical: 24, textAlign: "center" },
-  memberRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#000000"},
+  modalEmpty: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, paddingVertical: 24, textAlign: "center" },
+  memberRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border},
   memberAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   memberName: { flex: 1, fontSize: 15.5, fontFamily: "Inter_500Medium", color: "#15101F" },
   input: {
-    flex: 1, backgroundColor: "#F2F2F5", borderRadius: 20,
+    flex: 1, backgroundColor: c.muted, borderRadius: 20,
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
-    fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000", maxHeight: 100,
-    borderWidth: 1, borderColor: "#000000",
+    fontSize: 15, fontFamily: "Inter_400Regular", color: c.text, maxHeight: 100,
+    borderWidth: 1, borderColor: c.border,
   },
   sendBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-});
+}));

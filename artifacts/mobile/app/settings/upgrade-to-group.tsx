@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -237,7 +238,7 @@ export default function UpgradeToGroupScreen() {
             <TextInput
               style={s.input}
               placeholder="e.g. The Powerpuff Girls, Wu Tang Clan"
-              placeholderTextColor="rgba(0,0,0,0.4)"
+              placeholderTextColor={activeColors().mutedForeground}
               value={groupName}
               onChangeText={setGroupName}
               autoCapitalize="words"
@@ -271,7 +272,7 @@ export default function UpgradeToGroupScreen() {
                 <TextInput
                   style={s.input}
                   placeholder="First name"
-                  placeholderTextColor="rgba(0,0,0,0.4)"
+                  placeholderTextColor={activeColors().mutedForeground}
                   value={m.name}
                   onChangeText={(t) => setMember(m.key, { name: t })}
                   autoCapitalize="words"
@@ -279,7 +280,7 @@ export default function UpgradeToGroupScreen() {
                 <TextInput
                   style={[s.input, s.inputSpaced]}
                   placeholder="Email (for their login)"
-                  placeholderTextColor="rgba(0,0,0,0.4)"
+                  placeholderTextColor={activeColors().mutedForeground}
                   value={m.email}
                   onChangeText={(t) => setMember(m.key, { email: t })}
                   autoCapitalize="none"
@@ -288,7 +289,7 @@ export default function UpgradeToGroupScreen() {
                 <TextInput
                   style={[s.input, s.inputSpaced]}
                   placeholder="Password"
-                  placeholderTextColor="rgba(0,0,0,0.4)"
+                  placeholderTextColor={activeColors().mutedForeground}
                   value={m.password}
                   onChangeText={(t) => setMember(m.key, { password: t })}
                   secureTextEntry
@@ -352,14 +353,14 @@ export default function UpgradeToGroupScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   content: { padding: 16, gap: 14 },
-  intro: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", lineHeight: 19, paddingHorizontal: 4 },
-  card: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 16, borderWidth: 1, borderColor: "#000000", gap: 10 },
+  intro: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 19, paddingHorizontal: 4 },
+  card: { backgroundColor: c.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: c.border, gap: 10 },
   cardHeadRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  cardLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  cardHint: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.45)" },
+  cardLabel: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text },
+  cardHint: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     flexDirection: "row", alignItems: "center", gap: 5,
@@ -367,44 +368,44 @@ const s = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(76,41,179,0.18)",
     backgroundColor: "rgba(76,41,179,0.06)",
   },
-  chipText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: "#000000" },
+  chipText: { fontSize: 12.5, fontFamily: "Inter_500Medium", color: c.text },
   input: {
-    borderWidth: 1, borderColor: "rgba(0,0,0,0.14)", borderRadius: 12,
+    borderWidth: 1, borderColor: c.border, borderRadius: 12,
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 13,
-    fontFamily: "Inter_400Regular", color: "#000000",
+    fontFamily: "Inter_400Regular", color: c.text,
   },
   inputSpaced: { marginTop: 8 },
   memberBlock: { gap: 0 },
   memberBlockTop: { marginTop: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(76,41,179,0.34)", paddingTop: 14 },
   memberHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
-  memberTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  memberTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text },
   verifyRow: {
     flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8,
     paddingHorizontal: 12, paddingVertical: 11, borderRadius: 12,
     borderWidth: 1, borderColor: "rgba(76,41,179,0.28)", backgroundColor: "rgba(76,41,179,0.05)",
   },
   verifyRowDone: { borderColor: "rgba(30,122,76,0.3)", backgroundColor: "rgba(30,122,76,0.08)" },
-  verifyRowText: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  verifyRowText: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.primary },
   verifyRowTextDone: { color: "#1E7A4C" },
   addRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
-  addText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  addText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: c.primary },
   warnRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 },
-  warnText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#B32922" },
-  warnAction: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  warnText: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.destructive },
+  warnAction: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.primary },
   payRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   payIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(179,98,46,0.12)" },
-  label: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 1 },
-  payAmount: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  label: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: c.text },
+  sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
+  payAmount: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: c.text },
   cta: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    backgroundColor: "#4C29B3", borderRadius: 16, paddingVertical: 15, marginTop: 2,
+    backgroundColor: c.primary, borderRadius: 16, paddingVertical: 15, marginTop: 2,
   },
   ctaDisabled: { opacity: 0.45 },
   ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  note: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", lineHeight: 18, paddingHorizontal: 4 },
+  note: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 18, paddingHorizontal: 4 },
   blocked: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 10 },
   blockedIcon: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(76,41,179,0.1)" },
-  blockedTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  blockedSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", textAlign: "center", lineHeight: 19 },
-});
+  blockedTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text },
+  blockedSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center", lineHeight: 19 },
+}));

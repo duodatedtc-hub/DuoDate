@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -86,7 +87,7 @@ export default function DealsScreen() {
     <View style={[s.container, { backgroundColor: c.background }]}>
       <View style={[s.header, { paddingTop: topPad + 8 }]}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
-          <Feather name="arrow-left" size={20} color="#000000" />
+          <Feather name="arrow-left" size={20} color={activeColors().text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle} numberOfLines={1}>DuoDate Deals</Text>
@@ -111,7 +112,7 @@ export default function DealsScreen() {
             const claimed = claimedDeals.includes(deal.id);
             const mine = deal.businessId === "me";
             return (
-              <View key={deal.id} style={[s.card, { backgroundColor: c.card, borderColor: "#000000"}]}>
+              <View key={deal.id} style={[s.card, { backgroundColor: c.card, borderColor: activeColors().border}]}>
                 <LinearGradient colors={gradient} style={s.ticket} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                   <View style={s.ticketTop}>
                     <View style={s.ticketBadge}>
@@ -128,7 +129,7 @@ export default function DealsScreen() {
                   <Text style={[s.dealDesc, { color: c.mutedForeground }]}>{deal.description}</Text>
 
                   {claimed && deal.code ? (
-                    <View style={[s.codeRow, { borderColor: "#000000", backgroundColor: c.primary + "0A" }]}>
+                    <View style={[s.codeRow, { borderColor: activeColors().border, backgroundColor: c.primary + "0A" }]}>
                       <Feather name="gift" size={15} color={c.primary} />
                       <Text style={[s.codeText, { color: c.primary }]}>Code: {deal.code}</Text>
                     </View>
@@ -145,7 +146,7 @@ export default function DealsScreen() {
                       <TouchableOpacity
                         style={[s.claimBtn, {
                           backgroundColor: claimed ? c.green + "16" : c.primary,
-                          borderColor: "#000000",
+                          borderColor: activeColors().border,
                         }]}
                         onPress={() => handleClaim(deal)}
                         disabled={claimed}
@@ -168,7 +169,7 @@ export default function DealsScreen() {
       <Modal visible={composeOpen} transparent animationType="slide" onRequestClose={() => setComposeOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.modalOverlay}>
           <TouchableOpacity style={s.modalBackdrop} activeOpacity={1} onPress={() => setComposeOpen(false)} />
-          <View style={[s.sheet, { backgroundColor: c.card, borderColor: "#000000"}]}>
+          <View style={[s.sheet, { backgroundColor: c.card, borderColor: activeColors().border}]}>
             <View style={s.handle} />
             <View style={s.sheetHeadRow}>
               <Text style={[s.sheetTitle, { color: c.foreground }]}>Create a deal</Text>
@@ -178,7 +179,7 @@ export default function DealsScreen() {
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
               <TextInput
-                style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
+                style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: activeColors().border}]}
                 placeholder="Deal title (e.g. 20% off date nights)"
                 placeholderTextColor={c.mutedForeground}
                 value={dTitle}
@@ -186,7 +187,7 @@ export default function DealsScreen() {
                 maxLength={70}
               />
               <TextInput
-                style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
+                style={[s.input, s.inputMulti, { backgroundColor: c.muted, color: c.foreground, borderColor: activeColors().border}]}
                 placeholder="Describe the offer & how to redeem it… add #hashtags"
                 placeholderTextColor={c.mutedForeground}
                 value={dDesc}
@@ -195,7 +196,7 @@ export default function DealsScreen() {
                 maxLength={300}
               />
               <TextInput
-                style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: "#000000"}]}
+                style={[s.input, { backgroundColor: c.muted, color: c.foreground, borderColor: activeColors().border}]}
                 placeholder="Promo code (optional)"
                 placeholderTextColor={c.mutedForeground}
                 value={dCode}
@@ -210,7 +211,7 @@ export default function DealsScreen() {
                   return (
                     <TouchableOpacity
                       key={d.days}
-                      style={[s.durChip, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: "#000000"}]}
+                      style={[s.durChip, { backgroundColor: sel ? c.primary + "15" : c.muted, borderColor: activeColors().border}]}
                       onPress={() => { Haptics.selectionAsync(); setDDays(d.days); }}
                     >
                       <Text style={[s.durChipText, { color: sel ? c.primary : c.mutedForeground }]}>{d.label}</Text>
@@ -233,15 +234,15 @@ export default function DealsScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed((c) => StyleSheet.create({
   container: { flex: 1 },
   header: {
     flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 14,
-    backgroundColor: "#FFFFFF", borderBottomWidth: 1, borderBottomColor: "#000000",
+    backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.border,
   },
   backBtn: {
     width: 38, height: 38, borderRadius: 19, backgroundColor: "#F4F4F7",
-    borderWidth: 1, borderColor: "#000000", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center",
   },
   newBtn: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   headerTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#15101F", letterSpacing: -0.3 },
@@ -287,4 +288,4 @@ const s = StyleSheet.create({
   durChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   submitBtn: { paddingVertical: 15, borderRadius: 14, alignItems: "center", marginTop: 4 },
   submitText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-});
+}));

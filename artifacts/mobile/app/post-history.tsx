@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {
@@ -15,8 +16,6 @@ import { useApp } from "@/context/AppContext";
 import { recommendImage } from "@/data/imageAssets";
 import { isImageUri } from "@/utils/businessUi";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 
 type Cat = "profile" | "feed" | "recommendations" | "business";
 
@@ -133,7 +132,7 @@ export default function PostHistoryScreen() {
                 activeOpacity={0.8}
                 onPress={() => setCat(c.key)}
               >
-                <Feather name={c.icon} size={14} color={active ? "#FFFFFF" : BORDER} />
+                <Feather name={c.icon} size={14} color={active ? "#FFFFFF" : activeColors().border} />
                 <Text style={[s.tabText, active && s.tabTextActive]}>{c.label}</Text>
               </TouchableOpacity>
             );
@@ -142,7 +141,7 @@ export default function PostHistoryScreen() {
 
         {items.length === 0 ? (
           <View style={s.empty}>
-            <Feather name="image" size={26} color={BORDER} style={{ opacity: 0.25 }} />
+            <Feather name="image" size={26} color={activeColors().border} style={{ opacity: 0.25 }} />
             <Text style={s.emptyText}>
               Nothing here yet. Posts you share to {cats.find((c) => c.key === cat)?.label} will appear here.
             </Text>
@@ -176,8 +175,8 @@ export default function PostHistoryScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const s = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
 
   tabs: { flexDirection: "row", gap: 8, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16 },
   tab: {
@@ -186,20 +185,20 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 10,
     paddingVertical: 9,
     paddingHorizontal: 12,
   },
-  tabActive: { backgroundColor: PURPLE, borderColor: PURPLE },
-  tabText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: BORDER },
+  tabActive: { backgroundColor: activeColors().primary, borderColor: activeColors().primary },
+  tabText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: activeColors().border },
   tabTextActive: { color: "#FFFFFF" },
 
   empty: { alignItems: "center", gap: 12, paddingVertical: 50, paddingHorizontal: 34 },
   emptyText: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: BORDER,
+    color: activeColors().border,
     opacity: 0.5,
     textAlign: "center",
     lineHeight: 19,
@@ -210,8 +209,8 @@ const s = StyleSheet.create({
     borderRadius: 6,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#F2F2F5",
+    borderColor: activeColors().border,
+    backgroundColor: c.muted,
   },
   cellImg: { width: "100%", height: "100%" },
   cellFallback: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#EDE7FB" },
@@ -227,4 +226,4 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+}));

@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -121,7 +122,7 @@ export default function PostComments({ visible, onClose, comments, coupleNames, 
               value={text}
               onChangeText={setText}
               placeholder={`Comment to ${coupleNames}…`}
-              placeholderTextColor="rgba(0,0,0,0.35)"
+              placeholderTextColor={activeColors().mutedForeground}
               multiline
               maxLength={500}
             />
@@ -140,11 +141,11 @@ export default function PostComments({ visible, onClose, comments, coupleNames, 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.6)" },
   sheetWrap: { flex: 1, justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderTopLeftRadius: 24, borderTopRightRadius: 24,
     maxHeight: "82%", minHeight: "55%",
   },
@@ -156,42 +157,42 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 18, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: "#000000",
+    borderBottomWidth: 1, borderBottomColor: c.border,
   },
-  title: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  title: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text },
   listContent: { paddingHorizontal: 16, paddingVertical: 12, gap: 16 },
   emptyWrap: { flexGrow: 1, justifyContent: "center" },
   empty: { alignItems: "center", gap: 8, paddingHorizontal: 30 },
-  emptyText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.5)" },
-  emptySub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", textAlign: "center" },
+  emptyText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
+  emptySub: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center" },
   commentRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   likeBtn: { paddingTop: 2, paddingLeft: 4 },
   avatar: {
     width: 36, height: 36, borderRadius: 18,
-    alignItems: "center", justifyContent: "center", backgroundColor: "#F2F2F5",
+    alignItems: "center", justifyContent: "center", backgroundColor: c.muted,
   },
-  avatarText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.56)" },
+  avatarText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
   commentBody: { flex: 1, gap: 2 },
   commentMeta: { flexDirection: "row", alignItems: "center", gap: 8 },
-  commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  commentTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)" },
-  commentText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 20 },
+  commentAuthor: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text },
+  commentTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: c.mutedForeground },
+  commentText: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.text, lineHeight: 20 },
   inputRow: {
     flexDirection: "row", alignItems: "flex-end", gap: 10,
     paddingHorizontal: 14, paddingTop: 10,
-    borderTopWidth: 1, borderTopColor: "#000000",
+    borderTopWidth: 1, borderTopColor: c.border,
   },
   input: {
     flex: 1, maxHeight: 110,
-    backgroundColor: "#F2F2F5",
+    backgroundColor: c.muted,
     borderRadius: 14, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10,
-    fontSize: 14, fontFamily: "Inter_400Regular", color: "#000000",
-    borderWidth: 1, borderColor: "#000000",
+    fontSize: 14, fontFamily: "Inter_400Regular", color: c.text,
+    borderWidth: 1, borderColor: c.border,
   },
   sendBtn: {
     width: 40, height: 40, borderRadius: 14,
-    backgroundColor: "#4C29B3",
+    backgroundColor: c.primary,
     alignItems: "center", justifyContent: "center",
   },
   sendBtnDisabled: { backgroundColor: "rgba(76,41,179,0.15)" },
-});
+}));

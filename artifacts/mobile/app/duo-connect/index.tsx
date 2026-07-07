@@ -1,3 +1,4 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -28,8 +29,6 @@ import {
   weeklyChallengeInstanceId,
 } from "@/data/duoConnectData";
 
-const PURPLE = "#4C29B3";
-const BORDER = "#000000";
 const REACTIONS = ["❤️", "😂", "😮", "👏", "🔥"];
 
 function formatCountdown(ms: number) {
@@ -183,7 +182,7 @@ export default function DuoConnectScreen() {
                     activeOpacity={0.85}
                   >
                     {answeredBy.has(m) && (
-                      <Feather name="check" size={12} color={active ? "#fff" : PURPLE} />
+                      <Feather name="check" size={12} color={active ? "#fff" : activeColors().primary} />
                     )}
                     <Text style={[styles.speakerChipText, active && styles.speakerChipTextActive]} numberOfLines={1}>
                       {m}
@@ -202,7 +201,7 @@ export default function DuoConnectScreen() {
               <Text style={styles.catChipText}>{cat.emoji} {cat.label}</Text>
             </View>
             <TouchableOpacity onPress={() => toggleDuoFavourite(instanceId)} activeOpacity={0.7} hitSlop={8}>
-              <Feather name="star" size={20} color={isFavourite ? PURPLE : "rgba(0,0,0,0.3)"} />
+              <Feather name="star" size={20} color={isFavourite ? activeColors().primary : "rgba(0,0,0,0.3)"} />
             </TouchableOpacity>
           </View>
 
@@ -219,7 +218,7 @@ export default function DuoConnectScreen() {
               </View>
               {myAnswer ? (
                 <View style={styles.waiting}>
-                  <Feather name="check-circle" size={16} color={PURPLE} />
+                  <Feather name="check-circle" size={16} color={activeColors().primary} />
                   <Text style={styles.waitingText}>
                     You've answered. Waiting for {members.filter((m) => !answeredBy.has(m)).join(", ")}.
                   </Text>
@@ -284,7 +283,7 @@ export default function DuoConnectScreen() {
                   value={commentText}
                   onChangeText={setCommentText}
                   placeholder={`Add a note as ${speaker}...`}
-                  placeholderTextColor="rgba(0,0,0,0.4)"
+                  placeholderTextColor={activeColors().mutedForeground}
                   maxLength={280}
                 />
                 <TouchableOpacity
@@ -318,7 +317,7 @@ export default function DuoConnectScreen() {
             activeOpacity={0.85}
             disabled={challengeDone}
           >
-            <Feather name={challengeDone ? "check" : "circle"} size={16} color={challengeDone ? "#fff" : PURPLE} />
+            <Feather name={challengeDone ? "check" : "circle"} size={16} color={challengeDone ? "#fff" : activeColors().primary} />
           </TouchableOpacity>
         </View>
 
@@ -341,7 +340,7 @@ export default function DuoConnectScreen() {
             activeOpacity={0.85}
             onPress={() => router.push("/duo-connect/send" as never)}
           >
-            <Feather name="send" size={17} color={PURPLE} />
+            <Feather name="send" size={17} color={activeColors().primary} />
             <Text style={styles.actionText}>Ask a question</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -349,7 +348,7 @@ export default function DuoConnectScreen() {
             activeOpacity={0.85}
             onPress={() => router.push("/duo-connect/history" as never)}
           >
-            <Feather name="clock" size={17} color={PURPLE} />
+            <Feather name="clock" size={17} color={activeColors().primary} />
             <Text style={styles.actionText}>History</Text>
           </TouchableOpacity>
         </View>
@@ -367,48 +366,48 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const styles = themed((c) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.card },
   scroll: { padding: 20, gap: 4 },
   speakerBar: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 },
-  speakerLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.6)" },
+  speakerLabel: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   speakerChips: { gap: 8, paddingRight: 8 },
   speakerChip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 999,
     paddingVertical: 7,
     paddingHorizontal: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
-  speakerChipActive: { backgroundColor: PURPLE },
-  speakerChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#000000", maxWidth: 120 },
+  speakerChipActive: { backgroundColor: activeColors().primary },
+  speakerChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text, maxWidth: 120 },
   speakerChipTextActive: { color: "#FFFFFF" },
   card: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 16,
     padding: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     marginBottom: 8,
   },
   cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   catChip: {
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 999,
     paddingVertical: 5,
     paddingHorizontal: 12,
-    backgroundColor: "#F2F2F5",
+    backgroundColor: c.muted,
   },
-  catChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  prompt: { fontSize: 21, fontFamily: "Inter_600SemiBold", color: "#000000", lineHeight: 28, letterSpacing: -0.3 },
-  meta: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.5)", marginTop: 8 },
+  catChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.text },
+  prompt: { fontSize: 21, fontFamily: "Inter_600SemiBold", color: c.text, lineHeight: 28, letterSpacing: -0.3 },
+  meta: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 8 },
   progressRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 16 },
-  progressText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.6)" },
+  progressText: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   inputWrap: { marginTop: 14 },
   waiting: {
     flexDirection: "row",
@@ -417,9 +416,9 @@ const styles = StyleSheet.create({
     marginTop: 14,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: "#F2F2F5",
+    backgroundColor: c.muted,
   },
-  waitingText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000" },
+  waitingText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", color: c.text },
   answers: { marginTop: 16, gap: 12 },
   reactRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
   reactBtn: {
@@ -427,80 +426,80 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 5,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 999,
     paddingVertical: 6,
     paddingHorizontal: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
-  reactBtnActive: { backgroundColor: "#EEE8FA", borderColor: PURPLE },
+  reactBtnActive: { backgroundColor: "#EEE8FA", borderColor: activeColors().primary },
   reactEmoji: { fontSize: 16 },
-  reactCount: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  reactCount: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.text },
   comments: { gap: 8, marginTop: 2 },
   commentRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  commentMember: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: PURPLE },
-  commentText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", flexShrink: 1 },
+  commentMember: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: activeColors().primary },
+  commentText: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.text, flexShrink: 1 },
   commentInputRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
   commentInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 999,
     paddingVertical: 9,
     paddingHorizontal: 14,
     fontSize: 13,
     fontFamily: "Inter_400Regular",
-    color: "#000000",
+    color: c.text,
   },
   commentSend: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: PURPLE,
+    backgroundColor: activeColors().primary,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     alignItems: "center",
     justifyContent: "center",
   },
-  commentSendOff: { backgroundColor: "#F2F2F5" },
-  sectionTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000", marginTop: 18, marginBottom: 10 },
+  commentSendOff: { backgroundColor: c.muted },
+  sectionTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 18, marginBottom: 10 },
   challengeCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 16,
     padding: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
   challengeEmoji: { fontSize: 30 },
-  challengeTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  challengeDesc: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginTop: 3, lineHeight: 17 },
+  challengeTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text },
+  challengeDesc: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 3, lineHeight: 17 },
   challengeBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
-  challengeBtnDone: { backgroundColor: PURPLE },
+  challengeBtnDone: { backgroundColor: activeColors().primary },
   statsRow: { flexDirection: "row", gap: 10 },
   stat: {
     flex: 1,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
-  statValue: { fontSize: 22, fontFamily: "Inter_700Bold", color: PURPLE },
-  statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.6)", marginTop: 2 },
-  topMember: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#000000", marginTop: 10, textAlign: "center" },
+  statValue: { fontSize: 22, fontFamily: "Inter_700Bold", color: activeColors().primary },
+  statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", color: c.mutedForeground, marginTop: 2 },
+  topMember: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.text, marginTop: 10, textAlign: "center" },
   actions: { flexDirection: "row", gap: 12, marginTop: 20 },
   actionBtn: {
     flex: 1,
@@ -509,10 +508,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: activeColors().border,
     borderRadius: 14,
     paddingVertical: 15,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
   },
-  actionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
-});
+  actionText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
+}));

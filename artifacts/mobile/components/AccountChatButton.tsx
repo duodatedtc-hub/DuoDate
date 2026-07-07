@@ -1,10 +1,10 @@
+import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { useRouter, useSegments, usePathname } from "expo-router";
 import React from "react";
 import { Platform, StyleSheet, TouchableOpacity } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const DEEP_PURPLE = "#4C29B3";
 
 // Routes that already render their own bottom-right corner FAB (compose button
 // at bottom: insets.bottom + 24). On these we lift the account-chat button so
@@ -56,18 +56,18 @@ export default function AccountChatButton() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed((c) => StyleSheet.create({
   fab: {
     position: "absolute",
     right: 18,
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: DEEP_PURPLE,
+    backgroundColor: activeColors().primary,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#000000",
+    borderColor: c.border,
     zIndex: 50,
     ...Platform.select({
       ios: {
@@ -80,4 +80,4 @@ const styles = StyleSheet.create({
       default: {},
     }),
   },
-});
+}));
