@@ -1511,7 +1511,8 @@ const mp = StyleSheet.create({
     shadowOpacity: 0.18,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
+    elevation: 20,
+    zIndex: 60,
   },
   previewClose: {
     position: "absolute",
