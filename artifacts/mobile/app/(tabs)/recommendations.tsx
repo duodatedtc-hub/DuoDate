@@ -491,7 +491,14 @@ export default function RecommendationsScreen() {
         pointerEvents="box-none"
         onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}
       >
-        <Text style={styles.floatTitle}>Interests &amp; Recommendations</Text>
+        <Text
+          style={styles.floatTitle}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
+          Moments, Interest &amp; Recommendations
+        </Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -526,7 +533,7 @@ export default function RecommendationsScreen() {
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>
-              {editId ? "Edit recommendation" : "Interests & Recommendations"}
+              {editId ? "Edit recommendation" : "Moments, Interest & Recommendations"}
             </Text>
             {isBusiness ? <Text style={styles.sheetSub}>Business posts appear as sponsored.</Text> : null}
             <ScrollView showsVerticalScrollIndicator={false}>
