@@ -60,7 +60,7 @@ const DESTINATIONS: {
   { key: "story", icon: "radio", title: "Live Story", subtitle: "Disappears in 24 hours", cta: "Share to Story" },
   { key: "feed", icon: "globe", title: "Community Feed", subtitle: "Visible to everyone", cta: "Share to Feed" },
   { key: "profile", icon: "user", title: "Your Profile", subtitle: "Added to your gallery", cta: "Add to Profile" },
-  { key: "recommendation", icon: "map-pin", title: "Local Recommendation", subtitle: "Share a place with the community", cta: "Share Recommendation" },
+  { key: "recommendation", icon: "map-pin", title: "Interests & Recommendations", subtitle: "Share with the community", cta: "Share Recommendation" },
 ];
 
 const TAG_COLORS: Record<string, string> = {
