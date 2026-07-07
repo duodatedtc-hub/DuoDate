@@ -154,9 +154,7 @@ export default function EditProfileScreen() {
   const isCoupleLike = isCouple || isBusiness;
   const showRelationship = isDuoType || isBusiness || isGroup;
   const showAccountName = profile.accountType !== "business";
-  const showTogether = isCoupleLike
-    ? relationshipStatus === "Partners" || relationshipStatus === "Married"
-    : isDuoType;
+  const showTogether = isCoupleLike || isDuoType;
 
   const memberNoun = isGroup ? "Member" : isBusiness ? "Representative" : "Person";
   const careerMembers = [
@@ -595,11 +593,7 @@ export default function EditProfileScreen() {
                           setRelationshipStatus((cur) => toggleRelationship(cur, opt));
                           return;
                         }
-                        setRelationshipStatus((cur) => {
-                          const next = cur === opt ? "" : opt;
-                          if (next !== "Partners" && next !== "Married") setTogetherSince("");
-                          return next;
-                        });
+                        setRelationshipStatus((cur) => (cur === opt ? "" : opt));
                       }}
                       activeOpacity={0.8}
                     >
