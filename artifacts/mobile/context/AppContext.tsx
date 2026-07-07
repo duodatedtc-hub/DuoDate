@@ -245,6 +245,19 @@ export interface PostComment {
   timestamp: string;
 }
 
+/** A snapshot of a comment for history surfaces (my comments & liked comments). */
+export interface CommentRef {
+  id: string;
+  author: string;
+  text: string;
+  timestamp: string;
+  source: "feed" | "recommendation" | "business";
+  targetId: string;
+  targetTitle: string;
+  /** When this snapshot was recorded (added to a history list). */
+  savedAt: string;
+}
+
 /** Seed a few inbound vibes so the "who interacted with you" surface has content. */
 function seedReceivedVibes(): ReceivedVibe[] {
   const now = Date.now();
@@ -278,6 +291,8 @@ const STORAGE_KEYS = {
   POST_COMMENTS: "@duodate:postComments",
   POST_LIKES:    "@duodate:postLikes",
   POST_SAVES:    "@duodate:postSaves",
+  LIKED_COMMENTS:"@duodate:likedComments",
+  MY_COMMENTS:   "@duodate:myComments",
   POST_SHARES:   "@duodate:postShares",
   CREDENTIALS:   "@duodate:credentials",
   PASSWORD_FPS:  "@duodate:passwordFingerprints",
@@ -497,6 +512,8 @@ interface AppContextType {
   postComments: Record<string, PostComment[]>;
   postLikes: string[];
   postSaves: string[];
+  likedComments: CommentRef[];
+  myComments: CommentRef[];
   isPremium: boolean;
   premiumUntil: string | null;
   // Founder Badge Programme
@@ -551,9 +568,11 @@ interface AppContextType {
   addStorySegment: (media: { uri: string; kind: "image" | "video" }, caption?: string) => void;
   addStoryCard: (card: StoryCard, caption?: string) => void;
   removeStorySegment: (id: string) => void;
-  addPostComment: (postId: string, text: string) => void;
+  addPostComment: (postId: string, text: string, targetTitle?: string) => void;
   togglePostLike: (postId: string) => void;
   togglePostSave: (postId: string) => void;
+  toggleCommentLike: (ref: CommentRef) => void;
+  isCommentLiked: (id: string) => boolean;
   postShares: Record<string, number>;
   recordPostShare: (postId: string) => void;
   // Follow system
@@ -949,6 +968,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [postComments, setPostComments] = useState<Record<string, PostComment[]>>({});
   const [postLikes, setPostLikes] = useState<string[]>([]);
   const [postSaves, setPostSaves] = useState<string[]>([]);
+  const [likedComments, setLikedComments] = useState<CommentRef[]>([]);
+  const [myComments, setMyComments] = useState<CommentRef[]>([]);
   const [postShares, setPostShares] = useState<Record<string, number>>({});
   const [usage, setUsage] = useState<Usage>(freshUsage());
   // Synchronous mirror of `usage` so back-to-back limit checks (e.g. rapid taps)
@@ -1034,6 +1055,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         photoCaptionsStr,
         circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr, myStoryStr, postCommentsStr,
         houseChatStr, postLikesStr, postSavesStr, postSharesStr,
+        likedCommentsStr, myCommentsStr,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.CONVERSATIONS),
         AsyncStorage.getItem(STORAGE_KEYS.STREAK),
@@ -1052,6 +1074,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.POST_LIKES),
         AsyncStorage.getItem(STORAGE_KEYS.POST_SAVES),
         AsyncStorage.getItem(STORAGE_KEYS.POST_SHARES),
+        AsyncStorage.getItem(STORAGE_KEYS.LIKED_COMMENTS),
+        AsyncStorage.getItem(STORAGE_KEYS.MY_COMMENTS),
       ]);
 
       // profile, liked, passed, matches and following are server-owned now and
@@ -1080,6 +1104,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       }
       if (postCommentsStr) setPostComments(JSON.parse(postCommentsStr));
+      if (likedCommentsStr) setLikedComments(JSON.parse(likedCommentsStr));
+      if (myCommentsStr) setMyComments(JSON.parse(myCommentsStr));
       if (postLikesStr) setPostLikes(JSON.parse(postLikesStr));
       if (postSavesStr) setPostSaves(JSON.parse(postSavesStr));
       if (postSharesStr) setPostShares(JSON.parse(postSharesStr));
@@ -1972,7 +1998,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
-  function addPostComment(postId: string, text: string) {
+  /** Append a snapshot of a comment I authored to my comment history. */
+  function recordMyComment(ref: Omit<CommentRef, "savedAt">) {
+    const entry: CommentRef = { ...ref, savedAt: new Date().toISOString() };
+    setMyComments((prev) => {
+      const updated = [entry, ...prev.filter((c) => c.id !== entry.id)];
+      AsyncStorage.setItem(STORAGE_KEYS.MY_COMMENTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  /** Like/unlike a comment; liked comments are kept as snapshots for history. */
+  function toggleCommentLike(ref: CommentRef) {
+    setLikedComments((prev) => {
+      const exists = prev.some((c) => c.id === ref.id);
+      const updated = exists
+        ? prev.filter((c) => c.id !== ref.id)
+        : [{ ...ref, savedAt: new Date().toISOString() }, ...prev];
+      AsyncStorage.setItem(STORAGE_KEYS.LIKED_COMMENTS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function isCommentLiked(id: string) {
+    return likedComments.some((c) => c.id === id);
+  }
+
+  function addPostComment(postId: string, text: string, targetTitle?: string) {
     const author = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
     const comment: PostComment = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
@@ -1985,6 +2037,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const updated = { ...prev, [postId]: [...(prev[postId] ?? []), comment] };
       AsyncStorage.setItem(STORAGE_KEYS.POST_COMMENTS, JSON.stringify(updated));
       return updated;
+    });
+    recordMyComment({
+      id: comment.id,
+      author,
+      text: comment.text,
+      timestamp: comment.timestamp,
+      source: "feed",
+      targetId: postId,
+      targetTitle: targetTitle ?? "a community post",
     });
   }
 
@@ -2647,19 +2708,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function commentOnRecommendation(id: string, text: string) {
     const trimmed = text.trim();
     if (!trimmed) return;
+    const target = recommendations.find((r) => r.id === id);
+    const comment: RecommendComment = {
+      id: nextLocalId(),
+      author: recommendMeAuthor(),
+      text: trimmed,
+      timestamp: new Date().toISOString(),
+    };
     setRecommendations((prev) => {
-      const updated = prev.map((r) => {
-        if (r.id !== id) return r;
-        const comment: RecommendComment = {
-          id: nextLocalId(),
-          author: recommendMeAuthor(),
-          text: trimmed,
-          timestamp: new Date().toISOString(),
-        };
-        return { ...r, comments: [...r.comments, comment] };
-      });
+      const updated = prev.map((r) =>
+        r.id === id ? { ...r, comments: [...r.comments, comment] } : r,
+      );
       persistRecommendations(updated);
       return updated;
+    });
+    recordMyComment({
+      id: comment.id,
+      author: comment.author.name,
+      text: comment.text,
+      timestamp: comment.timestamp,
+      source: "recommendation",
+      targetId: id,
+      targetTitle: target?.venueName ?? "a recommendation",
     });
   }
 
@@ -3041,6 +3111,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function addBusinessComment(postId: string, text: string) {
     const trimmed = text.trim();
     if (!trimmed) return;
+    const author = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
+    const target = businessPosts.find((p) => p.id === postId);
     const comment: BusinessComment = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       text: trimmed,
@@ -3050,6 +3122,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const updated = { ...prev, [postId]: [...(prev[postId] ?? []), comment] };
       AsyncStorage.setItem(STORAGE_KEYS.BUSINESS_COMMENTS, JSON.stringify(updated));
       return updated;
+    });
+    recordMyComment({
+      id: comment.id,
+      author,
+      text: comment.text,
+      timestamp: comment.timestamp,
+      source: "business",
+      targetId: postId,
+      targetTitle: target?.title ?? "a business post",
     });
   }
 
@@ -3346,6 +3427,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         postComments,
         postLikes,
         postSaves,
+        likedComments,
+        myComments,
+        toggleCommentLike,
+        isCommentLiked,
         togglePostLike,
         togglePostSave,
         postShares,

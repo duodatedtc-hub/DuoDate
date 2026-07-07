@@ -22,6 +22,8 @@ interface PostCommentsProps {
   comments: PostComment[];
   coupleNames: string;
   onAdd: (text: string) => void;
+  isLiked?: (id: string) => boolean;
+  onToggleLike?: (comment: PostComment) => void;
 }
 
 function timeAgo(iso: string): string {
@@ -39,7 +41,7 @@ function initialsOf(name: string): string {
   return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 
-export default function PostComments({ visible, onClose, comments, coupleNames, onAdd }: PostCommentsProps) {
+export default function PostComments({ visible, onClose, comments, coupleNames, onAdd, isLiked, onToggleLike }: PostCommentsProps) {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState("");
 
@@ -82,20 +84,35 @@ export default function PostComments({ visible, onClose, comments, coupleNames, 
                 <Text style={styles.emptySub}>Be the first to say something to {coupleNames}.</Text>
               </View>
             }
-            renderItem={({ item }) => (
-              <View style={styles.commentRow}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{initialsOf(item.author)}</Text>
-                </View>
-                <View style={styles.commentBody}>
-                  <View style={styles.commentMeta}>
-                    <Text style={styles.commentAuthor}>{item.author}</Text>
-                    <Text style={styles.commentTime}>{timeAgo(item.timestamp)}</Text>
+            renderItem={({ item }) => {
+              const liked = isLiked?.(item.id) ?? false;
+              return (
+                <View style={styles.commentRow}>
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{initialsOf(item.author)}</Text>
                   </View>
-                  <Text style={styles.commentText}>{item.text}</Text>
+                  <View style={styles.commentBody}>
+                    <View style={styles.commentMeta}>
+                      <Text style={styles.commentAuthor}>{item.author}</Text>
+                      <Text style={styles.commentTime}>{timeAgo(item.timestamp)}</Text>
+                    </View>
+                    <Text style={styles.commentText}>{item.text}</Text>
+                  </View>
+                  {onToggleLike ? (
+                    <TouchableOpacity
+                      style={styles.likeBtn}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        onToggleLike(item);
+                      }}
+                    >
+                      <Feather name="heart" size={16} color={liked ? "#B32922" : "rgba(0,0,0,0.35)"} />
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
-              </View>
-            )}
+              );
+            }}
           />
 
           <View style={styles.inputRow}>
@@ -147,7 +164,8 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", gap: 8, paddingHorizontal: 30 },
   emptyText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "rgba(0,0,0,0.5)" },
   emptySub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.35)", textAlign: "center" },
-  commentRow: { flexDirection: "row", gap: 10 },
+  commentRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
+  likeBtn: { paddingTop: 2, paddingLeft: 4 },
   avatar: {
     width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center", backgroundColor: "#F2F2F5",

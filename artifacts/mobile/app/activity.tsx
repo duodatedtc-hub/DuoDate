@@ -8,6 +8,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PageHeader from "@/components/PageHeader";
@@ -15,18 +16,35 @@ import PostViewer, { type ViewerItem } from "@/components/PostViewer";
 import PostComments from "@/components/PostComments";
 import ShareSheet from "@/components/ShareSheet";
 import VibePickerSheet from "@/components/VibePickerSheet";
-import { useApp } from "@/context/AppContext";
+import { useApp, type CommentRef } from "@/context/AppContext";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
-import { coupleImage } from "@/data/imageAssets";
+import { coupleImage, mediaImage } from "@/data/imageAssets";
 
 const PURPLE = "#4C29B3";
 const BORDER = "#000000";
 
-type Tab = "liked" | "saved";
+type Tab = "liked" | "saved" | "comments" | "likedComments";
+
+const SOURCE_LABEL: Record<CommentRef["source"], string> = {
+  feed: "Community",
+  recommendation: "Interests & Recommendations",
+  business: "Business Feed",
+};
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  return `${Math.floor(hrs / 24)}d`;
+}
 
 export default function ActivityScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const {
     postLikes,
     postSaves,
@@ -35,6 +53,10 @@ export default function ActivityScreen() {
     matches,
     postComments,
     addPostComment,
+    likedComments,
+    myComments,
+    toggleCommentLike,
+    isCommentLiked,
     profile,
     isFollowing,
     followCouple,
@@ -48,10 +70,7 @@ export default function ActivityScreen() {
   const [vibeTarget, setVibeTarget] = useState<{ coupleId: string; coupleName: string } | null>(null);
   const [commentsPost, setCommentsPost] = useState<{ id: string; title: string } | null>(null);
 
-  const feedById = useMemo(
-    () => new Map(FEED_POSTS.map((p) => [p.id, p])),
-    [],
-  );
+  const feedById = useMemo(() => new Map(FEED_POSTS.map((p) => [p.id, p])), []);
 
   // Preserve tap order (most recent first, as stored) and resolve to live posts.
   const likedPosts = useMemo(
@@ -63,25 +82,128 @@ export default function ActivityScreen() {
     [postSaves, feedById],
   );
 
-  const posts = tab === "liked" ? likedPosts : savedPosts;
+  const gridPosts = tab === "saved" ? savedPosts : likedPosts;
 
   const likedSet = useMemo(() => new Set(postLikes), [postLikes]);
   const savedSet = useMemo(() => new Set(postSaves), [postSaves]);
   const viewerItems = useMemo<ViewerItem[]>(
-    () => posts.map((post) => ({ kind: "feed" as const, post })),
-    [posts],
+    () => gridPosts.map((post) => ({ kind: "feed" as const, post })),
+    [gridPosts],
   );
 
   const myName = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
+
+  const GAP = 3;
+  const cell = (width - 40 - GAP * 2) / 3;
 
   function handleToggleFollow(coupleId: string) {
     if (isFollowing(coupleId)) unfollowCouple(coupleId);
     else followCouple(coupleId);
   }
 
-  function handleRemove(id: string) {
-    if (tab === "liked") togglePostLike(id);
-    else togglePostSave(id);
+  function commentToRef(c: { id: string; postId: string; author: string; text: string; timestamp: string }): CommentRef {
+    return {
+      id: c.id,
+      author: c.author,
+      text: c.text,
+      timestamp: c.timestamp,
+      source: "feed",
+      targetId: c.postId,
+      targetTitle: commentsPost?.title ?? "a community post",
+      savedAt: new Date().toISOString(),
+    };
+  }
+
+  function renderGrid(posts: FeedPost[]) {
+    if (posts.length === 0) {
+      return (
+        <View style={s.empty}>
+          <Feather
+            name={tab === "liked" ? "heart" : "bookmark"}
+            size={26}
+            color={BORDER}
+            style={{ opacity: 0.25 }}
+          />
+          <Text style={s.emptyText}>
+            {tab === "liked"
+              ? "No liked posts yet. Tap the heart on posts you love."
+              : "No saved posts yet. Tap the bookmark to save posts for later."}
+          </Text>
+        </View>
+      );
+    }
+    return (
+      <View style={s.grid}>
+        {posts.map((post, index) => {
+          const isVideo = post.mediaKind === "video";
+          // For image posts show the post media; fall back to the couple photo.
+          const src =
+            !isVideo && post.mediaUrl
+              ? (mediaImage(post.mediaUrl) ?? coupleImage(post.mediaUrl) ?? coupleImage(post.couplePhotoUrl))
+              : coupleImage(post.couplePhotoUrl);
+          return (
+            <TouchableOpacity
+              key={post.id}
+              style={[s.cell, { width: cell, height: cell }]}
+              activeOpacity={0.85}
+              onPress={() => setViewerIndex(index)}
+            >
+              {src ? (
+                <Image source={src} style={s.cellImg} />
+              ) : (
+                <View style={[s.cellFallback, { backgroundColor: post.gradientColors[0] }]}>
+                  <Text style={s.cellEmoji}>{post.emoji}</Text>
+                </View>
+              )}
+              {isVideo ? (
+                <View style={s.cellBadge}>
+                  <Feather name="play" size={11} color="#fff" />
+                </View>
+              ) : null}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    );
+  }
+
+  function renderComments(items: CommentRef[], liked: boolean) {
+    if (items.length === 0) {
+      return (
+        <View style={s.empty}>
+          <Feather name="message-circle" size={26} color={BORDER} style={{ opacity: 0.25 }} />
+          <Text style={s.emptyText}>
+            {liked
+              ? "No liked comments yet. Tap the heart on a comment to save it here."
+              : "No comments yet. Comments you post will show up here."}
+          </Text>
+        </View>
+      );
+    }
+    return items.map((c) => (
+      <View key={c.id} style={s.commentCard}>
+        <View style={s.commentTop}>
+          <Text style={s.commentAuthor} numberOfLines={1}>{c.author}</Text>
+          <Text style={s.commentTime}>{timeAgo(c.timestamp)}</Text>
+        </View>
+        <Text style={s.commentText}>{c.text}</Text>
+        <View style={s.commentMeta}>
+          <View style={s.sourceChip}>
+            <Text style={s.sourceChipText}>{SOURCE_LABEL[c.source]}</Text>
+          </View>
+          <Text style={s.commentTarget} numberOfLines={1}>on {c.targetTitle}</Text>
+          {liked ? (
+            <TouchableOpacity
+              style={s.unlikeBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => toggleCommentLike(c)}
+            >
+              <Feather name="heart" size={15} color="#B32922" />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      </View>
+    ));
   }
 
   return (
@@ -95,6 +217,21 @@ export default function ActivityScreen() {
         {/* Collections */}
         <View style={s.section}>
           <Text style={s.sectionLabel}>Collections</Text>
+          <TouchableOpacity
+            style={s.collectionRow}
+            activeOpacity={0.75}
+            onPress={() => router.push("/post-history" as any)}
+          >
+            <View style={[s.collectionIcon, { backgroundColor: "rgba(76,41,179,0.08)" }]}>
+              <Feather name="grid" size={19} color={PURPLE} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.collectionTitle}>Post History</Text>
+              <Text style={s.collectionSub}>Everything you've shared, by category</Text>
+            </View>
+            <Feather name="chevron-right" size={18} color={BORDER} />
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={s.collectionRow}
             activeOpacity={0.75}
@@ -129,85 +266,22 @@ export default function ActivityScreen() {
         {/* History */}
         <View style={s.section}>
           <Text style={s.sectionLabel}>History</Text>
-          <View style={s.tabs}>
-            <TouchableOpacity
-              style={[s.tab, tab === "liked" && s.tabActive]}
-              activeOpacity={0.8}
-              onPress={() => setTab("liked")}
-            >
-              <Feather name="heart" size={14} color={tab === "liked" ? "#FFFFFF" : BORDER} />
-              <Text style={[s.tabText, tab === "liked" && s.tabTextActive]}>
-                Liked ({likedPosts.length})
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[s.tab, tab === "saved" && s.tabActive]}
-              activeOpacity={0.8}
-              onPress={() => setTab("saved")}
-            >
-              <Feather name="bookmark" size={14} color={tab === "saved" ? "#FFFFFF" : BORDER} />
-              <Text style={[s.tabText, tab === "saved" && s.tabTextActive]}>
-                Saved ({savedPosts.length})
-              </Text>
-            </TouchableOpacity>
-          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={s.tabs}
+          >
+            <TabButton icon="heart" label={`Liked (${likedPosts.length})`} active={tab === "liked"} onPress={() => setTab("liked")} />
+            <TabButton icon="bookmark" label={`Saved (${savedPosts.length})`} active={tab === "saved"} onPress={() => setTab("saved")} />
+            <TabButton icon="message-circle" label={`Comments (${myComments.length})`} active={tab === "comments"} onPress={() => setTab("comments")} />
+            <TabButton icon="heart" label={`Liked comments (${likedComments.length})`} active={tab === "likedComments"} onPress={() => setTab("likedComments")} />
+          </ScrollView>
 
-          {posts.length === 0 ? (
-            <View style={s.empty}>
-              <Feather
-                name={tab === "liked" ? "heart" : "bookmark"}
-                size={26}
-                color={BORDER}
-                style={{ opacity: 0.25 }}
-              />
-              <Text style={s.emptyText}>
-                {tab === "liked"
-                  ? "No liked posts yet. Tap the heart on posts you love."
-                  : "No saved posts yet. Tap the bookmark to save posts for later."}
-              </Text>
-            </View>
-          ) : (
-            posts.map((post, index) => (
-              <TouchableOpacity
-                key={post.id}
-                style={s.postRow}
-                activeOpacity={0.75}
-                onPress={() => setViewerIndex(index)}
-              >
-                {post.couplePhotoUrl ? (
-                  <Image source={coupleImage(post.couplePhotoUrl)!} style={s.postAvatar} />
-                ) : (
-                  <View style={s.postAvatarFallback}>
-                    <Text style={s.postInitials}>
-                      {(post.coupleNames[0][0] + post.coupleNames[1][0]).toUpperCase()}
-                    </Text>
-                  </View>
-                )}
-                <View style={{ flex: 1 }}>
-                  <Text style={s.postAuthor}>
-                    {post.coupleNames[0]} & {post.coupleNames[1]}
-                  </Text>
-                  <Text style={s.postContent} numberOfLines={2}>
-                    {post.content}
-                  </Text>
-                  {post.venue ? (
-                    <View style={s.venueRow}>
-                      <Feather name="map-pin" size={11} color={BORDER} />
-                      <Text style={s.venueText}>{post.venue}</Text>
-                    </View>
-                  ) : null}
-                </View>
-                <TouchableOpacity
-                  style={s.removeBtn}
-                  activeOpacity={0.7}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  onPress={() => handleRemove(post.id)}
-                >
-                  <Feather name="x" size={16} color={BORDER} />
-                </TouchableOpacity>
-              </TouchableOpacity>
-            ))
-          )}
+          {tab === "liked" || tab === "saved"
+            ? renderGrid(gridPosts)
+            : tab === "comments"
+              ? renderComments(myComments, false)
+              : renderComments(likedComments, true)}
         </View>
       </ScrollView>
 
@@ -255,9 +329,30 @@ export default function ActivityScreen() {
         onClose={() => setCommentsPost(null)}
         comments={commentsPost ? postComments[commentsPost.id] ?? [] : []}
         coupleNames={commentsPost?.title ?? ""}
-        onAdd={(text) => commentsPost && addPostComment(commentsPost.id, text)}
+        onAdd={(text) => commentsPost && addPostComment(commentsPost.id, text, commentsPost.title)}
+        isLiked={isCommentLiked}
+        onToggleLike={(c) => toggleCommentLike(commentToRef(c))}
       />
     </View>
+  );
+}
+
+function TabButton({
+  icon,
+  label,
+  active,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof Feather>["name"];
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity style={[s.tab, active && s.tabActive]} activeOpacity={0.8} onPress={onPress}>
+      <Feather name={icon} size={14} color={active ? "#FFFFFF" : BORDER} />
+      <Text style={[s.tabText, active && s.tabTextActive]}>{label}</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -301,9 +396,8 @@ const s = StyleSheet.create({
     marginTop: 2,
   },
 
-  tabs: { flexDirection: "row", gap: 10, marginBottom: 16 },
+  tabs: { flexDirection: "row", gap: 8, marginBottom: 16, paddingRight: 8 },
   tab: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -311,7 +405,8 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 10,
-    paddingVertical: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
   },
   tabActive: { backgroundColor: PURPLE, borderColor: PURPLE },
   tabText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: BORDER },
@@ -327,39 +422,57 @@ const s = StyleSheet.create({
     lineHeight: 19,
   },
 
-  postRow: {
-    flexDirection: "row",
-    gap: 12,
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 3 },
+  cell: {
+    borderRadius: 6,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#F2F2F5",
+  },
+  cellImg: { width: "100%", height: "100%" },
+  cellFallback: { flex: 1, alignItems: "center", justifyContent: "center" },
+  cellEmoji: { fontSize: 26 },
+  cellBadge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  commentCard: {
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 14,
-    padding: 12,
+    padding: 14,
     marginBottom: 10,
   },
-  postAvatar: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: BORDER },
-  postAvatarFallback: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "rgba(76,41,179,0.08)",
-  },
-  postInitials: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: PURPLE },
-  postAuthor: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: BORDER },
-  postContent: {
-    fontSize: 13,
+  commentTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  commentAuthor: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: BORDER },
+  commentTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: BORDER, opacity: 0.45 },
+  commentText: {
+    fontSize: 14,
     fontFamily: "Inter_400Regular",
     color: BORDER,
-    opacity: 0.75,
-    marginTop: 2,
-    lineHeight: 18,
+    lineHeight: 20,
+    marginTop: 6,
   },
-  venueRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
-  venueText: { fontSize: 12, fontFamily: "Inter_500Medium", color: BORDER, opacity: 0.7 },
-  removeBtn: {
+  commentMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
+  sourceChip: {
+    borderWidth: 1,
+    borderColor: PURPLE,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  sourceChipText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: PURPLE },
+  commentTarget: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular", color: BORDER, opacity: 0.55 },
+  unlikeBtn: {
     width: 28,
     height: 28,
     borderRadius: 14,
@@ -367,6 +480,5 @@ const s = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: BORDER,
-    backgroundColor: "#FFFFFF",
   },
 });

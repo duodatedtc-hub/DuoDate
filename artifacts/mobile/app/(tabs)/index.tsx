@@ -75,7 +75,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, addRecommendation, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hasVibed, sendVibe } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, addRecommendation, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hasVibed, sendVibe } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
@@ -728,7 +728,20 @@ export default function FeedScreen() {
         onClose={() => setCommentsPost(null)}
         comments={commentsPost ? (postComments[commentsPost.id] ?? []) : []}
         coupleNames={commentsPost ? commentsPost.title : ""}
-        onAdd={(text) => { if (commentsPost) addPostComment(commentsPost.id, text); }}
+        onAdd={(text) => { if (commentsPost) addPostComment(commentsPost.id, text, commentsPost.title); }}
+        isLiked={isCommentLiked}
+        onToggleLike={(c) =>
+          toggleCommentLike({
+            id: c.id,
+            author: c.author,
+            text: c.text,
+            timestamp: c.timestamp,
+            source: "feed",
+            targetId: c.postId,
+            targetTitle: commentsPost?.title ?? "a community post",
+            savedAt: new Date().toISOString(),
+          })
+        }
       />
 
       <PostViewer
