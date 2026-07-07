@@ -120,6 +120,7 @@ export default function ProfileScreen() {
   const [storyReminderVisible, setStoryReminderVisible] = useState(false);
   const [bizVerifyVisible, setBizVerifyVisible] = useState(false);
   const [bizRegInput, setBizRegInput] = useState("");
+  const [bizNameInput, setBizNameInput] = useState("");
   const storyReminderChecked = useRef(false);
 
   // Remind new accounts (business excluded) to fill in their Our Story section
@@ -447,10 +448,18 @@ export default function ProfileScreen() {
   function handleVerifyBusiness() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setBizRegInput(profile?.business?.registrationNumber ?? "");
+    setBizNameInput(profile?.business?.name ?? "");
     setBizVerifyVisible(true);
   }
 
   function submitBusinessVerify() {
+    if (!bizNameInput.trim()) {
+      Alert.alert(
+        "Company name required",
+        "Please enter your company name so we can verify your business.",
+      );
+      return;
+    }
     if (!/^\d{8}$/.test(bizRegInput.trim())) {
       Alert.alert(
         "Registration number required",
@@ -459,8 +468,7 @@ export default function ProfileScreen() {
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const fallbackName = `${profile?.name1 ?? ""}${profile?.name2 ? ` & ${profile.name2}` : ""}`.trim();
-    const name = profile?.business?.name || profile?.accountName || fallbackName || "My Business";
+    const name = bizNameInput.trim();
     updateProfile({
       accountType: "business",
       business: {
@@ -1343,6 +1351,15 @@ export default function ProfileScreen() {
             <View style={s.vibesHandle} />
             <Text style={s.vibesTitle}>Verify your business</Text>
             <Text style={s.vibesSub}>Business accounts unlock the Business Hub, networking, matching and a verified badge. A one-time £25 verification fee applies.</Text>
+            <Text style={s.inputLabel}>Company name</Text>
+            <TextInput
+              style={s.input}
+              value={bizNameInput}
+              onChangeText={setBizNameInput}
+              placeholder="e.g. Bloom Studios Ltd"
+              placeholderTextColor={FAINT}
+              maxLength={60}
+            />
             <Text style={s.inputLabel}>Company registration number</Text>
             <TextInput
               style={s.input}
