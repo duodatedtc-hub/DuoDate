@@ -11,36 +11,43 @@ import {
 } from "react-native";
 import PageHeader from "@/components/PageHeader";
 import { notify } from "@/utils/dialog";
+import { useApp } from "@/context/AppContext";
 
+// `swipe: true` marks features that only pay off while matching is ON (they live
+// in the Discover swipe deck). When a user has matching switched off we push
+// these below the matching-independent perks so the paywall stays relevant.
 const FEATURES = [
-  { icon: "eye", title: "See who likes you", sub: "Instantly reveal every duo who liked your profile" },
-  { icon: "eye", title: "See who viewed you", sub: "Reveal every duo who's been checking out your profile" },
-  { icon: "trending-up", title: "Boost your profile", sub: "Jump to the front of Discover for 30 minutes" },
-  { icon: "zap", title: "Unlimited vibes", sub: "Send as many vibes as you like — free gets 1 a day" },
   { icon: "message-circle", title: "Message any duo", sub: "Start a chat without waiting to match first" },
-  { icon: "rotate-ccw", title: "Rewind your swipes", sub: "Changed your mind? Undo your last swipe" },
-  { icon: "sliders", title: "Advanced filters", sub: "Filter Discover by distance, age, interests and vibe" },
+  { icon: "eye", title: "See who viewed you", sub: "Reveal every duo who's been checking out your profile" },
+  { icon: "user-check", title: "See who's interested", sub: "Reveal every duo following your profile" },
+  { icon: "zap", title: "Unlimited vibes", sub: "Send as many vibes as you like — free gets 1 a day" },
   { icon: "users", title: "Unlimited circles", sub: "Create & join as many circles as you like — free gets 3" },
-  { icon: "heart", title: "Unlimited likes & swipes", sub: "Never run out of couples to connect with" },
+  { icon: "image", title: "Unlimited posts & photos", sub: "Share your story with no weekly or gallery limits" },
+  { icon: "eye", title: "See who likes you", sub: "Instantly reveal every duo who liked your profile", swipe: true },
+  { icon: "trending-up", title: "Boost your profile", sub: "Jump to the front of Discover for 30 minutes", swipe: true },
+  { icon: "rotate-ccw", title: "Rewind your swipes", sub: "Changed your mind? Undo your last swipe", swipe: true },
+  { icon: "sliders", title: "Advanced filters", sub: "Filter Discover by distance, age, interests and vibe", swipe: true },
+  { icon: "heart", title: "Unlimited likes & swipes", sub: "Never run out of couples to connect with", swipe: true },
   { icon: "eye-off", title: "Pause matching", sub: "Take a break — stay hidden from Discover" },
 ];
 
 const COMPARE = [
-  { feature: "Daily swipes", free: "25 / day", premium: "Unlimited" },
-  { feature: "Daily likes", free: "10 / day", premium: "Unlimited" },
-  { feature: "Daily vibes", free: "1 / day", premium: "Unlimited" },
-  { feature: "See who likes you", free: "1 / day", premium: "Unlimited" },
+  { feature: "Message a duo without matching", free: false, premium: true },
   { feature: "See who viewed you", free: false, premium: true },
-  { feature: "Profile boost", free: false, premium: true },
+  { feature: "See who's interested", free: false, premium: true },
+  { feature: "Daily vibes", free: "1 / day", premium: "Unlimited" },
   { feature: "Circles", free: "Up to 3", premium: "Unlimited" },
   { feature: "Daily stories", free: "3 / day", premium: "Unlimited" },
   { feature: "Weekly posts", free: "5 / week", premium: "Unlimited" },
   { feature: "Profile photos", free: "Up to 10", premium: "Unlimited" },
-  { feature: "Message a duo without matching", free: false, premium: true },
-  { feature: "Rewind last swipe", free: false, premium: true },
-  { feature: "Advanced Discover filters", free: false, premium: true },
-  { feature: "Pause matching", free: false, premium: true },
   { feature: "Premium badge", free: false, premium: true },
+  { feature: "Pause matching", free: false, premium: true },
+  { feature: "Daily swipes", free: "25 / day", premium: "Unlimited", swipe: true },
+  { feature: "Daily likes", free: "10 / day", premium: "Unlimited", swipe: true },
+  { feature: "See who likes you", free: "1 / day", premium: "Unlimited", swipe: true },
+  { feature: "Profile boost", free: false, premium: true, swipe: true },
+  { feature: "Rewind last swipe", free: false, premium: true, swipe: true },
+  { feature: "Advanced Discover filters", free: false, premium: true, swipe: true },
 ];
 
 const PLANS = [
@@ -50,6 +57,17 @@ const PLANS = [
 
 export default function PremiumScreen() {
   const [plan, setPlan] = useState("annual");
+  const { matchingEnabled } = useApp();
+  const matchOff = !matchingEnabled;
+
+  // When matching is off, lead with the perks that still work and push the
+  // swipe-only ones to the bottom (stable order within each group).
+  const features = matchOff
+    ? [...FEATURES.filter((f) => !f.swipe), ...FEATURES.filter((f) => f.swipe)]
+    : FEATURES;
+  const compare = matchOff
+    ? [...COMPARE.filter((r) => !r.swipe), ...COMPARE.filter((r) => r.swipe)]
+    : COMPARE;
 
   function handleJoin() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -69,12 +87,31 @@ export default function PremiumScreen() {
             <Feather name="star" size={26} color="#4C29B3" />
           </View>
           <Text style={s.heroTitle}>Unlock everything</Text>
-          <Text style={s.heroSub}>Go further, match faster, and get the most out of every connection.</Text>
+          <Text style={s.heroSub}>
+            {matchOff
+              ? "No swiping? No problem. Premium unlocks a whole social side of DuoDate."
+              : "Go further, match faster, and get the most out of every connection."}
+          </Text>
         </View>
+
+        {/* Matching-off context banner */}
+        {matchOff && (
+          <View style={s.matchBanner}>
+            <View style={s.matchBannerIcon}>
+              <Feather name="eye-off" size={15} color="#4C29B3" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.matchBannerTitle}>Matching is off — and that's fine</Text>
+              <Text style={s.matchBannerSub}>
+                Premium still lets you message any duo, see who viewed you, and go unlimited on vibes, circles & posts.
+              </Text>
+            </View>
+          </View>
+        )}
 
         {/* Features */}
         <View style={s.features}>
-          {FEATURES.map((f) => (
+          {features.map((f) => (
             <View key={f.title} style={s.featureRow}>
               <View style={s.featureIcon}>
                 <Feather name={f.icon as any} size={16} color="#4C29B3" />
@@ -102,7 +139,7 @@ export default function PremiumScreen() {
               </View>
             </View>
           </View>
-          {COMPARE.map((row, i) => (
+          {compare.map((row, i) => (
             <View key={row.feature} style={[s.compareRow, i > 0 && s.compareRowBorder]}>
               <Text style={s.compareFeature}>{row.feature}</Text>
               <View style={s.compareCol}>
@@ -180,6 +217,10 @@ const s = StyleSheet.create({
   heroBadge: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", marginBottom: 4, backgroundColor: "rgba(255,255,255,0.35)" },
   heroTitle: { fontSize: 22, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.5 },
   heroSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", textAlign: "center", lineHeight: 20 },
+  matchBanner: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "rgba(76,41,179,0.06)", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: "#000000" },
+  matchBannerIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(76,41,179,0.12)", alignItems: "center", justifyContent: "center" },
+  matchBannerTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  matchBannerSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginTop: 2, lineHeight: 18 },
   features: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 8, borderWidth: 1, borderColor: "#000000"},
   featureRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10 },
   featureIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(76,41,179,0.1)", alignItems: "center", justifyContent: "center" },

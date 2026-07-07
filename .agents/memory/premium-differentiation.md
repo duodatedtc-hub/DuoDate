@@ -34,6 +34,15 @@ before `rollUsage`, or legacy persisted blobs surface `undefined`/`NaN` in caps.
 **Why:** paying then finding an advertised feature does nothing destroys trust.
 Keep FEATURES/COMPARE in premium.tsx in lockstep with what is truly gated.
 
+**Matching-aware paywall:** premium.tsx tags swipe-only perks with `swipe: true`
+(see-who-likes-you, boost, rewind, filters, unlimited swipes/likes). When
+`matchingEnabled` is false it reorders FEATURES/COMPARE to lead with the
+matching-INDEPENDENT perks (message any duo, who-viewed-you, who's-interested,
+vibes, circles, posts/photos), swaps the hero sub, and shows a "matching is off"
+banner. **Why:** a user who paused matching must still see relevant value or the
+paywall reads as irrelevant. When adding a premium feature, always tag it
+`swipe: true` if it only pays off inside the Discover deck.
+
 # Rewind (undo last swipe) invariants
 
 `AppContext.undoSwipe()` reverts the most recent swipe tracked in `lastSwipe`.
