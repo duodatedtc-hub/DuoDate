@@ -5,7 +5,7 @@
 export const PREFER_NOT = "Prefer not to say";
 
 // Relationship status — couple accounts only.
-export const RELATIONSHIP_STATUSES = ["Married", "Partners", PREFER_NOT];
+export const RELATIONSHIP_STATUSES = ["Married", "Partners"];
 
 // Family / children. Stored verbatim so displays need no extra formatting.
 export const KIDS_OPTIONS = [
