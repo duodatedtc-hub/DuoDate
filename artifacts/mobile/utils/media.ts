@@ -108,3 +108,25 @@ export async function pickMedia(): Promise<PickedMedia | null> {
   const asset = result.assets[0];
   return { uri: persistMedia(asset.uri), kind: toKind(asset) };
 }
+
+/** Pick a single photo (images only) — used for cover/avatar style pickers. */
+export async function pickImage(): Promise<string | null> {
+  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) {
+    Alert.alert(
+      "Library access needed",
+      "Enable photo library access for DuoDate in your device settings to choose a photo.",
+    );
+    return null;
+  }
+
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    quality: 0.8,
+    allowsEditing: true,
+    aspect: [1, 1],
+  });
+
+  if (result.canceled || !result.assets?.length) return null;
+  return persistMedia(result.assets[0].uri);
+}

@@ -409,6 +409,9 @@ export interface MyProfile {
   duoAnswers?: string[];
   profilePhoto?: string;
   coverPhoto?: string;
+  // Up to 2 cover photos for the two circles of the live story icon that
+  // other users see. [left, right]. Frontend-only, persisted locally.
+  storyCovers?: string[];
   interests: string[];
   vibe: string;
   matchTypes: string[];
@@ -1347,12 +1350,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (me.hasProfile && me.profile) {
         const mp = apiToMyProfile(me.profile);
         setProfile((prev) => {
-          // business.links is a frontend-only concept the API doesn't persist
-          // yet — carry it over from local state so hydration doesn't wipe it.
-          const next: MyProfile =
+          // business.links and storyCovers are frontend-only concepts the API
+          // doesn't persist yet — carry them over from local state so hydration
+          // doesn't wipe them.
+          let next: MyProfile =
             mp.business && prev?.business?.links?.length
               ? { ...mp, business: { ...mp.business, links: prev.business.links } }
               : mp;
+          if (prev?.storyCovers?.length) {
+            next = { ...next, storyCovers: prev.storyCovers };
+          }
           AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(next));
           return next;
         });

@@ -41,7 +41,7 @@ import {
 } from "@/data/recommendData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
-import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
+import { captureMedia, pickImage, pickMediaMulti, type PickedMedia } from "@/utils/media";
 import { confirmDialog } from "@/utils/dialog";
 
 type FeedItem =
@@ -75,11 +75,12 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, addRecommendation, profile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hasVibed, sendVibe } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, addRecommendation, profile, updateProfile, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hasVibed, sendVibe } = useApp();
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
   const [myStoryOpen, setMyStoryOpen] = useState(false);
+  const [coverEditorOpen, setCoverEditorOpen] = useState(false);
   const [commentsPost, setCommentsPost] = useState<{ id: string; title: string } | null>(null);
   const likedSet = React.useMemo(() => new Set(postLikes), [postLikes]);
   const savedSet = React.useMemo(() => new Set(postSaves), [postSaves]);
@@ -225,9 +226,6 @@ export default function FeedScreen() {
     (s) => Date.now() - new Date(s.timestamp).getTime() < STORY_TTL_MS,
   );
   const hasStory = liveStory.length > 0;
-  const myInitials = profile
-    ? (profile.name1[0] ?? "Y").toUpperCase() + (profile.name2[0] ?? "P").toUpperCase()
-    : "YP";
 
   async function startCapture() {
     const media = await captureMedia();
@@ -269,6 +267,29 @@ export default function FeedScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (hasStory) setMyStoryOpen(true);
     else postToStory();
+  }
+
+  function openCoverEditor() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setCoverEditorOpen(true);
+  }
+
+  async function pickStoryCover(slot: 0 | 1) {
+    const uri = await pickImage();
+    if (!uri) return;
+    const covers = [...(profile?.storyCovers ?? [])];
+    while (covers.length < 2) covers.push("");
+    covers[slot] = uri;
+    updateProfile({ storyCovers: covers });
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }
+
+  function removeStoryCover(slot: 0 | 1) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const covers = [...(profile?.storyCovers ?? [])];
+    while (covers.length < 2) covers.push("");
+    covers[slot] = "";
+    updateProfile({ storyCovers: covers.some(Boolean) ? covers : [] });
   }
 
   function handleDeletePost(id: string) {
@@ -525,32 +546,42 @@ export default function FeedScreen() {
             style={[ss.myStoryContainer, ss.myStoryPinned]}
             activeOpacity={0.8}
             onPress={handleMyStoryPress}
+            onLongPress={openCoverEditor}
+            delayLongPress={280}
           >
-            {hasStory ? (
-              <View style={[ss.myStoryRing, { borderWidth: 2, borderColor: "#000000"}]}>
-                <View style={ss.myStoryInner}>
-                  {profile?.profilePhoto ? (
-                    <Image source={{ uri: profile.profilePhoto }} style={ss.myStoryAvatarImg} />
-                  ) : (
-                    <View style={ss.myStoryAvatar}>
-                      <Text style={ss.myStoryInitials}>{myInitials}</Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-            ) : (
-              <View style={ss.myStoryRingEmpty}>
-                <View style={ss.myStoryInner}>
-                  {profile?.profilePhoto ? (
-                    <Image source={{ uri: profile.profilePhoto }} style={ss.myStoryAvatarImg} />
-                  ) : (
-                    <View style={ss.myStoryAvatar}>
-                      <Text style={ss.myStoryInitials}>{myInitials}</Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-            )}
+            <View style={ss.myStoryDuo}>
+              {([0, 1] as const).map((i) => {
+                const cover = profile?.storyCovers?.[i];
+                const uri = cover || (i === 0 ? profile?.profilePhoto : undefined);
+                const initial =
+                  i === 0
+                    ? (profile?.name1?.[0] ?? "Y").toUpperCase()
+                    : (profile?.name2?.[0] ?? profile?.name1?.[0] ?? "P").toUpperCase();
+                return (
+                  <View
+                    key={i}
+                    style={[
+                      ss.myStoryCircle,
+                      i === 1 && ss.myStoryCircleRight,
+                      hasStory ? ss.myStoryCircleActive : ss.myStoryCircleEmpty,
+                    ]}
+                  >
+                    {uri ? (
+                      <Image source={{ uri }} style={ss.myStoryCircleImg} />
+                    ) : (
+                      <LinearGradient
+                        colors={i === 0 ? ["#4C29B3", "#34659E"] : ["#34659E", "#4C29B3"]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={ss.myStoryCircleFill}
+                      >
+                        <Text style={ss.myStoryCircleInitial}>{initial}</Text>
+                      </LinearGradient>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
             <View style={ss.myStoryAddBadge}>
               <Feather name="plus" size={12} color="#fff" />
             </View>
@@ -722,6 +753,68 @@ export default function FeedScreen() {
         onClose={() => setMyStoryOpen(false)}
         onDelete={removeStorySegment}
       />
+
+      <Modal
+        visible={coverEditorOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCoverEditorOpen(false)}
+      >
+        <TouchableOpacity
+          style={ss.coverBackdrop}
+          activeOpacity={1}
+          onPress={() => setCoverEditorOpen(false)}
+        />
+        <View style={ss.coverSheet}>
+          <View style={ss.coverHandle} />
+          <Text style={ss.coverTitle}>Story cover photos</Text>
+          <Text style={ss.coverSubtitle}>
+            Pick two photos for your live story icon — this is what other duos see when you post.
+          </Text>
+          <View style={ss.coverSlots}>
+            {([0, 1] as const).map((i) => {
+              const cover = profile?.storyCovers?.[i];
+              return (
+                <View key={i} style={ss.coverSlotWrap}>
+                  <TouchableOpacity
+                    style={ss.coverSlot}
+                    activeOpacity={0.85}
+                    onPress={() => pickStoryCover(i)}
+                  >
+                    {cover ? (
+                      <Image source={{ uri: cover }} style={ss.coverSlotImg} />
+                    ) : (
+                      <View style={ss.coverSlotEmpty}>
+                        <Feather name="plus" size={22} color="#4C29B3" />
+                        <Text style={ss.coverSlotHint}>Add photo</Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                  {cover ? (
+                    <TouchableOpacity
+                      style={ss.coverRemove}
+                      onPress={() => removeStoryCover(i)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    >
+                      <Feather name="x" size={13} color="#fff" />
+                    </TouchableOpacity>
+                  ) : null}
+                  <Text style={ss.coverSlotLabel}>
+                    {i === 0 ? "Left circle" : "Right circle"}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+          <TouchableOpacity
+            style={ss.coverDone}
+            activeOpacity={0.9}
+            onPress={() => setCoverEditorOpen(false)}
+          >
+            <Text style={ss.coverDoneText}>Done</Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
 
       <PostComments
         visible={commentsPost !== null}
@@ -1430,28 +1523,6 @@ const ss = StyleSheet.create({
     paddingLeft: 20, paddingRight: 12, paddingBottom: 4,
     zIndex: 2,
   },
-  myStoryRing: {
-    width: 72, height: 72, borderRadius: 36,
-    alignItems: "center", justifyContent: "center",
-  },
-  myStoryRingEmpty: {
-    width: 72, height: 72, borderRadius: 36,
-    alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: "#000000",
-    borderStyle: "dashed",
-  },
-  myStoryInner: {
-    width: 68, height: 68, borderRadius: 34,
-    alignItems: "center", justifyContent: "center",
-    backgroundColor: "#FFFFFF", overflow: "hidden",
-  },
-  myStoryAvatar: {
-    width: 64, height: 64, borderRadius: 32,
-    alignItems: "center", justifyContent: "center",
-    backgroundColor: "#fff",
-  },
-  myStoryInitials: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#000000" },
-  myStoryAvatarImg: { width: 64, height: 64, borderRadius: 32 },
   myStoryAddBadge: {
     position: "absolute", bottom: 22, right: 6,
     width: 24, height: 24, borderRadius: 12,
@@ -1463,6 +1534,60 @@ const ss = StyleSheet.create({
     fontSize: 11, lineHeight: 14, fontFamily: "Inter_500Medium",
     color: "#000000", textAlign: "center", maxWidth: 76,
   },
+
+  // Two-circle "duo" story icon (mirrors what other users see)
+  myStoryDuo: { flexDirection: "row", alignItems: "center", height: 72 },
+  myStoryCircle: {
+    width: 46, height: 46, borderRadius: 23,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "#FFFFFF", overflow: "hidden",
+  },
+  myStoryCircleRight: { marginLeft: -14 },
+  myStoryCircleActive: { borderWidth: 2, borderColor: "#000000" },
+  myStoryCircleEmpty: { borderWidth: 1, borderColor: "#000000", borderStyle: "dashed" },
+  myStoryCircleImg: { width: "100%", height: "100%" },
+  myStoryCircleFill: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center" },
+  myStoryCircleInitial: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
+
+  // Story cover editor sheet
+  coverBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
+  coverSheet: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    borderWidth: 1, borderColor: "#000000",
+    paddingHorizontal: 22, paddingTop: 10, paddingBottom: 34,
+  },
+  coverHandle: {
+    alignSelf: "center", width: 40, height: 4, borderRadius: 2,
+    backgroundColor: "#00000022", marginBottom: 14,
+  },
+  coverTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  coverSubtitle: {
+    fontSize: 13, lineHeight: 18, fontFamily: "Inter_400Regular",
+    color: "#555555", marginTop: 4, marginBottom: 20,
+  },
+  coverSlots: { flexDirection: "row", justifyContent: "center", gap: 20 },
+  coverSlotWrap: { alignItems: "center", gap: 8 },
+  coverSlot: {
+    width: 128, height: 128, borderRadius: 16, overflow: "hidden",
+    borderWidth: 1, borderColor: "#000000", backgroundColor: "#F5F3FA",
+  },
+  coverSlotImg: { width: "100%", height: "100%" },
+  coverSlotEmpty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6 },
+  coverSlotHint: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#4C29B3" },
+  coverRemove: {
+    position: "absolute", top: -6, right: 4,
+    width: 24, height: 24, borderRadius: 12,
+    backgroundColor: "#000000", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#FFFFFF",
+  },
+  coverSlotLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#000000" },
+  coverDone: {
+    marginTop: 24, height: 50, borderRadius: 14,
+    backgroundColor: "#4C29B3", alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#000000",
+  },
+  coverDoneText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
 
   // Following rail
   followingSection: { paddingBottom: 12, paddingTop: 6, backgroundColor: "#FFFFFF" },
