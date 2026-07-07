@@ -113,6 +113,32 @@ export async function pickMedia(): Promise<PickedMedia | null> {
   return { uri: persistMedia(asset.uri), kind: toKind(asset) };
 }
 
+/** Take a photo with the camera and crop it square — used for avatar pickers. */
+export async function captureImage(): Promise<string | null> {
+  if (Platform.OS === "web") {
+    return pickImage();
+  }
+
+  const perm = await ImagePicker.requestCameraPermissionsAsync();
+  if (!perm.granted) {
+    Alert.alert(
+      "Camera access needed",
+      "Enable camera access for DuoDate in your device settings to take photos.",
+    );
+    return null;
+  }
+
+  const result = await ImagePicker.launchCameraAsync({
+    mediaTypes: ["images"],
+    quality: 0.8,
+    allowsEditing: true,
+    aspect: [1, 1],
+  });
+
+  if (result.canceled || !result.assets?.length) return null;
+  return persistMedia(result.assets[0].uri);
+}
+
 /** Pick a single photo (images only) — used for cover/avatar style pickers. */
 export async function pickImage(): Promise<string | null> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();

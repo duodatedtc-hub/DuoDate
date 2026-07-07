@@ -25,7 +25,7 @@ import { useShare } from "@/context/ShareContext";
 import { useAuth } from "@/context/LocalAuthContext";
 import { MOCK_COUPLES, ALL_INTERESTS } from "@/data/mockData";
 import { coupleImage } from "@/data/imageAssets";
-import { captureMedia, pickMedia, pickMediaMulti } from "@/utils/media";
+import { captureImage, captureMedia, pickImage, pickMediaMulti } from "@/utils/media";
 import { confirmDialog, notify } from "@/utils/dialog";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
 import CaptionComposer, { type ComposerMedia } from "@/components/CaptionComposer";
@@ -374,9 +374,9 @@ export default function ProfileScreen() {
   async function changeProfilePhotoFrom(source: "camera" | "library") {
     setMediaLoading(true);
     try {
-      const media = source === "camera" ? await captureMedia() : await pickMedia();
-      if (media) {
-        updateProfile({ profilePhoto: media.uri });
+      const uri = source === "camera" ? await captureImage() : await pickImage();
+      if (uri) {
+        updateProfile({ profilePhoto: uri });
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
     } finally {
@@ -404,15 +404,15 @@ export default function ProfileScreen() {
   async function changeBusinessLogoFrom(source: "camera" | "library") {
     setMediaLoading(true);
     try {
-      const media = source === "camera" ? await captureMedia() : await pickMedia();
-      if (media) {
+      const uri = source === "camera" ? await captureImage() : await pickImage();
+      if (uri) {
         const base = profile?.business ?? {
           name: profile?.accountName ?? "",
           description: "",
           industry: "",
           verified: false,
         };
-        updateProfile({ business: { ...base, logo: media.uri } });
+        updateProfile({ business: { ...base, logo: uri } });
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
     } finally {
