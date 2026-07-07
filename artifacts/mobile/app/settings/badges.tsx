@@ -54,14 +54,27 @@ function BadgeCard({ badge }: { badge: BadgeDef }) {
 
 export default function BadgesScreen() {
   const c = useColors();
+  const founding = BADGES.find((b) => b.id === "founding");
   const achievements = BADGES.filter((b) => b.category === "achievement");
-  const statuses = BADGES.filter((b) => b.category === "status");
+  const statuses = BADGES.filter((b) => b.category === "status" && b.id !== "founding");
 
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
       <PageHeader title="Badges" subtitle="What each badge means & how to earn it" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.sectionTitle, { color: c.text }]}>Achievement badges</Text>
+        {founding && (
+          <>
+            <Text style={[styles.sectionTitle, { color: c.text }]}>Founder badge</Text>
+            <Text style={[styles.sectionSub, { color: c.mutedForeground }]}>
+              Reserved for the first 500 verified members — once earned, it's yours forever.
+            </Text>
+            <BadgeCard badge={founding} />
+          </>
+        )}
+
+        <Text style={[styles.sectionTitle, styles.sectionSpacer, { color: c.text }]}>
+          Achievement badges
+        </Text>
         <Text style={[styles.sectionSub, { color: c.mutedForeground }]}>
           Earned step by step as your duo grows — from your first post to community legend.
         </Text>
