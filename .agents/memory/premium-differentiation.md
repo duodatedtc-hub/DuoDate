@@ -10,6 +10,12 @@ enforced in code. Do NOT re-add these vaporware features — they were removed
 because nothing gates them: Priority matching, Early experience access, Premium
 safety tools. (Unlimited Circles is now REAL — see below.)
 
+**Profile follow counts are the list entry points:** the Followers count opens
+who-follows-you (premium-gated reveal via handleViewFollowers) and the Following
+count opens who-you-follow (NOT gated — owner's own follows). There is NO
+separate "See who follows you" link. Only "Who viewed your profile" remains as a
+small meta-link. Don't reintroduce a follower CTA link.
+
 **Previewing premium:** Settings has a "Preview Premium" Switch bound to
 `previewPremium` (the manual override = `premiumManual`), NOT `isPremium`
 (effective). Effective premium = `premiumManual || unexpired premiumUntil`, so

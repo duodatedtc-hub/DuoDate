@@ -90,21 +90,35 @@ const styles = StyleSheet.create({
 export function FollowCounts({
   followers,
   following,
+  onFollowers,
+  onFollowing,
 }: {
   followers: string;
   following: string;
+  onFollowers?: () => void;
+  onFollowing?: () => void;
 }) {
   return (
     <View style={countStyles.row}>
-      <View style={countStyles.item}>
+      <TouchableOpacity
+        style={countStyles.item}
+        onPress={onFollowers}
+        activeOpacity={onFollowers ? 0.6 : 1}
+        disabled={!onFollowers}
+      >
         <Text style={countStyles.value}>{followers}</Text>
         <Text style={countStyles.label}>Followers</Text>
-      </View>
+      </TouchableOpacity>
       <View style={countStyles.divider} />
-      <View style={countStyles.item}>
+      <TouchableOpacity
+        style={countStyles.item}
+        onPress={onFollowing}
+        activeOpacity={onFollowing ? 0.6 : 1}
+        disabled={!onFollowing}
+      >
         <Text style={countStyles.value}>{following}</Text>
         <Text style={countStyles.label}>Following</Text>
-      </View>
+      </TouchableOpacity>
     </View>
   );
 }

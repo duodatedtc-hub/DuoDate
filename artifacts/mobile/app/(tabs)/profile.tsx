@@ -118,6 +118,7 @@ export default function ProfileScreen() {
   const [circlesVisible, setCirclesVisible] = useState(false);
   const [badgeModal, setBadgeModal] = useState<string | null>(null);
   const [followersVisible, setFollowersVisible] = useState(false);
+  const [followingVisible, setFollowingVisible] = useState(false);
   const [prefsVisible, setPrefsVisible] = useState(false);
   const [prefsLocation, setPrefsLocation] = useState("");
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
@@ -217,9 +218,15 @@ export default function ProfileScreen() {
     .map((fid) => couples.find((c) => c.id === fid))
     .filter((c): c is (typeof couples)[number] => Boolean(c));
 
+  // Duos this account follows (shown to the owner, never premium-gated).
+  const followingCouples = following
+    .map((fid) => couples.find((c) => c.id === fid))
+    .filter((c): c is (typeof couples)[number] => Boolean(c));
+
   const openCouple = (cid: string) => {
     setVibesVisible(false);
     setFollowersVisible(false);
+    setFollowingVisible(false);
     router.push(`/couple/${cid}` as any);
   };
 
@@ -239,6 +246,11 @@ export default function ProfileScreen() {
       title: "See who's interested",
       message: `${n} ${n === 1 ? "duo is" : "duos are"} interested in your profile. Upgrade to DuoDate Premium to see who's following you.`,
     });
+  }
+
+  function handleViewFollowing() {
+    Haptics.selectionAsync();
+    setFollowingVisible(true);
   }
 
 
@@ -811,17 +823,10 @@ export default function ProfileScreen() {
         <FollowCounts
           followers={formatCount(followerIds.length)}
           following={formatCount(following.length)}
+          onFollowers={handleViewFollowers}
+          onFollowing={handleViewFollowing}
         />
         <View style={s.metaLinks}>
-          <TouchableOpacity
-            style={s.metaLink}
-            onPress={handleViewFollowers}
-            activeOpacity={0.7}
-          >
-            {!isPremium && <Feather name="lock" size={10} color="#4C29B3" />}
-            <Text style={s.metaLinkText}>See who follows you</Text>
-          </TouchableOpacity>
-          <View style={s.metaDot} />
           <TouchableOpacity
             style={s.metaLink}
             onPress={() => {
@@ -1415,6 +1420,48 @@ export default function ProfileScreen() {
                   <View
                     style={[s.vibesAvatar, { backgroundColor: "#fff" }]}
                   >
+                    <Text style={s.vibesAvatarText}>
+                      {c.names[0][0].toUpperCase()}{c.names[1][0].toUpperCase()}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.vibesName}>{c.names[0]} & {c.names[1]}</Text>
+                    <Text style={s.vibesMeta} numberOfLines={1}>{c.vibe}</Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={FAINT} />
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Following (your own follows — always visible to the owner) */}
+      <Modal
+        visible={followingVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setFollowingVisible(false)}
+      >
+        <View style={s.vibesOverlay}>
+          <TouchableOpacity style={s.vibesBackdrop} onPress={() => setFollowingVisible(false)} activeOpacity={1} />
+          <View style={s.vibesSheet}>
+            <View style={s.vibesHandle} />
+            <Text style={s.vibesTitle}>Following</Text>
+            <Text style={s.vibesSub}>
+              {followingCouples.length === 0
+                ? "You're not following any duos yet."
+                : `You're following ${followingCouples.length} ${followingCouples.length === 1 ? "duo" : "duos"}`}
+            </Text>
+            <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
+              {followingCouples.map((c) => (
+                <TouchableOpacity
+                  key={c.id}
+                  style={s.vibesRow}
+                  onPress={() => openCouple(c.id)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[s.vibesAvatar, { backgroundColor: "#fff" }]}>
                     <Text style={s.vibesAvatarText}>
                       {c.names[0][0].toUpperCase()}{c.names[1][0].toUpperCase()}
                     </Text>
