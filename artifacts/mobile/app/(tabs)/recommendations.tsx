@@ -81,6 +81,7 @@ export default function RecommendationsScreen() {
   const {
     recommendations,
     addRecommendation,
+    updateRecommendation,
     toggleRecommendationLike,
     toggleRecommendationSave,
     toggleRecommendationFollow,
@@ -94,8 +95,9 @@ export default function RecommendationsScreen() {
   // Explore feed (full-screen vertical scroll of posts, opened from a tile)
   const [feedOrder, setFeedOrder] = useState<string[] | null>(null);
 
-  // Add modal
+  // Add / edit modal (editId set = editing an existing recommendation)
   const [formOpen, setFormOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
   const [fVenue, setFVenue] = useState("");
   const [fCategory, setFCategory] = useState<RecommendCategory>("Restaurants");
   const [fLocation, setFLocation] = useState("");
@@ -154,6 +156,7 @@ export default function RecommendationsScreen() {
   });
 
   function openForm() {
+    setEditId(null);
     setFVenue("");
     setFCategory("Restaurants");
     setFLocation("");
@@ -163,6 +166,24 @@ export default function RecommendationsScreen() {
     setFTags({});
     setFMedia([]);
     setFormOpen(true);
+  }
+
+  function openEdit(r: Recommendation) {
+    setEditId(r.id);
+    setFVenue(r.venueName);
+    setFCategory(r.category);
+    setFLocation(r.location);
+    setFDesc(r.description);
+    setFPrice(r.priceRange);
+    setFSuitable(r.suitableFor);
+    setFTags(r.tags ?? {});
+    setFMedia((r.media ?? []).map((m) => ({ uri: m.uri, kind: m.kind })));
+    setFormOpen(true);
+  }
+
+  function closeForm() {
+    setFormOpen(false);
+    setEditId(null);
   }
 
   async function addMedia(fromCamera: boolean) {
@@ -188,7 +209,7 @@ export default function RecommendationsScreen() {
       notify("Add a description", "Tell others why you recommend it.");
       return;
     }
-    addRecommendation({
+    const payload = {
       venueName: fVenue,
       category: fCategory,
       location: fLocation,
@@ -197,9 +218,16 @@ export default function RecommendationsScreen() {
       priceRange: fPrice,
       suitableFor: fSuitable,
       tags: fTags,
-    });
-    setFormOpen(false);
-    notify("Recommendation shared 🎉", "Thanks for helping other duos discover great places.");
+    };
+    if (editId) {
+      updateRecommendation(editId, payload);
+      closeForm();
+      notify("Recommendation updated", "Your changes are now live.");
+    } else {
+      addRecommendation(payload);
+      closeForm();
+      notify("Recommendation shared 🎉", "Thanks for helping other duos discover great places.");
+    }
   }
 
   function submitComment() {
@@ -451,6 +479,7 @@ export default function RecommendationsScreen() {
                 notify("Added to bucket list", `"Visit ${r.venueName}" is now on your list.`);
               }}
               onAuthor={() => openAuthor(r.author)}
+              onEdit={() => openEdit(r)}
             />
           )}
         />
@@ -492,11 +521,13 @@ export default function RecommendationsScreen() {
       </TouchableOpacity>
 
       {/* Add modal */}
-      <Modal visible={formOpen} animationType="slide" transparent onRequestClose={() => setFormOpen(false)}>
+      <Modal visible={formOpen} animationType="slide" transparent onRequestClose={closeForm}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
             <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>Interests &amp; Recommendations</Text>
+            <Text style={styles.sheetTitle}>
+              {editId ? "Edit recommendation" : "Interests & Recommendations"}
+            </Text>
             {isBusiness ? <Text style={styles.sheetSub}>Business posts appear as sponsored.</Text> : null}
             <ScrollView showsVerticalScrollIndicator={false}>
               <Text style={styles.inputLabel}>Name</Text>
@@ -623,11 +654,11 @@ export default function RecommendationsScreen() {
             </ScrollView>
 
             <View style={styles.sheetActions}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setFormOpen(false)} activeOpacity={0.8}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={closeForm} activeOpacity={0.8}>
                 <Text style={styles.cancelBtnText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.saveBtn} onPress={save} activeOpacity={0.9}>
-                <Text style={styles.saveBtnText}>Share</Text>
+                <Text style={styles.saveBtnText}>{editId ? "Save changes" : "Share"}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -684,6 +715,7 @@ function RecFeedCard({
   onFollow,
   onBucket,
   onAuthor,
+  onEdit,
 }: {
   r: Recommendation;
   height: number;
@@ -696,6 +728,7 @@ function RecFeedCard({
   onFollow: () => void;
   onBucket: () => void;
   onAuthor: () => void;
+  onEdit: () => void;
 }) {
   const meta = recommendCategoryMeta(r.category);
   const media = r.media ?? [];
@@ -761,6 +794,7 @@ function RecFeedCard({
 
       {/* Right rail */}
       <View style={[rf.rail, { bottom: bottomInset + 150 }]}>
+        {isMine ? <FeedRailButton icon="edit-2" label="Edit" onPress={onEdit} /> : null}
         <FeedRailButton icon="heart" label={`${r.likes}`} active={r.likedByMe} activeColor="#FF4D6D" onPress={onLike} />
         <FeedRailButton icon="message-circle" label={`${r.comments.length}`} onPress={onComment} />
         <FeedRailButton icon="bookmark" label={`${r.saves}`} active={r.savedByMe} activeColor="#FFD36B" onPress={onSave} />

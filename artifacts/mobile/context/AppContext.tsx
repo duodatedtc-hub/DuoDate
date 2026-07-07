@@ -755,6 +755,19 @@ interface AppContextType {
     suitableFor: SuitableFor[];
     tags?: RecommendTags;
   }) => void;
+  updateRecommendation: (
+    id: string,
+    patch: {
+      venueName: string;
+      category: RecommendCategory;
+      location: string;
+      description: string;
+      media?: BucketMedia[];
+      priceRange?: PriceRange;
+      suitableFor: SuitableFor[];
+      tags?: RecommendTags;
+    },
+  ) => void;
   toggleRecommendationLike: (id: string) => void;
   toggleRecommendationSave: (id: string) => void;
   toggleRecommendationFollow: (id: string) => void;
@@ -2569,6 +2582,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  function updateRecommendation(
+    id: string,
+    patch: {
+      venueName: string;
+      category: RecommendCategory;
+      location: string;
+      description: string;
+      media?: BucketMedia[];
+      priceRange?: PriceRange;
+      suitableFor: SuitableFor[];
+      tags?: RecommendTags;
+    },
+  ) {
+    setRecommendations((prev) => {
+      const updated = prev.map((r) =>
+        r.id === id && r.author.id === "me"
+          ? {
+              ...r,
+              venueName: patch.venueName.trim(),
+              category: patch.category,
+              location: patch.location.trim(),
+              description: patch.description.trim(),
+              media: patch.media?.length ? patch.media : undefined,
+              priceRange: patch.priceRange,
+              suitableFor: patch.suitableFor,
+              tags: patch.tags ?? {},
+            }
+          : r,
+      );
+      persistRecommendations(updated);
+      return updated;
+    });
+  }
+
   function toggleRecommendationLike(id: string) {
     setRecommendations((prev) => {
       const updated = prev.map((r) =>
@@ -3462,6 +3509,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         dismissWeekendFree,
         recommendations,
         addRecommendation,
+        updateRecommendation,
         toggleRecommendationLike,
         toggleRecommendationSave,
         toggleRecommendationFollow,
