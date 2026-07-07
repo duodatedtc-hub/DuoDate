@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
+import { useShare } from "@/context/ShareContext";
 import type { FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 
@@ -32,7 +33,29 @@ export default function ShareSheet({ post, onClose }: ShareSheetProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { matches, couples, addStorySegment, addStoryCard, sendMessage, recordPostShare } = useApp();
+  const { shareContent } = useShare();
   const coupleById = React.useMemo(() => new Map(couples.map((c) => [c.id, c])), [couples]);
+
+  // Share externally (native sheet) with a watermarked image + brand tagline.
+  function shareExternally(p: FeedPost) {
+    const creator = `${p.coupleNames[0]} & ${p.coupleNames[1]}`;
+    const imageSource =
+      p.mediaUrl && p.mediaKind === "image"
+        ? mediaImage(p.mediaUrl)
+        : !p.mediaUrl
+          ? coupleImage(p.couplePhotoUrl)
+          : undefined; // video → text-only share
+    shareContent({
+      type: "post",
+      title: p.venue,
+      body: p.content,
+      creator,
+      imageSource: imageSource ?? null,
+    });
+    recordPostShare(p.id);
+    onClose();
+    Haptics.selectionAsync();
+  }
 
   function repostToStory(p: FeedPost) {
     const mention = `@${p.coupleNames[0]} & ${p.coupleNames[1]}`;
@@ -103,6 +126,21 @@ export default function ShareSheet({ post, onClose }: ShareSheetProps) {
             <View style={{ flex: 1 }}>
               <Text style={styles.shareStoryTitle}>Repost to your Story</Text>
               <Text style={styles.shareStoryDesc}>Auto-credits the original duo · live 24h</Text>
+            </View>
+            <Feather name="chevron-right" size={18} color="#000" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.shareStoryRow}
+            activeOpacity={0.8}
+            onPress={() => post && shareExternally(post)}
+          >
+            <View style={styles.shareStoryIcon}>
+              <Feather name="share-2" size={20} color="#4C29B3" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.shareStoryTitle}>Share to other apps</Text>
+              <Text style={styles.shareStoryDesc}>Instagram, WhatsApp, X … · DuoDate watermark added</Text>
             </View>
             <Feather name="chevron-right" size={18} color="#000" />
           </TouchableOpacity>

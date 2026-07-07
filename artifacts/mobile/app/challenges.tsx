@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
+import { useShare } from "@/context/ShareContext";
 import {
   challengeCategoryMeta,
   DIFFICULTY_COLORS,
@@ -45,6 +46,7 @@ function timeAgo(iso: string): string {
 
 export default function ChallengesScreen() {
   const insets = useSafeAreaInsets();
+  const { shareContent } = useShare();
   const {
     weeklyChallenge,
     challengeCompletions,
@@ -181,6 +183,19 @@ export default function ChallengesScreen() {
               <Text style={styles.heroLabel}>THIS WEEK'S CHALLENGE</Text>
               <Text style={styles.heroTitle}>{weeklyChallenge.title}</Text>
             </View>
+            <TouchableOpacity
+              style={styles.heroShareBtn}
+              onPress={() =>
+                shareContent({
+                  type: "challenge",
+                  title: `${weeklyChallenge.emoji} ${weeklyChallenge.title}`,
+                  body: `This week's DuoDate challenge: ${weeklyChallenge.description}`,
+                })
+              }
+              activeOpacity={0.7}
+            >
+              <Feather name="share-2" size={18} color={PURPLE} />
+            </TouchableOpacity>
           </View>
 
           <Text style={styles.heroDesc}>{weeklyChallenge.description}</Text>
@@ -460,6 +475,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#F7F4FF",
   },
   heroTopRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  heroShareBtn: {
+    width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#000000", backgroundColor: "rgba(76,41,179,0.06)",
+  },
   emojiWrap: {
     width: 54,
     height: 54,

@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
+import { useShare } from "@/context/ShareContext";
 import {
   PRICE_OPTIONS,
   RECOMMEND_CATEGORIES,
@@ -89,6 +90,20 @@ export default function RecommendationsScreen() {
     recommendationToBucketList,
     profile,
   } = useApp();
+  const { shareContent } = useShare();
+
+  function shareRecommendation(r: Recommendation) {
+    const photo = r.media?.find((m) => m.kind === "image");
+    shareContent({
+      type: "recommendation",
+      title: `${r.venueName} · ${r.location}`,
+      body: r.description,
+      creator: r.author.name,
+      imageSource: photo
+        ? recommendImage(photo.uri) ?? { uri: photo.uri }
+        : null,
+    });
+  }
 
   const [catFilter, setCatFilter] = useState<"all" | RecommendCategory>("all");
 
@@ -480,6 +495,7 @@ export default function RecommendationsScreen() {
               }}
               onAuthor={() => openAuthor(r.author)}
               onEdit={() => openEdit(r)}
+              onShare={() => shareRecommendation(r)}
             />
           )}
         />
@@ -723,6 +739,7 @@ function RecFeedCard({
   onBucket,
   onAuthor,
   onEdit,
+  onShare,
 }: {
   r: Recommendation;
   height: number;
@@ -736,6 +753,7 @@ function RecFeedCard({
   onBucket: () => void;
   onAuthor: () => void;
   onEdit: () => void;
+  onShare: () => void;
 }) {
   const meta = recommendCategoryMeta(r.category);
   const media = r.media ?? [];
@@ -805,6 +823,7 @@ function RecFeedCard({
         <FeedRailButton icon="heart" label={`${r.likes}`} active={r.likedByMe} activeColor="#FF4D6D" onPress={onLike} />
         <FeedRailButton icon="message-circle" label={`${r.comments.length}`} onPress={onComment} />
         <FeedRailButton icon="bookmark" label={`${r.saves}`} active={r.savedByMe} activeColor="#FFD36B" onPress={onSave} />
+        <FeedRailButton icon="share-2" label="Share" onPress={onShare} />
         <FeedRailButton icon="plus-circle" label="Bucket" onPress={onBucket} />
       </View>
 

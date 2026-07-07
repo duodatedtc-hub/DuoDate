@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp, type MyProfile } from "@/context/AppContext";
+import { useShare } from "@/context/ShareContext";
 import type { Couple } from "@/data/mockData";
 import { confirmDialog } from "@/utils/dialog";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
@@ -165,6 +166,7 @@ export default function CoupleDetailScreen() {
     isFollowing, followCouple, unfollowCouple, sendVibe, blockCouple, reportCouple,
     hasVibed, removeVibe,
   } = useApp();
+  const { shareContent } = useShare();
   const [vibeSheetVisible, setVibeSheetVisible] = useState(false);
   const [badgeModalId, setBadgeModalId] = useState<string | null>(null);
   const [reportVisible, setReportVisible] = useState(false);
@@ -387,6 +389,19 @@ export default function CoupleDetailScreen() {
     else followCouple(id ?? "");
   }
 
+  function handleShareProfile() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    shareContent({
+      type: "profile",
+      title: `${accountTitle} on DuoDate`,
+      body:
+        couple!.bio?.trim() ||
+        `${accountLabel} in ${couple!.location ?? "South London"} — connect with us on DuoDate.`,
+      creator: showMemberNames ? memberNames : accountTitle,
+      imageSource: coverSrc,
+    });
+  }
+
   function handleVibeSend(vibeId: string) {
     sendVibe(id ?? "", vibeId);
     setVibeSheetVisible(false);
@@ -443,6 +458,9 @@ export default function CoupleDetailScreen() {
             <Feather name="arrow-left" size={20} color="#000" />
           </TouchableOpacity>
           <View style={s.topActions}>
+            <TouchableOpacity style={s.iconBtn} onPress={handleShareProfile} activeOpacity={0.7}>
+              <Feather name="share-2" size={18} color="#000" />
+            </TouchableOpacity>
             {isMatch && (
               <TouchableOpacity style={s.iconBtn} onPress={handleUnmatch} activeOpacity={0.7}>
                 <Feather name="user-x" size={18} color="#000" />

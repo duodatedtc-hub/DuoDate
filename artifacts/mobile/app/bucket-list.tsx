@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
+import { useShare } from "@/context/ShareContext";
 import {
   BUCKET_CATEGORIES,
   bucketCategoryMeta,
@@ -48,7 +49,25 @@ export default function BucketListScreen() {
     reopenBucketItem,
     addUserPost,
     addStorySegment,
+    profile,
   } = useApp();
+  const { shareContent } = useShare();
+
+  function shareCompletedItem(item: BucketListItem) {
+    const creator = profile
+      ? profile.name2
+        ? `${profile.name1} & ${profile.name2}`
+        : profile.name1
+      : undefined;
+    const photo = item.media?.find((m) => m.kind === "image");
+    shareContent({
+      type: "bucket",
+      title: `✅ ${item.title}`,
+      body: `Another one ticked off our DuoDate bucket list!${item.notes ? ` ${item.notes}` : ""}`,
+      creator,
+      imageSource: photo ? { uri: photo.uri } : null,
+    });
+  }
 
   const [filter, setFilter] = useState<"All" | BucketCategory>("All");
 
@@ -341,6 +360,15 @@ export default function BucketListScreen() {
                         {meta.key} · Completed {formatDate(item.completedDate)}
                       </Text>
                     </View>
+                    {item.visibility === "public" ? (
+                      <TouchableOpacity
+                        onPress={() => shareCompletedItem(item)}
+                        style={styles.visBtn}
+                        activeOpacity={0.7}
+                      >
+                        <Feather name="share-2" size={14} color={PURPLE} />
+                      </TouchableOpacity>
+                    ) : null}
                     <TouchableOpacity
                       onPress={() => reopenBucketItem(item.id)}
                       style={styles.visBtn}

@@ -22,6 +22,7 @@ import {
   type Couple,
 } from "@/data/mockData";
 import { hashPassword, passwordFingerprint, verifyPassword, type StoredCredential } from "@/utils/auth";
+import type { ShareContentType } from "@/utils/externalShare";
 import { useAuth } from "@/context/LocalAuthContext";
 import type { BusinessLink } from "@/constants/businessLinks";
 import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
@@ -294,6 +295,7 @@ const STORAGE_KEYS = {
   LIKED_COMMENTS:"@duodate:likedComments",
   MY_COMMENTS:   "@duodate:myComments",
   POST_SHARES:   "@duodate:postShares",
+  SHARE_STATS:   "@duodate:shareStats",
   CREDENTIALS:   "@duodate:credentials",
   PASSWORD_FPS:  "@duodate:passwordFingerprints",
   USAGE:         "@duodate:usage",
@@ -422,6 +424,11 @@ export interface MyProfile {
   coupleLevel: number;
   accountType: AccountType;
   availability: string[];
+}
+
+export interface ShareStats {
+  total: number;
+  byType: Partial<Record<ShareContentType, number>>;
 }
 
 export interface HouseMessage {
@@ -582,6 +589,9 @@ interface AppContextType {
   isCommentLiked: (id: string) => boolean;
   postShares: Record<string, number>;
   recordPostShare: (postId: string) => void;
+  // External sharing analytics
+  shareStats: ShareStats;
+  recordExternalShare: (type: ShareContentType) => void;
   // Follow system
   following: string[];
   isFollowing: (coupleId: string) => boolean;
@@ -978,6 +988,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [likedComments, setLikedComments] = useState<CommentRef[]>([]);
   const [myComments, setMyComments] = useState<CommentRef[]>([]);
   const [postShares, setPostShares] = useState<Record<string, number>>({});
+  const [shareStats, setShareStats] = useState<ShareStats>({ total: 0, byType: {} });
   const [usage, setUsage] = useState<Usage>(freshUsage());
   // Synchronous mirror of `usage` so back-to-back limit checks (e.g. rapid taps)
   // read the freshest counts and stay atomic — React state alone lags a tick.
@@ -1116,6 +1127,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (postLikesStr) setPostLikes(JSON.parse(postLikesStr));
       if (postSavesStr) setPostSaves(JSON.parse(postSavesStr));
       if (postSharesStr) setPostShares(JSON.parse(postSharesStr));
+      const shareStatsStr = await AsyncStorage.getItem(STORAGE_KEYS.SHARE_STATS);
+      if (shareStatsStr) setShareStats(JSON.parse(shareStatsStr));
 
       const [sentVibesStr, receivedVibesStr, earnedBadgesStr, blockedStr, removedFollowersStr] =
         await Promise.all([
@@ -2137,6 +2150,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setPostShares((prev) => {
       const updated = { ...prev, [postId]: (prev[postId] ?? 0) + 1 };
       AsyncStorage.setItem(STORAGE_KEYS.POST_SHARES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  // Track an external (native share sheet) share for growth analytics.
+  function recordExternalShare(type: ShareContentType) {
+    setShareStats((prev) => {
+      const updated: ShareStats = {
+        total: prev.total + 1,
+        byType: { ...prev.byType, [type]: (prev.byType[type] ?? 0) + 1 },
+      };
+      AsyncStorage.setItem(STORAGE_KEYS.SHARE_STATS, JSON.stringify(updated));
       return updated;
     });
   }
@@ -3499,6 +3524,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         togglePostSave,
         postShares,
         recordPostShare,
+        shareStats,
+        recordExternalShare,
         addStoryCard,
         isPremium,
         premiumUntil,

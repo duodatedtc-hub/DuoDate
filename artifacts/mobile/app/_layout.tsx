@@ -21,6 +21,7 @@ import AccountChatButton from "@/components/AccountChatButton";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
 import FounderCelebration from "@/components/FounderCelebration";
 import { AppProvider, useApp } from "@/context/AppContext";
+import { ShareProvider } from "@/context/ShareContext";
 import { LocalAuthProvider, useAuth } from "@/context/LocalAuthContext";
 
 SplashScreen.preventAutoHideAsync();
@@ -179,9 +180,11 @@ export default function RootLayout() {
         <LocalAuthProvider>
           <QueryClientProvider client={queryClient}>
             <AppProvider>
-              <GestureHandlerRootView style={{ flex: 1 }}>
-                <RootLayoutNav />
-              </GestureHandlerRootView>
+              <ShareProvider>
+                <GestureHandlerRootView style={{ flex: 1 }}>
+                  <RootLayoutNav />
+                </GestureHandlerRootView>
+              </ShareProvider>
             </AppProvider>
           </QueryClientProvider>
         </LocalAuthProvider>

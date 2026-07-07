@@ -17,6 +17,7 @@ import { useLocalSearchParams } from "expo-router";
 import PageHeader from "@/components/PageHeader";
 import MediaView from "@/components/MediaView";
 import { useApp } from "@/context/AppContext";
+import { useShare } from "@/context/ShareContext";
 import { passportForCouple, type PassportEntry } from "@/data/bucketData";
 import { confirmDialog } from "@/utils/dialog";
 
@@ -42,7 +43,24 @@ export default function PassportScreen() {
   const params = useLocalSearchParams<{ coupleId?: string; name?: string; count?: string }>();
   const isVisitor = !!params.coupleId && params.coupleId !== "me";
   const visitorName = params.name?.trim() || "";
-  const { passport: ownPassport, updatePassportEntry, togglePassportHidden, removePassportEntry } = useApp();
+  const { passport: ownPassport, updatePassportEntry, togglePassportHidden, removePassportEntry, profile } = useApp();
+  const { shareContent } = useShare();
+
+  function sharePassportEntry(entry: PassportEntry) {
+    const creator = profile
+      ? profile.name2
+        ? `${profile.name1} & ${profile.name2}`
+        : profile.name1
+      : undefined;
+    const photo = entry.media?.find((m) => m.kind === "image");
+    shareContent({
+      type: "passport",
+      title: `${entry.emoji} ${entry.name}`,
+      body: `A new stamp in our DuoDate Passport${entry.location ? ` · ${entry.location}` : ""}`,
+      creator,
+      imageSource: photo ? { uri: photo.uri } : null,
+    });
+  }
 
   const passport = useMemo(
     () =>
@@ -224,6 +242,15 @@ export default function PassportScreen() {
                       <Text style={styles.detailMeta}>📍 {detail.location}</Text>
                     ) : null}
                   </View>
+                  {!detail.hidden ? (
+                    <TouchableOpacity
+                      style={styles.detailShareBtn}
+                      onPress={() => sharePassportEntry(detail)}
+                      activeOpacity={0.7}
+                    >
+                      <Feather name="share-2" size={18} color={PURPLE} />
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
 
                 {detail.media && detail.media.length > 0 ? (
@@ -420,6 +447,10 @@ const styles = StyleSheet.create({
   },
   sheetHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "#ddd", marginBottom: 12 },
   detailHead: { flexDirection: "row", alignItems: "center", gap: 14 },
+  detailShareBtn: {
+    width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#000000", backgroundColor: "rgba(76,41,179,0.06)",
+  },
   detailEmoji: { fontSize: 44 },
   detailName: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#000" },
   detailMeta: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.6)", marginTop: 2 },

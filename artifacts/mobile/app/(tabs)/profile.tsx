@@ -11,7 +11,6 @@ import {
   Modal,
   Platform,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -21,6 +20,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
+import { useShare } from "@/context/ShareContext";
 import { useAuth } from "@/context/LocalAuthContext";
 import { MOCK_COUPLES, ALL_INTERESTS } from "@/data/mockData";
 import { coupleImage } from "@/data/imageAssets";
@@ -109,6 +109,7 @@ export default function ProfileScreen() {
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
     bookings, setMatchingInterests, businessPosts,
   } = useApp();
+  const { shareContent } = useShare();
   const router = useRouter();
   const { signOut } = useAuth();
   const [mediaLoading, setMediaLoading] = useState(false);
@@ -557,15 +558,18 @@ export default function ProfileScreen() {
     }
   }
 
-  async function handleShare() {
+  function handleShare() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    try {
-      await Share.share({
-        message: `${profile!.name1} & ${profile!.name2} are on DuoDate — the premium app where couples meet other couples for double dates, social experiences and networking. Join us!`,
-      });
-    } catch (_) {
-      // user dismissed the share sheet
-    }
+    const creator = profile!.name2
+      ? `${profile!.name1} & ${profile!.name2}`
+      : profile!.name1;
+    shareContent({
+      type: "profile",
+      title: `${creator} on DuoDate`,
+      body: "Meet other couples for double dates, social experiences and networking.",
+      creator,
+      imageSource: profile!.profilePhoto ? { uri: profile!.profilePhoto } : null,
+    });
   }
 
   function handleReset() {

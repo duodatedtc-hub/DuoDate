@@ -1,0 +1,42 @@
+### **Prompt: Share DuoDate Content to External Platforms**
+
+Implement native content sharing throughout DuoDate, allowing users to share public photos, videos, stories, profile posts, recommendations, achievements, Passport entries, Bucket List completions, and Weekly Challenges to external platforms.
+
+Supported platforms should include:
+
+* Instagram (Feed & Stories)
+* Facebook
+* X
+* TikTok
+* Snapchat
+* WhatsApp
+* Messenger
+* Telegram
+* LinkedIn
+* Email
+* SMS
+* Copy Link
+* Any additional platforms supported by the device's native share sheet
+
+When content is shared externally:
+
+* Automatically generate a share-ready version of the content.
+* Apply a subtle, professional **DuoDate watermark** (logo + "DuoDate") similar in style to how TikTok brands shared videos.
+* Position the watermark in the bottom corner with a slight transparent background so it remains visible without obstructing the content.
+* Include the creator's DuoDate username or Couple/Duo/Group name (where appropriate) alongside the watermark.
+* Ensure the watermark cannot be cropped out easily by placing it dynamically within the safe viewing area.
+* Preserve the original image/video quality and aspect ratio.
+* For videos, the watermark should remain visible for the entire duration.
+* For images, the watermark should be permanently embedded in the exported version only; the original content within DuoDate should remain unchanged.
+
+Include an optional share message such as:
+
+**"Shared from DuoDate – Connect. Socialise. Experience. Together."**
+
+where supported by the destination platform.
+
+Respect all privacy settings by allowing only content marked as public or shareable to be shared externally. Private content must never be shareable outside DuoDate.
+
+Track analytics for shared content, including total shares and destination platforms, to help measure engagement and growth.
+
+**Goal:** Make sharing DuoDate content effortless while increasing brand awareness through tasteful, consistent DuoDate branding on all externally shared content.
