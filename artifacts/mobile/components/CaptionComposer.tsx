@@ -3,8 +3,11 @@ import { Image } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useState } from "react";
 import {
+  Dimensions,
   KeyboardAvoidingView,
   Modal,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -17,10 +20,17 @@ import {
 
 export type ComposerMedia = { uri: string; kind: "image" | "video" };
 
+const SCREEN = Dimensions.get("window");
+const H_PADDING = 20;
+const PAGE_W = SCREEN.width - H_PADDING * 2;
+const MEDIA_H = Math.min(Math.round(SCREEN.height * 0.42), 380);
+
 /**
  * Shared caption editor used when uploading to the profile grid and when
- * editing an existing post/photo caption. Supports line breaks, emoji, and
- * @mentions / #hashtags (entered as plain text and highlighted where shown).
+ * editing an existing post/photo caption. Shows each image/video in a large
+ * preview (paged when there are multiple) while keeping the caption field
+ * visible below. Supports line breaks, emoji, and @mentions / #hashtags
+ * (entered as plain text and highlighted where shown).
  */
 export default function CaptionComposer({
   visible,
@@ -40,13 +50,22 @@ export default function CaptionComposer({
   onCancel: () => void;
 }) {
   const [caption, setCaption] = useState(initialCaption);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   // Re-seed the field each time the sheet is (re)opened for a new target.
   useEffect(() => {
-    if (visible) setCaption(initialCaption);
+    if (visible) {
+      setCaption(initialCaption);
+      setActiveIndex(0);
+    }
   }, [visible, initialCaption]);
 
   const count = media.length;
+
+  const onMediaScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const i = Math.round(e.nativeEvent.contentOffset.x / PAGE_W);
+    if (i !== activeIndex) setActiveIndex(i);
+  };
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
@@ -67,67 +86,107 @@ export default function CaptionComposer({
             </TouchableOpacity>
           </View>
 
-          {count > 0 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.thumbRow}
-            >
-              {media.map((m, i) => (
-                <View key={`${m.uri}-${i}`} style={styles.thumbWrap}>
-                  {m.kind === "video" ? (
-                    <ThumbVideo uri={m.uri} />
-                  ) : (
-                    <Image source={{ uri: m.uri }} style={styles.thumb} />
-                  )}
-                  {m.kind === "video" && (
-                    <View style={styles.playBadge}>
-                      <Feather name="play" size={12} color="#fff" />
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={styles.bodyContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {count > 0 && (
+              <View style={styles.previewBlock}>
+                <ScrollView
+                  horizontal
+                  pagingEnabled={count > 1}
+                  showsHorizontalScrollIndicator={false}
+                  onScroll={onMediaScroll}
+                  scrollEventThrottle={16}
+                  scrollEnabled={count > 1}
+                >
+                  {media.map((m, i) => (
+                    <View key={`${m.uri}-${i}`} style={styles.previewWrap}>
+                      {m.kind === "video" ? (
+                        <PreviewVideo uri={m.uri} active={visible && activeIndex === i} />
+                      ) : (
+                        <Image
+                          source={{ uri: m.uri }}
+                          style={styles.previewMedia}
+                          resizeMode="cover"
+                        />
+                      )}
+                      {m.kind === "video" && (
+                        <View style={styles.playBadge}>
+                          <Feather name="play" size={13} color="#fff" />
+                        </View>
+                      )}
                     </View>
-                  )}
-                </View>
-              ))}
-            </ScrollView>
-          )}
+                  ))}
+                </ScrollView>
 
-          <TextInput
-            style={styles.input}
-            value={caption}
-            onChangeText={setCaption}
-            placeholder="Write a caption… add #hashtags and @mentions"
-            placeholderTextColor="#9AA0A6"
-            multiline
-            autoFocus
-            textAlignVertical="top"
-          />
+                {count > 1 && (
+                  <View style={styles.dots}>
+                    {media.map((_, i) => (
+                      <View
+                        key={i}
+                        style={[styles.dot, i === activeIndex && styles.dotActive]}
+                      />
+                    ))}
+                  </View>
+                )}
+              </View>
+            )}
 
-          {count > 1 && (
-            <Text style={styles.hint}>
-              This caption will be added to all {count} items.
-            </Text>
-          )}
+            <TextInput
+              style={styles.input}
+              value={caption}
+              onChangeText={setCaption}
+              placeholder="Write a caption… add #hashtags and @mentions"
+              placeholderTextColor="#9AA0A6"
+              multiline
+              textAlignVertical="top"
+            />
 
-          {initialCaption.trim().length > 0 && (
-            <TouchableOpacity
-              style={styles.removeRow}
-              onPress={() => onSave("")}
-              hitSlop={8}
-            >
-              <Feather name="trash-2" size={15} color="#C0392B" />
-              <Text style={styles.removeText}>Remove caption</Text>
-            </TouchableOpacity>
-          )}
+            {count > 1 && (
+              <Text style={styles.hint}>
+                This caption will be added to all {count} items.
+              </Text>
+            )}
+
+            {initialCaption.trim().length > 0 && (
+              <TouchableOpacity
+                style={styles.removeRow}
+                onPress={() => onSave("")}
+                hitSlop={8}
+              >
+                <Feather name="trash-2" size={15} color="#C0392B" />
+                <Text style={styles.removeText}>Remove caption</Text>
+              </TouchableOpacity>
+            )}
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
 
-function ThumbVideo({ uri }: { uri: string }) {
+function PreviewVideo({ uri, active }: { uri: string; active: boolean }) {
   const player = useVideoPlayer(uri, (p) => {
     p.muted = true;
+    p.loop = true;
   });
-  return <VideoView player={player} style={styles.thumb} contentFit="cover" />;
+
+  useEffect(() => {
+    if (active) player.play();
+    else player.pause();
+  }, [active, player]);
+
+  return (
+    <VideoView
+      player={player}
+      style={styles.previewMedia}
+      contentFit="cover"
+      nativeControls={false}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
@@ -137,11 +196,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    paddingHorizontal: 20,
+    paddingHorizontal: H_PADDING,
     paddingTop: 10,
     paddingBottom: Platform.OS === "ios" ? 34 : 20,
     borderWidth: 1,
     borderColor: "#000",
+    maxHeight: SCREEN.height * 0.9,
   },
   handle: {
     alignSelf: "center",
@@ -160,30 +220,45 @@ const styles = StyleSheet.create({
   title: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#0B0B0F" },
   cancel: { fontSize: 15, fontFamily: "Inter_500Medium", color: "#6B7280" },
   save: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
-  thumbRow: { gap: 8, paddingBottom: 12 },
-  thumbWrap: { position: "relative" },
-  thumb: {
-    width: 64,
-    height: 64,
-    borderRadius: 10,
+  body: { flexGrow: 0 },
+  bodyContent: { paddingBottom: 4 },
+  previewBlock: { marginBottom: 14 },
+  previewWrap: { position: "relative", width: PAGE_W },
+  previewMedia: {
+    width: PAGE_W,
+    height: MEDIA_H,
+    borderRadius: 14,
     backgroundColor: "#F2F3F5",
     borderWidth: 1,
     borderColor: "#000",
   },
   playBadge: {
     position: "absolute",
-    right: 4,
-    bottom: 4,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    right: 10,
+    bottom: 10,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: "rgba(0,0,0,0.55)",
     alignItems: "center",
     justifyContent: "center",
   },
+  dots: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 10,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#D6D8DD",
+  },
+  dotActive: { backgroundColor: "#4C29B3", width: 18 },
   input: {
     minHeight: 96,
-    maxHeight: 180,
+    maxHeight: 160,
     fontSize: 15,
     lineHeight: 22,
     fontFamily: "Inter_400Regular",
