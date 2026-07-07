@@ -5,7 +5,9 @@ description: The two Live Story cover images users pick for their duo two-circle
 
 Users pick up to 2 Live Story cover images — the two circles of the "duo" ring other duos see across the app. Stored as `MyProfile.storyCovers` ([left, right]; empty string = unset slot; collapses to `[]` when both cleared).
 
-**Source rule (important):** covers must come from the user's OWN profile posts (post `media`/`mediaItems` images + gallery `photos`), NOT the OS image library. Videos are excluded. Build the source list by flattening `mediaItems` when present, else `media`, and filtering `kind === "image"`.
+**Source rule:** covers come from the user's OWN profile posts (post `media`/`mediaItems` images + gallery `photos`); videos excluded — flatten `mediaItems` when present, else `media`, filter `kind === "image"`. There is ALSO an "Upload & crop a photo" action in `StoryCoverSheet` that calls `pickImage()` (native `allowsEditing`+`aspect:[1,1]` square crop) so users can frame an arbitrary library photo — the only path that isn't restricted to existing posts.
+
+**Fit/crop:** the round slot + `StoryRing` cover Images are explicitly `resizeMode="cover"` (fill the circle, no distortion). "Allow crop" = the native square-crop editor in the upload path; existing post photos just cover-fit. Do NOT switch covers to `contain` (letterboxes a circle, looks broken).
 
 **Canonical render:** `StoryRing` (the ring shown in Feed/Discover/self-preview) must prefer `couple.storyCovers[0]/[1]` (plain `{uri}` Images) before the `photoUrl`/gradient fallbacks. `Couple.storyCovers` and `buildSelfCouple` must carry it, or the account's own ring won't reflect the covers. The home "Our Story" tile also renders these two circles.
 

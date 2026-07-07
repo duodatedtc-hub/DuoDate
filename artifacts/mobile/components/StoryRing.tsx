@@ -60,9 +60,9 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
           ]}
         >
           {cover0 ? (
-            <Image source={{ uri: cover0 }} style={[ss.photo, { opacity }]} />
+            <Image source={{ uri: cover0 }} style={[ss.photo, { opacity }]} resizeMode="cover" />
           ) : photo ? (
-            <Image source={photo} style={[ss.photo, { opacity }]} />
+            <Image source={photo} style={[ss.photo, { opacity }]} resizeMode="cover" />
           ) : (
             <LinearGradient
               colors={couple.gradientColors as [string, string]}
@@ -85,7 +85,7 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
           ]}
         >
           {cover1 ? (
-            <Image source={{ uri: cover1 }} style={[ss.photo, { opacity }]} />
+            <Image source={{ uri: cover1 }} style={[ss.photo, { opacity }]} resizeMode="cover" />
           ) : (
             <LinearGradient
               colors={[...couple.gradientColors].reverse() as [string, string]}

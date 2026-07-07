@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import React, { useEffect, useState } from "react";
 import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { pickImage } from "@/utils/media";
 
 interface StoryCoverSheetProps {
   visible: boolean;
@@ -38,13 +39,25 @@ export default function StoryCoverSheet({
     setActiveSlot(!left ? 0 : !right ? 1 : 0);
   }, [visible, left, right]);
 
-  function pickSource(uri: string) {
-    Haptics.selectionAsync();
+  function applyCover(uri: string) {
     onSetCover(activeSlot, uri);
     // Advance to the other circle if it's still empty so both fill smoothly.
     const other = activeSlot === 0 ? 1 : 0;
     const otherFilled = other === 0 ? !!left : !!right;
     if (!otherFilled) setActiveSlot(other);
+  }
+
+  function pickSource(uri: string) {
+    Haptics.selectionAsync();
+    applyCover(uri);
+  }
+
+  // Pick a fresh photo from the library with the native square-crop editor so
+  // the chosen region maps cleanly onto the round cover circle.
+  async function uploadAndCrop() {
+    Haptics.selectionAsync();
+    const uri = await pickImage();
+    if (uri) applyCover(uri);
   }
 
   function renderSlot(slot: 0 | 1) {
@@ -61,7 +74,7 @@ export default function StoryCoverSheet({
           }}
         >
           {uri ? (
-            <Image source={{ uri }} style={ss.slotImg} />
+            <Image source={{ uri }} style={ss.slotImg} resizeMode="cover" />
           ) : (
             <View style={ss.slotEmpty}>
               <Feather name="plus" size={20} color={isActive ? PURPLE : "#9A93AE"} />
@@ -101,15 +114,22 @@ export default function StoryCoverSheet({
           {renderSlot(1)}
         </View>
 
+        <TouchableOpacity style={ss.cropBtn} activeOpacity={0.85} onPress={uploadAndCrop}>
+          <Feather name="crop" size={15} color={PURPLE} />
+          <Text style={ss.cropBtnText}>Upload &amp; crop a photo</Text>
+        </TouchableOpacity>
+
         <Text style={ss.pickHint}>
-          Tap a circle above, then choose a photo below to place it there.
+          Tap a circle above, then choose one of your post photos below — or upload &amp; crop a new
+          one to frame it exactly.
         </Text>
 
         {sources.length === 0 ? (
           <View style={ss.emptyState}>
             <Feather name="image" size={22} color="#9A93AE" />
             <Text style={ss.emptyText}>
-              Add photos to your profile posts first — then you can use them as Live Story covers.
+              No post photos yet. Use “Upload &amp; crop a photo” above to add a Live Story cover, or
+              add photos to your profile posts first.
             </Text>
           </View>
         ) : (
@@ -206,6 +226,21 @@ const ss = StyleSheet.create({
     borderColor: "#FFFFFF",
   },
   slotLabel: { fontSize: 12, fontFamily: "Inter_500Medium", color: BORDER },
+  cropBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    alignSelf: "center",
+    marginTop: 18,
+    paddingHorizontal: 16,
+    height: 42,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#F5F3FA",
+  },
+  cropBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: PURPLE },
   pickHint: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
