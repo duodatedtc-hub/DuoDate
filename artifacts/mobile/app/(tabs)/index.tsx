@@ -41,7 +41,6 @@ import {
 } from "@/data/recommendData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
-import { accentAt, BLUE, ORANGE } from "@/constants/accents";
 import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
 import { confirmDialog } from "@/utils/dialog";
 
@@ -92,12 +91,15 @@ export default function FeedScreen() {
   const [draftCaption, setDraftCaption] = useState("");
   const [draftMentions, setDraftMentions] = useState<PostMention[]>([]);
   const [captionSel, setCaptionSel] = useState({ start: 0, end: 0 });
-  const [destination, setDestination] = useState<PostDestination>("feed");
+  const [selected, setSelected] = useState<Record<PostDestination, boolean>>({
+    story: false,
+    feed: true,
+    profile: false,
+    recommendation: false,
+  });
   const [recVenue, setRecVenue] = useState("");
   const [recLocation, setRecLocation] = useState("");
   const [recCategory, setRecCategory] = useState<RecommendCategory>("Restaurants");
-  const [selWidth, setSelWidth] = useState(0);
-  const destScrollRef = useRef<ScrollView>(null);
   const composerScrollRef = useRef<ScrollView>(null);
   const sheetY = useRef(new Animated.Value(0)).current;
   const sheetPan = useRef(
@@ -142,6 +144,12 @@ export default function FeedScreen() {
   const myName = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
   const isBusinessAccount = profile?.accountType === "business";
 
+  // Multi-destination publishing: story/feed/profile can be selected together;
+  // recommendation is its own authoring flow and never combines with the others.
+  const selectedList = (Object.keys(selected) as PostDestination[]).filter((k) => selected[k]);
+  const isRec = selected.recommendation;
+  const anyMediaDest = selected.story || selected.feed || selected.profile;
+
   // Couples the user has matched with — taggable via @ in a caption.
   const matchedCouples = couples.filter((c) => matches.includes(c.id));
   const coupleName = (c: Couple) => `${c.names[0]} & ${c.names[1]}`;
@@ -149,17 +157,23 @@ export default function FeedScreen() {
   // Detect an active "@…" token immediately before the caret.
   const beforeCaret = draftCaption.slice(0, captionSel.start);
   const mentionMatch = beforeCaret.match(/(?:^|\s)@([^\s@]*)$/);
-  const mentionActive = destination === "feed" && mentionMatch !== null;
+  const mentionActive = selected.feed && mentionMatch !== null;
   const mentionQuery = mentionMatch ? mentionMatch[1].toLowerCase() : "";
 
   // Encourage hashtags on uploads — detect whether the draft already has one.
   const captionHasHashtag = /(?:^|\s)#[^\s#]+/.test(draftCaption);
 
   // Recommendations can be text-only; every other destination needs media.
-  const canPublish =
-    destination === "recommendation"
-      ? recVenue.trim().length > 0 && recLocation.trim().length > 0 && draftCaption.trim().length > 0
-      : draftMedia.length > 0;
+  const canPublish = isRec
+    ? recVenue.trim().length > 0 && recLocation.trim().length > 0 && draftCaption.trim().length > 0
+    : anyMediaDest && draftMedia.length > 0;
+  const publishLabel = isRec
+    ? "Share Recommendation"
+    : selectedList.length <= 1
+    ? selectedList[0]
+      ? DESTINATIONS.find((d) => d.key === selectedList[0])!.cta
+      : "Share"
+    : `Share to ${selectedList.length} places`;
   const mentionResults = mentionActive
     ? matchedCouples.filter((c) => {
         if (draftMentions.some((m) => m.id === c.id)) return false;
@@ -226,7 +240,7 @@ export default function FeedScreen() {
     setDraftCaption("");
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
-    setDestination("feed");
+    setSelected({ story: false, feed: true, profile: false, recommendation: false });
     resetRecFields();
     setComposerOpen(true);
   }
@@ -279,7 +293,7 @@ export default function FeedScreen() {
     setDraftCaption("");
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
-    setDestination("feed");
+    setSelected({ story: false, feed: true, profile: false, recommendation: false });
     resetRecFields();
     setComposerOpen(true);
   }
@@ -295,27 +309,17 @@ export default function FeedScreen() {
   }
 
   function publishPost() {
-    // Recommendations can be text-only (matching the dedicated add-form); all
-    // other destinations require at least one photo/video.
-    if (!draftMedia.length && destination !== "recommendation") return;
-    if (destination === "story" && outOfStories()) return;
-    if (destination === "feed" && !isPremium && remaining.posts <= 0) {
-      promptUpgrade({
-        title: "Weekly post limit reached",
-        message:
-          "Free members can share 5 posts a week. Upgrade to DuoDate Premium for unlimited posting.",
-      });
-      return;
-    }
-    if (destination === "profile" && !isPremium && remaining.photos <= 0) {
-      promptUpgrade({
-        title: "Gallery is full",
-        message:
-          "Free profiles can hold up to 10 photos. Upgrade to DuoDate Premium for unlimited uploads.",
-      });
-      return;
-    }
-    if (destination === "recommendation") {
+    const dests = (Object.keys(selected) as PostDestination[]).filter((k) => selected[k]);
+    if (dests.length === 0) return;
+
+    const rec = dests.includes("recommendation");
+    const media = draftMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
+
+    // Recommendations can be text-only (matching the dedicated add-form); every
+    // other destination requires at least one photo/video.
+    if (!rec && media.length === 0) return;
+
+    if (rec) {
       if (!recVenue.trim()) {
         Alert.alert("Add a name", "Give the place a name.");
         return;
@@ -329,54 +333,101 @@ export default function FeedScreen() {
         return;
       }
     }
+
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    let items = draftMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
-    if (destination === "story") {
-      // Free members can only add up to their remaining story quota per publish.
-      if (!isPremium && items.length > remaining.stories) {
-        items = items.slice(0, remaining.stories);
-        Alert.alert(
-          "Story limit reached",
-          `Only ${remaining.stories} more ${remaining.stories === 1 ? "story" : "stories"} can be shared today on the free plan. The rest weren't added.`,
-        );
+
+    const caption = draftCaption.trim();
+    // Destinations skipped because a free-plan limit is exhausted.
+    const skipped: string[] = [];
+    let posted = false;
+
+    // ── Live Story ──
+    if (dests.includes("story")) {
+      if (!isPremium && remaining.stories <= 0) {
+        skipped.push("Story");
+      } else {
+        let items = media;
+        if (!isPremium && items.length > remaining.stories) {
+          items = items.slice(0, remaining.stories);
+          Alert.alert(
+            "Story limit reached",
+            `Only ${remaining.stories} more ${remaining.stories === 1 ? "story" : "stories"} can be shared today on the free plan. The rest weren't added.`,
+          );
+        }
+        // Stories stay one segment per tap; add each selected item as its own.
+        items.forEach((m, i) => addStorySegment(m, i === 0 ? caption || undefined : undefined));
+        posted = true;
       }
-      // Stories stay one segment per tap; add each selected item as its own.
-      items.forEach((m, i) => addStorySegment(m, i === 0 ? draftCaption.trim() || undefined : undefined));
-    } else if (destination === "profile") {
-      // Free profiles cap total photos; only add up to the remaining slots.
-      if (!isPremium && items.length > remaining.photos) {
-        items = items.slice(0, remaining.photos);
-        Alert.alert(
-          "Gallery is full",
-          `Only ${remaining.photos} more ${remaining.photos === 1 ? "photo" : "photos"} fit on the free plan. The rest weren't added.`,
-        );
+    }
+
+    // ── Your Profile gallery ──
+    if (dests.includes("profile")) {
+      if (!isPremium && remaining.photos <= 0) {
+        skipped.push("Profile");
+      } else {
+        let items = media;
+        if (!isPremium && items.length > remaining.photos) {
+          items = items.slice(0, remaining.photos);
+          Alert.alert(
+            "Gallery is full",
+            `Only ${remaining.photos} more ${remaining.photos === 1 ? "photo" : "photos"} fit on the free plan. The rest weren't added.`,
+          );
+        }
+        items.forEach((m, i) => addPhoto(m.uri, i === 0 ? caption || undefined : undefined));
+        posted = true;
       }
-      items.forEach((m, i) => addPhoto(m.uri, i === 0 ? draftCaption.trim() || undefined : undefined));
-    } else if (destination === "recommendation") {
+    }
+
+    // ── Community Feed ──
+    if (dests.includes("feed")) {
+      if (!isPremium && remaining.posts <= 0) {
+        skipped.push("Feed");
+      } else {
+        // Only keep mentions whose "@Name" token is still present (boundary-aware).
+        const mentions = draftMentions.filter((m) =>
+          new RegExp(`(?:^|\\s)${escapeRegExp("@" + m.name)}(?=$|\\s)`).test(caption),
+        );
+        addUserPost({ caption, media: media[0], mediaItems: media, mentions });
+        posted = true;
+      }
+    }
+
+    // ── Local Recommendation (exclusive of the above) ──
+    if (rec) {
       addRecommendation({
         venueName: recVenue,
         category: recCategory,
         location: recLocation,
         description: draftCaption,
-        media: items,
+        media,
         suitableFor: [],
         tags: {},
       });
-    } else {
-      const caption = draftCaption.trim();
-      // Only keep mentions whose "@Name" token is still present (boundary-aware).
-      const mentions = draftMentions.filter((m) =>
-        new RegExp(`(?:^|\\s)${escapeRegExp("@" + m.name)}(?=$|\\s)`).test(caption),
-      );
-      addUserPost({ caption, media: items[0], mediaItems: items, mentions });
+      posted = true;
     }
+
+    // Nothing could be shared — every selected destination hit a free limit.
+    if (!posted && skipped.length) {
+      promptUpgrade({
+        title: "Daily limit reached",
+        message: `You've reached your free limit for ${skipped.join(" and ")}. Upgrade to DuoDate Premium to share without limits.`,
+      });
+      return;
+    }
+
     setComposerOpen(false);
     setDraftMedia([]);
     setDraftCaption("");
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
     resetRecFields();
-    if (destination === "recommendation") {
+
+    if (skipped.length) {
+      Alert.alert(
+        "Shared with limits",
+        `Couldn't share to ${skipped.join(" and ")} — you've reached your free limit there. Upgrade for unlimited posting.`,
+      );
+    } else if (rec) {
       Alert.alert("Recommendation shared 🎉", "Thanks for helping other duos discover great places.");
     }
   }
@@ -390,21 +441,17 @@ export default function FeedScreen() {
     resetRecFields();
   }
 
-  function selectDestination(index: number) {
-    const dest = DESTINATIONS[index]?.key;
-    if (!dest) return;
-    setDestination(dest);
-    if (selWidth > 0) destScrollRef.current?.scrollTo({ x: index * selWidth, animated: true });
-  }
-
-  function onDestScrollEnd(offsetX: number) {
-    if (selWidth <= 0) return;
-    const idx = Math.round(offsetX / selWidth);
-    const dest = DESTINATIONS[idx]?.key;
-    if (dest && dest !== destination) {
-      Haptics.selectionAsync();
-      setDestination(dest);
-    }
+  function toggleDestination(key: PostDestination) {
+    Haptics.selectionAsync();
+    setSelected((prev) => {
+      // Recommendation is a distinct authoring flow (needs venue/location/etc.),
+      // so it can't combine with the plain media destinations — selecting it
+      // clears the others, and selecting any other clears it.
+      if (key === "recommendation") {
+        return { story: false, feed: false, profile: false, recommendation: !prev.recommendation };
+      }
+      return { ...prev, recommendation: false, [key]: !prev[key] };
+    });
   }
 
   function handleLikePost(id: string) {
@@ -788,59 +835,34 @@ export default function FeedScreen() {
               </ScrollView>
             )}
 
-            {/* ── Swipeable destination selector ── */}
-            <View
-              style={ss.destSelector}
-              onLayout={(e) => {
-                const w = e.nativeEvent.layout.width;
-                setSelWidth(w);
-                const idx = DESTINATIONS.findIndex((d) => d.key === destination);
-                if (w > 0 && idx > 0) {
-                  requestAnimationFrame(() =>
-                    destScrollRef.current?.scrollTo({ x: idx * w, animated: false }),
-                  );
-                }
-              }}
-            >
-              <ScrollView
-                ref={destScrollRef}
-                horizontal
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                onMomentumScrollEnd={(e) => onDestScrollEnd(e.nativeEvent.contentOffset.x)}
-                scrollEventThrottle={16}
-              >
-                {DESTINATIONS.map((d, i) => {
-                  const accent = accentAt(i);
-                  return (
-                  <View key={d.key} style={[ss.destPage, selWidth > 0 && { width: selWidth }]}>
-                    <View style={[ss.destIconWrap, { backgroundColor: "#fff", borderColor: "#000000"}]}>
-                      <Feather name={d.icon} size={20} color="#000" />
+            {/* ── Destination selector (pick one or more) ── */}
+            <View style={ss.destList}>
+              {DESTINATIONS.map((d) => {
+                const on = selected[d.key];
+                return (
+                  <TouchableOpacity
+                    key={d.key}
+                    style={[ss.destRow, on && ss.destRowActive]}
+                    onPress={() => toggleDestination(d.key)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={[ss.destIconWrap, on && ss.destIconWrapActive]}>
+                      <Feather name={d.icon} size={18} color={on ? "#fff" : "#000"} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={ss.destTitle}>{d.title}</Text>
                       <Text style={ss.destSubtitle}>{d.subtitle}</Text>
                     </View>
-                  </View>
-                  );
-                })}
-              </ScrollView>
-              <View style={ss.destDots}>
-                {DESTINATIONS.map((d, i) => (
-                  <TouchableOpacity
-                    key={d.key}
-                    onPress={() => selectDestination(i)}
-                    hitSlop={8}
-                    activeOpacity={0.7}
-                  >
-                    <View style={[ss.destDot, destination === d.key && ss.destDotActive]} />
+                    <View style={[ss.destCheck, on && ss.destCheckOn]}>
+                      {on && <Feather name="check" size={14} color="#fff" />}
+                    </View>
                   </TouchableOpacity>
-                ))}
-              </View>
-              <Text style={ss.destHint}>Swipe to choose where this goes</Text>
+                );
+              })}
             </View>
+            <Text style={ss.destHint}>Pick one or more places to share</Text>
 
-            {destination === "recommendation" && (
+            {isRec && (
               <>
                 <TextInput
                   style={ss.recFieldInput}
@@ -882,15 +904,15 @@ export default function FeedScreen() {
               </>
             )}
 
-            {(destination === "feed" || destination === "profile" || destination === "story" || destination === "recommendation") && (
+            {(anyMediaDest || isRec) && (
               <>
                 <TextInput
                   style={ss.captionInput}
                   placeholder={
-                    destination === "feed"
-                      ? "Write a caption… add #hashtags and use @ to tag a match"
-                      : destination === "recommendation"
+                    isRec
                       ? "Describe the place — why do you recommend it?"
+                      : selected.feed
+                      ? "Write a caption… add #hashtags and use @ to tag a match"
                       : "Add a caption with a few #hashtags (optional)"
                   }
                   placeholderTextColor="#000"
@@ -903,7 +925,7 @@ export default function FeedScreen() {
                   maxLength={400}
                 />
 
-                {destination !== "recommendation" && !mentionActive && (
+                {!isRec && !mentionActive && (
                   <View style={ss.hashtagHint}>
                     <Feather name="hash" size={13} color="#4C29B3" />
                     <Text style={ss.hashtagHintText}>
@@ -971,14 +993,8 @@ export default function FeedScreen() {
               disabled={!canPublish}
               activeOpacity={0.85}
             >
-              <Feather
-                name={DESTINATIONS.find((d) => d.key === destination)!.icon}
-                size={17}
-                color="#fff"
-              />
-              <Text style={ss.publishBtnText}>
-                {DESTINATIONS.find((d) => d.key === destination)!.cta}
-              </Text>
+              <Feather name="send" size={17} color="#fff" />
+              <Text style={ss.publishBtnText}>{publishLabel}</Text>
             </TouchableOpacity>
           </Animated.View>
         </KeyboardAvoidingView>
@@ -1596,30 +1612,32 @@ const ss = StyleSheet.create({
 
   sheetGrabZone: { paddingTop: 4 },
 
-  // Destination selector
-  destSelector: {
-    backgroundColor: "#fff", borderRadius: 16,
+  // Destination selector (multi-select)
+  destList: { gap: 10 },
+  destRow: {
+    flexDirection: "row", alignItems: "center", gap: 14,
+    backgroundColor: "#fff", borderRadius: 14,
     borderWidth: 1, borderColor: "#000000",
-    paddingVertical: 16, marginBottom: 16, overflow: "hidden",
+    paddingVertical: 12, paddingHorizontal: 14,
   },
-  destPage: {
-    flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 20,
-  },
+  destRowActive: { borderColor: "#4C29B3", backgroundColor: "#F6F2FF" },
   destIconWrap: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF",
+    width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF",
     alignItems: "center", justifyContent: "center",
     borderWidth: 1, borderColor: "#000000",
   },
+  destIconWrapActive: { backgroundColor: "#4C29B3", borderColor: "#4C29B3" },
   destTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.2 },
   destSubtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", marginTop: 2 },
-  destDots: { flexDirection: "row", justifyContent: "center", gap: 8, marginTop: 16 },
-  destDot: {
-    width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(76,41,179,0.28)",
+  destCheck: {
+    width: 24, height: 24, borderRadius: 12, backgroundColor: "#FFFFFF",
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "#000000",
   },
-  destDotActive: { width: 20, backgroundColor: "#15101F" },
+  destCheckOn: { backgroundColor: "#4C29B3", borderColor: "#4C29B3" },
   destHint: {
     fontSize: 12, fontFamily: "Inter_500Medium", color: "#000000",
-    textAlign: "center", marginTop: 12,
+    textAlign: "center", marginTop: 12, marginBottom: 4,
   },
   publishBtn: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
