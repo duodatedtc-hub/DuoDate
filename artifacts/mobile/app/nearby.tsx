@@ -22,7 +22,17 @@ import {
   type ViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, Line, Path, Rect, Text as SvgText } from "react-native-svg";
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient as SvgLinearGradient,
+  Line,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+  Text as SvgText,
+} from "react-native-svg";
 import { useApp } from "@/context/AppContext";
 import { getBusiness } from "@/data/businessData";
 import type { BucketMedia } from "@/data/bucketData";
@@ -1089,38 +1099,91 @@ function NearbyMap({
         <>
           {/* Illustrated map background */}
           <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
-            <Rect x={0} y={0} width={w} height={h} fill="#E9F0E8" />
+            <Defs>
+              <SvgLinearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#EEF4EA" />
+                <Stop offset="0.55" stopColor="#E6EEE2" />
+                <Stop offset="1" stopColor="#DEE8D9" />
+              </SvgLinearGradient>
+              <SvgLinearGradient id="park" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#DCEEC9" />
+                <Stop offset="1" stopColor="#C5E1A8" />
+              </SvgLinearGradient>
+              <SvgLinearGradient id="water" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#CDE6F5" />
+                <Stop offset="1" stopColor="#A9D2EC" />
+              </SvgLinearGradient>
+              <RadialGradient id="vignette" cx="50%" cy="46%" r="75%">
+                <Stop offset="0" stopColor="#000000" stopOpacity="0" />
+                <Stop offset="0.72" stopColor="#000000" stopOpacity="0" />
+                <Stop offset="1" stopColor="#1B3A1A" stopOpacity="0.14" />
+              </RadialGradient>
+              <RadialGradient id="glow" cx="50%" cy="46%" r="60%">
+                <Stop offset="0" stopColor="#6C4BE0" stopOpacity="0.1" />
+                <Stop offset="1" stopColor="#6C4BE0" stopOpacity="0" />
+              </RadialGradient>
+            </Defs>
 
-            {/* Parks */}
-            <Rect x={w * 0.06} y={h * 0.1} width={w * 0.26} height={h * 0.2} rx={16} fill="#D4E7C4" />
-            <Rect x={w * 0.62} y={h * 0.62} width={w * 0.32} height={h * 0.24} rx={18} fill="#D4E7C4" />
+            <Rect x={0} y={0} width={w} height={h} fill="url(#ground)" />
 
-            {/* Park trees */}
+            {/* Soft focus glow around the user */}
+            <Rect x={0} y={0} width={w} height={h} fill="url(#glow)" />
+
+            {/* Parks (soft shadow + gradient fill + rim light) */}
+            <Rect x={w * 0.06} y={h * 0.1 + 3} width={w * 0.26} height={h * 0.2} rx={18} fill="#000000" opacity={0.05} />
+            <Rect x={w * 0.06} y={h * 0.1} width={w * 0.26} height={h * 0.2} rx={18} fill="url(#park)" />
+            <Rect x={w * 0.62} y={h * 0.62 + 3} width={w * 0.32} height={h * 0.24} rx={20} fill="#000000" opacity={0.05} />
+            <Rect x={w * 0.62} y={h * 0.62} width={w * 0.32} height={h * 0.24} rx={20} fill="url(#park)" />
+
+            {/* Park trees (with subtle shadow) */}
             {PARK_TREES.map((t, i) => (
-              <Circle key={`tree-${i}`} cx={w * t.x} cy={h * t.y} r={t.r} fill="#A9CF86" />
+              <React.Fragment key={`tree-${i}`}>
+                <Circle cx={w * t.x + 0.8} cy={h * t.y + 1.4} r={t.r} fill="#000000" opacity={0.06} />
+                <Circle cx={w * t.x} cy={h * t.y} r={t.r} fill="#94C46A" />
+                <Circle cx={w * t.x - t.r * 0.3} cy={h * t.y - t.r * 0.3} r={t.r * 0.42} fill="#B4DB8E" />
+              </React.Fragment>
             ))}
 
             {/* Pond */}
-            <Circle cx={w * 0.19} cy={h * 0.19} r={Math.min(w, h) * 0.05} fill="#B7D6EC" />
+            <Circle cx={w * 0.19} cy={h * 0.19} r={Math.min(w, h) * 0.05} fill="url(#water)" />
+            <Circle cx={w * 0.19 - 4} cy={h * 0.19 - 5} r={Math.min(w, h) * 0.02} fill="#FFFFFF" opacity={0.35} />
 
-            {/* Building blocks (texture) */}
+            {/* Building blocks (texture) with drop shadow */}
             {BUILDINGS.map((b, i) => (
-              <Rect
-                key={`bld-${i}`}
-                x={w * b.x}
-                y={h * b.y}
-                width={w * b.w}
-                height={h * b.h}
-                rx={4}
-                fill={i % 2 ? "#E5E0D3" : "#DCE4D7"}
-              />
+              <React.Fragment key={`bld-${i}`}>
+                <Rect x={w * b.x + 1.5} y={h * b.y + 2.5} width={w * b.w} height={h * b.h} rx={5} fill="#000000" opacity={0.06} />
+                <Rect
+                  x={w * b.x}
+                  y={h * b.y}
+                  width={w * b.w}
+                  height={h * b.h}
+                  rx={5}
+                  fill={i % 2 ? "#EBE6D8" : "#E1E8DB"}
+                />
+                <Rect x={w * b.x} y={h * b.y} width={w * b.w} height={h * b.h * 0.28} rx={5} fill="#FFFFFF" opacity={0.35} />
+              </React.Fragment>
             ))}
 
-            {/* River */}
+            {/* River (casing + gradient body + centre highlight) */}
             <Path
               d={`M ${-10} ${h * 0.24} Q ${w * 0.4} ${h * 0.34} ${w * 0.55} ${h * 0.6} T ${w + 10} ${h * 0.92}`}
-              stroke="#B7D6EC"
+              stroke="#9CC6E2"
+              strokeWidth={20}
+              fill="none"
+              strokeLinecap="round"
+            />
+            <Path
+              d={`M ${-10} ${h * 0.24} Q ${w * 0.4} ${h * 0.34} ${w * 0.55} ${h * 0.6} T ${w + 10} ${h * 0.92}`}
+              stroke="url(#water)"
               strokeWidth={16}
+              fill="none"
+              strokeLinecap="round"
+            />
+            <Path
+              d={`M ${-10} ${h * 0.24} Q ${w * 0.4} ${h * 0.34} ${w * 0.55} ${h * 0.6} T ${w + 10} ${h * 0.92}`}
+              stroke="#FFFFFF"
+              strokeWidth={2}
+              strokeOpacity={0.4}
               fill="none"
               strokeLinecap="round"
             />
@@ -1170,12 +1233,15 @@ function NearbyMap({
                 cx={cx}
                 cy={cy}
                 r={innerR + f * (outerR - innerR)}
-                stroke="rgba(76,41,179,0.28)"
-                strokeWidth={1.5}
-                strokeDasharray="3 7"
+                stroke="rgba(76,41,179,0.3)"
+                strokeWidth={1.25}
+                strokeDasharray="2 8"
                 fill="none"
               />
             ))}
+
+            {/* Soft vignette to focus the eye toward the centre */}
+            <Rect x={0} y={0} width={w} height={h} fill="url(#vignette)" />
           </Svg>
 
           {/* Ring distance labels */}
@@ -1402,15 +1468,15 @@ const mp = StyleSheet.create({
     borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
+    borderWidth: 2.5,
     borderColor: "#fff",
     shadowColor: "#000",
-    shadowOpacity: 0.28,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 5,
+    shadowOpacity: 0.32,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 7,
   },
-  pinSel: { transform: [{ scale: 1.18 }], borderColor: "#FFD36B" },
+  pinSel: { transform: [{ scale: 1.22 }], borderColor: "#FFD36B", borderWidth: 3 },
   pinBadge: {
     position: "absolute",
     top: -3,
@@ -1443,10 +1509,15 @@ const mp = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "rgba(255,255,255,0.85)",
-    paddingHorizontal: 9,
-    paddingVertical: 5,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 20,
+    shadowColor: "#1B3A1A",
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
   noteText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "rgba(0,0,0,0.55)" },
   countPill: {
@@ -1456,12 +1527,17 @@ const mp = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(255,255,255,0.92)",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: BORDER,
+    shadowColor: "#1B3A1A",
+    shadowOpacity: 0.14,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
   },
   countDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#248B3E" },
   countText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#000" },
@@ -1472,11 +1548,16 @@ const mp = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.92)",
+    backgroundColor: "rgba(255,255,255,0.95)",
     borderWidth: 1,
     borderColor: BORDER,
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#1B3A1A",
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
   },
   compassN: {
     position: "absolute",
