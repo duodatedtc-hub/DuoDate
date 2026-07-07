@@ -280,7 +280,12 @@ export default function FeedScreen() {
   function handleMyStoryPress() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (hasStory) setMyStoryOpen(true);
-    else postToStory();
+    else startPick();
+  }
+
+  function handleMyStoryAdd() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    startPick();
   }
 
   function openCoverEditor() {
@@ -585,9 +590,14 @@ export default function FeedScreen() {
                 );
               })}
             </View>
-            <View style={ss.myStoryAddBadge}>
+            <TouchableOpacity
+              style={ss.myStoryAddBadge}
+              onPress={handleMyStoryAdd}
+              hitSlop={8}
+              activeOpacity={0.8}
+            >
               <Feather name="plus" size={12} color="#fff" />
-            </View>
+            </TouchableOpacity>
             <Text style={ss.myStoryLabel} numberOfLines={2}>Our Story</Text>
           </TouchableOpacity>
 
