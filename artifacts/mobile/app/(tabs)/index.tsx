@@ -60,7 +60,7 @@ const DESTINATIONS: {
   { key: "story", icon: "radio", title: "Live Story", subtitle: "Disappears in 24 hours", cta: "Share to Story" },
   { key: "feed", icon: "globe", title: "Community Feed", subtitle: "Visible to everyone", cta: "Share to Feed" },
   { key: "profile", icon: "user", title: "Your Profile", subtitle: "Added to your gallery", cta: "Add to Profile" },
-  { key: "recommendation", icon: "map-pin", title: "Interests & Recommendations", subtitle: "Share with the community", cta: "Share Recommendation" },
+  { key: "recommendation", icon: "map-pin", title: "Interests & Recommendations", subtitle: "Share with the community", cta: "Share" },
 ];
 
 const TAG_COLORS: Record<string, string> = {
@@ -168,7 +168,7 @@ export default function FeedScreen() {
     ? recVenue.trim().length > 0 && recLocation.trim().length > 0 && draftCaption.trim().length > 0
     : anyMediaDest && draftMedia.length > 0;
   const publishLabel = isRec
-    ? "Share Recommendation"
+    ? "Share"
     : selectedList.length <= 1
     ? selectedList[0]
       ? DESTINATIONS.find((d) => d.key === selectedList[0])!.cta
