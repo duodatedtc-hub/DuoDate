@@ -196,7 +196,7 @@ export default function OnboardingScreen() {
   // — users fill those in afterwards via Edit Profile, and the ProfileReminder
   // nudges them to. Their Step* components below are retained for reuse.
   const stepKeys: StepKey[] = [
-    "account", "names", "age", "location", "interests", "photo", "about",
+    "account", "names", "age", "location", "photo",
     "emails", "security", "terms",
   ];
   const totalSteps = stepKeys.length;
@@ -386,18 +386,8 @@ export default function OnboardingScreen() {
       return;
     }
 
-    if (currentKey === "interests" && selectedInterests.length < 3) {
-      Alert.alert("Select Interests", "Please select at least 3 interests.");
-      return;
-    }
-
     if (currentKey === "vibe" && selectedVibes.length === 0) {
       Alert.alert("Choose Your Vibe", "Please select at least one vibe (up to 3) that describes you.");
-      return;
-    }
-
-    if (currentKey === "about" && !aboutUs.trim()) {
-      Alert.alert("About Us Required", "Please tell others a bit about you before continuing.");
       return;
     }
 
