@@ -9,7 +9,7 @@ export const PREFER_NOT = "Prefer not to say";
 // - Duo (friends): platonic pairings.
 // - Business: social pairings plus romantic (reps may be a couple too).
 // - Group: any mix — chosen as MULTIPLE, stored comma-joined like faith.
-export const COUPLE_RELATIONSHIP_STATUSES = ["Married", "Partners"];
+export const COUPLE_RELATIONSHIP_STATUSES = ["Married"];
 export const DUO_RELATIONSHIP_STATUSES = [
   "Friends",
   "Siblings",
