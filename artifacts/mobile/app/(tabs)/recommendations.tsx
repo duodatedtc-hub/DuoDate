@@ -34,6 +34,7 @@ import {
   type SuitableFor,
 } from "@/data/recommendData";
 import { getBusiness } from "@/data/businessData";
+import HashtagSearch from "@/components/HashtagSearch";
 import { mediaVideo, recommendImage } from "@/data/imageAssets";
 import { notify } from "@/utils/dialog";
 import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
@@ -106,6 +107,7 @@ export default function RecommendationsScreen() {
   }
 
   const [catFilter, setCatFilter] = useState<"all" | RecommendCategory>("all");
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // Explore feed (full-screen vertical scroll of posts, opened from a tile)
   const [feedOrder, setFeedOrder] = useState<string[] | null>(null);
@@ -507,14 +509,23 @@ export default function RecommendationsScreen() {
         pointerEvents="box-none"
         onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}
       >
-        <Text
-          style={styles.floatTitle}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.6}
-        >
-          Moments, Interests &amp; Recommendations
-        </Text>
+        <View style={styles.floatTitleRow}>
+          <Text
+            style={[styles.floatTitle, { flex: 1 }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+          >
+            Moments, Interests &amp; Recommendations
+          </Text>
+          <TouchableOpacity
+            style={styles.floatSearchBtn}
+            onPress={() => setSearchOpen(true)}
+            activeOpacity={0.8}
+          >
+            <Feather name="search" size={18} color="#000" />
+          </TouchableOpacity>
+        </View>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -542,6 +553,22 @@ export default function RecommendationsScreen() {
       <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + TAB_BAR_H + 24 }]} onPress={openForm} activeOpacity={0.9}>
         <Feather name="plus" size={24} color="#fff" />
       </TouchableOpacity>
+
+      <HashtagSearch
+        visible={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        placeholder="Search recommendations or #hashtags"
+        posts={list.map((r) => ({
+          id: r.id,
+          title: r.venueName,
+          text: `${r.description} ${r.location} ${r.author.name}`,
+          tag: r.category,
+        }))}
+        onSelect={(id) => {
+          setSearchOpen(false);
+          openFeed(id);
+        }}
+      />
 
       {/* Add modal */}
       <Modal visible={formOpen} animationType="slide" transparent onRequestClose={closeForm}>
@@ -1108,6 +1135,22 @@ const styles = StyleSheet.create({
     textShadowColor: "rgba(0,0,0,0.5)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
+  },
+  floatTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginRight: 16,
+  },
+  floatSearchBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   floatChipScroll: { flexGrow: 0, marginTop: 10 },
   floatChipRow: { paddingHorizontal: 16, gap: 8 },
