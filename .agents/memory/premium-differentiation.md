@@ -7,17 +7,29 @@ description: Which DuoDate premium features are REAL (enforced) vs vaporware, an
 
 The paywall (`app/premium.tsx`) must only advertise features that are actually
 enforced in code. Do NOT re-add these vaporware features — they were removed
-because nothing gates them: Priority matching, Unlimited Circles, Early
-experience access, Premium safety tools.
+because nothing gates them: Priority matching, Early experience access, Premium
+safety tools. (Unlimited Circles is now REAL — see below.)
 
 **Real, enforced premium gates:**
 - Unlimited volume (swipes/likes/reveals/stories/posts/photos) — free caps in `FREE_LIMITS`.
 - See who likes you (identity reveal; free = 1 reveal/day via `revealLike`).
+- See who VIEWED you (`app/profile-views.tsx`; free sees blurred rows + count + CTA,
+  premium reveals identities & opens couple; data = `profileViews[]` seeded in AppContext).
+- Unlimited vibes (free = `FREE_LIMITS.vibesPerDay` 1/day; gated in `sendVibe`,
+  re-vibes to already-vibed duos are EXEMPT).
+- Profile boost/spotlight (`activateBoost` 30min; free is prompted to upgrade;
+  `boostActive` is render-derived so it won't auto-flip at 30min without a re-render — accepted).
+- Unlimited circles (free = `FREE_LIMITS.circles` 3; enforced in BOTH
+  `createCircleRoom` and `joinCircle`, so UI callsites cannot bypass).
 - Message a duo without matching (couple/[id].tsx `if (!isPremium)`).
 - Pause matching (settings/visibility).
 - Rewind last swipe (Discover).
 - Advanced Discover filters (whole filter sheet is premium-gated).
 - Premium badge (own profile + self-preview only; public couples have no premium flag).
+
+**Usage migration invariant:** when adding a new counter to `Usage` (e.g. `vibes`),
+the AsyncStorage hydration MUST backfill missing fields (`{ ...freshUsage(), ...JSON.parse }`)
+before `rollUsage`, or legacy persisted blobs surface `undefined`/`NaN` in caps.
 
 **Why:** paying then finding an advertised feature does nothing destroys trust.
 Keep FEATURES/COMPARE in premium.tsx in lockstep with what is truly gated.

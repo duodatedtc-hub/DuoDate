@@ -66,9 +66,11 @@ export default function CirclesScreen() {
 
   function handleCreate() {
     if (!name.trim()) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const id = createCircleRoom({ name: name.trim(), type, visibility });
     setShowCreate(false);
+    // Empty id → free circle cap hit (context already surfaced the upgrade prompt).
+    if (!id) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.push(`/circle/${id}`);
   }
 

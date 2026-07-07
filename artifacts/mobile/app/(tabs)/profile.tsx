@@ -107,7 +107,7 @@ export default function ProfileScreen() {
     userPosts, removeUserPost, updateUserPostCaption,
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
-    bookings, setMatchingInterests, businessPosts,
+    bookings, setMatchingInterests, businessPosts, profileViews,
   } = useApp();
   const { shareContent } = useShare();
   const router = useRouter();
@@ -821,6 +821,32 @@ export default function ProfileScreen() {
             <Feather name="lock" size={11} color="#4C29B3" />
             <Text style={s.followHintText}>Tap to see who's interested</Text>
           </View>
+        )}
+      </TouchableOpacity>
+
+      {/* ─────────── WHO VIEWED YOUR PROFILE ─────────── */}
+      <TouchableOpacity
+        style={s.viewsRow}
+        onPress={() => {
+          Haptics.selectionAsync();
+          router.push("/profile-views" as any);
+        }}
+        activeOpacity={0.85}
+      >
+        <View style={s.viewsIcon}>
+          <Feather name="eye" size={16} color="#4C29B3" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.viewsTitle}>Who viewed your profile</Text>
+          <Text style={s.viewsSub}>
+            {profileViews.length} recent view{profileViews.length !== 1 ? "s" : ""}
+            {!isPremium ? " · tap to reveal" : ""}
+          </Text>
+        </View>
+        {!isPremium ? (
+          <Feather name="lock" size={15} color="#4C29B3" />
+        ) : (
+          <Feather name="chevron-right" size={18} color="rgba(0,0,0,0.4)" />
         )}
       </TouchableOpacity>
 
@@ -1557,6 +1583,10 @@ const s = StyleSheet.create({
   followRow: { alignItems: "center", paddingTop: 14, gap: 6 },
   followHint: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#4C29B314", borderWidth: 1, borderColor: "#000000", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, alignSelf: "center" },
   followHintText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  viewsRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 14, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#000000", borderRadius: 16, padding: 12 },
+  viewsIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#4C29B31F", alignItems: "center", justifyContent: "center" },
+  viewsTitle: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", color: "#000000" },
+  viewsSub: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.55)", marginTop: 1 },
 
   // Badges
   badgeLine: { marginTop: 12 },

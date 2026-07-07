@@ -169,9 +169,11 @@ export const FREE_LIMITS = {
   swipesPerDay: 25,
   likesPerDay: 10,
   revealsPerDay: 1,
+  vibesPerDay: 1,
   storiesPerDay: 3,
   postsPerWeek: 5,
   photos: 10,
+  circles: 3,
 } as const;
 
 export interface Usage {
@@ -180,6 +182,7 @@ export interface Usage {
   swipes: number;
   likes: number;
   reveals: number;
+  vibes: number;
   stories: number;
   posts: number;
   revealedIds: string[];
@@ -189,6 +192,7 @@ export interface Remaining {
   swipes: number;
   likes: number;
   reveals: number;
+  vibes: number;
   stories: number;
   posts: number;
   photos: number;
@@ -218,6 +222,7 @@ function freshUsage(): Usage {
     swipes: 0,
     likes: 0,
     reveals: 0,
+    vibes: 0,
     stories: 0,
     posts: 0,
     revealedIds: [],
@@ -230,7 +235,7 @@ function rollUsage(u: Usage): Usage {
   const wk = weekKey();
   let next = u;
   if (u.day !== today) {
-    next = { ...next, day: today, swipes: 0, likes: 0, reveals: 0, stories: 0, revealedIds: [] };
+    next = { ...next, day: today, swipes: 0, likes: 0, reveals: 0, vibes: 0, stories: 0, revealedIds: [] };
   }
   if (next.week !== wk) {
     next = { ...next, week: wk, posts: 0 };
@@ -270,8 +275,31 @@ function seedReceivedVibes(): ReceivedVibe[] {
   ];
 }
 
+/**
+ * Simulated inbound profile views — the "who viewed your profile" surface.
+ * Free users see the count; premium reveals who.
+ */
+export interface ProfileView {
+  id: string;
+  coupleId: string;
+  timestamp: string;
+}
+
+function seedProfileViews(): ProfileView[] {
+  const now = Date.now();
+  const h = 60 * 60 * 1000;
+  return [
+    { id: "pv1", coupleId: "c1", timestamp: new Date(now - 1 * h).toISOString() },
+    { id: "pv2", coupleId: "c4", timestamp: new Date(now - 5 * h).toISOString() },
+    { id: "pv3", coupleId: "c7", timestamp: new Date(now - 9 * h).toISOString() },
+    { id: "pv4", coupleId: "c5", timestamp: new Date(now - 26 * h).toISOString() },
+    { id: "pv5", coupleId: "c8", timestamp: new Date(now - 50 * h).toISOString() },
+  ];
+}
+
 const STORAGE_KEYS = {
   PROFILE:       "@duodate:profile",
+  BOOST:         "@duodate:boostUntil",
   LIKED:         "@duodate:liked",
   PASSED:        "@duodate:passed",
   MATCHES:       "@duodate:matches",
@@ -654,6 +682,10 @@ interface AppContextType {
   // Vibe system
   sentVibes: SentVibe[];
   receivedVibes: ReceivedVibe[];
+  profileViews: ProfileView[];
+  boostUntil: number | null;
+  boostActive: boolean;
+  activateBoost: () => void;
   sendVibe: (coupleId: string, vibeId: string) => void;
   hasVibed: (coupleId: string) => boolean;
   removeVibe: (coupleId: string) => void;
@@ -1105,6 +1137,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return ms;
   }
 
+  // Restore an in-flight Boost window (ignore expired ones).
+  useEffect(() => {
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(STORAGE_KEYS.BOOST);
+        if (raw != null) {
+          const val = JSON.parse(raw);
+          if (typeof val === "number" && val > Date.now()) setBoostUntil(val);
+        }
+      } catch {
+        // Ignore unreadable storage — boost simply stays inactive.
+      }
+    })();
+  }, []);
+
   // Establish the invite baseline once the profile is first available.
   useEffect(() => {
     if (inviteBaselineRef.current || !profile) return;
@@ -1159,6 +1206,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [following, setFollowing] = useState<string[]>([]);
   const [sentVibes, setSentVibes] = useState<SentVibe[]>([]);
   const [receivedVibes, setReceivedVibes] = useState<ReceivedVibe[]>(seedReceivedVibes());
+  const [profileViews] = useState<ProfileView[]>(seedProfileViews());
+  const [boostUntil, setBoostUntil] = useState<number | null>(null);
   const [earnedBadges, setEarnedBadges] = useState<Record<string, string>>({});
   const [blocked, setBlocked] = useState<string[]>([]);
   const [removedFollowers, setRemovedFollowers] = useState<string[]>([]);
@@ -1485,7 +1534,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       const usageStr = await AsyncStorage.getItem(STORAGE_KEYS.USAGE);
       if (usageStr) {
-        const parsedUsage: Usage = JSON.parse(usageStr);
+        // Backfill any counters added after this blob was persisted (e.g. `vibes`)
+        // so legacy usage objects never surface `undefined`/`NaN` in caps.
+        const parsedUsage: Usage = { ...freshUsage(), ...JSON.parse(usageStr) };
         const rolled = rollUsage(parsedUsage);
         usageRef.current = rolled;
         setUsage(rolled);
@@ -2112,6 +2163,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   function createCircleRoom(input: { name: string; type: CircleType; visibility: CircleVisibility }): string {
+    if (!isPremium && circleRooms.length >= FREE_LIMITS.circles) {
+      promptUpgrade({
+        title: "Circle limit reached ✦",
+        message: `Free members can be in up to ${FREE_LIMITS.circles} circles. Upgrade for unlimited circles.`,
+      });
+      return "";
+    }
     const id = Date.now().toString() + Math.random().toString(36).substr(2, 5);
     const selfName = profile ? `${profile.name1} & ${profile.name2}` : "You";
     const room: CircleRoom = {
@@ -2171,6 +2229,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const remaining = suggestedCircles.filter((c) => c.id !== circleId);
       setSuggestedCircles(remaining);
       AsyncStorage.setItem(STORAGE_KEYS.SUGGESTED, JSON.stringify(remaining));
+      return;
+    }
+
+    if (!isPremium && circleRooms.length >= FREE_LIMITS.circles) {
+      promptUpgrade({
+        title: "Circle limit reached ✦",
+        message: `Free members can be in up to ${FREE_LIMITS.circles} circles. Upgrade for unlimited circles.`,
+      });
       return;
     }
 
@@ -3079,6 +3145,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ── Vibe system ────────────────────────────────────────────────────
   function sendVibe(coupleId: string, vibeId: string) {
+    // Re-sending to a duo you've already vibed just swaps the vibe — free.
+    // A vibe to a *new* duo counts against the free daily allowance.
+    const alreadyVibed = sentVibes.some((v) => v.coupleId === coupleId);
+    if (!isPremium && !alreadyVibed) {
+      const rolled = rollUsage(usageRef.current);
+      if (rolled.vibes >= FREE_LIMITS.vibesPerDay) {
+        if (rolled !== usageRef.current) commitUsage(rolled);
+        promptUpgrade({
+          title: "Out of Vibes for today ✦",
+          message: `Free members can send ${FREE_LIMITS.vibesPerDay} vibe a day. Upgrade for unlimited vibes.`,
+        });
+        return;
+      }
+    }
     const vibe: SentVibe = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       coupleId,
@@ -3091,6 +3171,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.SENT_VIBES, JSON.stringify(updated));
       return updated;
     });
+    if (!isPremium && !alreadyVibed) {
+      bumpUsage((u) => ({ ...u, vibes: u.vibes + 1 }));
+    }
+  }
+
+  // ── Boost / Spotlight (premium) ─────────────────────────────────────
+  function activateBoost() {
+    if (!isPremium) {
+      promptUpgrade({
+        title: "Boost is Premium ✦",
+        message: "Upgrade to spotlight your profile at the top of Discover & Nearby for 30 minutes.",
+      });
+      return;
+    }
+    const until = Date.now() + 30 * 60 * 1000;
+    setBoostUntil(until);
+    AsyncStorage.setItem(STORAGE_KEYS.BOOST, JSON.stringify(until));
   }
 
   function hasVibed(coupleId: string) {
@@ -3671,11 +3768,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const earnedBadgeIds = Object.keys(earnedBadges);
 
+  const boostActive = boostUntil != null && boostUntil > Date.now();
+
   const liveUsage = rollUsage(usage);
   const remaining: Remaining = {
     swipes: isPremium ? Infinity : Math.max(0, FREE_LIMITS.swipesPerDay - liveUsage.swipes),
     likes: isPremium ? Infinity : Math.max(0, FREE_LIMITS.likesPerDay - liveUsage.likes),
     reveals: isPremium ? Infinity : Math.max(0, FREE_LIMITS.revealsPerDay - liveUsage.reveals),
+    vibes: isPremium ? Infinity : Math.max(0, FREE_LIMITS.vibesPerDay - liveUsage.vibes),
     stories: isPremium ? Infinity : Math.max(0, FREE_LIMITS.storiesPerDay - liveUsage.stories),
     posts: isPremium ? Infinity : Math.max(0, FREE_LIMITS.postsPerWeek - liveUsage.posts),
     photos: isPremium ? Infinity : Math.max(0, FREE_LIMITS.photos - photos.length),
@@ -3816,6 +3916,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         removeFollower,
         sentVibes,
         receivedVibes,
+        profileViews,
+        boostUntil,
+        boostActive,
+        activateBoost,
         sendVibe,
         hasVibed,
         removeVibe,

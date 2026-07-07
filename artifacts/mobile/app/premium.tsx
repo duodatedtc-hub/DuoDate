@@ -14,9 +14,13 @@ import { notify } from "@/utils/dialog";
 
 const FEATURES = [
   { icon: "eye", title: "See who likes you", sub: "Instantly reveal every duo who liked your profile" },
+  { icon: "eye", title: "See who viewed you", sub: "Reveal every duo who's been checking out your profile" },
+  { icon: "trending-up", title: "Boost your profile", sub: "Jump to the front of Discover for 30 minutes" },
+  { icon: "zap", title: "Unlimited vibes", sub: "Send as many vibes as you like — free gets 1 a day" },
   { icon: "message-circle", title: "Message any duo", sub: "Start a chat without waiting to match first" },
   { icon: "rotate-ccw", title: "Rewind your swipes", sub: "Changed your mind? Undo your last swipe" },
   { icon: "sliders", title: "Advanced filters", sub: "Filter Discover by distance, age, interests and vibe" },
+  { icon: "users", title: "Unlimited circles", sub: "Create & join as many circles as you like — free gets 3" },
   { icon: "heart", title: "Unlimited likes & swipes", sub: "Never run out of couples to connect with" },
   { icon: "eye-off", title: "Pause matching", sub: "Take a break — stay hidden from Discover" },
 ];
@@ -24,7 +28,11 @@ const FEATURES = [
 const COMPARE = [
   { feature: "Daily swipes", free: "25 / day", premium: "Unlimited" },
   { feature: "Daily likes", free: "10 / day", premium: "Unlimited" },
+  { feature: "Daily vibes", free: "1 / day", premium: "Unlimited" },
   { feature: "See who likes you", free: "1 / day", premium: "Unlimited" },
+  { feature: "See who viewed you", free: false, premium: true },
+  { feature: "Profile boost", free: false, premium: true },
+  { feature: "Circles", free: "Up to 3", premium: "Unlimited" },
   { feature: "Daily stories", free: "3 / day", premium: "Unlimited" },
   { feature: "Weekly posts", free: "5 / week", premium: "Unlimited" },
   { feature: "Profile photos", free: "Up to 10", premium: "Unlimited" },

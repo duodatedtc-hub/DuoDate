@@ -77,6 +77,9 @@ export default function DiscoverScreen() {
     unfollowCouple,
     sendVibe,
     matchingEnabled,
+    boostActive,
+    boostUntil,
+    activateBoost,
   } = useApp();
   const location = useLocation();
   const notif = useNotifications();
@@ -245,6 +248,18 @@ export default function DiscoverScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
   }
+
+  function handleBoost() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (boostActive) return;
+    activateBoost();
+    if (isPremium) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }
+
+  const boostMinsLeft =
+    boostActive && boostUntil
+      ? Math.max(1, Math.ceil((boostUntil - Date.now()) / 60000))
+      : 0;
 
   function handleOpenFilters() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -415,6 +430,25 @@ export default function DiscoverScreen() {
               <Feather name="zap" size={11} color="#FFD36B" />
               <Text style={styles.swipesPillText}>{remaining.swipes}</Text>
             </View>
+          )}
+          {boostActive ? (
+            <View style={styles.boostPill}>
+              <Feather name="trending-up" size={12} color="#4C29B3" />
+              <Text style={styles.boostPillText}>{boostMinsLeft}m</Text>
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={styles.iconBtn}
+              activeOpacity={0.85}
+              onPress={handleBoost}
+            >
+              <Feather name="trending-up" size={17} color="#FFFFFF" />
+              {!isPremium && (
+                <View style={styles.iconLock}>
+                  <Feather name="lock" size={9} color="#FFFFFF" />
+                </View>
+              )}
+            </TouchableOpacity>
           )}
           <TouchableOpacity
             style={styles.iconBtn}
@@ -1052,6 +1086,20 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: "#000000",
   },
+
+  // Boost
+  boostPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    height: 34,
+    borderWidth: 1,
+    borderColor: "#000000",
+  },
+  boostPillText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
 
   // Rewind
   rewindBtn: {
