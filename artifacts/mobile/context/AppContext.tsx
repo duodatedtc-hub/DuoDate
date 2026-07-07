@@ -599,6 +599,13 @@ interface AppContextType {
   clearStoryCover: (slot: number) => void;
   likeCouple: (id: string) => Promise<boolean>;
   passCouple: (id: string) => void;
+  lastSwipe: {
+    id: string;
+    action: "like" | "pass";
+    matched: boolean;
+    createdConversation: boolean;
+  } | null;
+  undoSwipe: () => boolean;
   sendMessage: (
     coupleId: string,
     text: string,
@@ -1009,6 +1016,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const isLoading = !(localLoaded && authResolved);
   const [liked, setLiked] = useState<string[]>([]);
   const [passed, setPassed] = useState<string[]>([]);
+  const [lastSwipe, setLastSwipe] = useState<{
+    id: string;
+    action: "like" | "pass";
+    matched: boolean;
+    createdConversation: boolean;
+  } | null>(null);
   const [matches, setMatches] = useState<string[]>([]);
   // Discovery directory — server feed + matches, falling back to mock couples.
   const [couples, setCouples] = useState<Couple[]>(MOCK_COUPLES);
@@ -1806,9 +1819,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isMatch = Math.random() < 0.75;
     }
 
+    let createdConversation = false;
     if (isMatch && !matches.includes(id)) {
       setMatches([...matches, id]);
       if (!conversations[id]) {
+        createdConversation = true;
         const icebreaker: MessageItem = {
           id: Date.now().toString(),
           text: "You matched! Send them a message to get the conversation started.",
@@ -1820,13 +1835,57 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(newConversations));
       }
     }
+    setLastSwipe({ id, action: "like", matched: isMatch, createdConversation });
     return isMatch;
   }
 
   function passCouple(id: string) {
     setPassed([...passed, id]);
     bumpUsage((u) => ({ ...u, swipes: u.swipes + 1 }));
+    setLastSwipe({ id, action: "pass", matched: false, createdConversation: false });
     createPass({ toId: id }).catch(() => {});
+  }
+
+  // Premium "Rewind" — reverts the most recent swipe: pulls the couple back out
+  // of liked/passed, refunds the usage counters, and (for an accidental match)
+  // removes the match + its seeded conversation. Returns false when there is
+  // nothing to undo. Premium gating is enforced at the call site.
+  function undoSwipe(): boolean {
+    const last = lastSwipe;
+    if (!last) return false;
+
+    if (last.action === "like") {
+      setLiked((prev) => prev.filter((x) => x !== last.id));
+      bumpUsage((u) => ({
+        ...u,
+        swipes: Math.max(0, u.swipes - 1),
+        likes: Math.max(0, u.likes - 1),
+      }));
+      if (last.matched) {
+        setMatches((prev) => {
+          const next = prev.filter((x) => x !== last.id);
+          AsyncStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(next));
+          return next;
+        });
+        // Only remove the conversation if THIS swipe seeded it — a pre-match DM
+        // thread (premium "Message any duo") must survive a rewind.
+        if (last.createdConversation) {
+          setConversations((prev) => {
+            if (!prev[last.id]) return prev;
+            const next = { ...prev };
+            delete next[last.id];
+            AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(next));
+            return next;
+          });
+        }
+      }
+    } else {
+      setPassed((prev) => prev.filter((x) => x !== last.id));
+      bumpUsage((u) => ({ ...u, swipes: Math.max(0, u.swipes - 1) }));
+    }
+
+    setLastSwipe(null);
+    return true;
   }
 
   function sendMessage(
@@ -3719,6 +3778,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         clearStoryCover,
         likeCouple,
         passCouple,
+        lastSwipe,
+        undoSwipe,
         sendMessage,
         sendHouseMessage,
         duoConnect,

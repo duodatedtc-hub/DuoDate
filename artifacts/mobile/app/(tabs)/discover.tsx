@@ -42,6 +42,16 @@ const RADIUS_OPTIONS = [
 
 type RadiusValue = 0.5 | 1 | 2 | 5 | null;
 
+type AgeRange = [number, number];
+
+const AGE_OPTIONS: { label: string; value: AgeRange | null }[] = [
+  { label: "Any", value: null },
+  { label: "18–29", value: [18, 29] },
+  { label: "30–39", value: [30, 39] },
+  { label: "40–49", value: [40, 49] },
+  { label: "50+", value: [50, 120] },
+];
+
 type FeedCouple = Couple & { gpsDistance: number | null };
 
 export default function DiscoverScreen() {
@@ -55,6 +65,8 @@ export default function DiscoverScreen() {
     couples,
     likeCouple,
     passCouple,
+    lastSwipe,
+    undoSwipe,
     isPremium,
     remaining,
     revealedIds,
@@ -78,9 +90,18 @@ export default function DiscoverScreen() {
 
   // ── Filter state ──
   const [radiusFilter, setRadiusFilter] = useState<RadiusValue>(null);
+  const [ageFilter, setAgeFilter] = useState<AgeRange | null>(null);
   const [filterInterests, setFilterInterests] = useState<string[]>([]);
   const [filterVibes, setFilterVibes] = useState<string[]>([]);
   const [matchingOnly, setMatchingOnly] = useState(false);
+
+  function clearFilters() {
+    setRadiusFilter(null);
+    setAgeFilter(null);
+    setFilterInterests([]);
+    setFilterVibes([]);
+    setMatchingOnly(false);
+  }
 
   const cardHeight = Math.max(SCREEN_HEIGHT - TAB_BAR_H, 400);
   const topInset = Platform.OS === "web" ? 12 : insets.top;
@@ -105,6 +126,11 @@ export default function DiscoverScreen() {
     if (radiusFilter !== null && location.coords) {
       list = list.filter(
         (c) => c.gpsDistance !== null && c.gpsDistance <= radiusFilter
+      );
+    }
+    if (ageFilter) {
+      list = list.filter((c) =>
+        c.ages.some((a) => a >= ageFilter[0] && a <= ageFilter[1])
       );
     }
     if (filterInterests.length > 0) {
@@ -141,6 +167,7 @@ export default function DiscoverScreen() {
     passed,
     blocked,
     radiusFilter,
+    ageFilter,
     location.coords,
     filterInterests,
     filterVibes,
@@ -162,6 +189,7 @@ export default function DiscoverScreen() {
 
   const activeFilterCount =
     (radiusFilter !== null ? 1 : 0) +
+    (ageFilter !== null ? 1 : 0) +
     (filterInterests.length > 0 ? 1 : 0) +
     (filterVibes.length > 0 ? 1 : 0) +
     (matchingOnly ? 1 : 0);
@@ -201,6 +229,34 @@ export default function DiscoverScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (isFollowing(id)) unfollowCouple(id);
     else followCouple(id);
+  }
+
+  function handleRewind() {
+    if (!isPremium) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      promptUpgrade({
+        title: "Rewind your last swipe",
+        message:
+          "Changed your mind? Premium members can undo their last swipe and bring that duo back. Upgrade to unlock Rewind.",
+      });
+      return;
+    }
+    if (undoSwipe()) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+  }
+
+  function handleOpenFilters() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!isPremium) {
+      promptUpgrade({
+        title: "Advanced filters",
+        message:
+          "Narrow your Discover deck by distance, age, interests and vibe. Upgrade to Premium to unlock advanced filters.",
+      });
+      return;
+    }
+    setShowFilters(true);
   }
 
   function showMatchModal(id: string) {
@@ -314,10 +370,7 @@ export default function DiscoverScreen() {
           hasFilters={activeFilterCount > 0}
           onClear={() => {
             Haptics.selectionAsync();
-            setRadiusFilter(null);
-            setFilterInterests([]);
-            setFilterVibes([]);
-            setMatchingOnly(false);
+            clearFilters();
           }}
         />
       ) : (
@@ -366,20 +419,38 @@ export default function DiscoverScreen() {
           <TouchableOpacity
             style={styles.iconBtn}
             activeOpacity={0.85}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setShowFilters(true);
-            }}
+            onPress={handleOpenFilters}
           >
             <Feather name="sliders" size={17} color="#FFFFFF" />
-            {activeFilterCount > 0 && (
+            {isPremium && activeFilterCount > 0 && (
               <View style={styles.filterDot}>
                 <Text style={styles.filterDotText}>{activeFilterCount}</Text>
+              </View>
+            )}
+            {!isPremium && (
+              <View style={styles.iconLock}>
+                <Feather name="lock" size={9} color="#FFFFFF" />
               </View>
             )}
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* ── Rewind (premium) ── */}
+      {lastSwipe && (
+        <TouchableOpacity
+          style={[styles.rewindBtn, { bottom: TAB_BAR_H + 24 }]}
+          activeOpacity={0.85}
+          onPress={handleRewind}
+        >
+          <Feather name="rotate-ccw" size={20} color="#4C29B3" />
+          {!isPremium && (
+            <View style={styles.rewindLock}>
+              <Feather name="lock" size={9} color="#FFFFFF" />
+            </View>
+          )}
+        </TouchableOpacity>
+      )}
 
       {/* ── Filters overlay ── */}
       <Filtersmodal
@@ -387,6 +458,8 @@ export default function DiscoverScreen() {
         onClose={() => setShowFilters(false)}
         radiusFilter={radiusFilter}
         setRadiusFilter={setRadiusFilter}
+        ageFilter={ageFilter}
+        setAgeFilter={setAgeFilter}
         filterInterests={filterInterests}
         setFilterInterests={setFilterInterests}
         filterVibes={filterVibes}
@@ -395,6 +468,7 @@ export default function DiscoverScreen() {
         setMatchingOnly={setMatchingOnly}
         hasMatchingInterests={!!profile?.matchingInterests?.length}
         location={location}
+        onClearAll={clearFilters}
       />
 
       {/* ── Who liked you ── */}
@@ -548,6 +622,8 @@ function Filtersmodal({
   onClose,
   radiusFilter,
   setRadiusFilter,
+  ageFilter,
+  setAgeFilter,
   filterInterests,
   setFilterInterests,
   filterVibes,
@@ -556,11 +632,14 @@ function Filtersmodal({
   setMatchingOnly,
   hasMatchingInterests,
   location,
+  onClearAll,
 }: {
   visible: boolean;
   onClose: () => void;
   radiusFilter: RadiusValue;
   setRadiusFilter: (v: RadiusValue) => void;
+  ageFilter: AgeRange | null;
+  setAgeFilter: (v: AgeRange | null) => void;
   filterInterests: string[];
   setFilterInterests: React.Dispatch<React.SetStateAction<string[]>>;
   filterVibes: string[];
@@ -569,6 +648,7 @@ function Filtersmodal({
   setMatchingOnly: (v: boolean) => void;
   hasMatchingInterests: boolean;
   location: ReturnType<typeof useLocation>;
+  onClearAll: () => void;
 }) {
   const insets = useSafeAreaInsets();
 
@@ -641,6 +721,25 @@ function Filtersmodal({
               })}
             </View>
 
+            {/* Age */}
+            <Text style={fs.section}>AGE</Text>
+            <View style={fs.chipsWrap}>
+              {AGE_OPTIONS.map((opt) => (
+                <FiltersmodalChip
+                  key={opt.label}
+                  label={opt.label}
+                  active={
+                    opt.value === null
+                      ? ageFilter === null
+                      : ageFilter !== null &&
+                        ageFilter[0] === opt.value[0] &&
+                        ageFilter[1] === opt.value[1]
+                  }
+                  onPress={() => setAgeFilter(opt.value)}
+                />
+              ))}
+            </View>
+
             {/* Interests */}
             <Text style={fs.section}>INTERESTS</Text>
             <View style={fs.chipsWrap}>
@@ -698,10 +797,7 @@ function Filtersmodal({
               activeOpacity={0.85}
               onPress={() => {
                 Haptics.selectionAsync();
-                setRadiusFilter(null);
-                setFilterInterests([]);
-                setFilterVibes([]);
-                setMatchingOnly(false);
+                onClearAll();
               }}
             >
               <Text style={fs.clearBtnText}>Clear all</Text>
@@ -943,6 +1039,51 @@ const styles = StyleSheet.create({
     borderColor: "#000000",
   },
   filterDotText: { fontSize: 9, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
+  iconLock: {
+    position: "absolute",
+    top: -3,
+    right: -3,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#4C29B3",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: "#000000",
+  },
+
+  // Rewind
+  rewindBtn: {
+    position: "absolute",
+    left: 16,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#000000",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000000",
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  rewindLock: {
+    position: "absolute",
+    top: -3,
+    right: -3,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#4C29B3",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: "#000000",
+  },
 
   // Empty
   emptyState: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 40, backgroundColor: "#FFFFFF" },

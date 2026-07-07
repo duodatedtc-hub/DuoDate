@@ -13,23 +13,25 @@ import PageHeader from "@/components/PageHeader";
 import { notify } from "@/utils/dialog";
 
 const FEATURES = [
-  { icon: "heart", title: "Unlimited likes", sub: "Never run out of couples to connect with" },
-  { icon: "eye", title: "See who liked you", sub: "Skip the wait and match instantly" },
-  { icon: "zap", title: "Priority matching", sub: "Be shown first to compatible couples" },
-  { icon: "users", title: "Unlimited Circles", sub: "Organise as many connections as you like" },
-  { icon: "star", title: "Early experience access", sub: "Book new South London venues first" },
-  { icon: "shield", title: "Premium safety tools", sub: "Advanced controls and verified badge" },
+  { icon: "eye", title: "See who likes you", sub: "Instantly reveal every duo who liked your profile" },
+  { icon: "message-circle", title: "Message any duo", sub: "Start a chat without waiting to match first" },
+  { icon: "rotate-ccw", title: "Rewind your swipes", sub: "Changed your mind? Undo your last swipe" },
+  { icon: "sliders", title: "Advanced filters", sub: "Filter Discover by distance, age, interests and vibe" },
+  { icon: "heart", title: "Unlimited likes & swipes", sub: "Never run out of couples to connect with" },
+  { icon: "eye-off", title: "Pause matching", sub: "Take a break — stay hidden from Discover" },
 ];
 
 const COMPARE = [
   { feature: "Daily swipes", free: "25 / day", premium: "Unlimited" },
   { feature: "Daily likes", free: "10 / day", premium: "Unlimited" },
-  { feature: "See who liked you", free: "1 / day", premium: "Unlimited" },
+  { feature: "See who likes you", free: "1 / day", premium: "Unlimited" },
   { feature: "Daily stories", free: "3 / day", premium: "Unlimited" },
   { feature: "Weekly posts", free: "5 / week", premium: "Unlimited" },
   { feature: "Profile photos", free: "Up to 10", premium: "Unlimited" },
+  { feature: "Message a duo without matching", free: false, premium: true },
+  { feature: "Rewind last swipe", free: false, premium: true },
+  { feature: "Advanced Discover filters", free: false, premium: true },
   { feature: "Pause matching", free: false, premium: true },
-  { feature: "Priority matching", free: false, premium: true },
   { feature: "Premium badge", free: false, premium: true },
 ];
 
