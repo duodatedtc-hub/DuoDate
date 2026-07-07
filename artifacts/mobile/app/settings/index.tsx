@@ -128,16 +128,12 @@ export default function SettingsScreen() {
             <Text style={s.verifyBizTitle}>
               {profile?.creator?.status === "approved"
                 ? "Creator Badge"
-                : profile?.creator?.status === "pending"
-                  ? "Creator — under review"
-                  : "Creator Verification"}
+                : "Become a Creator"}
             </Text>
             <Text style={s.verifyBizSub}>
               {profile?.creator?.status === "approved"
                 ? "Manage your creator profile & tools"
-                : profile?.creator?.status === "pending"
-                  ? "Your application is being reviewed"
-                  : "Get a free Creator Badge for public content"}
+                : "Switch on your free Creator Badge"}
             </Text>
           </View>
           <Feather name="chevron-right" size={16} color={FAINT} />

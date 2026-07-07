@@ -58,4 +58,5 @@ export const CREATOR_GUIDELINES: string[] = [
   "Keep content respectful, safe and in line with DuoDate's premium, social tone.",
   "No hateful, explicit or misleading content — DuoDate is not a hookup platform.",
   "Be transparent about paid partnerships and sponsored content.",
+  "Any breach of these guidelines may result in your Creator status being removed.",
 ];

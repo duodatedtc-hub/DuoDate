@@ -83,7 +83,7 @@ export default function CreatorScreen() {
     return true;
   }
 
-  function submitApplication() {
+  function activateCreator() {
     if (!validate()) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     applyCreator({ categories, description, links: links.length ? links : undefined });
@@ -107,7 +107,7 @@ export default function CreatorScreen() {
   function confirmRemove() {
     Alert.alert(
       "Remove Creator status?",
-      "Your Creator Badge and public creator profile will be removed. You can re-apply at any time.",
+      "Your Creator Badge and public creator profile will be removed. You can switch it back on any time.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -140,15 +140,16 @@ export default function CreatorScreen() {
               <View style={s.heroIcon}>
                 <Text style={{ fontSize: 26 }}>🎬</Text>
               </View>
-              <Text style={s.heroTitle}>Become a verified Creator</Text>
+              <Text style={s.heroTitle}>Become a Creator</Text>
               <Text style={s.heroSub}>
                 For Couples, Duos and Groups making public content on DuoDate —
                 influencers, educators, entertainers, travel, fitness, lifestyle
-                and community creators. Verification is free.
+                and community creators. No application or review — just switch it
+                on. It's free.
               </Text>
               <View style={s.freePill}>
                 <Feather name="gift" size={12} color="#248B3E" />
-                <Text style={s.freePillText}>Free — no charge to get verified</Text>
+                <Text style={s.freePillText}>Free — switch on instantly</Text>
               </View>
             </View>
           </>
@@ -260,7 +261,8 @@ export default function CreatorScreen() {
                 {agreed && <Feather name="check" size={13} color="#fff" />}
               </View>
               <Text style={s.agreeText}>
-                I agree to the DuoDate Creator Guidelines.
+                I agree to the DuoDate Creator Guidelines, and understand that
+                breaching them may result in my Creator status being removed.
               </Text>
             </TouchableOpacity>
           </>
@@ -268,11 +270,11 @@ export default function CreatorScreen() {
 
         <TouchableOpacity
           style={s.primaryBtn}
-          onPress={mode === "apply" ? submitApplication : saveEdits}
+          onPress={mode === "apply" ? activateCreator : saveEdits}
           activeOpacity={0.85}
         >
           <Text style={s.primaryBtnText}>
-            {mode === "apply" ? "Submit application" : "Save changes"}
+            {mode === "apply" ? "Become a Creator" : "Save changes"}
           </Text>
         </TouchableOpacity>
         {mode === "edit" && (
@@ -289,24 +291,27 @@ export default function CreatorScreen() {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // STATUS (pending / approved)
+  // STATUS (creator active)
   // ─────────────────────────────────────────────────────────────
   function renderStatus() {
-    const approved = status === "approved";
     return (
       <>
-        <View style={[s.statusCard, approved ? s.statusApproved : s.statusPending]}>
-          <View style={[s.statusIcon, { backgroundColor: approved ? "#248B3E" : ACCENT }]}>
-            <Feather name={approved ? "check-circle" : "clock"} size={20} color="#fff" />
+        <View style={[s.statusCard, s.statusApproved]}>
+          <View style={[s.statusIcon, { backgroundColor: "#248B3E" }]}>
+            <Feather name="check-circle" size={20} color="#fff" />
           </View>
-          <Text style={s.statusTitle}>
-            {approved ? "You're a verified Creator" : "Application under review"}
-          </Text>
+          <Text style={s.statusTitle}>You're a Creator</Text>
           <Text style={s.statusSub}>
-            {approved
-              ? "Your Creator Badge now appears on your profile and public content."
-              : "We're reviewing your creator application. This usually only takes a moment — we'll approve you shortly."}
+            Your Creator Badge now appears on your profile and public content.
           </Text>
+          <TouchableOpacity
+            style={s.previewBtn}
+            onPress={() => router.push("/couple/me")}
+            activeOpacity={0.85}
+          >
+            <Feather name="eye" size={14} color="#fff" />
+            <Text style={s.previewBtnText}>Preview my profile</Text>
+          </TouchableOpacity>
         </View>
 
         <Text style={s.sectionTitle}>Your creator profile</Text>
@@ -513,7 +518,11 @@ const s = StyleSheet.create({
     borderRadius: 20, borderWidth: 1, borderColor: "#000000", padding: 18, alignItems: "center", gap: 8,
   },
   statusApproved: { backgroundColor: "rgba(36,139,62,0.07)" },
-  statusPending: { backgroundColor: ACCENT_SOFT },
+  previewBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7,
+    backgroundColor: "#000000", borderRadius: 12, paddingVertical: 11, paddingHorizontal: 18, marginTop: 6,
+  },
+  previewBtnText: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", color: "#fff" },
   statusIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   statusTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#000000", textAlign: "center" },
   statusSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)", textAlign: "center", lineHeight: 19 },

@@ -412,7 +412,7 @@ export interface BusinessProfile {
   verified: boolean;
 }
 
-export type CreatorStatus = "none" | "pending" | "approved";
+export type CreatorStatus = "none" | "approved";
 
 export interface CreatorProfile {
   status: CreatorStatus;
@@ -422,8 +422,8 @@ export interface CreatorProfile {
   description: string;
   /** Optional existing social / website links. */
   links?: BusinessLink[];
-  /** ISO timestamp of when the application was submitted (review simulation). */
-  appliedAt?: string;
+  /** ISO timestamp of when creator mode was switched on. */
+  joinedAt?: string;
 }
 
 export interface CreatorApplyInput {
@@ -1889,14 +1889,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   // ── Creator Badge (free, application-based verification) ──
+  // Becoming a creator is instant — there is no verification/review step.
+  // Creators simply switch it on; breaching the guidelines can get it removed.
   function applyCreator(input: CreatorApplyInput) {
     updateProfile({
       creator: {
-        status: "pending",
+        status: "approved",
         categories: input.categories,
         description: input.description.trim(),
         links: input.links,
-        appliedAt: new Date().toISOString(),
+        joinedAt: new Date().toISOString(),
       },
     });
   }
@@ -1908,18 +1910,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   function removeCreator() {
     updateProfile({ creator: undefined });
-  }
-
-  // Flip creator status without clobbering concurrent edits: reads the latest
-  // creator from the functional updater rather than a captured closure value.
-  function setCreatorStatus(status: CreatorStatus) {
-    setProfile((prev) => {
-      if (!prev?.creator) return prev;
-      const updated = { ...prev, creator: { ...prev.creator, status } };
-      AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
-      putProfile(myProfileToInput(updated)).catch(() => {});
-      return updated;
-    });
   }
 
   async function likeCouple(id: string): Promise<boolean> {
@@ -3793,27 +3783,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return changed ? next : prev;
     });
   }, [activity, isLoading]);
-
-  // Creator Badge review simulation (frontend-only). A submitted application
-  // stays "pending" for a short review window, then is auto-approved — mirroring
-  // a real "reviewed before approval" flow without a backend. Promotion is
-  // derived from the persisted appliedAt so it survives reloads.
-  useEffect(() => {
-    if (isLoading || !profile?.creator) return;
-    if (profile.creator.status !== "pending") return;
-    const REVIEW_MS = 15_000;
-    const parsed = profile.creator.appliedAt
-      ? new Date(profile.creator.appliedAt).getTime()
-      : Date.now();
-    const appliedAt = Number.isFinite(parsed) ? parsed : Date.now();
-    const elapsed = Date.now() - appliedAt;
-    if (elapsed >= REVIEW_MS) {
-      setCreatorStatus("approved");
-      return;
-    }
-    const t = setTimeout(() => setCreatorStatus("approved"), REVIEW_MS - elapsed);
-    return () => clearTimeout(t);
-  }, [isLoading, profile?.creator?.status, profile?.creator?.appliedAt]);
 
   // Founder Badge Programme qualification (frontend-only simulation).
   // The first FOUNDER_CAP accounts that (1) finish onboarding, (2) pass identity
