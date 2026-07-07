@@ -1200,7 +1200,8 @@ export default function ProfileScreen() {
 
       <View style={s.body}>
 
-        {/* ─────────── PREMIUM BANNER ─────────── */}
+        {/* ─────────── PREMIUM BANNER (hidden once premium is redeemed) ─────────── */}
+        {!isPremium && (
         <View style={s.premiumWrap}>
           <View style={s.premiumCard}>
             <View style={s.premiumDecor1} />
@@ -1245,6 +1246,7 @@ export default function ProfileScreen() {
             <Text style={s.premiumNote}>Cancel anytime · No commitment</Text>
           </View>
         </View>
+        )}
 
         {/* Sign out */}
         <TouchableOpacity style={s.resetBtn} onPress={handleSignOut} activeOpacity={0.7}>

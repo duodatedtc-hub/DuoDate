@@ -19,7 +19,7 @@ import { useApp } from "@/context/AppContext";
 const FEATURES = [
   { icon: "message-circle", title: "Message any duo", sub: "Start a chat without waiting to match first" },
   { icon: "eye", title: "See who viewed you", sub: "Reveal every duo who's been checking out your profile" },
-  { icon: "user-check", title: "See who's interested", sub: "Reveal every duo following your profile" },
+  { icon: "user-check", title: "See who follows you", sub: "Reveal every duo following your profile" },
   { icon: "zap", title: "Unlimited vibes", sub: "Send as many vibes as you like — free gets 1 a day" },
   { icon: "users", title: "Unlimited circles", sub: "Create & join as many circles as you like — free gets 3" },
   { icon: "image", title: "Unlimited posts & photos", sub: "Share your story with no weekly or gallery limits" },
@@ -34,7 +34,7 @@ const FEATURES = [
 const COMPARE = [
   { feature: "Message a duo without matching", free: false, premium: true },
   { feature: "See who viewed you", free: false, premium: true },
-  { feature: "See who's interested", free: false, premium: true },
+  { feature: "See who follows you", free: false, premium: true },
   { feature: "Daily vibes", free: "1 / day", premium: "Unlimited" },
   { feature: "Circles", free: "Up to 3", premium: "Unlimited" },
   { feature: "Daily stories", free: "3 / day", premium: "Unlimited" },
