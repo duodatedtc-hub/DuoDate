@@ -1454,18 +1454,18 @@ const ss = StyleSheet.create({
   storiesRow: { flexDirection: "row", alignItems: "center" },
   storiesScroll: { flex: 1 },
   storiesContent: {
-    paddingLeft: 4, paddingRight: 20, paddingBottom: 4, gap: 12,
+    paddingLeft: 0, paddingRight: 20, paddingBottom: 4, gap: 12,
     flexDirection: "row", alignItems: "center",
   },
 
   // Your Story ring
-  myStoryContainer: { alignItems: "center", gap: 6, width: 80 },
+  myStoryContainer: { alignItems: "center", gap: 6, width: 96 },
   myStoryPinned: {
     paddingLeft: 20, paddingRight: 12, paddingBottom: 4,
     zIndex: 2,
   },
   myStoryAddBadge: {
-    position: "absolute", bottom: 22, right: 6,
+    position: "absolute", bottom: 30, right: 6,
     width: 24, height: 24, borderRadius: 12,
     backgroundColor: "#9D3056",
     alignItems: "center", justifyContent: "center",
@@ -1473,22 +1473,22 @@ const ss = StyleSheet.create({
   },
   myStoryLabel: {
     fontSize: 11, lineHeight: 14, fontFamily: "Inter_500Medium",
-    color: "#000000", textAlign: "center", maxWidth: 76,
+    color: "#000000", textAlign: "center", maxWidth: 92,
   },
 
   // Two-circle "duo" story icon (mirrors what other users see)
-  myStoryDuo: { flexDirection: "row", alignItems: "center", height: 72 },
+  myStoryDuo: { flexDirection: "row", alignItems: "center", height: 84 },
   myStoryCircle: {
-    width: 46, height: 46, borderRadius: 23,
+    width: 58, height: 58, borderRadius: 29,
     alignItems: "center", justifyContent: "center",
     backgroundColor: "#FFFFFF", overflow: "hidden",
   },
-  myStoryCircleRight: { marginLeft: -14 },
+  myStoryCircleRight: { marginLeft: -20 },
   myStoryCircleActive: { borderWidth: 2, borderColor: "#000000" },
   myStoryCircleEmpty: { borderWidth: 1, borderColor: "#000000", borderStyle: "dashed" },
   myStoryCircleImg: { width: "100%", height: "100%" },
   myStoryCircleFill: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center" },
-  myStoryCircleInitial: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
+  myStoryCircleInitial: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
 
   // Following rail
   followingSection: { paddingBottom: 12, paddingTop: 6, backgroundColor: "#FFFFFF" },
@@ -1689,7 +1689,7 @@ const ss = StyleSheet.create({
 
   // Post card
   postCard: {
-    marginHorizontal: 20, marginBottom: 16,
+    marginHorizontal: 8, marginBottom: 16,
     backgroundColor: "#FFFFFF", borderRadius: 20,
     borderWidth: 1, borderColor: "#000000",
     shadowColor: "#4C29B3", shadowOffset: { width: 0, height: 4 },

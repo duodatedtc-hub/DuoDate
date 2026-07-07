@@ -15,8 +15,8 @@ interface StoryRingProps {
 }
 
 // Two intertwined circles — one per partner — to represent the duo.
-const CIRCLE = 46;
-const OVERLAP = 16;
+const CIRCLE = 58;
+const OVERLAP = 20;
 const DUO_WIDTH = CIRCLE * 2 - OVERLAP;
 const PHOTO = CIRCLE - 6;
 
@@ -118,7 +118,7 @@ export default function StoryRing({ couple, viewed, isYours, onPress }: StoryRin
 }
 
 const ss = StyleSheet.create({
-  container: { alignItems: "center", gap: 5, width: 80 },
+  container: { alignItems: "center", gap: 5, width: 96 },
   duo: {
     width: DUO_WIDTH,
     height: CIRCLE,
@@ -143,7 +143,7 @@ const ss = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  initial: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  initial: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: "#fff" },
   verifiedBadge: {
     position: "absolute", top: 2, right: 8,
     width: 14, height: 14, borderRadius: 7,
