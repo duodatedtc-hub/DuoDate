@@ -207,11 +207,14 @@ export default function EditProfileScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
   }
+  const isCreator = profile.creator?.status === "approved";
   const accountNameLabel =
+    isCreator ? "Creator Name (optional)" :
     profile.accountType === "group" ? "Group Name (optional)" :
     profile.accountType === "friends" ? "Duo Name (optional)" :
     "Couple Name (optional)";
   const accountNamePlaceholder =
+    isCreator ? "e.g. The Adventure Duo, London Foodies" :
     profile.accountType === "group" ? "e.g. The Powerpuff Girls, The Avengers" :
     profile.accountType === "friends" ? "e.g. OutKast, Gilmore Girls" :
     "e.g. Mr & Mrs Smith, The Jetsons";

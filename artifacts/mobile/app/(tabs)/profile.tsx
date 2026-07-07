@@ -33,6 +33,7 @@ import Badge from "@/components/Badge";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
 import { FollowCounts } from "@/components/FollowButton";
 import { highestAchievement } from "@/data/badgeData";
+import { creatorCategoryLabel } from "@/data/creatorData";
 import { formatCount } from "@/data/followData";
 import { ACCENTS, PURPLE, BLUE, ORANGE, GREEN, PINK, accentAt } from "@/constants/accents";
 import { accountColor } from "@/constants/accountColors";
@@ -916,6 +917,32 @@ export default function ProfileScreen() {
                 </TouchableOpacity>
               ))}
             </View>
+          </View>
+        )}
+
+        {/* ─────────── CREATOR ─────────── */}
+        {profile.creator?.status === "approved" && (
+          <View style={s.card}>
+            <View style={s.cardHeader}>
+              <View style={s.cardHeaderLeft}>
+                <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                  <Feather name="video" size={13} color="#B3622E" />
+                </View>
+                <Text style={s.cardTitle}>Creator</Text>
+              </View>
+            </View>
+            {profile.creator.categories.length > 0 && (
+              <View style={s.chipsWrap}>
+                {profile.creator.categories.map((cid) => (
+                  <View key={cid} style={s.chip}>
+                    <Text style={s.chipText}>{creatorCategoryLabel(cid)}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {profile.creator.description ? (
+              <Text style={[s.cardBody, { marginTop: 12 }]}>{profile.creator.description}</Text>
+            ) : null}
           </View>
         )}
 

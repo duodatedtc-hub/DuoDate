@@ -32,6 +32,7 @@ import BadgeDetailModal from "@/components/BadgeDetailModal";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
 import { coupleSocial, formatCount } from "@/data/followData";
 import { CARD_STATUS_BADGES } from "@/data/badgeData";
+import { creatorCategoryLabel } from "@/data/creatorData";
 import { PURPLE, BLUE, ORANGE, PINK, accentAt } from "@/constants/accents";
 import { accountColor } from "@/constants/accountColors";
 import {
@@ -732,6 +733,32 @@ export default function CoupleDetailScreen() {
                 </View>
               </View>
               <Text style={s.cardBody}>{couple.bio}</Text>
+            </View>
+          ) : null}
+
+          {/* ─────────── CREATOR ─────────── */}
+          {couple.creator ? (
+            <View style={s.card}>
+              <View style={s.cardHeader}>
+                <View style={s.cardHeaderLeft}>
+                  <View style={[s.cardIconGrad, { backgroundColor: "#fff", borderWidth: 1, borderColor: "#000000"}]}>
+                    <Feather name="video" size={13} color="#B3622E" />
+                  </View>
+                  <Text style={s.cardTitle}>Creator</Text>
+                </View>
+              </View>
+              {couple.creator.categories.length > 0 ? (
+                <View style={s.chipsWrap}>
+                  {couple.creator.categories.map((cid) => (
+                    <View key={cid} style={s.chip}>
+                      <Text style={s.chipText}>{creatorCategoryLabel(cid)}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              {couple.creator.description ? (
+                <Text style={[s.cardBody, { marginTop: 12 }]}>{couple.creator.description}</Text>
+              ) : null}
             </View>
           ) : null}
 
