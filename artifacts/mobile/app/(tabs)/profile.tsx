@@ -118,9 +118,6 @@ export default function ProfileScreen() {
   const [prefsLocation, setPrefsLocation] = useState("");
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const [storyReminderVisible, setStoryReminderVisible] = useState(false);
-  const [bizVerifyVisible, setBizVerifyVisible] = useState(false);
-  const [bizRegInput, setBizRegInput] = useState("");
-  const [bizNameInput, setBizNameInput] = useState("");
   const storyReminderChecked = useRef(false);
 
   // Remind new accounts (business excluded) to fill in their Our Story section
@@ -443,46 +440,6 @@ export default function ProfileScreen() {
       case "Help & Support":  router.push("/help"); return;
       default:                router.push("/help");
     }
-  }
-
-  function handleVerifyBusiness() {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setBizRegInput(profile?.business?.registrationNumber ?? "");
-    setBizNameInput(profile?.business?.name ?? "");
-    setBizVerifyVisible(true);
-  }
-
-  function submitBusinessVerify() {
-    if (!bizNameInput.trim()) {
-      Alert.alert(
-        "Company name required",
-        "Please enter your company name so we can verify your business.",
-      );
-      return;
-    }
-    if (!/^\d{8}$/.test(bizRegInput.trim())) {
-      Alert.alert(
-        "Registration number required",
-        "Please enter your 8-digit company registration number so we can verify your business.",
-      );
-      return;
-    }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const name = bizNameInput.trim();
-    updateProfile({
-      accountType: "business",
-      business: {
-        name,
-        description: profile?.business?.description ?? "",
-        industry: profile?.business?.industry ?? "",
-        links: profile?.business?.links,
-        logo: profile?.business?.logo,
-        registrationNumber: bizRegInput.trim(),
-        verified: true,
-      },
-    });
-    setBizVerifyVisible(false);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }
 
   async function handleShare() {
@@ -1107,24 +1064,6 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         )}
 
-        {/* ─────────── VERIFY BUSINESS (non-business accounts) ─────────── */}
-        {profile.accountType !== "business" && (
-          <TouchableOpacity
-            style={s.verifyBizBtn}
-            activeOpacity={0.85}
-            onPress={handleVerifyBusiness}
-          >
-            <View style={s.verifyBizIcon}>
-              <Feather name="briefcase" size={15} color="#fff" />
-            </View>
-            <View style={s.verifyBizText}>
-              <Text style={s.verifyBizTitle}>Verify Business</Text>
-              <Text style={s.verifyBizSub}>Turn your profile into a business account</Text>
-            </View>
-            <Feather name="chevron-right" size={16} color={FAINT} />
-          </TouchableOpacity>
-        )}
-
         {/* ─────────── PREMIUM BANNER ─────────── */}
         <View style={s.premiumWrap}>
           <View style={s.premiumCard}>
@@ -1333,50 +1272,6 @@ export default function ProfileScreen() {
             </ScrollView>
           </View>
         </View>
-      </Modal>
-
-      {/* Business verification — collects the company registration number */}
-      <Modal
-        visible={bizVerifyVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setBizVerifyVisible(false)}
-      >
-        <KeyboardAvoidingView
-          style={s.vibesOverlay}
-          behavior="padding"
-        >
-          <TouchableOpacity style={s.vibesBackdrop} onPress={() => setBizVerifyVisible(false)} activeOpacity={1} />
-          <View style={s.vibesSheet}>
-            <View style={s.vibesHandle} />
-            <Text style={s.vibesTitle}>Verify your business</Text>
-            <Text style={s.vibesSub}>Business accounts unlock the Business Hub, networking, matching and a verified badge. A one-time £25 verification fee applies.</Text>
-            <Text style={s.inputLabel}>Company name</Text>
-            <TextInput
-              style={s.input}
-              value={bizNameInput}
-              onChangeText={setBizNameInput}
-              placeholder="e.g. Bloom Studios Ltd"
-              placeholderTextColor={FAINT}
-              maxLength={60}
-            />
-            <Text style={s.inputLabel}>Company registration number</Text>
-            <TextInput
-              style={s.input}
-              value={bizRegInput}
-              onChangeText={(t) => setBizRegInput(t.replace(/[^0-9]/g, "").slice(0, 8))}
-              placeholder="e.g. 12345678"
-              placeholderTextColor={FAINT}
-              keyboardType="number-pad"
-              maxLength={8}
-            />
-            <TouchableOpacity style={s.saveBtn} onPress={submitBusinessVerify} activeOpacity={0.85}>
-              <View style={s.saveBtnGrad}>
-                <Text style={s.saveBtnText}>Verify — £25</Text>
-              </View>
-            </TouchableOpacity>
-          </View>
-        </KeyboardAvoidingView>
       </Modal>
 
       {/* Connection Preferences editor */}
