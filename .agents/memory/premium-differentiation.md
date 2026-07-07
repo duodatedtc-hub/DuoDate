@@ -10,6 +10,13 @@ enforced in code. Do NOT re-add these vaporware features — they were removed
 because nothing gates them: Priority matching, Early experience access, Premium
 safety tools. (Unlimited Circles is now REAL — see below.)
 
+**Previewing premium:** Settings has a "Preview Premium" Switch bound to
+`previewPremium` (the manual override = `premiumManual`), NOT `isPremium`
+(effective). Effective premium = `premiumManual || unexpired premiumUntil`, so
+binding the toggle to `isPremium` breaks for founder accounts (toggle can't turn
+off while `premiumUntil` is active). Always drive the toggle from the override
+flag and surface founder premium via a separate note.
+
 **Real, enforced premium gates:**
 - Unlimited volume (swipes/likes/reveals/stories/posts/photos) — free caps in `FREE_LIMITS`.
 - See who likes you (identity reveal; free = 1 reveal/day via `revealLike`).

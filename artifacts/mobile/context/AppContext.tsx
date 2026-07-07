@@ -596,6 +596,10 @@ interface AppContextType {
   myComments: CommentRef[];
   isPremium: boolean;
   premiumUntil: string | null;
+  /** Dev/demo-only: the manual preview-premium override flag (independent of founder `premiumUntil`). */
+  previewPremium: boolean;
+  /** Dev/demo-only: instantly flip the manual Premium override on or off to preview both states. */
+  setPreviewPremium: (on: boolean) => void;
   // Founder Badge Programme
   founderCount: number;
   founderCap: number;
@@ -3766,6 +3770,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.PREMIUM_UNTIL, JSON.stringify(until.toISOString()));
   }, [isLoading, profile, isFounder, founderCount, termsAccepted]);
 
+  function setPreviewPremium(on: boolean) {
+    setPremiumManual(on);
+    AsyncStorage.setItem(STORAGE_KEYS.PREMIUM, JSON.stringify(on));
+  }
+
   const earnedBadgeIds = Object.keys(earnedBadges);
 
   const boostActive = boostUntil != null && boostUntil > Date.now();
@@ -3848,6 +3857,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addStoryCard,
         isPremium,
         premiumUntil,
+        previewPremium: premiumManual,
+        setPreviewPremium,
         founderCount,
         founderCap: FOUNDER_CAP,
         founderRemaining,

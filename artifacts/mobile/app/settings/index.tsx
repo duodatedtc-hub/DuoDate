@@ -8,6 +8,7 @@ import {
   Modal,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -39,7 +40,10 @@ const SETTINGS_ROWS: SettingRow[] = [
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { profile, updateProfile } = useApp();
+  const { profile, updateProfile, isPremium, previewPremium, premiumUntil, setPreviewPremium } = useApp();
+
+  const founderPremiumActive =
+    !previewPremium && !!premiumUntil && Date.now() < new Date(premiumUntil).getTime();
 
   const [bizVerifyVisible, setBizVerifyVisible] = useState(false);
   const [bizRegInput, setBizRegInput] = useState("");
@@ -146,6 +150,31 @@ export default function SettingsScreen() {
             <Feather name="chevron-right" size={16} color={FAINT} />
           </TouchableOpacity>
         )}
+
+        {/* ─────────── PREVIEW PREMIUM (demo/dev toggle) ─────────── */}
+        <View style={s.previewCard}>
+          <View style={[s.verifyBizIcon, { backgroundColor: "#4C29B3" }]}>
+            <Feather name="star" size={15} color="#fff" />
+          </View>
+          <View style={s.verifyBizText}>
+            <Text style={s.verifyBizTitle}>Preview Premium</Text>
+            <Text style={s.verifyBizSub}>Instantly unlock all premium features to preview them</Text>
+          </View>
+          <Switch
+            value={previewPremium}
+            onValueChange={(on) => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setPreviewPremium(on);
+            }}
+            trackColor={{ false: "rgba(0,0,0,0.15)", true: "#4C29B3" }}
+            thumbColor="#fff"
+          />
+        </View>
+        <Text style={s.previewNote}>
+          {founderPremiumActive
+            ? "Founder Premium is active, so premium stays unlocked even with this off. Flip on to force the preview override."
+            : "Demo tool — flip on to see the app as a Premium member, off to see the free experience."}
+        </Text>
       </ScrollView>
 
       {/* Business verification — collects the company name & registration number */}
@@ -241,6 +270,20 @@ const s = StyleSheet.create({
   verifyBizText: { flex: 1 },
   verifyBizTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#000000" },
   verifyBizSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.56)" },
+
+  // ── Preview Premium (demo toggle) ──
+  previewCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderRadius: 20,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: "#000000",
+    padding: 14,
+    marginTop: 16,
+  },
+  previewNote: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: "rgba(0,0,0,0.4)", marginTop: 8, paddingHorizontal: 4 },
 
   // ── Verify Business modal ──
   vibesOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
