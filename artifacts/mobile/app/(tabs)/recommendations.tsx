@@ -616,12 +616,12 @@ export default function RecommendationsScreen() {
                 placeholderTextColor="rgba(0,0,0,0.35)"
               />
 
-              <Text style={styles.inputLabel}>Why do you recommend it?</Text>
+              <Text style={styles.inputLabel}>Caption</Text>
               <TextInput
                 style={[styles.input, styles.inputMultiline]}
                 value={fDesc}
                 onChangeText={setFDesc}
-                placeholder="What makes it special? Add a few #hashtags"
+                placeholder=""
                 placeholderTextColor="rgba(0,0,0,0.35)"
                 multiline
               />
