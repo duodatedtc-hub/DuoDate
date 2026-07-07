@@ -818,7 +818,6 @@ export default function FeedScreen() {
       {/* ── Post composer modal ── */}
       <Modal
         visible={composerOpen}
-        transparent
         animationType="slide"
         onRequestClose={cancelPost}
         onShow={() => sheetY.setValue(0)}
@@ -830,7 +829,11 @@ export default function FeedScreen() {
           <Animated.View
             style={[
               ss.modalSheet,
-              { paddingBottom: insets.bottom + 16, transform: [{ translateY: sheetY }] },
+              {
+                paddingTop: insets.top + 10,
+                paddingBottom: insets.bottom + 16,
+                transform: [{ translateY: sheetY }],
+              },
             ]}
           >
             <View {...sheetPan.panHandlers} style={ss.sheetGrabZone}>
@@ -1566,12 +1569,13 @@ const ss = themed((c) => StyleSheet.create({
   },
 
   // Composer modal
-  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
+  modalBackdrop: { flex: 1, backgroundColor: c.card },
   modalSheet: {
-    backgroundColor: c.card, borderTopLeftRadius: 20, borderTopRightRadius: 20,
-    paddingHorizontal: 20, paddingTop: 12, maxHeight: "92%",
+    flex: 1,
+    backgroundColor: c.card,
+    paddingHorizontal: 20,
   },
-  composerScroll: { flexGrow: 0, flexShrink: 1 },
+  composerScroll: { flex: 1 },
   composerScrollContent: { paddingBottom: 4 },
   modalHandle: {
     alignSelf: "center", width: 40, height: 4, borderRadius: 2,
