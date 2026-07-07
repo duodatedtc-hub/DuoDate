@@ -6,7 +6,7 @@ description: Frontend-only founder-badge simulation — qualification gate, one-
 # Founder Badge Programme
 
 Frontend-only simulation awarding the existing "Founding Duo" badge (id `founding`, ✦)
-to the first `FOUNDER_CAP` (500) verified accounts, seeded at `FOUNDER_SEED` (247).
+to the first `FOUNDER_CAP` (1000) verified accounts, seeded at `FOUNDER_SEED` (247).
 Founders also get a complimentary `FOUNDER_PREMIUM_MONTHS` (12) premium window. All
 state lives in AppContext + AsyncStorage; there is NO backend and NO admin panel.
 
