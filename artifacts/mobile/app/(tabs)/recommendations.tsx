@@ -557,7 +557,7 @@ export default function RecommendationsScreen() {
       <HashtagSearch
         visible={searchOpen}
         onClose={() => setSearchOpen(false)}
-        placeholder="Search recommendations or #hashtags"
+        placeholder="Search hashtags #"
         posts={list.map((r) => ({
           id: r.id,
           title: r.venueName,

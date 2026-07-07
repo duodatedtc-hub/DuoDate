@@ -101,7 +101,7 @@ export default function HashtagSearch({ visible, onClose, posts, placeholder, on
               style={[styles.input, { color: c.text }]}
               value={query}
               onChangeText={setQuery}
-              placeholder={placeholder ?? "Search posts or #hashtags"}
+              placeholder={placeholder ?? "Search hashtags #"}
               placeholderTextColor={c.mutedForeground}
               autoFocus
               autoCapitalize="none"

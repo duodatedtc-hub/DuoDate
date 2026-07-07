@@ -675,7 +675,7 @@ export default function BusinessFeedScreen() {
       <HashtagSearch
         visible={searchOpen}
         onClose={() => setSearchOpen(false)}
-        placeholder="Search business posts or #hashtags"
+        placeholder="Search hashtags #"
         posts={sortedPosts.map((p) => ({
           id: p.id,
           title: resolvePostBusiness(p).name,
