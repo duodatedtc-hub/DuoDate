@@ -127,8 +127,85 @@ export default function VisibilityScreen() {
     <View style={s.container}>
       <PageHeader title="Visibility" subtitle="Control how and where you show up" />
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+        {/* ── Matching ── */}
+        <Text style={s.sectionTitle}>Matching</Text>
+        <Text style={s.intro}>
+          Turn matching off if you'd rather just browse. When it's off you won't
+          appear in others' discovery, and swiping and match suggestions are
+          hidden for you. You can still explore the feed, experiences and messages.
+          Pausing matching is a Premium feature.
+        </Text>
+        <View style={s.card}>
+          <View style={s.row}>
+            <View style={[s.icon, { backgroundColor: "#4C29B3" + "20" }]}>
+              <Feather name="heart" size={16} color="#4C29B3" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={s.labelRow}>
+                <Text style={s.label}>Matching features</Text>
+                {!isPremium && (
+                  <View style={s.premiumPill}>
+                    <Feather name="star" size={9} color="#4C29B3" />
+                    <Text style={s.premiumPillText}>Premium</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={s.sub}>
+                {matchingEnabled
+                  ? "You're discoverable and can match with others"
+                  : "Matching is turned off"}
+              </Text>
+            </View>
+            <Switch
+              value={matchingEnabled}
+              onValueChange={toggleMatching}
+              trackColor={{ false: "rgba(76,41,179,0.22)", true: "#4C29B3" }}
+              thumbColor="#fff"
+              ios_backgroundColor="rgba(76,41,179,0.22)"
+            />
+          </View>
+        </View>
+        <Text style={s.note}>
+          Existing matches and conversations are kept. You can turn matching back
+          on any time.
+        </Text>
+
+        {/* ── Discovery display ── */}
+        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Discovery display</Text>
+        <Text style={s.intro}>
+          Pick one or more sources to show on your discovery card. Choosing a few
+          gives people a richer range of content when they come across you.
+        </Text>
+        <View style={s.card}>
+          {options.map((o, i) => (
+            <View key={o.key}>
+              {i > 0 && <View style={s.divider} />}
+              <View style={s.row}>
+                <View style={[s.icon, { backgroundColor: o.color + "20" }]}>
+                  <Feather name={o.icon as any} size={16} color={o.color} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.label}>{o.label}</Text>
+                  <Text style={s.sub}>{o.sub}</Text>
+                </View>
+                <Switch
+                  value={!!prefs[o.key]}
+                  onValueChange={() => toggleDisplay(o.key)}
+                  trackColor={{ false: "rgba(76,41,179,0.22)", true: "#4C29B3" }}
+                  thumbColor="#fff"
+                  ios_backgroundColor="rgba(76,41,179,0.22)"
+                />
+              </View>
+            </View>
+          ))}
+        </View>
+        <Text style={s.note}>
+          At least one source stays on so your discovery card is never empty. When
+          you pick several, they rotate to show a variety of your content.
+        </Text>
+
         {/* ── Travel mode ── */}
-        <Text style={s.sectionTitle}>Travel mode</Text>
+        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Travel mode</Text>
         <Text style={s.intro}>
           Heading somewhere new? Let duos in your destination know you're around
           for the trip.
@@ -197,83 +274,6 @@ export default function VisibilityScreen() {
             </>
           )}
         </View>
-
-        {/* ── Discovery display ── */}
-        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Discovery display</Text>
-        <Text style={s.intro}>
-          Pick one or more sources to show on your discovery card. Choosing a few
-          gives people a richer range of content when they come across you.
-        </Text>
-        <View style={s.card}>
-          {options.map((o, i) => (
-            <View key={o.key}>
-              {i > 0 && <View style={s.divider} />}
-              <View style={s.row}>
-                <View style={[s.icon, { backgroundColor: o.color + "20" }]}>
-                  <Feather name={o.icon as any} size={16} color={o.color} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.label}>{o.label}</Text>
-                  <Text style={s.sub}>{o.sub}</Text>
-                </View>
-                <Switch
-                  value={!!prefs[o.key]}
-                  onValueChange={() => toggleDisplay(o.key)}
-                  trackColor={{ false: "rgba(76,41,179,0.22)", true: "#4C29B3" }}
-                  thumbColor="#fff"
-                  ios_backgroundColor="rgba(76,41,179,0.22)"
-                />
-              </View>
-            </View>
-          ))}
-        </View>
-        <Text style={s.note}>
-          At least one source stays on so your discovery card is never empty. When
-          you pick several, they rotate to show a variety of your content.
-        </Text>
-
-        {/* ── Matching ── */}
-        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Matching</Text>
-        <Text style={s.intro}>
-          Turn matching off if you'd rather just browse. When it's off you won't
-          appear in others' discovery, and swiping and match suggestions are
-          hidden for you. You can still explore the feed, experiences and messages.
-          Pausing matching is a Premium feature.
-        </Text>
-        <View style={s.card}>
-          <View style={s.row}>
-            <View style={[s.icon, { backgroundColor: "#4C29B3" + "20" }]}>
-              <Feather name="heart" size={16} color="#4C29B3" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <View style={s.labelRow}>
-                <Text style={s.label}>Matching features</Text>
-                {!isPremium && (
-                  <View style={s.premiumPill}>
-                    <Feather name="star" size={9} color="#4C29B3" />
-                    <Text style={s.premiumPillText}>Premium</Text>
-                  </View>
-                )}
-              </View>
-              <Text style={s.sub}>
-                {matchingEnabled
-                  ? "You're discoverable and can match with others"
-                  : "Matching is turned off"}
-              </Text>
-            </View>
-            <Switch
-              value={matchingEnabled}
-              onValueChange={toggleMatching}
-              trackColor={{ false: "rgba(76,41,179,0.22)", true: "#4C29B3" }}
-              thumbColor="#fff"
-              ios_backgroundColor="rgba(76,41,179,0.22)"
-            />
-          </View>
-        </View>
-        <Text style={s.note}>
-          Existing matches and conversations are kept. You can turn matching back
-          on any time.
-        </Text>
       </ScrollView>
     </View>
   );
