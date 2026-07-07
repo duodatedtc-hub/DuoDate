@@ -20,6 +20,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import HashtagSearch from "@/components/HashtagSearch";
 
 import { useApp } from "@/context/AppContext";
 import MediaView from "@/components/MediaView";
@@ -101,6 +102,8 @@ export default function BusinessFeedScreen() {
   // Full-screen reels feed state
   const [activeId, setActiveId] = useState<string | null>(null);
   const [listH, setListH] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const listRef = useRef<FlatList<BusinessPost>>(null);
   const [headerH, setHeaderH] = useState(64);
   const feedViewCfgRef = useRef({ itemVisiblePercentThreshold: 60 });
   const onFeedViewRef = useRef(({ viewableItems }: { viewableItems: Array<{ item: BusinessPost }> }) => {
@@ -618,6 +621,7 @@ export default function BusinessFeedScreen() {
     <View style={[s.container, { backgroundColor: hasPosts ? "#0A0020" : c.background }]}>
       {hasPosts ? (
         <FlatList
+          ref={listRef}
           data={sortedPosts}
           keyExtractor={(p) => p.id}
           style={StyleSheet.absoluteFill}
@@ -626,6 +630,9 @@ export default function BusinessFeedScreen() {
           showsVerticalScrollIndicator={false}
           extraData={`${activeId}:${listH}:${likedBusinessPosts.length}:${savedBusinessPosts.length}`}
           getItemLayout={(_, i) => ({ length: listH, offset: listH * i, index: i })}
+          onScrollToIndexFailed={({ index }) => {
+            setTimeout(() => listRef.current?.scrollToIndex({ index, animated: false }), 250);
+          }}
           onViewableItemsChanged={onFeedViewRef.current}
           viewabilityConfig={feedViewCfgRef.current}
           windowSize={5}
@@ -653,7 +660,36 @@ export default function BusinessFeedScreen() {
           <Text style={[s.headerTitle, hasPosts && s.headerTitleOnMedia]} numberOfLines={1}>Business Feed</Text>
           <Text style={[s.headerSub, hasPosts && s.headerSubOnMedia]} numberOfLines={1}>Updates, products & polls</Text>
         </View>
+        <TouchableOpacity
+          style={s.backBtn}
+          onPress={() => {
+            Haptics.selectionAsync();
+            setSearchOpen(true);
+          }}
+          activeOpacity={0.8}
+        >
+          <Feather name="search" size={19} color="#15101F" />
+        </TouchableOpacity>
       </View>
+
+      <HashtagSearch
+        visible={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        placeholder="Search business posts or #hashtags"
+        posts={sortedPosts.map((p) => ({
+          id: p.id,
+          title: resolvePostBusiness(p).name,
+          text: `${p.title} ${p.body}`.trim(),
+          tag: POST_TYPE_META[p.type]?.label,
+        }))}
+        onSelect={(id) => {
+          const idx = sortedPosts.findIndex((p) => p.id === id);
+          setSearchOpen(false);
+          if (idx >= 0) {
+            requestAnimationFrame(() => listRef.current?.scrollToIndex({ index: idx, animated: false }));
+          }
+        }}
+      />
 
       {isBusiness ? (
         <TouchableOpacity style={[bf.fab, { bottom: insets.bottom + 24, backgroundColor: c.primary }]} onPress={handleStartPost} activeOpacity={0.9}>
