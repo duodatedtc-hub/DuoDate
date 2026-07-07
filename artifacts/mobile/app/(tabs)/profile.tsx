@@ -961,7 +961,7 @@ export default function ProfileScreen() {
           const rows: Array<{ label: string; value: string }> = [];
           if (profile.relationshipStatus)
             rows.push({ label: "Relationship", value: profile.relationshipStatus });
-          if (togetherValue) rows.push({ label: togetherLabel, value: togetherValue });
+          rows.push({ label: togetherLabel, value: togetherValue ?? "Not set" });
           if (profile.kids) rows.push({ label: "Children", value: profile.kids });
           if (profile.faith) rows.push({ label: "Faith", value: profile.faith });
           if (rows.length === 0) return null;

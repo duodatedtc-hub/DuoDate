@@ -821,7 +821,7 @@ export default function CoupleDetailScreen() {
             const rows: Array<{ label: string; value: string }> = [];
             if (couple.relationshipStatus)
               rows.push({ label: "Relationship", value: couple.relationshipStatus });
-            if (togetherValue) rows.push({ label: togetherLabel, value: togetherValue });
+            rows.push({ label: togetherLabel, value: togetherValue ?? "Not set" });
             if (couple.kids) rows.push({ label: "Children", value: couple.kids });
             if (couple.faith) rows.push({ label: "Faith", value: couple.faith });
             if (rows.length === 0) return null;
