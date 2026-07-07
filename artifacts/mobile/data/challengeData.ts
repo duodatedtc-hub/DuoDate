@@ -106,6 +106,11 @@ export function getWeeklyChallenge(d: Date = new Date()): WeeklyChallenge {
   return { ...base, id: `wc-${weekStart}`, weekStart };
 }
 
+/** Deadline (next Monday 00:00 local) for a weekly challenge, as ms epoch. */
+export function weeklyChallengeDeadline(challenge: WeeklyChallenge): number {
+  return new Date(challenge.weekStart).getTime() + WEEK_MS;
+}
+
 type ChallengeSeed = Omit<WeeklyChallenge, "id" | "weekStart">;
 
 export const CHALLENGE_POOL: ChallengeSeed[] = [

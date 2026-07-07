@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -19,9 +19,14 @@ import { useApp } from "@/context/AppContext";
 import {
   challengeCategoryMeta,
   DIFFICULTY_COLORS,
+  weeklyChallengeDeadline,
   type ChallengeCompletion,
 } from "@/data/challengeData";
 import { notify } from "@/utils/dialog";
+import {
+  cancelChallengeReminder,
+  scheduleChallengeReminder,
+} from "@/utils/challengeReminders";
 import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
 
 const PURPLE = "#4C29B3";
@@ -63,6 +68,44 @@ export default function ChallengesScreen() {
     }
     return 60 + (h % 180) + (joined ? 1 : 0);
   }, [weeklyChallenge.id, joined]);
+
+  // Live countdown to the challenge deadline (next Monday). Only ticks while the
+  // reminder banner is visible (i.e. the duo has joined).
+  const deadline = useMemo(
+    () => weeklyChallengeDeadline(weeklyChallenge),
+    [weeklyChallenge],
+  );
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!joined) return;
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, [joined]);
+
+  const msLeft = Math.max(0, deadline - now);
+  const runningOut = msLeft <= 24 * 60 * 60 * 1000; // final day
+  const countdownLabel = useMemo(() => {
+    if (msLeft <= 0) return "Time's up";
+    const totalMins = Math.floor(msLeft / 60000);
+    const days = Math.floor(totalMins / (60 * 24));
+    const hours = Math.floor((totalMins % (60 * 24)) / 60);
+    const mins = totalMins % 60;
+    if (days > 0) return `${days}d ${hours}h left`;
+    if (hours > 0) return `${hours}h ${mins}m left`;
+    return `${mins}m left`;
+  }, [msLeft]);
+
+  // Schedule (or cancel) a "time running out" local reminder as the duo
+  // joins/leaves the challenge.
+  function handleJoin() {
+    joinChallenge(weeklyChallenge.id);
+    scheduleChallengeReminder(weeklyChallenge.id, weeklyChallenge.title, deadline);
+  }
+  function handleLeave() {
+    leaveChallenge(weeklyChallenge.id);
+    cancelChallengeReminder(weeklyChallenge.id);
+  }
 
   const completions = useMemo(
     () =>
@@ -164,11 +207,28 @@ export default function ChallengesScreen() {
             </Text>
           </View>
 
+          {joined && (
+            <View style={[styles.reminder, runningOut && styles.reminderUrgent]}>
+              <Feather
+                name={runningOut ? "alert-triangle" : "clock"}
+                size={15}
+                color={runningOut ? "#B32922" : PURPLE}
+              />
+              <Text
+                style={[styles.reminderText, runningOut && styles.reminderTextUrgent]}
+              >
+                {runningOut
+                  ? `Time's running out — ${countdownLabel} to complete this challenge!`
+                  : `Reminder set · ${countdownLabel} to complete this challenge`}
+              </Text>
+            </View>
+          )}
+
           <View style={styles.heroActions}>
             {joined ? (
               <TouchableOpacity
                 style={[styles.joinBtn, styles.joinedBtn]}
-                onPress={() => leaveChallenge(weeklyChallenge.id)}
+                onPress={handleLeave}
                 activeOpacity={0.85}
               >
                 <Feather name="check" size={15} color={PURPLE} />
@@ -177,7 +237,7 @@ export default function ChallengesScreen() {
             ) : (
               <TouchableOpacity
                 style={styles.joinBtn}
-                onPress={() => joinChallenge(weeklyChallenge.id)}
+                onPress={handleJoin}
                 activeOpacity={0.85}
               >
                 <Feather name="plus" size={15} color="#fff" />
@@ -446,6 +506,27 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   joinedStatText: { color: PURPLE, fontSize: 13, fontFamily: "Inter_600SemiBold" },
+  reminder: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: PURPLE,
+    backgroundColor: "#F1ECFB",
+  },
+  reminderUrgent: { borderColor: "#B32922", backgroundColor: "#FBECEA" },
+  reminderText: {
+    flex: 1,
+    color: PURPLE,
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontFamily: "Inter_600SemiBold",
+  },
+  reminderTextUrgent: { color: "#B32922" },
   joinBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
   completeBtn: {
     flex: 1,
