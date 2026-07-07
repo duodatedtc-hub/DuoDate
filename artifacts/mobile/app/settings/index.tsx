@@ -128,6 +128,24 @@ export default function SettingsScreen() {
             <Feather name="chevron-right" size={16} color={FAINT} />
           </TouchableOpacity>
         )}
+
+        {/* ─────────── UPGRADE TO GROUP (duo accounts only) ─────────── */}
+        {profile?.accountType === "friends" && (
+          <TouchableOpacity
+            style={s.verifyBizBtn}
+            activeOpacity={0.85}
+            onPress={() => go("/settings/upgrade-to-group")}
+          >
+            <View style={[s.verifyBizIcon, { backgroundColor: "#4C29B3" }]}>
+              <Feather name="users" size={15} color="#fff" />
+            </View>
+            <View style={s.verifyBizText}>
+              <Text style={s.verifyBizTitle}>Upgrade to Group</Text>
+              <Text style={s.verifyBizSub}>Add members and turn your duo into a group</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={FAINT} />
+          </TouchableOpacity>
+        )}
       </ScrollView>
 
       {/* Business verification — collects the company name & registration number */}

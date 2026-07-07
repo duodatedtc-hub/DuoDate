@@ -1182,24 +1182,6 @@ export default function ProfileScreen() {
 
       <View style={s.body}>
 
-        {/* ─────────── UPGRADE TO GROUP (duo accounts only) ─────────── */}
-        {profile.accountType === "friends" && (
-          <TouchableOpacity
-            style={s.verifyBizBtn}
-            activeOpacity={0.85}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/settings/upgrade-to-group" as any); }}
-          >
-            <View style={[s.verifyBizIcon, { backgroundColor: "#4C29B3" }]}>
-              <Feather name="users" size={15} color="#fff" />
-            </View>
-            <View style={s.verifyBizText}>
-              <Text style={s.verifyBizTitle}>Upgrade to Group</Text>
-              <Text style={s.verifyBizSub}>Add members and turn your duo into a group</Text>
-            </View>
-            <Feather name="chevron-right" size={16} color={FAINT} />
-          </TouchableOpacity>
-        )}
-
         {/* ─────────── PREMIUM BANNER ─────────── */}
         <View style={s.premiumWrap}>
           <View style={s.premiumCard}>
