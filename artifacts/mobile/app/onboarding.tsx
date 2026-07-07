@@ -884,9 +884,8 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
           <Feather name="heart" size={20} color="#4C29B3" />
         </View>
         <Text style={styles.gateTitle}>Welcome to DuoDate</Text>
-        <Text style={styles.gateSubtitle}>
-          The premium social platform for building real connections. How are you joining?
-        </Text>
+        <Text style={styles.gateTagline}>The Social Network For Duos</Text>
+        <Text style={styles.gateSubtitle}>How are you joining?</Text>
         {!founderClosed && (
           <LinearGradient
             colors={["#4C29B3", "#2E1873"]}
@@ -1169,9 +1168,8 @@ function StepAccountType({ selected, onSelect }: {
   return (
     <View style={step.container}>
       <Text style={step.title}>Welcome to DuoDate</Text>
-      <Text style={step.subtitle}>
-        The premium social platform for building real connections. How are you joining?
-      </Text>
+      <Text style={step.tagline}>The Social Network For Duos</Text>
+      <Text style={step.subtitle}>How are you joining?</Text>
       <View style={step.accountTypeGrid}>
         {([
           {
@@ -1180,6 +1178,7 @@ function StepAccountType({ selected, onSelect }: {
             title: "Couple Account",
             desc: "Two partners joining together to meet other couples for double dates, social events and networking.",
             badge: null,
+            locked: false,
           },
           {
             type: "friends" as AccountType,
@@ -1187,51 +1186,72 @@ function StepAccountType({ selected, onSelect }: {
             title: "Duo Account",
             desc: "Two friends, siblings, travel companions joining to build social connections together.",
             badge: null,
+            locked: false,
           },
           {
             type: "group" as AccountType,
             icon: "layers",
             title: "Group Account",
             desc: "Up to 5 people. Perfect for friendship groups, entrepreneur networks, activity groups and more.",
-            badge: "£25 per month",
+            badge: "Coming Soon",
+            locked: true,
           },
-        ] as const).map(({ type, icon, title, desc, badge }) => (
+        ] as const).map(({ type, icon, title, desc, badge, locked }) => (
           <TouchableOpacity
             key={type}
-            style={[step.accountCard, selected === type && step.accountCardActive]}
-            onPress={() => onSelect(type)}
-            activeOpacity={0.8}
+            style={[
+              step.accountCard,
+              selected === type && step.accountCardActive,
+              locked && step.accountCardLocked,
+            ]}
+            onPress={() => { if (!locked) onSelect(type); }}
+            activeOpacity={locked ? 1 : 0.8}
+            disabled={locked}
           >
             <View style={step.accountCardTop}>
-              <Feather name={icon as any} size={22} color="#15101F" />
+              <Feather
+                name={icon as any}
+                size={22}
+                color={locked ? "rgba(0,0,0,0.38)" : "#15101F"}
+              />
               {badge && (
-                <View style={step.feeBadge}>
-                  <Text style={step.feeBadgeText}>{badge}</Text>
+                <View style={[step.feeBadge, locked && step.comingSoonBadge]}>
+                  <Text style={[step.feeBadgeText, locked && step.comingSoonBadgeText]}>
+                    {badge}
+                  </Text>
                 </View>
               )}
             </View>
-            <Text style={[step.accountTitle, selected === type && step.accountTitleActive]}>
+            <Text
+              style={[
+                step.accountTitle,
+                selected === type && step.accountTitleActive,
+                locked && step.accountTextLocked,
+              ]}
+            >
               {title}
             </Text>
-            <Text style={[step.accountDesc, selected === type && step.accountDescActive]}>
+            <Text
+              style={[
+                step.accountDesc,
+                selected === type && step.accountDescActive,
+                locked && step.accountTextLocked,
+              ]}
+            >
               {desc}
             </Text>
-            {selected === type && (
+            {locked ? (
+              <View style={step.accountCheck}>
+                <Feather name="lock" size={13} color="rgba(0,0,0,0.4)" />
+              </View>
+            ) : selected === type ? (
               <View style={step.accountCheck}>
                 <Feather name="check" size={14} color="#4C29B3" />
               </View>
-            )}
+            ) : null}
           </TouchableOpacity>
         ))}
 
-        {selected === "group" && (
-          <View style={step.groupInfoCard}>
-            <Feather name="info" size={14} color="rgba(0,0,0,0.56)" />
-            <Text style={step.groupInfoText}>
-              Payment will be processed via Stripe after account creation. Your group receives verification eligibility and full social access.
-            </Text>
-          </View>
-        )}
       </View>
     </View>
   );
@@ -2307,7 +2327,8 @@ function StepTerms({
 const step = StyleSheet.create({
   container: { gap: 22 },
   title: { fontSize: 25, fontFamily: "Inter_600SemiBold", color: "#000000", letterSpacing: -0.6 },
-  subtitle: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 22 },
+  tagline: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#4C29B3", letterSpacing: -0.2, marginTop: 6 },
+  subtitle: { fontSize: 14.5, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 22, marginTop: 4 },
 
   // Founder Programme
   founderCard: { borderRadius: 20, padding: 20, gap: 14 },
@@ -2345,6 +2366,10 @@ const step = StyleSheet.create({
     shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 2,
   },
   accountCardActive: { backgroundColor: "#EFE8FF", borderColor: "#4C29B3", borderWidth: 2 },
+  accountCardLocked: { backgroundColor: "#F5F4F7", borderColor: "rgba(0,0,0,0.28)", opacity: 0.85 },
+  accountTextLocked: { color: "rgba(0,0,0,0.44)" },
+  comingSoonBadge: { backgroundColor: "#15101F", borderColor: "#15101F" },
+  comingSoonBadgeText: { color: "#FFFFFF" },
   accountCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   accountEmoji: { fontSize: 36 },
   feeBadge: {
@@ -2362,12 +2387,6 @@ const step = StyleSheet.create({
     width: 24, height: 24, borderRadius: 12,
     backgroundColor: "rgba(76,41,179,0.1)", alignItems: "center", justifyContent: "center",
   },
-  groupInfoCard: {
-    flexDirection: "row", gap: 10, alignItems: "flex-start",
-    backgroundColor: "#FFFFFF", borderRadius: 14, padding: 14,
-    borderWidth: 1, borderColor: "#000000",
-  },
-  groupInfoText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 19, flex: 1 },
 
   // Names
   inputGroup: { gap: 8 },
@@ -2549,7 +2568,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(76,41,179,0.08)", borderWidth: 1, borderColor: "#000000", marginBottom: 16,
   },
   gateTitle: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#000000", letterSpacing: -0.6 },
-  gateSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 22, marginTop: 8, marginBottom: 20 },
+  gateTagline: { fontSize: 15.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3", letterSpacing: -0.2, marginTop: 8 },
+  gateSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "#000000", lineHeight: 22, marginTop: 4, marginBottom: 20 },
   gateFounder: {
     flexDirection: "row", alignItems: "center", gap: 12,
     borderRadius: 16, padding: 14, marginBottom: 24, borderWidth: 1, borderColor: "#000000",
