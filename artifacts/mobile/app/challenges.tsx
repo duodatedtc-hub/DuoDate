@@ -54,6 +54,16 @@ export default function ChallengesScreen() {
   const meta = challengeCategoryMeta(weeklyChallenge.category);
   const joined = joinedChallenges.includes(weeklyChallenge.id);
 
+  // Frontend-only participant count: a stable base derived from the challenge
+  // id, plus the current duo when they've joined.
+  const joinedCount = useMemo(() => {
+    let h = 0;
+    for (let i = 0; i < weeklyChallenge.id.length; i++) {
+      h = (h * 31 + weeklyChallenge.id.charCodeAt(i)) >>> 0;
+    }
+    return 60 + (h % 180) + (joined ? 1 : 0);
+  }, [weeklyChallenge.id, joined]);
+
   const completions = useMemo(
     () =>
       challengeCompletions
@@ -145,6 +155,13 @@ export default function ChallengesScreen() {
               <Feather name="clock" size={12} color={PURPLE} />
               <Text style={[styles.badgeText, { color: PURPLE }]}>{weeklyChallenge.estimatedTime}</Text>
             </View>
+          </View>
+
+          <View style={styles.joinedStat}>
+            <Feather name="users" size={14} color={PURPLE} />
+            <Text style={styles.joinedStatText}>
+              {joinedCount.toLocaleString()} duos joined this week
+            </Text>
           </View>
 
           <View style={styles.heroActions}>
@@ -422,6 +439,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#15101F",
   },
   joinedBtn: { backgroundColor: "#fff", borderWidth: 1, borderColor: PURPLE },
+  joinedStat: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 14,
+  },
+  joinedStatText: { color: PURPLE, fontSize: 13, fontFamily: "Inter_600SemiBold" },
   joinBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
   completeBtn: {
     flex: 1,
