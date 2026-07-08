@@ -2,6 +2,7 @@ import { themed } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
+import VideoTrimSheet from "@/components/VideoTrimSheet";
 import React, { useEffect, useState } from "react";
 import {
   Dimensions,
@@ -19,7 +20,12 @@ import {
   View,
 } from "react-native";
 
-export type ComposerMedia = { uri: string; kind: "image" | "video" };
+export type ComposerMedia = {
+  uri: string;
+  kind: "image" | "video";
+  trimStart?: number;
+  trimEnd?: number;
+};
 
 const SCREEN = Dimensions.get("window");
 const H_PADDING = 20;
@@ -41,27 +47,36 @@ export default function CaptionComposer({
   saveLabel = "Publish",
   onSave,
   onCancel,
+  allowTrim = false,
 }: {
   visible: boolean;
   media: ComposerMedia[];
   initialCaption?: string;
   title?: string;
   saveLabel?: string;
-  onSave: (caption: string) => void;
+  /** items carries any per-video trim windows chosen inside the composer. */
+  onSave: (caption: string, items: ComposerMedia[]) => void;
   onCancel: () => void;
+  /** Show a Trim button on video previews (used when uploading new media). */
+  allowTrim?: boolean;
 }) {
   const [caption, setCaption] = useState(initialCaption);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [items, setItems] = useState<ComposerMedia[]>(media);
+  const [trimIndex, setTrimIndex] = useState<number | null>(null);
 
   // Re-seed the field each time the sheet is (re)opened for a new target.
   useEffect(() => {
     if (visible) {
       setCaption(initialCaption);
       setActiveIndex(0);
+      setItems(media);
+      setTrimIndex(null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, initialCaption]);
 
-  const count = media.length;
+  const count = items.length;
 
   const onMediaScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const i = Math.round(e.nativeEvent.contentOffset.x / PAGE_W);
@@ -82,7 +97,7 @@ export default function CaptionComposer({
               <Text style={styles.cancel}>Cancel</Text>
             </TouchableOpacity>
             <Text style={styles.title}>{title}</Text>
-            <TouchableOpacity onPress={() => onSave(caption)} hitSlop={10}>
+            <TouchableOpacity onPress={() => onSave(caption, items)} hitSlop={10}>
               <Text style={styles.save}>{saveLabel}</Text>
             </TouchableOpacity>
           </View>
@@ -103,10 +118,15 @@ export default function CaptionComposer({
                   scrollEventThrottle={16}
                   scrollEnabled={count > 1}
                 >
-                  {media.map((m, i) => (
+                  {items.map((m, i) => (
                     <View key={`${m.uri}-${i}`} style={styles.previewWrap}>
                       {m.kind === "video" ? (
-                        <PreviewVideo uri={m.uri} active={visible && activeIndex === i} />
+                        <PreviewVideo
+                          uri={m.uri}
+                          active={visible && activeIndex === i}
+                          trimStart={m.trimStart}
+                          trimEnd={m.trimEnd}
+                        />
                       ) : (
                         <Image
                           source={{ uri: m.uri }}
@@ -114,10 +134,22 @@ export default function CaptionComposer({
                           resizeMode="cover"
                         />
                       )}
-                      {m.kind === "video" && (
+                      {m.kind === "video" && !allowTrim && (
                         <View style={styles.playBadge}>
                           <Feather name="play" size={13} color="#fff" />
                         </View>
+                      )}
+                      {m.kind === "video" && allowTrim && (
+                        <TouchableOpacity
+                          style={styles.trimBtn}
+                          onPress={() => setTrimIndex(i)}
+                          activeOpacity={0.85}
+                        >
+                          <Feather name="scissors" size={12} color="#fff" />
+                          <Text style={styles.trimBtnText}>
+                            {m.trimStart != null || m.trimEnd != null ? "Trimmed" : "Trim"}
+                          </Text>
+                        </TouchableOpacity>
                       )}
                     </View>
                   ))}
@@ -125,7 +157,7 @@ export default function CaptionComposer({
 
                 {count > 1 && (
                   <View style={styles.dots}>
-                    {media.map((_, i) => (
+                    {items.map((_, i) => (
                       <View
                         key={i}
                         style={[styles.dot, i === activeIndex && styles.dotActive]}
@@ -155,7 +187,7 @@ export default function CaptionComposer({
             {initialCaption.trim().length > 0 && (
               <TouchableOpacity
                 style={styles.removeRow}
-                onPress={() => onSave("")}
+                onPress={() => onSave("", items)}
                 hitSlop={8}
               >
                 <Feather name="trash-2" size={15} color="#C0392B" />
@@ -163,17 +195,74 @@ export default function CaptionComposer({
               </TouchableOpacity>
             )}
           </ScrollView>
+
+          {trimIndex !== null && items[trimIndex]?.kind === "video" && (
+            <VideoTrimSheet
+              visible
+              uri={items[trimIndex].uri}
+              initialStart={items[trimIndex].trimStart}
+              initialEnd={items[trimIndex].trimEnd}
+              onClose={() => setTrimIndex(null)}
+              onSave={(start, end) => {
+                setItems((prev) =>
+                  prev.map((m, i) =>
+                    i === trimIndex
+                      ? { ...m, trimStart: start > 0.05 ? start : undefined, trimEnd: end }
+                      : m,
+                  ),
+                );
+                setTrimIndex(null);
+              }}
+            />
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
 
-function PreviewVideo({ uri, active }: { uri: string; active: boolean }) {
+function PreviewVideo({
+  uri,
+  active,
+  trimStart,
+  trimEnd,
+}: {
+  uri: string;
+  active: boolean;
+  trimStart?: number;
+  trimEnd?: number;
+}) {
   const player = useVideoPlayer(uri, (p) => {
     p.muted = true;
-    p.loop = true;
+    p.loop = trimStart == null && trimEnd == null;
+    p.timeUpdateEventInterval = 0.25;
   });
+
+  useEffect(() => {
+    const start = trimStart ?? 0;
+    const hasTrim = trimStart != null || trimEnd != null;
+    player.loop = !hasTrim;
+    if (!hasTrim) return;
+    if (player.currentTime < start || (trimEnd != null && player.currentTime > trimEnd)) {
+      player.currentTime = start;
+    }
+    const sub = player.addListener("timeUpdate", ({ currentTime }) => {
+      if (trimEnd != null && currentTime >= trimEnd) {
+        player.currentTime = start;
+      } else if (currentTime < start - 0.3) {
+        player.currentTime = start;
+      }
+    });
+    // Start-only trims play through to the natural end — loop back manually.
+    const endSub = player.addListener("playToEnd", () => {
+      player.currentTime = start;
+      player.play();
+    });
+    return () => {
+      sub.remove();
+      endSub.remove();
+    };
+  }, [player, trimStart, trimEnd]);
 
   useEffect(() => {
     if (active) player.play();
@@ -233,6 +322,19 @@ const styles = themed((c) => StyleSheet.create({
     borderWidth: 1,
     borderColor: c.border,
   },
+  trimBtn: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  trimBtnText: { color: "#fff", fontSize: 12, fontFamily: "Inter_600SemiBold" },
   playBadge: {
     position: "absolute",
     right: 10,

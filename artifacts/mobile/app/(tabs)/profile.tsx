@@ -98,7 +98,7 @@ const MATCH_META: Record<string, { icon: string; label: string; color: string }>
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const {
-    profile, matches, couples, photos, photoCaptions, addPhoto, removePhoto, updatePhotoCaption, updateProfile,
+    profile, matches, couples, photos, photoCaptions, photoTrims, addPhoto, removePhoto, updatePhotoCaption, updateProfile,
     setStoryCover, clearStoryCover,
     userPosts, removeUserPost, updateUserPostCaption,
     isPremium, remaining, promptUpgrade,
@@ -170,6 +170,8 @@ export default function ProfileScreen() {
       caption: p.caption || undefined,
       type: "post" as const,
       removeId: p.id,
+      trimStart: p.media.trimStart,
+      trimEnd: p.media.trimEnd,
     })),
     ...photos.map((uri) => ({
       key: uri,
@@ -179,6 +181,8 @@ export default function ProfileScreen() {
       caption: photoCaptions[uri],
       type: "photo" as const,
       removeId: uri,
+      trimStart: photoTrims[uri]?.start,
+      trimEnd: photoTrims[uri]?.end,
     })),
   ];
 
@@ -335,11 +339,18 @@ export default function ProfileScreen() {
   }
 
   // Publish the picked media (with an optional caption) to the profile grid.
-  function publishPickedMedia(caption: string) {
+  function publishPickedMedia(caption: string, items: ComposerMedia[]) {
     if (captionTarget?.mode !== "add") return;
-    const items = captionTarget.media;
     const cap = caption.trim();
-    items.forEach((m) => addPhoto(m.uri, cap || undefined));
+    items.forEach((m) =>
+      addPhoto(
+        m.uri,
+        cap || undefined,
+        m.trimStart != null || m.trimEnd != null
+          ? { start: m.trimStart, end: m.trimEnd }
+          : undefined,
+      ),
+    );
     setCaptionTarget(null);
     if (items.length) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }
@@ -1208,7 +1219,7 @@ export default function ProfileScreen() {
             <TouchableOpacity
               key={item.key + i}
               style={s.mediaSlot}
-              onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption })}
+              onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption, trimStart: item.trimStart, trimEnd: item.trimEnd })}
               onLongPress={item.real ? () => handleLongPressGridItem(item) : undefined}
               delayLongPress={400}
               activeOpacity={0.85}
@@ -1307,8 +1318,9 @@ export default function ProfileScreen() {
         initialCaption={captionTarget && captionTarget.mode !== "add" ? captionTarget.initial : ""}
         title={captionTarget?.mode === "add" ? "Add a caption" : "Edit caption"}
         saveLabel={captionTarget?.mode === "add" ? "Publish" : "Save"}
-        onSave={(cap) => (captionTarget?.mode === "add" ? publishPickedMedia(cap) : saveCaptionEdit(cap))}
+        onSave={(cap, items) => (captionTarget?.mode === "add" ? publishPickedMedia(cap, items) : saveCaptionEdit(cap))}
         onCancel={() => setCaptionTarget(null)}
+        allowTrim={captionTarget?.mode === "add"}
       />
 
       <StoryCoverSheet

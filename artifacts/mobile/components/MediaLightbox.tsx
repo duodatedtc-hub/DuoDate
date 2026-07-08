@@ -18,6 +18,9 @@ export type LightboxMedia = {
   source: ImageSourcePropType;
   kind: "image" | "video";
   caption?: string;
+  /** Optional playback window (seconds) for trimmed videos. */
+  trimStart?: number;
+  trimEnd?: number;
 };
 
 export default function MediaLightbox({
@@ -36,7 +39,7 @@ export default function MediaLightbox({
         </Pressable>
         {media &&
           (media.kind === "video" ? (
-            <LightboxVideo source={media.source} />
+            <LightboxVideo source={media.source} trimStart={media.trimStart} trimEnd={media.trimEnd} />
           ) : (
             <Image source={media.source} style={styles.media} resizeMode="contain" />
           ))}
@@ -50,11 +53,44 @@ export default function MediaLightbox({
   );
 }
 
-function LightboxVideo({ source }: { source: ImageSourcePropType }) {
+function LightboxVideo({
+  source,
+  trimStart,
+  trimEnd,
+}: {
+  source: ImageSourcePropType;
+  trimStart?: number;
+  trimEnd?: number;
+}) {
+  const hasTrim = trimStart != null || trimEnd != null;
   const player = useVideoPlayer(source as never, (p) => {
-    p.loop = true;
+    p.loop = !hasTrim;
+    p.timeUpdateEventInterval = 0.25;
+    if (trimStart != null) p.currentTime = trimStart;
     p.play();
   });
+
+  React.useEffect(() => {
+    if (!hasTrim) return;
+    const start = trimStart ?? 0;
+    const sub = player.addListener("timeUpdate", ({ currentTime }) => {
+      if (trimEnd != null && currentTime >= trimEnd) {
+        player.currentTime = start;
+      } else if (currentTime < start - 0.3) {
+        player.currentTime = start;
+      }
+    });
+    // Start-only trims play through to the natural end — loop back manually.
+    const endSub = player.addListener("playToEnd", () => {
+      player.currentTime = start;
+      player.play();
+    });
+    return () => {
+      sub.remove();
+      endSub.remove();
+    };
+  }, [player, hasTrim, trimStart, trimEnd]);
+
   return (
     <VideoView player={player} style={styles.media} contentFit="contain" nativeControls />
   );

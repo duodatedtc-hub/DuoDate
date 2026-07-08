@@ -321,6 +321,7 @@ const STORAGE_KEYS = {
   BOOKINGS:      "@duodate:bookings",
   PHOTOS:        "@duodate:photos",
   PHOTO_CAPTIONS:"@duodate:photoCaptions",
+  PHOTO_TRIMS: "@duodate:photoTrims",
   CIRCLE_ROOMS:  "@duodate:circleRooms",
   CIRCLE_MSGS:   "@duodate:circleMessages",
   USER_POSTS:    "@duodate:userPosts",
@@ -614,6 +615,8 @@ interface AppContextType {
   bookings: Booking[];
   photos: string[];
   photoCaptions: Record<string, string>;
+  /** Per-photo video trim windows (seconds), keyed by media uri. */
+  photoTrims: Record<string, { start?: number; end?: number }>;
   circleRooms: CircleRoom[];
   circleMessages: Record<string, CircleMessage[]>;
   suggestedCircles: CircleRoom[];
@@ -683,7 +686,7 @@ interface AppContextType {
   addBooking: (booking: Booking) => void;
   cancelBooking: (bookingId: string) => void;
   markReviewed: (bookingId: string) => void;
-  addPhoto: (uri: string, caption?: string) => void;
+  addPhoto: (uri: string, caption?: string, trim?: { start?: number; end?: number }) => void;
   removePhoto: (uri: string) => void;
   updatePhotoCaption: (uri: string, caption: string) => void;
   createCircleRoom: (input: { name: string; type: CircleType; visibility: CircleVisibility }) => string;
@@ -1104,6 +1107,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [bookings, setBookings] = useState<Booking[]>(MOCK_BOOKINGS);
   const [photos, setPhotos] = useState<string[]>([]);
   const [photoCaptions, setPhotoCaptions] = useState<Record<string, string>>({});
+  const [photoTrims, setPhotoTrims] = useState<Record<string, { start?: number; end?: number }>>({});
   const [circleRooms, setCircleRooms] = useState<CircleRoom[]>(INITIAL_CIRCLE_ROOMS);
   const [circleMessages, setCircleMessages] = useState<Record<string, CircleMessage[]>>(INITIAL_CIRCLE_MESSAGES);
   const [suggestedCircles, setSuggestedCircles] = useState<CircleRoom[]>(SUGGESTED_CIRCLE_ROOMS);
@@ -1318,7 +1322,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const [
         conversationsStr, streakStr, lastOpenStr, circlesStr, bookingsStr, photosStr,
-        photoCaptionsStr,
+        photoCaptionsStr, photoTrimsStr,
         circleRoomsStr, circleMsgsStr, userPostsStr, suggestedStr, myStoryStr, postCommentsStr,
         houseChatStr, postLikesStr, postSavesStr, postSharesStr,
         likedCommentsStr, myCommentsStr,
@@ -1330,6 +1334,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(STORAGE_KEYS.BOOKINGS),
         AsyncStorage.getItem(STORAGE_KEYS.PHOTOS),
         AsyncStorage.getItem(STORAGE_KEYS.PHOTO_CAPTIONS),
+        AsyncStorage.getItem(STORAGE_KEYS.PHOTO_TRIMS),
         AsyncStorage.getItem(STORAGE_KEYS.CIRCLE_ROOMS),
         AsyncStorage.getItem(STORAGE_KEYS.CIRCLE_MSGS),
         AsyncStorage.getItem(STORAGE_KEYS.USER_POSTS),
@@ -1352,6 +1357,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (bookingsStr) setBookings(JSON.parse(bookingsStr));
       if (photosStr) setPhotos(JSON.parse(photosStr));
       if (photoCaptionsStr) setPhotoCaptions(JSON.parse(photoCaptionsStr));
+      if (photoTrimsStr) setPhotoTrims(JSON.parse(photoTrimsStr));
       if (circleRoomsStr) setCircleRooms(JSON.parse(circleRoomsStr));
       if (circleMsgsStr) setCircleMessages(JSON.parse(circleMsgsStr));
       if (userPostsStr) setUserPosts(JSON.parse(userPostsStr));
@@ -2193,15 +2199,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
   }
 
-  function addPhoto(uri: string, caption?: string) {
-    const updated = [...photos, uri];
-    setPhotos(updated);
-    AsyncStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(updated));
+  function addPhoto(uri: string, caption?: string, trim?: { start?: number; end?: number }) {
+    // Functional updates so several addPhoto calls in one batch (multi-select
+    // publish) don't clobber each other's state snapshots.
+    setPhotos((prev) => {
+      const updated = [...prev, uri];
+      AsyncStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(updated));
+      return updated;
+    });
     const trimmed = caption?.trim();
     if (trimmed) {
-      const updatedCaptions = { ...photoCaptions, [uri]: trimmed };
-      setPhotoCaptions(updatedCaptions);
-      AsyncStorage.setItem(STORAGE_KEYS.PHOTO_CAPTIONS, JSON.stringify(updatedCaptions));
+      setPhotoCaptions((prev) => {
+        const updated = { ...prev, [uri]: trimmed };
+        AsyncStorage.setItem(STORAGE_KEYS.PHOTO_CAPTIONS, JSON.stringify(updated));
+        return updated;
+      });
+    }
+    if (trim && (trim.start != null || trim.end != null)) {
+      setPhotoTrims((prev) => {
+        const updated = { ...prev, [uri]: trim };
+        AsyncStorage.setItem(STORAGE_KEYS.PHOTO_TRIMS, JSON.stringify(updated));
+        return updated;
+      });
     }
   }
 
@@ -2213,6 +2232,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const { [uri]: _removed, ...rest } = photoCaptions;
       setPhotoCaptions(rest);
       AsyncStorage.setItem(STORAGE_KEYS.PHOTO_CAPTIONS, JSON.stringify(rest));
+    }
+    if (photoTrims[uri]) {
+      const { [uri]: _removedTrim, ...restTrims } = photoTrims;
+      setPhotoTrims(restTrims);
+      AsyncStorage.setItem(STORAGE_KEYS.PHOTO_TRIMS, JSON.stringify(restTrims));
     }
   }
 
@@ -3896,6 +3920,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         bookings,
         photos,
         photoCaptions,
+        photoTrims,
         circleRooms,
         circleMessages,
         suggestedCircles,
