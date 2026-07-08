@@ -6,14 +6,16 @@ description: Frontend-only founder-badge simulation — qualification gate, one-
 # Founder Badge Programme
 
 Frontend-only simulation awarding the existing "Founding Duo" badge (id `founding`, ✦)
-to the first `FOUNDER_CAP` (500) verified accounts, seeded at `FOUNDER_SEED` (247). Cap is 500 by explicit user decision — do not change without asking.
+to the first `FOUNDER_CAP` (1,000) verified accounts, seeded at `FOUNDER_SEED` (247). Cap is 1,000 per the original spec (was briefly 500; corrected in review).
 Founders also get a complimentary `FOUNDER_PREMIUM_MONTHS` (12) premium window. All
 state lives in AppContext + AsyncStorage; there is NO backend and NO admin panel.
 
 ## Qualification (AppContext effect)
 Gated by: not loading, profile set, `!isFounder` (early return prevents double-claim),
 `founderCount < cap`, verified proxy `email1 && dob1` (works for ALL account types,
-including business where `verified:false` is display-only), onboarding complete, and
+including business where `verified:false` is display-only), onboarding complete
+(= `!!name1` only — interests are deferred to edit-profile and photo is skippable,
+so requiring them would lock everyone out), and
 `termsAccepted`. On qualify: increment count, set `isFounder`, stamp `qualifiedAt`, set
 `premiumUntil = now + 12mo`, set `pendingFounder`, persist FOUNDER + PREMIUM_UNTIL keys.
 

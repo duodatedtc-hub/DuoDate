@@ -413,7 +413,7 @@ const STORAGE_KEYS = {
  * This is a FRONTEND-ONLY simulation (no backend). {@link FOUNDER_SEED} pretends
  * a realistic number of members have already claimed, so the counter feels alive.
  */
-const FOUNDER_CAP = 500;
+const FOUNDER_CAP = 1000;
 const FOUNDER_SEED = 247;
 const FOUNDER_PREMIUM_MONTHS = 12;
 
@@ -3919,8 +3919,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // Verification proxy — matches the app's existing `activity.verified` rule
     // (an email + DOB on file), which every account type supplies at onboarding.
     const verifiedForFounder = !!(profile.email1 && profile.dob1);
-    const onboardingComplete =
-      !!profile.name1 && !!profile.profilePhoto && profile.interests.length > 0;
+    // Onboarding is deliberately minimal (interests are deferred to edit-profile
+    // and the photo step is skippable), so completion = a saved profile with a
+    // name. Requiring unreachable fields here would lock everyone out.
+    const onboardingComplete = !!profile.name1;
     if (!verifiedForFounder || !onboardingComplete || !termsAccepted) return;
 
     const now = new Date();

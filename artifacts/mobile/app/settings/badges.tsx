@@ -66,7 +66,7 @@ export default function BadgesScreen() {
           <>
             <Text style={[styles.sectionTitle, { color: c.text }]}>Founder badge</Text>
             <Text style={[styles.sectionSub, { color: c.mutedForeground }]}>
-              Reserved for the first 500 verified members — once earned, it's yours forever.
+              Reserved for the first 1,000 verified members — once earned, it's yours forever.
             </Text>
             <BadgeCard badge={founding} />
           </>
