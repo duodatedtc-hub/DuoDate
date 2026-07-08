@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Linking,
   Modal,
+  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
@@ -120,6 +121,27 @@ export default function ProfileScreen() {
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const [storyReminderVisible, setStoryReminderVisible] = useState(false);
   const [coverSheetOpen, setCoverSheetOpen] = useState(false);
+  // Instagram-style swipeable sections below the fixed header area.
+  const [sectionTab, setSectionTab] = useState<"profile" | "posts">("profile");
+  const sectionTabRef = useRef(sectionTab);
+  sectionTabRef.current = sectionTab;
+  const switchSection = (tab: "profile" | "posts") => {
+    if (sectionTabRef.current === tab) return;
+    Haptics.selectionAsync();
+    setSectionTab(tab);
+  };
+  // Only claim clearly-horizontal drags so vertical scrolling and taps keep working.
+  const sectionPan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) =>
+        Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderRelease: (_e, g) => {
+        if (g.dx <= -40) switchSection("posts");
+        else if (g.dx >= 40) switchSection("profile");
+      },
+      onPanResponderTerminationRequest: () => true,
+    })
+  ).current;
   // Caption composer: opened after picking media (add), or from a grid item's
   // long-press menu (edit an existing post/photo caption).
   const [captionTarget, setCaptionTarget] = useState<
@@ -864,6 +886,29 @@ export default function ProfileScreen() {
         </View>
       </View>
 
+      {/* ─────────── SECTION TABS (Instagram-style, swipeable) ─────────── */}
+      <View style={s.sectionTabs}>
+        <TouchableOpacity
+          style={[s.sectionTab, sectionTab === "profile" && s.sectionTabActive]}
+          onPress={() => switchSection("profile")}
+          activeOpacity={0.7}
+        >
+          <Feather name="user" size={16} color={sectionTab === "profile" ? "#4C29B3" : activeColors().mutedForeground} />
+          <Text style={[s.sectionTabText, sectionTab === "profile" && s.sectionTabTextActive]}>Profile</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[s.sectionTab, sectionTab === "posts" && s.sectionTabActive]}
+          onPress={() => switchSection("posts")}
+          activeOpacity={0.7}
+        >
+          <Feather name="grid" size={16} color={sectionTab === "posts" ? "#4C29B3" : activeColors().mutedForeground} />
+          <Text style={[s.sectionTabText, sectionTab === "posts" && s.sectionTabTextActive]}>Posts</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View {...sectionPan.panHandlers}>
+      {sectionTab === "profile" ? (
+      <>
       {/* ─────────── BADGES LINE ─────────── */}
       {earnedBadgeIds.length > 0 && (
         <ScrollView
@@ -1188,13 +1233,12 @@ export default function ProfileScreen() {
         )}
 
       </View>
-
+      </>
+      ) : (
+      <>
       {/* ─────────── MEDIA GRID (Instagram-style) ─────────── */}
       <View style={s.gridHeader}>
-        <View style={s.gridTab}>
-          <Feather name="grid" size={16} color="#4C29B3" />
-          <Text style={s.gridTabText}>Posts</Text>
-        </View>
+        <View />
         <View style={s.gridHeaderActions}>
           <TouchableOpacity
             style={s.gridAddBtn}
@@ -1251,6 +1295,9 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
       )}
+      </>
+      )}
+      </View>
 
       <View style={s.body}>
 
@@ -1725,6 +1772,28 @@ const s = themed((c) => StyleSheet.create({
     width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center",
     backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
   },
+
+  // ── Section tabs (Instagram-style Profile | Posts) ──
+  sectionTabs: {
+    flexDirection: "row",
+    marginTop: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+  },
+  sectionTab: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingVertical: 12,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+    marginBottom: -1,
+  },
+  sectionTabActive: { borderBottomColor: "#4C29B3" },
+  sectionTabText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: activeColors().mutedForeground },
+  sectionTabTextActive: { color: "#4C29B3" },
 
   // ── Grid header ──
   gridHeader: {

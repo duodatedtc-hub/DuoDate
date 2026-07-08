@@ -1,0 +1,12 @@
+---
+name: Profile section tabs
+description: Own-profile Instagram-style swipeable Profile|Posts sections below a fixed header region
+---
+Own profile ((tabs)/profile) has IG-style sections: everything from the "Who viewed your profile" row upward is fixed; below it a Profile|Posts tab bar with a swipeable content region.
+
+**Why:** user asked for IG-like swiping between sections with the top area locked.
+
+**How to apply:**
+- Swipe = PanResponder on an UNPADDED wrapper View that only claims dominant-horizontal drags (|dx|>24 && |dx|>1.5|dy|); release ±40 switches tab. Don't use a paged horizontal ScrollView — differing page heights inside the vertical ScrollView cause blank space.
+- Profile tab holds badges + action buttons + bodyTop cards; Posts tab holds grid header actions + media grid. Grid must stay full-width/unpadded (see profile-layout-order.md).
+- Footer (premium banner, sign out, version) stays below both tabs, always visible.
