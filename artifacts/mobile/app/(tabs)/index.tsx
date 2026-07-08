@@ -34,6 +34,7 @@ import MyStoryViewer from "@/components/MyStoryViewer";
 import PostComments from "@/components/PostComments";
 import ShareSheet from "@/components/ShareSheet";
 import VibePickerSheet from "@/components/VibePickerSheet";
+import UpgradePrompt from "@/components/UpgradePrompt";
 import { useApp, STORY_TTL_MS, type UserPost, type PostMention } from "@/context/AppContext";
 import { type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
@@ -102,6 +103,7 @@ export default function FeedScreen() {
   const [vibeTarget, setVibeTarget] = useState<{ coupleId: string; coupleName: string } | null>(null);
 
   const [composerOpen, setComposerOpen] = useState(false);
+  const [composerLimitPrompt, setComposerLimitPrompt] = useState<string | null>(null);
   const [draftMedia, setDraftMedia] = useState<PickedMedia[]>([]);
   const [trimIndex, setTrimIndex] = useState<number | null>(null);
   const [editIndex, setEditIndex] = useState<number | null>(null);
@@ -486,11 +488,12 @@ export default function FeedScreen() {
     }
 
     // Nothing could be shared — every selected destination hit a free limit.
+    // Shown as a nested modal INSIDE the composer Modal — the global
+    // UpgradePrompt at the nav root cannot present above a native Modal.
     if (!posted && skipped.length) {
-      promptUpgrade({
-        title: "Daily limit reached",
-        message: `You've reached your free limit for ${skipped.join(" and ")}. Upgrade to DuoDate Premium to share without limits.`,
-      });
+      setComposerLimitPrompt(
+        `You've reached your free limit for ${skipped.join(" and ")}. Upgrade to DuoDate Premium to share without limits.`,
+      );
       return;
     }
 
@@ -1375,6 +1378,18 @@ export default function FeedScreen() {
                 <View style={{ height: insets.bottom + 14 }} />
               </View>
             </Modal>
+
+            <UpgradePrompt
+              visible={composerLimitPrompt != null}
+              title="Daily limit reached"
+              message={composerLimitPrompt ?? ""}
+              onUpgrade={() => {
+                setComposerLimitPrompt(null);
+                setComposerOpen(false);
+                router.push("/premium");
+              }}
+              onClose={() => setComposerLimitPrompt(null)}
+            />
           </Animated.View>
         </KeyboardAvoidingView>
       </Modal>

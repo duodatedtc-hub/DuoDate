@@ -26,3 +26,12 @@ switches. Mounting them per-screen would unmount/re-trigger them on navigation.
 - Completeness/"missing fields" logic must be account-type aware (business vs
   duo/couple/friends/group have different required fields) and must never surface
   private fields (email/password/registrationNumber).
+
+## Nav-root prompts are invisible above native Modals
+The root-mounted UpgradePrompt (and any root modal) CANNOT present above a
+full-screen RN `<Modal>` (MediaEditor, post composer) — calling `promptUpgrade()`
+from inside one silently shows nothing and taps look dead.
+**Why:** iOS presents one native modal at a time; a sibling root Modal renders behind.
+**How to apply:** components rendered inside a Modal must render their own nested
+UpgradePrompt (local state) inside that Modal; onUpgrade closes prompt + host modal
+then routes to /premium. Reset the local prompt state on the host modal's open/close.

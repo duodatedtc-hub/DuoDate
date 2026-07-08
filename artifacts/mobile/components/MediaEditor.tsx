@@ -19,7 +19,9 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 import Svg, { Path } from "react-native-svg";
+import { useRouter } from "expo-router";
 import { useApp } from "@/context/AppContext";
+import UpgradePrompt from "@/components/UpgradePrompt";
 import { persistMedia, type PickedMedia } from "@/utils/media";
 
 /**
@@ -124,10 +126,17 @@ interface MediaEditorProps {
 
 export default function MediaEditor({ visible, media, onClose, onSave }: MediaEditorProps) {
   const insets = useSafeAreaInsets();
-  const { profile, isPremium, promptUpgrade, editorPresets, saveEditorPreset, removeEditorPreset } = useApp();
+  const { profile, isPremium, editorPresets, saveEditorPreset, removeEditorPreset } = useApp();
+  const router = useRouter();
+  const [studioPrompt, setStudioPrompt] = useState<{ title: string; message: string } | null>(null);
   const isCreator = profile?.creator?.status === "approved";
   const studioUnlocked = isCreator && isPremium;
   const isImage = media.kind === "image";
+
+  // Reset any stale nested prompt whenever the editor is (re)opened/closed.
+  React.useEffect(() => {
+    setStudioPrompt(null);
+  }, [visible]);
 
   const [tool, setTool] = useState<Tool>(isImage ? "filter" : "speed");
   const [saving, setSaving] = useState(false);
@@ -231,11 +240,14 @@ export default function MediaEditor({ visible, media, onClose, onSave }: MediaEd
 
   function requireStudio(): boolean {
     if (studioUnlocked) return true;
-    promptUpgrade({
+    // Shown as a nested modal INSIDE this full-screen Modal — the global
+    // UpgradePrompt at the nav root cannot present above a native Modal,
+    // so calling promptUpgrade() here would appear to do nothing.
+    setStudioPrompt({
       title: "Creator Studio",
       message: isCreator
         ? "Premium filters and saved presets are part of the Creator Studio. Upgrade to DuoDate Premium to unlock them."
-        : "Creator Studio tools need a Creator Badge and DuoDate Premium.",
+        : "Creator Studio tools need a Creator Badge and DuoDate Premium. Turn on the Creator Badge from your profile, then upgrade.",
     });
     return false;
   }
@@ -793,6 +805,18 @@ export default function MediaEditor({ visible, media, onClose, onSave }: MediaEd
             </View>
           </KeyboardAvoidingView>
         )}
+
+        <UpgradePrompt
+          visible={!!studioPrompt}
+          title={studioPrompt?.title ?? ""}
+          message={studioPrompt?.message ?? ""}
+          onUpgrade={() => {
+            setStudioPrompt(null);
+            onClose();
+            router.push("/premium");
+          }}
+          onClose={() => setStudioPrompt(null)}
+        />
       </View>
     </Modal>
   );
