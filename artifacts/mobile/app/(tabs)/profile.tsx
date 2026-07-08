@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
+  Animated,
   Dimensions,
   Image,
   KeyboardAvoidingView,
@@ -125,19 +126,78 @@ export default function ProfileScreen() {
   const [sectionTab, setSectionTab] = useState<"profile" | "posts">("profile");
   const sectionTabRef = useRef(sectionTab);
   sectionTabRef.current = sectionTab;
-  const switchSection = (tab: "profile" | "posts") => {
-    if (sectionTabRef.current === tab) return;
+  const sectionWidthRef = useRef(Dimensions.get("window").width);
+  useEffect(() => {
+    const sub = Dimensions.addEventListener("change", ({ window }) => {
+      sectionWidthRef.current = window.width;
+    });
+    return () => sub.remove();
+  }, []);
+  const slideX = useRef(new Animated.Value(0)).current;
+  const sectionAnimating = useRef(false);
+  const USE_NATIVE = Platform.OS !== "web";
+  // Slide the current section out, swap content, then slide the new one in.
+  const finishSwipe = (tab: "profile" | "posts", dir: 1 | -1) => {
+    if (sectionAnimating.current || sectionTabRef.current === tab) return;
+    sectionAnimating.current = true;
     Haptics.selectionAsync();
-    setSectionTab(tab);
+    const w = sectionWidthRef.current;
+    Animated.timing(slideX, {
+      toValue: -dir * w,
+      duration: 130,
+      useNativeDriver: USE_NATIVE,
+    }).start(({ finished }) => {
+      if (!finished) {
+        sectionAnimating.current = false;
+        slideX.setValue(0);
+        return;
+      }
+      setSectionTab(tab);
+      slideX.setValue(dir * w);
+      Animated.spring(slideX, {
+        toValue: 0,
+        friction: 11,
+        tension: 90,
+        useNativeDriver: USE_NATIVE,
+      }).start(() => {
+        sectionAnimating.current = false;
+      });
+    });
+  };
+  const switchSection = (tab: "profile" | "posts") => {
+    finishSwipe(tab, tab === "posts" ? 1 : -1);
   };
   // Only claim clearly-horizontal drags so vertical scrolling and taps keep working.
   const sectionPan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_e, g) =>
+        !sectionAnimating.current &&
         Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_e, g) => {
+        // Follow the finger; rubber-band when dragging toward a side with no page.
+        const t = sectionTabRef.current;
+        const noPage = (t === "profile" && g.dx > 0) || (t === "posts" && g.dx < 0);
+        slideX.setValue(noPage ? g.dx / 4 : g.dx);
+      },
       onPanResponderRelease: (_e, g) => {
-        if (g.dx <= -40) switchSection("posts");
-        else if (g.dx >= 40) switchSection("profile");
+        const t = sectionTabRef.current;
+        if (g.dx <= -40 && t === "profile") finishSwipe("posts", 1);
+        else if (g.dx >= 40 && t === "posts") finishSwipe("profile", -1);
+        else
+          Animated.spring(slideX, {
+            toValue: 0,
+            friction: 11,
+            tension: 90,
+            useNativeDriver: USE_NATIVE,
+          }).start();
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(slideX, {
+          toValue: 0,
+          friction: 11,
+          tension: 90,
+          useNativeDriver: USE_NATIVE,
+        }).start();
       },
       onPanResponderTerminationRequest: () => true,
     })
@@ -905,7 +965,7 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </View>
 
-      <View {...sectionPan.panHandlers}>
+      <Animated.View {...sectionPan.panHandlers} style={{ transform: [{ translateX: slideX }] }}>
       {sectionTab === "profile" ? (
       <>
       {/* ─────────── BADGES LINE ─────────── */}
@@ -1289,7 +1349,7 @@ export default function ProfileScreen() {
       )}
       </>
       )}
-      </View>
+      </Animated.View>
 
       <View style={s.body}>
 
