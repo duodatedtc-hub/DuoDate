@@ -369,6 +369,7 @@ const STORAGE_KEYS = {
   RECEIVED_VIBES:"@duodate:receivedVibes",
   EARNED_BADGES: "@duodate:earnedBadges",
   BLOCKED:       "@duodate:blocked",
+  HIDDEN_FROM:   "@duodate:hiddenFrom",
   REMOVED_FOLLOWERS: "@duodate:removedFollowers",
   FLAGGED:       "@duodate:flaggedProfiles",
   BUSINESS_POSTS:"@duodate:businessPosts",
@@ -469,6 +470,16 @@ export interface CreatorApplyInput {
   description: string;
   links?: BusinessLink[];
 }
+
+export type HideScope = "story" | "post" | "feed";
+
+export interface HiddenFrom {
+  story: string[];
+  post: string[];
+  feed: string[];
+}
+
+const EMPTY_HIDDEN: HiddenFrom = { story: [], post: [], feed: [] };
 
 export interface FlagReport {
   id: string;
@@ -851,8 +862,12 @@ interface AppContextType {
   // Safety
   blocked: string[];
   blockCouple: (coupleId: string) => void;
+  unblockCouple: (coupleId: string) => void;
   reportCouple: (coupleId: string, reason?: string, description?: string) => void;
   flaggedProfiles: FlagReport[];
+  hiddenFrom: HiddenFrom;
+  hideCoupleFrom: (coupleId: string, scope: HideScope | "all") => void;
+  unhideCoupleFrom: (coupleId: string, scope: HideScope | "all") => void;
   // Badges
   activity: ActivitySnapshot;
   earnedBadges: Record<string, string>;
@@ -1338,6 +1353,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [boostUntil, setBoostUntil] = useState<number | null>(null);
   const [earnedBadges, setEarnedBadges] = useState<Record<string, string>>({});
   const [blocked, setBlocked] = useState<string[]>([]);
+  const [hiddenFrom, setHiddenFrom] = useState<HiddenFrom>(EMPTY_HIDDEN);
   const [removedFollowers, setRemovedFollowers] = useState<string[]>([]);
   const [pendingBadge, setPendingBadge] = useState<BadgeDef | null>(null);
   const [flaggedProfiles, setFlaggedProfiles] = useState<FlagReport[]>([]);
@@ -1491,6 +1507,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       if (earnedBadgesStr) setEarnedBadges(JSON.parse(earnedBadgesStr));
       if (blockedStr) setBlocked(JSON.parse(blockedStr));
+      const hiddenFromStr = await AsyncStorage.getItem(STORAGE_KEYS.HIDDEN_FROM);
+      if (hiddenFromStr) {
+        try {
+          const parsed = JSON.parse(hiddenFromStr);
+          setHiddenFrom({
+            story: Array.isArray(parsed?.story) ? parsed.story : [],
+            post: Array.isArray(parsed?.post) ? parsed.post : [],
+            feed: Array.isArray(parsed?.feed) ? parsed.feed : [],
+          });
+        } catch {
+          // corrupted — keep defaults
+        }
+      }
       if (removedFollowersStr) setRemovedFollowers(JSON.parse(removedFollowersStr));
 
       const [flaggedStr, bizPostsStr, bizLikesStr, bizSavesStr, bizConnStr, bizCommentsStr] = await Promise.all([
@@ -3805,6 +3834,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  function unblockCouple(coupleId: string) {
+    setBlocked((prev) => {
+      const updated = prev.filter((id) => id !== coupleId);
+      AsyncStorage.setItem(STORAGE_KEYS.BLOCKED, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function hideCoupleFrom(coupleId: string, scope: HideScope | "all") {
+    setHiddenFrom((prev) => {
+      const scopes: HideScope[] = scope === "all" ? ["story", "post", "feed"] : [scope];
+      const updated: HiddenFrom = { ...prev };
+      for (const sc of scopes) {
+        if (!updated[sc].includes(coupleId)) updated[sc] = [...updated[sc], coupleId];
+      }
+      AsyncStorage.setItem(STORAGE_KEYS.HIDDEN_FROM, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function unhideCoupleFrom(coupleId: string, scope: HideScope | "all") {
+    setHiddenFrom((prev) => {
+      const scopes: HideScope[] = scope === "all" ? ["story", "post", "feed"] : [scope];
+      const updated: HiddenFrom = { ...prev };
+      for (const sc of scopes) {
+        updated[sc] = updated[sc].filter((id) => id !== coupleId);
+      }
+      AsyncStorage.setItem(STORAGE_KEYS.HIDDEN_FROM, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
   function reportCouple(coupleId: string, reason?: string, description?: string) {
     // Record a moderation log entry, then block so they no longer surface.
     const report: FlagReport = {
@@ -4158,8 +4219,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         businessAnalytics,
         blocked,
         blockCouple,
+        unblockCouple,
         reportCouple,
         flaggedProfiles,
+        hiddenFrom,
+        hideCoupleFrom,
+        unhideCoupleFrom,
         activity,
         earnedBadges,
         earnedBadgeIds,

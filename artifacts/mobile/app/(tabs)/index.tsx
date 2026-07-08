@@ -81,7 +81,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hasVibed, sendVibe, composerDraft, saveComposerDraft, clearComposerDraft } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hiddenFrom, hasVibed, sendVibe, composerDraft, saveComposerDraft, clearComposerDraft } = useApp();
 
   // Live Story covers are picked from the user's own profile posts (images only).
   const storyCoverSources = React.useMemo(() => {
@@ -231,8 +231,13 @@ export default function FeedScreen() {
     );
   }
 
-  // Hide blocked duos' content, and surface followed duos' posts first.
-  const visibleFeedPosts = FEED_POSTS.filter((p) => !blocked.includes(p.coupleId));
+  // Hide blocked/hidden duos' content, and surface followed duos' posts first.
+  const visibleFeedPosts = FEED_POSTS.filter(
+    (p) =>
+      !blocked.includes(p.coupleId) &&
+      !hiddenFrom.feed.includes(p.coupleId) &&
+      !hiddenFrom.post.includes(p.coupleId),
+  );
   const feedItems: FeedItem[] = [
     ...userPosts.map((post) => ({ kind: "user" as const, post })),
     ...[...visibleFeedPosts]
@@ -723,7 +728,7 @@ export default function FeedScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={ss.storiesContent}
           >
-            {couples.filter((c) => !blocked.includes(c.id)).map((couple) => (
+            {couples.filter((c) => !blocked.includes(c.id) && !hiddenFrom.story.includes(c.id)).map((couple) => (
               <StoryRing
                 key={couple.id}
                 couple={couple}

@@ -38,7 +38,10 @@ const DEFAULTS: Record<string, boolean> = {
 };
 
 export default function VisibilityScreen() {
-  const { profile, matchingEnabled, setMatchingEnabled, setTravelMode, isPremium, promptUpgrade } = useApp();
+  const {
+    profile, matchingEnabled, setMatchingEnabled, setTravelMode, isPremium, promptUpgrade,
+    couples, blocked, unblockCouple, hiddenFrom, hideCoupleFrom, unhideCoupleFrom, flaggedProfiles,
+  } = useApp();
   const isBusiness = profile?.accountType === "business";
 
   // ── Discovery display ──
@@ -274,10 +277,135 @@ export default function VisibilityScreen() {
             </>
           )}
         </View>
+
+        {/* ── Hidden accounts ── */}
+        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Hidden accounts</Text>
+        <Text style={s.intro}>
+          Accounts you've hidden from your story row, posts or feed. They're not
+          notified, and you can unhide them any time.
+        </Text>
+        {HIDE_SECTIONS.map((sec) => {
+          const ids = hiddenFrom[sec.scope];
+          return (
+            <View key={sec.scope}>
+              <View style={s.subHeader}>
+                <Feather name={sec.icon as any} size={13} color="#4C29B3" />
+                <Text style={s.subHeaderText}>{sec.title}</Text>
+                <Text style={s.countPill}>{ids.length}</Text>
+              </View>
+              <View style={s.card}>
+                {ids.length === 0 ? (
+                  <Text style={s.emptyText}>No one hidden here</Text>
+                ) : (
+                  ids.map((cid, i) => (
+                    <View key={cid}>
+                      {i > 0 && <View style={s.divider} />}
+                      <View style={s.row}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.label}>{coupleName(cid)}</Text>
+                          {!hiddenAll(cid) && (
+                            <TouchableOpacity
+                              onPress={() => { Haptics.selectionAsync(); hideCoupleFrom(cid, "all"); }}
+                              activeOpacity={0.7}
+                            >
+                              <Text style={s.hideAllLink}>Hide from all</Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                        <TouchableOpacity
+                          style={s.smallBtn}
+                          onPress={() => { Haptics.selectionAsync(); unhideCoupleFrom(cid, sec.scope); }}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={s.smallBtnText}>Unhide</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </View>
+            </View>
+          );
+        })}
+
+        {/* ── Blocked ── */}
+        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Blocked</Text>
+        <Text style={s.intro}>
+          Blocked accounts can't reach you and don't appear anywhere in the app.
+        </Text>
+        <View style={s.card}>
+          {blocked.length === 0 ? (
+            <Text style={s.emptyText}>You haven't blocked anyone</Text>
+          ) : (
+            blocked.map((cid, i) => (
+              <View key={cid}>
+                {i > 0 && <View style={s.divider} />}
+                <View style={s.row}>
+                  <View style={[s.icon, { backgroundColor: "rgba(217,45,32,0.10)" }]}>
+                    <Feather name="slash" size={16} color="#D92D20" />
+                  </View>
+                  <Text style={[s.label, { flex: 1 }]}>{coupleName(cid)}</Text>
+                  <TouchableOpacity
+                    style={s.smallBtn}
+                    onPress={() => { Haptics.selectionAsync(); unblockCouple(cid); }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={s.smallBtnText}>Unblock</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+
+        {/* ── Flagged ── */}
+        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Reported by you</Text>
+        <Text style={s.intro}>
+          Profiles you've flagged to our moderation team. Reporting also blocks
+          the account.
+        </Text>
+        <View style={s.card}>
+          {flaggedProfiles.length === 0 ? (
+            <Text style={s.emptyText}>You haven't reported anyone</Text>
+          ) : (
+            flaggedProfiles.map((f, i) => (
+              <View key={f.id}>
+                {i > 0 && <View style={s.divider} />}
+                <View style={s.row}>
+                  <View style={[s.icon, { backgroundColor: "rgba(76,41,179,0.10)" }]}>
+                    <Feather name="flag" size={16} color="#4C29B3" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.label}>{coupleName(f.coupleId)}</Text>
+                    <Text style={s.sub}>
+                      {f.reason} · {new Date(f.timestamp).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
       </ScrollView>
     </View>
   );
+
+  function coupleName(cid: string) {
+    const c = couples.find((x) => x.id === cid);
+    if (!c) return "Unknown account";
+    return c.names.filter(Boolean).join(" & ");
+  }
+
+  function hiddenAll(cid: string) {
+    return hiddenFrom.story.includes(cid) && hiddenFrom.post.includes(cid) && hiddenFrom.feed.includes(cid);
+  }
 }
+
+const HIDE_SECTIONS = [
+  { scope: "story" as const, icon: "radio", title: "Hidden from story" },
+  { scope: "post" as const, icon: "grid", title: "Hidden from posts" },
+  { scope: "feed" as const, icon: "list", title: "Hidden from feed" },
+];
 
 const s = themed((c) => StyleSheet.create({
   container: { flex: 1, backgroundColor: c.card },
@@ -323,4 +451,18 @@ const s = themed((c) => StyleSheet.create({
     marginTop: 18,
   },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
+  subHeader: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4, marginTop: 4 },
+  subHeaderText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text, flex: 1 },
+  countPill: {
+    fontSize: 11, fontFamily: "Inter_600SemiBold", color: c.primary,
+    backgroundColor: "rgba(76,41,179,0.10)", borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2,
+    overflow: "hidden",
+  },
+  emptyText: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, paddingVertical: 14 },
+  smallBtn: {
+    borderWidth: 1, borderColor: c.primary, borderRadius: 10,
+    paddingHorizontal: 12, paddingVertical: 6,
+  },
+  smallBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.primary },
+  hideAllLink: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.primary, marginTop: 3 },
 }));

@@ -63,4 +63,5 @@
 - [Creator Hub](creator-hub.md) — profile Create button (creator-gated), /creator-hub = Create-a-post + free Analytics; `?compose=` deep-link needs whitelist+clear+reset-ref; NO premium gating; creator badge shows on own posts (feed card + PostViewer)
 - [Media edit metadata plumbing](media-edit-metadata-plumbing.md) — video edits are metadata-only; every renderer (MediaView/MediaCarousel/PostViewer) must honor them; draft lifecycle + pan-responder ref rules
 - [Profile section tabs](profile-section-tabs.md) — own profile: fixed header thru who-viewed row, then swipeable Profile|Posts tabs (PanResponder, not paged ScrollView)
+- [Hidden accounts](hidden-accounts.md) — per-scope hide (story/post/feed) vs block; enforce filters on every feed/story surface; managed in Settings→Visibility
 - [Premium differentiation](premium-differentiation.md) — real vs vaporware premium gates (now incl. who-viewed/vibes-cap/boost/circle-cap); new Usage counters MUST backfill on hydrate or caps NaN
