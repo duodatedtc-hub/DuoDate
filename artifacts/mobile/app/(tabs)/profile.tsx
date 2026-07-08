@@ -1812,7 +1812,7 @@ const s = themed((c) => StyleSheet.create({
 
   // ── Action buttons ──
   actionRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingTop: 16 },
-  primaryBtn: { flex: 1, borderRadius: 14, overflow: "hidden", backgroundColor: c.primary },
+  primaryBtn: { flex: 1, borderRadius: 14, overflow: "hidden", backgroundColor: c.primary, borderWidth: 1, borderColor: c.primary },
   primaryBtnGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 14 },
   primaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   secondaryBtn: {

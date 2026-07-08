@@ -2,7 +2,7 @@
 name: Profile section tabs
 description: Own-profile Instagram-style swipeable Profile|Posts sections below a fixed header region
 ---
-Own profile ((tabs)/profile) has IG-style sections: everything from the "Who viewed your profile" row upward is fixed; below it a Profile|Posts tab bar with a swipeable content region.
+Both own profile ((tabs)/profile) AND visitor profile (couple/[id], incl. /couple/me self-preview) have IG-style sections: everything from the "Who viewed your profile" row upward is fixed; below it a Profile|Posts tab bar with a swipeable content region.
 
 **Why:** user asked for IG-like swiping between sections with the top area locked.
 

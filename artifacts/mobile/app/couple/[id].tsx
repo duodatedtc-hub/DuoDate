@@ -6,12 +6,14 @@ import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
+  Animated,
   Dimensions,
   Image,
   type ImageSourcePropType,
   KeyboardAvoidingView,
   Linking,
   Modal,
+  PanResponder,
   Platform,
   ScrollView,
   StyleSheet,
@@ -183,6 +185,74 @@ export default function CoupleDetailScreen() {
   const [lightbox, setLightbox] = useState<LightboxMedia | null>(null);
   const reportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (reportTimer.current) clearTimeout(reportTimer.current); }, []);
+
+  // Instagram-style swipeable sections (kept in sync with own-profile tab design).
+  const [sectionTab, setSectionTab] = useState<"profile" | "posts">("profile");
+  const sectionTabRef = useRef(sectionTab);
+  sectionTabRef.current = sectionTab;
+  const sectionWidthRef = useRef(Dimensions.get("window").width);
+  useEffect(() => {
+    const sub = Dimensions.addEventListener("change", ({ window }) => {
+      sectionWidthRef.current = window.width;
+    });
+    return () => sub.remove();
+  }, []);
+  const slideX = useRef(new Animated.Value(0)).current;
+  const sectionAnimating = useRef(false);
+  const USE_NATIVE = Platform.OS !== "web";
+  const finishSwipe = (tab: "profile" | "posts", dir: 1 | -1) => {
+    if (sectionAnimating.current || sectionTabRef.current === tab) return;
+    sectionAnimating.current = true;
+    Haptics.selectionAsync();
+    const w = sectionWidthRef.current;
+    Animated.timing(slideX, {
+      toValue: -dir * w,
+      duration: 130,
+      useNativeDriver: USE_NATIVE,
+    }).start(({ finished }) => {
+      if (!finished) {
+        sectionAnimating.current = false;
+        slideX.setValue(0);
+        return;
+      }
+      setSectionTab(tab);
+      slideX.setValue(dir * w);
+      Animated.spring(slideX, {
+        toValue: 0,
+        friction: 11,
+        tension: 90,
+        useNativeDriver: USE_NATIVE,
+      }).start(() => {
+        sectionAnimating.current = false;
+      });
+    });
+  };
+  const switchSection = (tab: "profile" | "posts") => {
+    finishSwipe(tab, tab === "posts" ? 1 : -1);
+  };
+  const sectionPan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_e, g) =>
+        !sectionAnimating.current &&
+        Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_e, g) => {
+        const t = sectionTabRef.current;
+        const noPage = (t === "profile" && g.dx > 0) || (t === "posts" && g.dx < 0);
+        slideX.setValue(noPage ? g.dx / 4 : g.dx);
+      },
+      onPanResponderRelease: (_e, g) => {
+        const t = sectionTabRef.current;
+        if (g.dx <= -40 && t === "profile") finishSwipe("posts", 1);
+        else if (g.dx >= 40 && t === "posts") finishSwipe("profile", -1);
+        else
+          Animated.spring(slideX, { toValue: 0, friction: 11, tension: 90, useNativeDriver: USE_NATIVE }).start();
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(slideX, { toValue: 0, friction: 11, tension: 90, useNativeDriver: USE_NATIVE }).start();
+      },
+      onPanResponderTerminationRequest: () => true,
+    })
+  ).current;
 
   const REPORT_REASONS = [
     "Inappropriate Content (Sexual)",
@@ -654,6 +724,29 @@ export default function CoupleDetailScreen() {
           </View>
         )}
 
+        {/* ─────────── SECTION TABS (Instagram-style, swipeable) ─────────── */}
+        <View style={s.sectionTabs}>
+          <TouchableOpacity
+            style={[s.sectionTab, sectionTab === "profile" && s.sectionTabActive]}
+            onPress={() => switchSection("profile")}
+            activeOpacity={0.7}
+          >
+            <Feather name="user" size={16} color={sectionTab === "profile" ? "#4C29B3" : activeColors().mutedForeground} />
+            <Text style={[s.sectionTabText, sectionTab === "profile" && s.sectionTabTextActive]}>Profile</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[s.sectionTab, sectionTab === "posts" && s.sectionTabActive]}
+            onPress={() => switchSection("posts")}
+            activeOpacity={0.7}
+          >
+            <Feather name="grid" size={16} color={sectionTab === "posts" ? "#4C29B3" : activeColors().mutedForeground} />
+            <Text style={[s.sectionTabText, sectionTab === "posts" && s.sectionTabTextActive]}>Posts</Text>
+          </TouchableOpacity>
+        </View>
+
+        <Animated.View {...sectionPan.panHandlers} style={{ transform: [{ translateX: slideX }] }}>
+        {sectionTab === "profile" ? (
+        <>
         {/* ─────────── BADGES LINE ─────────── */}
         {coupleBadges.length > 0 && (
           <ScrollView
@@ -1031,13 +1124,12 @@ export default function CoupleDetailScreen() {
           ) : null}
 
         </View>
-
+        </>
+        ) : (
+        <>
         {/* ─────────── MEDIA GRID (Instagram-style) ─────────── */}
         <View style={s.gridHeader}>
-          <View style={s.gridTab}>
-            <Feather name="grid" size={16} color="#4C29B3" />
-            <Text style={s.gridTabText}>Posts</Text>
-          </View>
+          <View />
           <View style={s.countPill}>
             <Text style={s.countPillText}>{galleryItems.length}</Text>
           </View>
@@ -1083,6 +1175,9 @@ export default function CoupleDetailScreen() {
             })}
           </View>
         )}
+        </>
+        )}
+        </Animated.View>
       </ScrollView>
 
       {/* ── SEND A VIBE SHEET ── */}
@@ -1243,6 +1338,28 @@ const s = themed((c) => StyleSheet.create({
   },
 
   // ── Grid header ──
+  // ── Section tabs (Instagram-style Profile | Posts) ──
+  sectionTabs: {
+    flexDirection: "row",
+    marginTop: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+  },
+  sectionTab: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingVertical: 12,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+    marginBottom: -1,
+  },
+  sectionTabActive: { borderBottomColor: "#4C29B3" },
+  sectionTabText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: activeColors().mutedForeground },
+  sectionTabTextActive: { color: "#4C29B3" },
+
   gridHeader: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 20, marginTop: 24, paddingBottom: 10,
