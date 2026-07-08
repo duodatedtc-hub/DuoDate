@@ -93,6 +93,7 @@ function RootLayoutNav() {
         <Stack.Screen name="circle/[id]" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="bookings" options={{ headerShown: false }} />
         <Stack.Screen name="business-hub" options={{ headerShown: false, presentation: "card" }} />
+        <Stack.Screen name="creator-hub" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="business/feed" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="business/marketplace" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="business/matching" options={{ headerShown: false, presentation: "card" }} />

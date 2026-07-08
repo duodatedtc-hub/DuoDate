@@ -60,4 +60,5 @@
 - [Profile post captions](profile-post-captions.md) — two separate stores (photoCaptions/UserPost.caption); empty caption=delete; upload opens CaptionComposer first; captionTarget union routes add vs edit-photo/post
 - [Expo Go icon fonts](expo-icon-fonts.md) — every @expo/vector-icons family used ANYWHERE must be preloaded in useFonts (…Family.font) or its glyphs render blank in Expo Go
 
+- [Creator Hub](creator-hub.md) — profile Create button (creator-gated), /creator-hub screen, feed `?compose=` deep-link needs whitelist+clear+reset-ref; premium tools lock via promptUpgrade
 - [Premium differentiation](premium-differentiation.md) — real vs vaporware premium gates (now incl. who-viewed/vibes-cap/boost/circle-cap); new Usage counters MUST backfill on hydrate or caps NaN

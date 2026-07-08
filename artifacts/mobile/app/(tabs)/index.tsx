@@ -2,7 +2,7 @@ import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -319,6 +319,44 @@ export default function FeedScreen() {
     resetRecFields();
     setComposerOpen(true);
   }
+
+  // Creator Hub (and other screens) can deep-link into the composer with
+  // ?compose=pick|capture|story. The param is cleared immediately so it
+  // only fires once per navigation.
+  const { compose } = useLocalSearchParams<{ compose?: string }>();
+  const composeHandledRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!compose) {
+      // Param was cleared — allow the same mode to trigger again next time.
+      composeHandledRef.current = null;
+      return;
+    }
+    if (compose === composeHandledRef.current) return;
+    if (compose !== "pick" && compose !== "capture" && compose !== "story") return;
+    composeHandledRef.current = compose;
+    router.setParams({ compose: "" });
+    if (compose === "capture") {
+      startCapture();
+      return;
+    }
+    (async () => {
+      const items = await pickMediaMulti();
+      if (!items.length) return;
+      setDraftMedia(items);
+      setDraftCaption("");
+      setDraftMentions([]);
+      setCaptionSel({ start: 0, end: 0 });
+      setSelected({
+        story: compose === "story",
+        feed: compose !== "story",
+        profile: false,
+        recommendation: false,
+      });
+      resetRecFields();
+      setComposerOpen(true);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compose]);
 
   function resetRecFields() {
     setRecVenue("");
