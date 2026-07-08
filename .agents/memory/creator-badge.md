@@ -5,7 +5,7 @@ description: Free instant-switch Creator Badge system (frontend-only) and its st
 
 # Creator Badge
 
-Free creator status with NO verification/review step. Users switch it on instantly from Settings (row sits directly ABOVE Business Verification), fill a light profile (categories + description + optional links), agree to guidelines, and it's active immediately. Breaching guidelines "may result in removal" (messaging only). Creator features are free; advanced tools are Premium-gated (display-only lock). CreatorStatus is just `"none" | "approved"` — there is no "pending".
+Free creator status with NO verification/review step. Users switch it on instantly from Settings (row sits directly ABOVE Business Verification), fill a light profile (categories + description + optional links), agree to guidelines, and it's active immediately. Breaching guidelines "may result in removal" (messaging only). All creator features and tools are free — no Premium gating anywhere in the creator system (removed July 2026). CreatorStatus is just `"none" | "approved"` — there is no "pending".
 
 ## Invariants / decisions
 

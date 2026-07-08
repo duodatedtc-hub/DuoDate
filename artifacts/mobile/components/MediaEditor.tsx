@@ -19,9 +19,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
 import Svg, { Path } from "react-native-svg";
-import { useRouter } from "expo-router";
 import { useApp } from "@/context/AppContext";
-import UpgradePrompt from "@/components/UpgradePrompt";
 import { persistMedia, type PickedMedia } from "@/utils/media";
 
 /**
@@ -32,8 +30,8 @@ import { persistMedia, type PickedMedia } from "@/utils/media";
  * Videos: playback speed, mute, cover frame, alt text — stored as metadata and
  * enforced at playback (same pattern as trim; no re-encoding in Expo Go).
  *
- * Premium Creator Studio (Creator Badge + Premium): premium filters and saved
- * custom presets.
+ * Creator Studio: extra filters and saved custom presets — a standard feature
+ * available to everyone.
  */
 
 const SCREEN_W = Dimensions.get("window").width;
@@ -55,7 +53,7 @@ export const FILTERS: FilterDef[] = [
   { key: "fade", label: "Fade", overlays: [{ color: "#FFFFFF", opacity: 0.18 }] },
   { key: "mono", label: "Mono", overlays: [{ color: "#808080", opacity: 0.35 }, { color: "#000000", opacity: 0.08 }] },
   { key: "dusk", label: "Dusk", overlays: [{ color: "#4C29B3", opacity: 0.12 }, { color: "#000000", opacity: 0.08 }] },
-  // Premium (Creator Studio)
+  // Studio (extra filters)
   { key: "goldhour", label: "Gold Hour", premium: true, overlays: [{ color: "#F5B24B", opacity: 0.18 }, { color: "#7A3B00", opacity: 0.06 }] },
   { key: "film", label: "Film", premium: true, overlays: [{ color: "#2E4A3B", opacity: 0.1 }, { color: "#FFF8E1", opacity: 0.1 }] },
   { key: "noir", label: "Noir", premium: true, overlays: [{ color: "#5A5A5A", opacity: 0.4 }, { color: "#000000", opacity: 0.18 }] },
@@ -126,17 +124,8 @@ interface MediaEditorProps {
 
 export default function MediaEditor({ visible, media, onClose, onSave }: MediaEditorProps) {
   const insets = useSafeAreaInsets();
-  const { profile, isPremium, editorPresets, saveEditorPreset, removeEditorPreset } = useApp();
-  const router = useRouter();
-  const [studioPrompt, setStudioPrompt] = useState<{ title: string; message: string } | null>(null);
-  const isCreator = profile?.creator?.status === "approved";
-  const studioUnlocked = isCreator && isPremium;
+  const { editorPresets, saveEditorPreset, removeEditorPreset } = useApp();
   const isImage = media.kind === "image";
-
-  // Reset any stale nested prompt whenever the editor is (re)opened/closed.
-  React.useEffect(() => {
-    setStudioPrompt(null);
-  }, [visible]);
 
   const [tool, setTool] = useState<Tool>(isImage ? "filter" : "speed");
   const [saving, setSaving] = useState(false);
@@ -236,20 +225,6 @@ export default function MediaEditor({ visible, media, onClose, onSave }: MediaEd
 
   function updateText(id: string, patch: Partial<TextOverlay>) {
     setTexts((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
-  }
-
-  function requireStudio(): boolean {
-    if (studioUnlocked) return true;
-    // Shown as a nested modal INSIDE this full-screen Modal — the global
-    // UpgradePrompt at the nav root cannot present above a native Modal,
-    // so calling promptUpgrade() here would appear to do nothing.
-    setStudioPrompt({
-      title: "Creator Studio",
-      message: isCreator
-        ? "Premium filters and saved presets are part of the Creator Studio. Upgrade to DuoDate Premium to unlock them."
-        : "Creator Studio tools need a Creator Badge and DuoDate Premium. Turn on the Creator Badge from your profile, then upgrade.",
-    });
-    return false;
   }
 
   async function handleSave() {
@@ -691,21 +666,16 @@ export default function MediaEditor({ visible, media, onClose, onSave }: MediaEd
                 <View style={s.studioHeader}>
                   <Feather name="star" size={14} color="#F5B24B" />
                   <Text style={s.studioTitle}>Creator Studio</Text>
-                  {!studioUnlocked && <Feather name="lock" size={13} color="#888" />}
                 </View>
-                <Text style={s.panelSub}>Premium filters</Text>
+                <Text style={s.panelSub}>Studio filters</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>
                   {FILTERS.filter((f) => f.premium).map((f) => (
                     <TouchableOpacity
                       key={f.key}
                       style={[s.filterChip, filter === f.key && s.filterChipOn]}
-                      onPress={() => {
-                        if (!requireStudio()) return;
-                        setFilter(f.key);
-                      }}
+                      onPress={() => setFilter(f.key)}
                     >
-                      {!studioUnlocked && <Feather name="lock" size={11} color="#888" />}
-                      <Text style={[s.filterChipText, filter === f.key && s.filterChipTextOn]}> {f.label}</Text>
+                      <Text style={[s.filterChipText, filter === f.key && s.filterChipTextOn]}>{f.label}</Text>
                     </TouchableOpacity>
                   ))}
                 </ScrollView>
@@ -718,7 +688,6 @@ export default function MediaEditor({ visible, media, onClose, onSave }: MediaEd
                     <TouchableOpacity
                       style={{ flex: 1 }}
                       onPress={() => {
-                        if (!requireStudio()) return;
                         setFilter(p.filter);
                         setAdjust(p.adjust);
                       }}
@@ -742,7 +711,6 @@ export default function MediaEditor({ visible, media, onClose, onSave }: MediaEd
                   <TouchableOpacity
                     style={s.addBtn}
                     onPress={() => {
-                      if (!requireStudio()) return;
                       if (!presetName.trim()) return;
                       saveEditorPreset(presetName.trim(), filter, adjust);
                       setPresetName("");
@@ -763,11 +731,6 @@ export default function MediaEditor({ visible, media, onClose, onSave }: MediaEd
             <TouchableOpacity key={t.key} style={s.toolBtn} onPress={() => setTool(t.key)}>
               <Feather name={t.icon} size={19} color={tool === t.key ? "#fff" : "#999"} />
               <Text style={[s.toolLabel, tool === t.key && { color: "#fff" }]}>{t.label}</Text>
-              {t.key === "studio" && !studioUnlocked && (
-                <View style={s.toolLock}>
-                  <Feather name="lock" size={8} color="#000" />
-                </View>
-              )}
             </TouchableOpacity>
           ))}
         </View>
@@ -805,18 +768,6 @@ export default function MediaEditor({ visible, media, onClose, onSave }: MediaEd
             </View>
           </KeyboardAvoidingView>
         )}
-
-        <UpgradePrompt
-          visible={!!studioPrompt}
-          title={studioPrompt?.title ?? ""}
-          message={studioPrompt?.message ?? ""}
-          onUpgrade={() => {
-            setStudioPrompt(null);
-            onClose();
-            router.push("/premium");
-          }}
-          onClose={() => setStudioPrompt(null)}
-        />
       </View>
     </Modal>
   );

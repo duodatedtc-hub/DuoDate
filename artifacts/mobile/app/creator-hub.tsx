@@ -3,7 +3,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React from "react";
 import {
   Platform,
   ScrollView,
@@ -14,109 +14,24 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import MediaView from "@/components/MediaView";
 import { useApp } from "@/context/AppContext";
 import { creatorCategoryLabel } from "@/data/creatorData";
 
 const PURPLE = "#4C29B3";
 
-type ComposeMode = "pick" | "capture" | "story";
-
-interface CreateItem {
-  key: string;
-  icon: keyof typeof Feather.glyphMap;
-  title: string;
-  sub: string;
-  color: string;
-  mode: ComposeMode;
-}
-
-const CREATE_ITEMS: CreateItem[] = [
-  { key: "photo", icon: "image", title: "Photo Post", sub: "Share to Feed, Profile or For You", color: PURPLE, mode: "pick" },
-  { key: "video", icon: "video", title: "Video Post", sub: "Upload & trim before publishing", color: "#34659E", mode: "pick" },
-  { key: "reel", icon: "film", title: "Reel / Short-form", sub: "Short vertical video for For You", color: "#B3622E", mode: "pick" },
-  { key: "story", icon: "radio", title: "Live Story", sub: "Disappears in 24 hours", color: "#248B3E", mode: "story" },
-  { key: "camera", icon: "camera", title: "Capture Now", sub: "Shoot a photo or clip in-app", color: "#B32922", mode: "capture" },
-  { key: "post", icon: "edit-3", title: "Creator Post", sub: "Caption, mentions & hashtags", color: "#9B59B6", mode: "pick" },
-];
-
-interface ToolItem {
-  key: string;
-  icon: keyof typeof Feather.glyphMap;
-  title: string;
-  sub: string;
-  detail: string;
-}
-
-const PREMIUM_TOOLS: ToolItem[] = [
-  {
-    key: "analytics",
-    icon: "bar-chart-2",
-    title: "Advanced analytics & audience insights",
-    sub: "Who's watching, following and engaging",
-    detail: "See follower growth, audience interests and where your viewers are in South London.",
-  },
-  {
-    key: "performance",
-    icon: "trending-up",
-    title: "Content performance metrics",
-    sub: "Views, likes, saves & shares per post",
-    detail: "Track how each photo, video, reel and story performs so you know what to make next.",
-  },
-  {
-    key: "priority",
-    icon: "zap",
-    title: "Priority placement",
-    sub: "Boosted in Discover & the For You page",
-    detail: "Your content is prioritised in Discover and For You recommendations while Premium is active.",
-  },
-  {
-    key: "growth",
-    icon: "award",
-    title: "Creator growth tools",
-    sub: "Best time to post, hashtag & trend tips",
-    detail: "Personalised suggestions on posting times, trending hashtags and collab opportunities.",
-  },
-  {
-    key: "editing",
-    icon: "scissors",
-    title: "Built-in editing tools",
-    sub: "Trim video, crop photos, add captions",
-    detail: "Trim videos, crop photos and polish captions right inside the composer before you publish.",
-  },
-  {
-    key: "customise",
-    icon: "sliders",
-    title: "Creator profile customisation",
-    sub: "Stand out with extra profile options",
-    detail: "Showcase your creator categories, story covers and a richer profile layout.",
-  },
-];
-
 export default function CreatorHubScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, isPremium, promptUpgrade, userPosts, followerIds } = useApp();
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const { profile, userPosts, followerIds, postComments, postShares, myStory } = useApp();
 
   const isCreator = profile?.creator?.status === "approved";
   const topPad = Platform.OS === "web" ? 52 : insets.top;
   const c = activeColors();
 
-  function startCreate(mode: ComposeMode) {
+  function startCreate() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push({ pathname: "/(tabs)", params: { compose: mode } } as any);
-  }
-
-  function handleTool(tool: ToolItem) {
-    Haptics.selectionAsync();
-    if (!isPremium) {
-      promptUpgrade({
-        title: "Premium Creator Tools",
-        message: "Unlock advanced analytics, performance metrics, priority placement and more with DuoDate Premium.",
-      });
-      return;
-    }
-    setExpanded((prev) => (prev === tool.key ? null : tool.key));
+    router.push({ pathname: "/(tabs)", params: { compose: "pick" } } as any);
   }
 
   if (!isCreator) {
@@ -128,7 +43,7 @@ export default function CreatorHubScreen() {
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={s.headerTitle} numberOfLines={1}>Creator Hub</Text>
-            <Text style={s.headerSub} numberOfLines={1}>Create, publish & grow</Text>
+            <Text style={s.headerSub} numberOfLines={1}>Create & grow</Text>
           </View>
         </View>
         <View style={s.lockedWrap}>
@@ -153,6 +68,11 @@ export default function CreatorHubScreen() {
   }
 
   const categories = profile?.creator?.categories ?? [];
+  const totalComments = userPosts.reduce((sum, p) => sum + (postComments[p.id]?.length ?? 0), 0);
+  const totalShares = userPosts.reduce((sum, p) => sum + (postShares[p.id] ?? 0), 0);
+  const recent = [...userPosts].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  );
 
   return (
     <View style={[s.container, { backgroundColor: c.background }]}>
@@ -162,7 +82,7 @@ export default function CreatorHubScreen() {
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle} numberOfLines={1}>Creator Hub</Text>
-          <Text style={s.headerSub} numberOfLines={1}>Create, publish & grow</Text>
+          <Text style={s.headerSub} numberOfLines={1}>Create & grow</Text>
         </View>
       </View>
 
@@ -196,13 +116,43 @@ export default function CreatorHubScreen() {
           </LinearGradient>
         </View>
 
-        {/* ── Quick stats ── */}
+        {/* ── Create a post ── */}
+        <View style={s.section}>
+          <TouchableOpacity
+            style={s.createBtn}
+            activeOpacity={0.88}
+            onPress={startCreate}
+          >
+            <View style={s.createBtnIcon}>
+              <Feather name="plus" size={20} color="#fff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.createBtnTitle}>Create a post</Text>
+              <Text style={s.createBtnSub}>
+                Photos, video, captions, mentions & hashtags — choose where it goes when you publish.
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={18} color="rgba(255,255,255,0.7)" />
+          </TouchableOpacity>
+        </View>
+
+        {/* ── Analytics ── */}
+        <View style={s.sectionHeaderRow}>
+          <View style={s.sectionHeadLeft}>
+            <View style={[s.sectionIcon, { backgroundColor: "rgba(76,41,179,0.1)" }]}>
+              <Feather name="bar-chart-2" size={14} color={PURPLE} />
+            </View>
+            <Text style={[s.sectionHeader, { color: c.text }]}>Analytics</Text>
+          </View>
+        </View>
+
         <View style={s.statWrap}>
           <View style={[s.statStrip, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)" }]}>
             {[
               { icon: "grid" as const, label: "Posts", value: userPosts.length },
               { icon: "users" as const, label: "Followers", value: followerIds.length },
-              { icon: "star" as const, label: "Plan", value: isPremium ? "Premium" : "Free" },
+              { icon: "message-circle" as const, label: "Comments", value: totalComments },
+              { icon: "send" as const, label: "Shares", value: totalShares },
             ].map((m, i) => (
               <React.Fragment key={m.label}>
                 {i > 0 ? <View style={s.statDivider} /> : null}
@@ -216,115 +166,71 @@ export default function CreatorHubScreen() {
           </View>
         </View>
 
-        {/* ── Create & publish ── */}
-        <View style={s.sectionHeaderRow}>
-          <View style={s.sectionHeadLeft}>
-            <View style={[s.sectionIcon, { backgroundColor: "rgba(76,41,179,0.1)" }]}>
-              <Feather name="plus-circle" size={14} color={PURPLE} />
-            </View>
-            <Text style={[s.sectionHeader, { color: c.text }]}>Create & publish</Text>
-          </View>
-        </View>
-        <View style={s.createGrid}>
-          {CREATE_ITEMS.map((item) => (
-            <TouchableOpacity
-              key={item.key}
-              style={[s.createTile, { backgroundColor: c.card, borderColor: c.border }]}
-              activeOpacity={0.85}
-              onPress={() => startCreate(item.mode)}
-            >
-              <View style={[s.createTileIcon, { backgroundColor: item.color }]}>
-                <Feather name={item.icon} size={15} color="#fff" />
-              </View>
-              <Text style={[s.createTileTitle, { color: c.text }]} numberOfLines={1}>{item.title}</Text>
-              <Text style={s.createTileSub} numberOfLines={2}>{item.sub}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-        <Text style={s.createNote}>
-          Choose where your content goes — Feed, Live Story, your Profile or For You — when you publish.
-        </Text>
+        {myStory.length > 0 ? (
+          <Text style={s.analyticsNote}>
+            {myStory.length} live {myStory.length === 1 ? "story" : "stories"} on your profile right now.
+          </Text>
+        ) : null}
 
-        {/* ── Premium Creator Tools ── */}
-        <View style={s.sectionHeaderRow}>
-          <View style={s.sectionHeadLeft}>
-            <View style={[s.sectionIcon, { backgroundColor: "rgba(76,41,179,0.1)" }]}>
-              <Feather name="star" size={14} color={PURPLE} />
+        {/* ── Per-post performance ── */}
+        <View style={s.postList}>
+          {recent.length === 0 ? (
+            <View style={[s.emptyCard, { backgroundColor: c.card, borderColor: c.border }]}>
+              <Feather name="inbox" size={18} color={c.mutedForeground} />
+              <Text style={s.emptyText}>
+                No posts yet — your post performance will show up here once you publish.
+              </Text>
             </View>
-            <Text style={[s.sectionHeader, { color: c.text }]}>Premium Creator Tools</Text>
-          </View>
-          {!isPremium ? (
-            <View style={s.premiumPill}>
-              <Feather name="lock" size={10} color={PURPLE} />
-              <Text style={s.premiumPillText}>Premium</Text>
-            </View>
-          ) : null}
-        </View>
-        <View style={s.toolList}>
-          {PREMIUM_TOOLS.map((tool) => {
-            const open = isPremium && expanded === tool.key;
-            return (
-              <TouchableOpacity
-                key={tool.key}
-                style={[s.toolRow, { backgroundColor: c.card, borderColor: c.border }]}
-                activeOpacity={0.85}
-                onPress={() => handleTool(tool)}
-              >
-                <View style={s.toolRowTop}>
-                  <View style={[s.toolIcon, { backgroundColor: "rgba(76,41,179,0.08)" }]}>
-                    <Feather name={tool.icon} size={15} color={PURPLE} />
+          ) : (
+            recent.map((p) => {
+              const first = p.mediaItems?.[0] ?? p.media;
+              const comments = postComments[p.id]?.length ?? 0;
+              const shares = postShares[p.id] ?? 0;
+              return (
+                <View key={p.id} style={[s.postRow, { backgroundColor: c.card, borderColor: c.border }]}>
+                  <View style={s.postThumb}>
+                    <MediaView uri={first.uri} kind={first.kind} style={s.postThumbMedia} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={[s.toolTitle, { color: c.text }]} numberOfLines={2}>{tool.title}</Text>
-                    <Text style={s.toolSub} numberOfLines={2}>{tool.sub}</Text>
+                    <Text style={[s.postCaption, { color: c.text }]} numberOfLines={1}>
+                      {p.caption.trim() || "Untitled post"}
+                    </Text>
+                    <Text style={s.postTime}>{timeAgo(p.timestamp)}</Text>
+                    <View style={s.postMetrics}>
+                      <View style={s.postMetric}>
+                        <Feather name="message-circle" size={12} color={c.mutedForeground} />
+                        <Text style={s.postMetricText}>{comments}</Text>
+                      </View>
+                      <View style={s.postMetric}>
+                        <Feather name="send" size={12} color={c.mutedForeground} />
+                        <Text style={s.postMetricText}>{shares}</Text>
+                      </View>
+                      <View style={s.postMetric}>
+                        <Feather name="image" size={12} color={c.mutedForeground} />
+                        <Text style={s.postMetricText}>
+                          {(p.mediaItems?.length ?? 1)} media
+                        </Text>
+                      </View>
+                    </View>
                   </View>
-                  <Feather
-                    name={isPremium ? (open ? "chevron-up" : "chevron-down") : "lock"}
-                    size={16}
-                    color={isPremium ? "rgba(21,16,31,0.4)" : PURPLE}
-                  />
                 </View>
-                {open ? (
-                  <View style={s.toolDetail}>
-                    <Text style={s.toolDetailText}>{tool.detail}</Text>
-                  </View>
-                ) : null}
-              </TouchableOpacity>
-            );
-          })}
+              );
+            })
+          )}
         </View>
-
-        {!isPremium ? (
-          <View style={s.section}>
-            <View style={[s.upgradeCard, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)" }]}>
-              <View style={s.upgradeIcon}>
-                <Feather name="star" size={20} color={PURPLE} />
-              </View>
-              <Text style={[s.upgradeTitle, { color: c.text }]}>Unlock Premium Creator Tools</Text>
-              <Text style={s.upgradeText}>
-                You can create and publish for free. Upgrade to DuoDate Premium to unlock analytics,
-                performance metrics, priority placement and every creator tool above.
-              </Text>
-              <TouchableOpacity
-                style={s.upgradeBtn}
-                activeOpacity={0.85}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  promptUpgrade({
-                    title: "Premium Creator Tools",
-                    message: "Unlock advanced analytics, performance metrics, priority placement and more with DuoDate Premium.",
-                  });
-                }}
-              >
-                <Feather name="star" size={15} color="#fff" />
-                <Text style={s.upgradeBtnText}>Upgrade to Premium</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        ) : null}
       </ScrollView>
     </View>
   );
+}
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
 }
 
 const s = themed((c) => StyleSheet.create({
@@ -405,16 +311,6 @@ const s = themed((c) => StyleSheet.create({
   heroTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.3, marginTop: 3 },
   heroSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.62)", marginTop: 3 },
 
-  statWrap: { paddingHorizontal: 20, paddingTop: 14 },
-  statStrip: {
-    flexDirection: "row", alignItems: "center", borderRadius: 16, borderWidth: 1, paddingVertical: 14,
-    shadowColor: "#15101F", shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
-  },
-  statCol: { flex: 1, alignItems: "center", gap: 4, paddingHorizontal: 4 },
-  statDivider: { width: 1, alignSelf: "stretch", marginVertical: 8, backgroundColor: "rgba(0,0,0,0.06)" },
-  statValue: { fontSize: 16, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
-  statLabel: { fontSize: 10.5, fontFamily: "Inter_500Medium", color: c.mutedForeground, textAlign: "center" },
-
   section: { paddingHorizontal: 20, paddingTop: 16 },
   sectionHeaderRow: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
@@ -424,49 +320,59 @@ const s = themed((c) => StyleSheet.create({
   sectionIcon: { width: 26, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   sectionHeader: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
 
-  createGrid: { paddingHorizontal: 20, flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  createTile: {
-    flexBasis: "48%", flexGrow: 1, borderRadius: 14, borderWidth: 1, padding: 12, gap: 6,
-    shadowColor: "#15101F", shadowOpacity: 0.03, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1,
+  createBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#4C29B3",
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    shadowColor: "#4C29B3",
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
-  createTileIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  createTileTitle: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
-  createTileSub: { fontSize: 11, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 15 },
-  createNote: {
+  createBtnIcon: {
+    width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.16)",
+  },
+  createBtnTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#FFFFFF", letterSpacing: -0.2 },
+  createBtnSub: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.72)", marginTop: 2, lineHeight: 16 },
+
+  statWrap: { paddingHorizontal: 20 },
+  statStrip: {
+    flexDirection: "row", alignItems: "center", borderRadius: 16, borderWidth: 1, paddingVertical: 14,
+    shadowColor: "#15101F", shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1,
+  },
+  statCol: { flex: 1, alignItems: "center", gap: 4, paddingHorizontal: 4 },
+  statDivider: { width: 1, alignSelf: "stretch", marginVertical: 8, backgroundColor: "rgba(0,0,0,0.06)" },
+  statValue: { fontSize: 16, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3 },
+  statLabel: { fontSize: 10.5, fontFamily: "Inter_500Medium", color: c.mutedForeground, textAlign: "center" },
+
+  analyticsNote: {
     fontSize: 11.5, fontFamily: "Inter_400Regular", color: c.mutedForeground,
     paddingHorizontal: 20, paddingTop: 10, lineHeight: 16,
   },
 
-  premiumPill: {
-    flexDirection: "row", alignItems: "center", gap: 4,
-    paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999,
-    backgroundColor: "rgba(76,41,179,0.08)", borderWidth: 1, borderColor: "rgba(76,41,179,0.18)",
+  postList: { paddingHorizontal: 20, paddingTop: 12, gap: 8 },
+  postRow: {
+    flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, borderWidth: 1, padding: 10,
   },
-  premiumPillText: { fontSize: 10.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
+  postThumb: { width: 52, height: 52, borderRadius: 10, overflow: "hidden", backgroundColor: "rgba(0,0,0,0.05)" },
+  postThumbMedia: { width: 52, height: 52 },
+  postCaption: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
+  postTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
+  postMetrics: { flexDirection: "row", gap: 12, marginTop: 5 },
+  postMetric: { flexDirection: "row", alignItems: "center", gap: 4 },
+  postMetricText: { fontSize: 11.5, fontFamily: "Inter_500Medium", color: c.mutedForeground },
 
-  toolList: { paddingHorizontal: 20, gap: 8 },
-  toolRow: { borderRadius: 14, borderWidth: 1, padding: 12 },
-  toolRowTop: { flexDirection: "row", alignItems: "center", gap: 10 },
-  toolIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  toolTitle: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
-  toolSub: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
-  toolDetail: {
-    marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(0,0,0,0.06)",
+  emptyCard: {
+    borderRadius: 14, borderWidth: 1, padding: 18, alignItems: "center", gap: 8,
   },
-  toolDetailText: { fontSize: 12.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 18 },
-
-  upgradeCard: { borderRadius: 16, borderWidth: 1, padding: 18, alignItems: "center", gap: 8 },
-  upgradeIcon: {
-    width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(76,41,179,0.08)",
+  emptyText: {
+    fontSize: 12.5, fontFamily: "Inter_400Regular", color: c.mutedForeground,
+    textAlign: "center", lineHeight: 18,
   },
-  upgradeTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", letterSpacing: -0.3, textAlign: "center" },
-  upgradeText: {
-    fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, textAlign: "center", lineHeight: 19,
-  },
-  upgradeBtn: {
-    marginTop: 6, flexDirection: "row", alignItems: "center", gap: 7,
-    backgroundColor: "#4C29B3", paddingHorizontal: 24, paddingVertical: 12, borderRadius: 14,
-  },
-  upgradeBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
 }))

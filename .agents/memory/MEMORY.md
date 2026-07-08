@@ -48,7 +48,7 @@
 - [Video trim = playback window](video-trim-playback-window.md) — no re-encoding in Expo Go; trimStart/trimEnd metadata enforced at playback everywhere video renders
 - [Full-screen reels feeds](reels-feed-pattern.md) — Nearby/Recommendations/Business Feed are all full-screen paging feeds now; multi-media needs per-card index state + tap zones + progress segments (not just media[0]); reels card = dark-theme exception
 - [Theme system](theme-system.md) — light/dark/system via module-level activeScheme + themed() proxy + KeyedNav remount; color literals live in 4 places (StyleSheet/inline-obj/JSX-attr/light-only consts); accent PURPLE is an OBJECT not a string
-- [Creator Badge](creator-badge.md) — free INSTANT-switch badge (no verification/review, status none|approved) above Business Verify; owner previews via /couple/me; excluded from mock CARD_STATUS_BADGES
+- [Creator Badge](creator-badge.md) — free INSTANT-switch badge (status none|approved); ALL creator tools free, no premium gating; excluded from mock CARD_STATUS_BADGES
 - [Invite milestone prompt](invite-milestone-prompt.md) — milestone popup (onboarding/first-post/completion%); gate threshold effect on a READY state set after async baseline seed, not a synchronously-flipped ref, or existing users get retroactive popups
 - [Branded external sharing](external-sharing.md) — ShareProvider/useShare renders off-screen watermarked image (react-native-view-shot), text fallback, refuses non-public, records analytics; video = text/link only, OS sheet doesn't report platform
 - [New Expo module metro cache](expo-new-module-metro-cache.md) — new imported module → stale native ReferenceError "Property X doesn't exist" until workflow restart; verify via web preview not native log

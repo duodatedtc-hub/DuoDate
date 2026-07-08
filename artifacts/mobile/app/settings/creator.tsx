@@ -19,7 +19,6 @@ import {
   CREATOR_CATEGORIES,
   CREATOR_FEATURES,
   CREATOR_GUIDELINES,
-  CREATOR_PREMIUM_FEATURES,
   creatorCategoryLabel,
 } from "@/data/creatorData";
 import type { BusinessLink } from "@/constants/businessLinks";
@@ -28,7 +27,7 @@ const MAX_DESC = 220;
 
 export default function CreatorScreen() {
   const router = useRouter();
-  const { profile, applyCreator, updateCreatorProfile, removeCreator, isPremium, promptUpgrade } =
+  const { profile, applyCreator, updateCreatorProfile, removeCreator } =
     useApp();
 
   const creator = profile?.creator;
@@ -356,47 +355,6 @@ export default function CreatorScreen() {
             </View>
           ))}
         </View>
-
-        <View style={s.premiumHeader}>
-          <Text style={s.sectionTitle}>Premium creator tools</Text>
-          {!isPremium && (
-            <View style={s.premiumPill}>
-              <Feather name="star" size={9} color="#4C29B3" />
-              <Text style={s.premiumPillText}>Premium</Text>
-            </View>
-          )}
-        </View>
-        <Text style={s.sectionSub}>
-          Verification stays free — these advanced tools are included with DuoDate Premium.
-        </Text>
-        <View style={s.card}>
-          {CREATOR_PREMIUM_FEATURES.map((f) => (
-            <View key={f} style={s.featureRow}>
-              <Feather
-                name={isPremium ? "check-circle" : "lock"}
-                size={15}
-                color={isPremium ? "#248B3E" : activeColors().mutedForeground}
-              />
-              <Text style={[s.featureText, !isPremium && { color: "rgba(0,0,0,0.5)" }]}>{f}</Text>
-            </View>
-          ))}
-        </View>
-        {!isPremium && (
-          <TouchableOpacity
-            style={s.upgradeBtn}
-            activeOpacity={0.85}
-            onPress={() =>
-              promptUpgrade({
-                title: "Unlock creator tools ✦",
-                message:
-                  "Upgrade to DuoDate Premium for advanced analytics, growth tools, priority placement and more.",
-              })
-            }
-          >
-            <Feather name="star" size={15} color="#fff" />
-            <Text style={s.upgradeBtnText}>Unlock with Premium</Text>
-          </TouchableOpacity>
-        )}
 
         <TouchableOpacity style={s.removeBtn} onPress={confirmRemove} activeOpacity={0.8}>
           <Feather name="trash-2" size={14} color="#B32922" />

@@ -1,9 +1,10 @@
 /**
  * DuoDate Creator Badge — shared content categories and guidelines.
  *
- * The Creator Badge is a free, application-based verification for Couples, Duos
- * and Groups who make public content on DuoDate. Advanced creator tools are
- * gated behind DuoDate Premium; verification itself is always free.
+ * The Creator Badge is a free, instant-switch status for Couples, Duos and
+ * Groups who make public content on DuoDate. All creator tools (Creator Hub,
+ * analytics, editing suite, Studio filters) are free features — nothing is
+ * gated behind Premium.
  */
 
 export interface CreatorCategory {
@@ -38,18 +39,8 @@ export const CREATOR_FEATURES: string[] = [
   "Creator category labels",
   "Eligibility for future Creator recommendations",
   "Access to future creator campaigns & partnerships",
-];
-
-/** Advanced tools included with DuoDate Premium. */
-export const CREATOR_PREMIUM_FEATURES: string[] = [
-  "Advanced analytics & audience insights",
-  "Content performance metrics",
-  "Priority placement in Discover",
-  "Creator growth tools",
-  "Featured Creator opportunities",
-  "Future monetisation features",
-  "Early access to new creator tools",
-  "Extra creator profile customisation",
+  "Creator Hub with post analytics",
+  "Built-in editing tools & Creator Studio filters",
 ];
 
 /** Short summary of the DuoDate Creator Guidelines shown on the apply screen. */

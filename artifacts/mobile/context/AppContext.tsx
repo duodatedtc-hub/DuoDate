@@ -147,7 +147,7 @@ export interface PostMediaItem {
   altText?: string;
 }
 
-/** A saved editing preset (Premium Creator Tool): filter + adjustment values. */
+/** A saved editing preset (Creator Studio): filter + adjustment values. */
 export interface EditorPreset {
   id: string;
   name: string;
@@ -726,7 +726,7 @@ interface AppContextType {
   composerDraft: ComposerDraft | null;
   saveComposerDraft: (draft: Omit<ComposerDraft, "savedAt">) => void;
   clearComposerDraft: () => void;
-  // ── Saved editing presets (Premium Creator Tool) ──
+  // ── Saved editing presets (Creator Studio) ──
   editorPresets: EditorPreset[];
   saveEditorPreset: (name: string, filter: string, adjust: Record<string, number>) => void;
   removeEditorPreset: (id: string) => void;
