@@ -580,7 +580,6 @@ export default function ProfileScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     switch (label) {
       case "Edit Profile":    router.push("/settings/edit-profile"); return;
-      case "Account Chat":    router.push("/house-chat" as any); return;
       case "Duo Connect":     router.push("/duo-connect" as any); return;
       case "Preview Profile": router.push("/couple/me" as any); return;
       case "Visibility":      router.push("/settings/visibility" as any); return;
@@ -938,13 +937,6 @@ export default function ProfileScreen() {
         <TouchableOpacity style={s.secondaryBtn} onPress={handleShare} activeOpacity={0.7}>
           <Feather name="share-2" size={15} color={activeColors().text} />
           <Text style={s.secondaryBtnText}>Share</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={s.iconActionBtn}
-          onPress={() => handleSetting("Account Chat")}
-          activeOpacity={0.7}
-        >
-          <Feather name="message-circle" size={16} color={activeColors().text} />
         </TouchableOpacity>
       </View>
 
@@ -1768,10 +1760,6 @@ const s = themed((c) => StyleSheet.create({
     paddingVertical: 14, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
   },
   secondaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: activeColors().text },
-  iconActionBtn: {
-    width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center",
-    backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
-  },
 
   // ── Section tabs (Instagram-style Profile | Posts) ──
   sectionTabs: {
