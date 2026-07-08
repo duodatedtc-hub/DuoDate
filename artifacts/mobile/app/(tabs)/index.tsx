@@ -35,6 +35,7 @@ import PostComments from "@/components/PostComments";
 import ShareSheet from "@/components/ShareSheet";
 import VibePickerSheet from "@/components/VibePickerSheet";
 import UpgradePrompt from "@/components/UpgradePrompt";
+import Badge from "@/components/Badge";
 import { useApp, STORY_TTL_MS, type UserPost, type PostMention } from "@/context/AppContext";
 import { type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
@@ -1470,6 +1471,8 @@ function UserPostCard({
   commentCount: number;
   onOpenComments: () => void;
 }) {
+  const { profile: authorProfile } = useApp();
+  const isCreatorAuthor = authorProfile?.creator?.status === "approved";
   const parts = authorName.split("&").map((p) => p.trim()).filter(Boolean);
   const initials = ((parts[0]?.[0] ?? "Y") + (parts[1]?.[0] ?? "")).toUpperCase();
 
@@ -1489,7 +1492,10 @@ function UserPostCard({
           </LinearGradient>
         )}
         <View style={{ flex: 1 }}>
-          <Text style={ss.postNames}>{authorName}</Text>
+          <View style={ss.postNameRow}>
+            <Text style={ss.postNames}>{authorName}</Text>
+            {isCreatorAuthor && <Badge id="creator" size="sm" />}
+          </View>
           <View style={ss.postMetaRow}>
             <View style={[ss.postTag, { backgroundColor: "#248B3E22" }]}>
               <Text style={[ss.postTagText, { color: activeColors().text }]}>Your Post</Text>
@@ -2110,6 +2116,7 @@ const ss = themed((c) => StyleSheet.create({
   postAvatarText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: c.text },
   postAvatarImg: { width: 48, height: 48, borderRadius: 24, flexShrink: 0 },
   postNames: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text, letterSpacing: -0.2 },
+  postNameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   postMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
   postLocationRow: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 1 },
   postLocationText: { fontSize: 11, fontFamily: "Inter_500Medium", color: c.mutedForeground, flexShrink: 1 },

@@ -16,7 +16,8 @@ import {
   type ImageSourcePropType,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { type UserPost } from "@/context/AppContext";
+import { useApp, type UserPost } from "@/context/AppContext";
+import Badge from "@/components/Badge";
 import { type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 
@@ -269,6 +270,7 @@ function HeaderPill({
   time,
   onPress,
   right,
+  nameBadge,
 }: {
   top: number;
   avatar?: ImageSourcePropType;
@@ -280,6 +282,7 @@ function HeaderPill({
   time: string;
   onPress?: () => void;
   right?: React.ReactNode;
+  nameBadge?: React.ReactNode;
 }) {
   return (
     <View style={[styles.headerPill, { top }]}>
@@ -297,7 +300,10 @@ function HeaderPill({
           </LinearGradient>
         )}
         <View style={{ flex: 1 }}>
-          <Text style={styles.authorName} numberOfLines={1}>{name}</Text>
+          <View style={styles.authorNameRow}>
+            <Text style={styles.authorName} numberOfLines={1}>{name}</Text>
+            {nameBadge}
+          </View>
           <View style={styles.metaRow}>
             <View style={[styles.tagDot, { backgroundColor: tagColor }]} />
             <Text style={styles.tagText} numberOfLines={1}>{tagLabel}</Text>
@@ -381,6 +387,8 @@ function UserPage({
   onSave: () => void;
   onOpenComments: () => void;
 }) {
+  const { profile: authorProfile } = useApp();
+  const isCreatorAuthor = authorProfile?.creator?.status === "approved";
   const media = post.mediaItems?.length ? post.mediaItems[0] : post.media;
   const parts = authorName.split("&").map((p) => p.trim()).filter(Boolean);
   const initials = ((parts[0]?.[0] ?? "Y") + (parts[1]?.[0] ?? "")).toUpperCase();
@@ -419,6 +427,7 @@ function UserPage({
         gradient={["#4C29B3", "#34659E"]}
         initials={initials}
         name={authorName}
+        nameBadge={isCreatorAuthor ? <Badge id="creator" size="sm" /> : undefined}
         tagLabel="Your Post"
         tagColor="#248B3E"
         time={timeAgo(post.timestamp)}
@@ -672,7 +681,8 @@ const styles = StyleSheet.create({
   avatarImg: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#ECE7F6", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)" },
   avatarGrad: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)" },
   avatarText: { color: "#fff", fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  authorName: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
+  authorNameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  authorName: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2, flexShrink: 1 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   tagDot: { width: 6, height: 6, borderRadius: 3 },
   tagText: { color: "rgba(255,255,255,0.9)", fontSize: 11, fontFamily: "Inter_500Medium", maxWidth: 110 },
