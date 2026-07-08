@@ -1,0 +1,56 @@
+### **Prompt: Upgrade Content Upload & Editing Tools**
+
+Upgrade DuoDate's content upload experience by adding a modern, intuitive editing suite similar to today's leading social platforms, while keeping the interface clean and professional.
+
+Retain the existing **Trim** and **Caption** features, and add the following **Standard Editing Tools** available to all users:
+
+* Trim videos
+* Text overlays with multiple fonts, sizes, colours and positioning
+* Emoji and sticker support (using licensed/native emoji libraries only)
+* Draw/markup tool with basic pen colours
+* Crop, rotate and straighten
+* Basic filters and adjustable brightness, contrast, saturation, warmth and sharpness
+* Speed controls for videos (slow/fast motion)
+* Mute or keep original audio
+* Cover/thumbnail selection for videos
+* Mention users (@) and add hashtags (#)
+* Location tagging
+* Tag other DuoDate accounts in posts
+* Save draft functionality
+* Preview before publishing
+* Accessibility options, including alt text for images and optional captions for videos
+
+### **Premium Creator Tools (Creator Badge + DuoDate Premium Only)**
+
+Users with both a **Creator Badge** and an active **DuoDate Premium** subscription should unlock an enhanced creator editing suite, including:
+
+* Full video timeline editor with multi-clip editing
+* Advanced transitions and effects
+* Premium filters and LUTs
+* Advanced colour grading tools
+* Animated text and titles
+* Motion graphics and overlays
+* Premium stickers and creator assets
+* Picture-in-picture and split-screen editing
+* Green screen/chroma key (where supported)
+* Voice-over recording with noise reduction
+* Licensed music library with volume controls and audio mixing
+* Sound effects library
+* Auto-generated captions with editing
+* Background blur and background replacement (where supported)
+* AI-powered editing suggestions (future-ready)
+* Save custom editing presets
+* High-resolution exports with optimised quality
+* Advanced thumbnail designer
+* Content scheduling for future publishing
+* Creator content templates
+* Watermark-free exports for content shared within DuoDate
+* Advanced upload settings and optimisation
+
+Maintain all existing privacy settings and ensure uploads are optimised for high quality while minimising loading times.
+
+Any music, stickers, GIFs, sound effects or other media must only be sourced from properly licensed libraries or user-generated content to avoid copyright infringement.
+
+The editing experience should be fast, responsive, and consistent across iOS and Android while matching DuoDate's professional design language.
+
+The standard editing tools should provide an excellent experience for all users, while the **Premium Creator Tools** offer a professional-grade content creation suite that encourages Creator Badge holders to upgrade to DuoDate Premium without restricting the core posting experience.

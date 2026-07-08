@@ -24,6 +24,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
+import MediaEditor from "@/components/MediaEditor";
 import MediaCarousel from "@/components/MediaCarousel";
 import PostViewer from "@/components/PostViewer";
 import VideoTrimSheet from "@/components/VideoTrimSheet";
@@ -78,7 +79,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hasVibed, sendVibe } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hasVibed, sendVibe, composerDraft, saveComposerDraft, clearComposerDraft } = useApp();
 
   // Live Story covers are picked from the user's own profile posts (images only).
   const storyCoverSources = React.useMemo(() => {
@@ -103,6 +104,9 @@ export default function FeedScreen() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [draftMedia, setDraftMedia] = useState<PickedMedia[]>([]);
   const [trimIndex, setTrimIndex] = useState<number | null>(null);
+  const [editIndex, setEditIndex] = useState<number | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [draftLocation, setDraftLocation] = useState("");
   const [draftCaption, setDraftCaption] = useState("");
   const [draftMentions, setDraftMentions] = useState<PostMention[]>([]);
   const [captionSel, setCaptionSel] = useState({ start: 0, end: 0 });
@@ -116,6 +120,10 @@ export default function FeedScreen() {
   const [recLocation, setRecLocation] = useState("");
   const [recCategory, setRecCategory] = useState<RecommendCategory>("Restaurants");
   const composerScrollRef = useRef<ScrollView>(null);
+  // Latest cancelPost for the once-created pan responder (avoids stale closures).
+  const cancelPostRef = useRef<() => void>(() => {});
+  // True while the composer holds a resumed persisted draft.
+  const editingSavedDraftRef = useRef(false);
   const sheetY = useRef(new Animated.Value(0)).current;
   const sheetPan = useRef(
     PanResponder.create({
@@ -128,7 +136,9 @@ export default function FeedScreen() {
           Animated.timing(sheetY, { toValue: 700, duration: 200, useNativeDriver: true }).start(
             () => {
               sheetY.setValue(0);
-              cancelPost();
+              // Ref-backed so the once-created responder always sees the
+              // latest draft state (save-draft prompt, not a stale closure).
+              cancelPostRef.current();
             },
           );
         } else {
@@ -378,6 +388,10 @@ export default function FeedScreen() {
       kind: m.kind,
       trimStart: m.trimStart,
       trimEnd: m.trimEnd,
+      speed: m.speed,
+      muted: m.muted,
+      coverTime: m.coverTime,
+      altText: m.altText,
     }));
 
     // Recommendations can be text-only (matching the dedicated add-form); every
@@ -452,7 +466,7 @@ export default function FeedScreen() {
         const mentions = draftMentions.filter((m) =>
           new RegExp(`(?:^|\\s)${escapeRegExp("@" + m.name)}(?=$|\\s)`).test(caption),
         );
-        addUserPost({ caption, media: media[0], mediaItems: media, mentions });
+        addUserPost({ caption, media: media[0], mediaItems: media, mentions, location: draftLocation });
         posted = true;
       }
     }
@@ -484,8 +498,11 @@ export default function FeedScreen() {
     setDraftMedia([]);
     setDraftCaption("");
     setDraftMentions([]);
+    setDraftLocation("");
     setCaptionSel({ start: 0, end: 0 });
     resetRecFields();
+    // Publishing consumes any saved draft — it's no longer "unfinished".
+    if (composerDraft) clearComposerDraft();
 
     if (skipped.length) {
       Alert.alert(
@@ -497,14 +514,71 @@ export default function FeedScreen() {
     }
   }
 
-  function cancelPost() {
+  function discardComposer() {
+    editingSavedDraftRef.current = false;
     setComposerOpen(false);
     setTrimIndex(null);
+    setEditIndex(null);
+    setPreviewOpen(false);
     setDraftMedia([]);
     setDraftCaption("");
     setDraftMentions([]);
+    setDraftLocation("");
     setCaptionSel({ start: 0, end: 0 });
     resetRecFields();
+  }
+
+  function cancelPost() {
+    // Offer to keep unfinished work as a draft (recommendations excluded —
+    // they're a separate authoring flow with their own required fields).
+    const hasContent = !isRec && (draftMedia.length > 0 || draftCaption.trim().length > 0);
+    if (!hasContent) {
+      discardComposer();
+      return;
+    }
+    Alert.alert("Save as draft?", "Keep this post to finish later, or discard it.", [
+      {
+        text: "Save draft",
+        onPress: () => {
+          saveComposerDraft({
+            media: draftMedia.map((m) => ({ ...m })),
+            caption: draftCaption,
+            location: draftLocation || undefined,
+          });
+          discardComposer();
+        },
+      },
+      {
+        text: "Discard",
+        style: "destructive",
+        onPress: () => {
+          // Discarding a resumed draft removes the persisted copy too —
+          // otherwise the "Draft saved" banner would resurrect rejected work.
+          if (editingSavedDraftRef.current) clearComposerDraft();
+          discardComposer();
+        },
+      },
+      { text: "Keep editing", style: "cancel" },
+    ]);
+  }
+
+  // Keep the pan responder's cancel handler pointing at the fresh closure.
+  cancelPostRef.current = cancelPost;
+
+  function resumeDraft() {
+    if (!composerDraft) return;
+    Haptics.selectionAsync();
+    editingSavedDraftRef.current = true;
+    setDraftMedia(
+      composerDraft.media.map((m) => ({ ...m, kind: m.kind as PickedMedia["kind"] })),
+    );
+    setDraftCaption(composerDraft.caption);
+    setDraftLocation(composerDraft.location ?? "");
+    setDraftMentions([]);
+    setCaptionSel({ start: 0, end: 0 });
+    setSelected({ story: false, feed: true, profile: false, recommendation: false });
+    resetRecFields();
+    setComposerOpen(true);
   }
 
   function toggleDestination(key: PostDestination) {
@@ -701,6 +775,36 @@ export default function FeedScreen() {
           <Feather name="help-circle" size={18} color="#4C29B3" />
         </TouchableOpacity>
       </View>
+
+      {/* ── Saved draft — resume where you left off ── */}
+      {composerDraft && !composerOpen && (
+        <TouchableOpacity style={ss.draftBanner} activeOpacity={0.85} onPress={resumeDraft}>
+          <View style={ss.draftBannerIcon}>
+            <Feather name="edit-3" size={14} color="#fff" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={ss.draftBannerTitle}>Draft saved</Text>
+            <Text style={ss.draftBannerSub} numberOfLines={1}>
+              {composerDraft.caption.trim() || `${composerDraft.media.length} item${composerDraft.media.length === 1 ? "" : "s"} ready to finish`}
+            </Text>
+          </View>
+          <Text style={ss.draftBannerCta}>Continue</Text>
+          <TouchableOpacity
+            hitSlop={8}
+            onPress={() => {
+              confirmDialog({
+                title: "Delete draft",
+                message: "Remove this saved draft? This can't be undone.",
+                confirmText: "Delete",
+                destructive: true,
+                onConfirm: clearComposerDraft,
+              });
+            }}
+          >
+            <Feather name="x" size={16} color={activeColors().mutedForeground} />
+          </TouchableOpacity>
+        </TouchableOpacity>
+      )}
     </>
   );
 
@@ -935,6 +1039,14 @@ export default function FeedScreen() {
                     </Text>
                   </TouchableOpacity>
                 )}
+                <TouchableOpacity
+                  style={[ss.trimBtn, ss.editMediaBtn]}
+                  onPress={() => setEditIndex(0)}
+                  activeOpacity={0.85}
+                >
+                  <Feather name="sliders" size={13} color="#fff" />
+                  <Text style={ss.trimBtnText}>Edit</Text>
+                </TouchableOpacity>
               </View>
             )}
             {draftMedia.length > 1 && (
@@ -965,6 +1077,14 @@ export default function FeedScreen() {
                         <Feather name="scissors" size={11} color="#fff" />
                       </TouchableOpacity>
                     )}
+                    <TouchableOpacity
+                      style={[ss.previewThumbVideo, ss.previewThumbEdit]}
+                      onPress={() => setEditIndex(i)}
+                      hitSlop={6}
+                      activeOpacity={0.85}
+                    >
+                      <Feather name="sliders" size={11} color="#fff" />
+                    </TouchableOpacity>
                   </View>
                 ))}
               </ScrollView>
@@ -1037,6 +1157,25 @@ export default function FeedScreen() {
                   })}
                 </ScrollView>
               </>
+            )}
+
+            {anyMediaDest && !isRec && (
+              <View style={ss.locationRow}>
+                <Feather name="map-pin" size={15} color={activeColors().mutedForeground} />
+                <TextInput
+                  style={ss.locationInput}
+                  placeholder="Add a location (optional)"
+                  placeholderTextColor={activeColors().mutedForeground}
+                  value={draftLocation}
+                  onChangeText={setDraftLocation}
+                  maxLength={60}
+                />
+                {draftLocation.length > 0 && (
+                  <TouchableOpacity onPress={() => setDraftLocation("")} hitSlop={8}>
+                    <Feather name="x" size={15} color={activeColors().mutedForeground} />
+                  </TouchableOpacity>
+                )}
+              </View>
             )}
 
             {(anyMediaDest || isRec) && (
@@ -1122,15 +1261,30 @@ export default function FeedScreen() {
             </View>
             </ScrollView>
 
-            <TouchableOpacity
-              style={[ss.publishBtn, !canPublish && { opacity: 0.4 }]}
-              onPress={publishPost}
-              disabled={!canPublish}
-              activeOpacity={0.85}
-            >
-              <Feather name="send" size={17} color="#fff" />
-              <Text style={ss.publishBtnText}>{publishLabel}</Text>
-            </TouchableOpacity>
+            <View style={ss.publishRow}>
+              {!isRec && draftMedia.length > 0 && (
+                <TouchableOpacity
+                  style={ss.previewBtn}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setPreviewOpen(true);
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <Feather name="eye" size={17} color={activeColors().text} />
+                  <Text style={ss.previewBtnText}>Preview</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                style={[ss.publishBtn, !canPublish && { opacity: 0.4 }]}
+                onPress={publishPost}
+                disabled={!canPublish}
+                activeOpacity={0.85}
+              >
+                <Feather name="send" size={17} color="#fff" />
+                <Text style={ss.publishBtnText}>{publishLabel}</Text>
+              </TouchableOpacity>
+            </View>
 
             {trimIndex !== null && draftMedia[trimIndex]?.kind === "video" && (
               <VideoTrimSheet
@@ -1151,6 +1305,76 @@ export default function FeedScreen() {
                 }}
               />
             )}
+
+            {editIndex !== null && draftMedia[editIndex] && (
+              <MediaEditor
+                visible
+                media={draftMedia[editIndex]}
+                onClose={() => setEditIndex(null)}
+                onSave={(updated) => {
+                  setDraftMedia((prev) => prev.map((m, i) => (i === editIndex ? updated : m)));
+                  setEditIndex(null);
+                }}
+              />
+            )}
+
+            {/* ── Preview before publishing ── */}
+            <Modal
+              visible={previewOpen}
+              animationType="fade"
+              transparent
+              onRequestClose={() => setPreviewOpen(false)}
+            >
+              <View style={ss.previewModalBackdrop}>
+                <View style={[ss.previewModalTop, { paddingTop: insets.top + 10 }]}>
+                  <Text style={ss.previewModalTitle}>Preview</Text>
+                  <TouchableOpacity onPress={() => setPreviewOpen(false)} hitSlop={10}>
+                    <Feather name="x" size={22} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+                <ScrollView contentContainerStyle={ss.previewModalScroll} showsVerticalScrollIndicator={false}>
+                  {draftMedia.map((m, i) => (
+                    <MediaView
+                      key={m.uri + i}
+                      uri={m.uri}
+                      kind={m.kind}
+                      style={ss.previewModalMedia}
+                      autoPlay
+                      scale
+                      contentFit="contain"
+                      trimStart={m.trimStart}
+                      trimEnd={m.trimEnd}
+                      speed={m.speed}
+                      muted={m.muted}
+                      coverTime={m.coverTime}
+                      altText={m.altText}
+                    />
+                  ))}
+                  {draftLocation.trim().length > 0 && (
+                    <View style={ss.previewModalMetaRow}>
+                      <Feather name="map-pin" size={13} color="rgba(255,255,255,0.75)" />
+                      <Text style={ss.previewModalMetaText}>{draftLocation.trim()}</Text>
+                    </View>
+                  )}
+                  {draftCaption.trim().length > 0 && (
+                    <Text style={ss.previewModalCaption}>{draftCaption.trim()}</Text>
+                  )}
+                </ScrollView>
+                <TouchableOpacity
+                  style={[ss.publishBtn, ss.previewModalPublish, !canPublish && { opacity: 0.4 }]}
+                  onPress={() => {
+                    setPreviewOpen(false);
+                    publishPost();
+                  }}
+                  disabled={!canPublish}
+                  activeOpacity={0.85}
+                >
+                  <Feather name="send" size={17} color="#fff" />
+                  <Text style={ss.publishBtnText}>{publishLabel}</Text>
+                </TouchableOpacity>
+                <View style={{ height: insets.bottom + 14 }} />
+              </View>
+            </Modal>
           </Animated.View>
         </KeyboardAvoidingView>
       </Modal>
@@ -1255,6 +1479,12 @@ function UserPostCard({
             <View style={[ss.postTag, { backgroundColor: "#248B3E22" }]}>
               <Text style={[ss.postTagText, { color: activeColors().text }]}>Your Post</Text>
             </View>
+            {!!post.location?.trim() && (
+              <View style={ss.postLocationRow}>
+                <Feather name="map-pin" size={11} color={activeColors().mutedForeground} />
+                <Text style={ss.postLocationText} numberOfLines={1}>{post.location.trim()}</Text>
+              </View>
+            )}
             <Text style={ss.postTime}>{timeAgo(post.timestamp)}</Text>
           </View>
         </View>
@@ -1697,12 +1927,51 @@ const ss = themed((c) => StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.6)", borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6,
   },
   trimBtnText: { color: "#fff", fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  editMediaBtn: { top: undefined, bottom: 10, right: 10 },
   previewStrip: { marginBottom: 16 },
   previewStripContent: { gap: 10, paddingRight: 4 },
   previewThumbWrap: { position: "relative", width: 104, height: 130 },
   previewThumb: { width: 104, height: 130, borderRadius: 12, aspectRatio: undefined },
   previewThumbRemove: { position: "absolute", top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.6)", alignItems: "center", justifyContent: "center" },
   previewThumbVideo: { position: "absolute", bottom: 6, left: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  previewThumbEdit: { left: undefined, right: 6 },
+  locationRow: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    backgroundColor: c.card, borderRadius: 14, borderWidth: 1, borderColor: c.border,
+    paddingHorizontal: 16, marginBottom: 12,
+  },
+  locationInput: {
+    flex: 1, paddingVertical: 13, fontSize: 15, fontFamily: "Inter_400Regular", color: c.text,
+  },
+  publishRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  previewBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7,
+    borderRadius: 999, paddingVertical: 15, paddingHorizontal: 18,
+    backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
+  },
+  previewBtnText: { color: c.text, fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  previewModalBackdrop: { flex: 1, backgroundColor: "rgba(8,6,18,0.97)", paddingHorizontal: 16 },
+  previewModalTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 10 },
+  previewModalTitle: { color: "#fff", fontSize: 17, fontFamily: "Inter_700Bold" },
+  previewModalScroll: { gap: 14, paddingBottom: 16 },
+  previewModalMedia: { width: "100%", borderRadius: 16, backgroundColor: "#000" },
+  previewModalMetaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  previewModalMetaText: { color: "rgba(255,255,255,0.75)", fontSize: 13, fontFamily: "Inter_500Medium" },
+  previewModalCaption: { color: "#fff", fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 22 },
+  previewModalPublish: { marginTop: 4 },
+  draftBanner: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    marginHorizontal: 20, marginBottom: 16, marginTop: -4,
+    backgroundColor: c.card, borderRadius: 14, borderWidth: 1, borderColor: c.border,
+    paddingHorizontal: 14, paddingVertical: 11,
+  },
+  draftBannerIcon: {
+    width: 28, height: 28, borderRadius: 14, backgroundColor: "#4C29B3",
+    alignItems: "center", justifyContent: "center",
+  },
+  draftBannerTitle: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text },
+  draftBannerSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
+  draftBannerCta: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
   captionInput: {
     backgroundColor: c.card, borderRadius: 14,
     paddingHorizontal: 16, paddingVertical: 14, minHeight: 80,
@@ -1827,6 +2096,8 @@ const ss = themed((c) => StyleSheet.create({
   postAvatarImg: { width: 48, height: 48, borderRadius: 24, flexShrink: 0 },
   postNames: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text, letterSpacing: -0.2 },
   postMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
+  postLocationRow: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 1 },
+  postLocationText: { fontSize: 11, fontFamily: "Inter_500Medium", color: c.mutedForeground, flexShrink: 1 },
   postTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: c.border, flexShrink: 1 },
   postTagText: { fontSize: 11, fontFamily: "Inter_500Medium" },
   postTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: c.text, flexShrink: 0 },

@@ -11,6 +11,14 @@ export interface PickedMedia {
   trimStart?: number;
   /** Playback window end (seconds) chosen by the user when trimming a video. */
   trimEnd?: number;
+  /** Video playback speed (0.5 = slow-mo, 2 = fast). Undefined = normal. */
+  speed?: number;
+  /** Play the video without its original audio. */
+  muted?: boolean;
+  /** Cover/thumbnail frame time (seconds) chosen for a video. */
+  coverTime?: number;
+  /** Accessibility description (alt text for images, caption note for videos). */
+  altText?: string;
 }
 
 function toKind(asset: ImagePicker.ImagePickerAsset): MediaKind {

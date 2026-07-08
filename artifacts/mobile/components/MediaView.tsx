@@ -30,10 +30,18 @@ interface MediaViewProps {
   trimStart?: number;
   /** Playback window end (seconds) — set when the user trimmed the video. */
   trimEnd?: number;
+  /** Playback speed chosen in the editor (0.5 = slow-mo, 2 = fast). */
+  speed?: number;
+  /** Play without the original audio (editor "Mute" choice). */
+  muted?: boolean;
+  /** Cover frame time (seconds) — seek here when the video is paused. */
+  coverTime?: number;
+  /** Accessibility description applied to the media. */
+  altText?: string;
 }
 
 export default function MediaView({
-  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false, contentFit = "cover", trimStart, trimEnd,
+  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false, contentFit = "cover", trimStart, trimEnd, speed, muted, coverTime, altText,
 }: MediaViewProps) {
   if (kind === "video") {
     return (
@@ -48,19 +56,25 @@ export default function MediaView({
         contentFit={contentFit}
         trimStart={trimStart}
         trimEnd={trimEnd}
+        speed={speed}
+        muteOverride={muted}
+        coverTime={coverTime}
+        altText={altText}
       />
     );
   }
-  return <ImageTile uri={uri} style={style} scale={scale} contentFit={contentFit} />;
+  return <ImageTile uri={uri} style={style} scale={scale} contentFit={contentFit} altText={altText} />;
 }
 
-function ImageTile({ uri, style, scale, contentFit }: { uri: string; style?: StyleProp<ViewStyle>; scale: boolean; contentFit: "cover" | "contain" }) {
+function ImageTile({ uri, style, scale, contentFit, altText }: { uri: string; style?: StyleProp<ViewStyle>; scale: boolean; contentFit: "cover" | "contain"; altText?: string }) {
   const [ratio, setRatio] = useState<number | null>(null);
   return (
     <Image
       source={{ uri }}
       style={[styles.media, style as any, scale && ratio ? { aspectRatio: ratio } : null]}
       contentFit={contentFit}
+      accessible={!!altText}
+      accessibilityLabel={altText}
       transition={150}
       onLoad={
         scale
@@ -76,7 +90,7 @@ function ImageTile({ uri, style, scale, contentFit }: { uri: string; style?: Sty
 }
 
 function VideoTile({
-  uri, style, autoPlay, loop, paused, controls, onEnd, contentFit, trimStart, trimEnd,
+  uri, style, autoPlay, loop, paused, controls, onEnd, contentFit, trimStart, trimEnd, speed, muteOverride, coverTime, altText,
 }: {
   uri: string;
   style?: StyleProp<ViewStyle>;
@@ -88,18 +102,33 @@ function VideoTile({
   contentFit: "cover" | "contain";
   trimStart?: number;
   trimEnd?: number;
+  speed?: number;
+  muteOverride?: boolean;
+  coverTime?: number;
+  altText?: string;
 }) {
   const hasTrim = (trimStart ?? 0) > 0 || trimEnd != null;
 
   const player = useVideoPlayer(uri, (p) => {
     p.loop = loop && !hasTrim;
-    p.muted = autoPlay;
+    p.muted = muteOverride || autoPlay;
+    if (speed && speed !== 1) p.playbackRate = speed;
     if (hasTrim) {
       p.timeUpdateEventInterval = 0.25;
       p.currentTime = trimStart ?? 0;
     }
+    // Show the chosen cover frame while the video isn't playing.
+    if (coverTime != null && !autoPlay) p.currentTime = coverTime;
     if (autoPlay) p.play();
   });
+
+  // Editor "Mute" wins over the autoplay unmute; keep both reactive.
+  useEffect(() => {
+    player.muted = muteOverride || autoPlay;
+  }, [player, muteOverride, autoPlay]);
+  useEffect(() => {
+    player.playbackRate = speed && speed !== 1 ? speed : 1;
+  }, [player, speed]);
 
   useEffect(() => {
     if (paused) player.pause();
@@ -138,7 +167,11 @@ function VideoTile({
   }, [player, onEnd]);
 
   return (
-    <View style={[styles.media, style, styles.videoWrap]}>
+    <View
+      style={[styles.media, style, styles.videoWrap]}
+      accessible={!!altText}
+      accessibilityLabel={altText}
+    >
       <VideoView
         player={player}
         style={StyleSheet.absoluteFill}

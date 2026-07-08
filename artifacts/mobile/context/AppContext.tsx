@@ -137,6 +137,30 @@ export interface PostMediaItem {
   trimStart?: number;
   /** Playback window end (seconds) — set when the user trimmed a video. */
   trimEnd?: number;
+  /** Video playback speed (0.5 = slow-mo, 2 = fast). Undefined = normal. */
+  speed?: number;
+  /** Play the video without its original audio. */
+  muted?: boolean;
+  /** Cover/thumbnail frame time (seconds) chosen for a video. */
+  coverTime?: number;
+  /** Accessibility description (alt text for images, caption note for videos). */
+  altText?: string;
+}
+
+/** A saved editing preset (Premium Creator Tool): filter + adjustment values. */
+export interface EditorPreset {
+  id: string;
+  name: string;
+  filter: string;
+  adjust: Record<string, number>;
+}
+
+/** Persisted composer draft so an unfinished post can be resumed later. */
+export interface ComposerDraft {
+  media: PostMediaItem[];
+  caption: string;
+  location?: string;
+  savedAt: string;
 }
 
 export interface UserPost {
@@ -147,6 +171,8 @@ export interface UserPost {
   /** Full ordered media list. Falls back to [media] for legacy single-item posts. */
   mediaItems?: PostMediaItem[];
   mentions?: PostMention[];
+  /** Optional place/area tag shown on the post. */
+  location?: string;
   timestamp: string;
 }
 
@@ -376,6 +402,8 @@ const STORAGE_KEYS = {
   WEEKEND_FREE_RECEIVED: "@duodate:weekendFreeReceived",
   WEEKEND_FREE_SENT:     "@duodate:weekendFreeSent",
   RECOMMENDATIONS: "@duodate:recommendations",
+  COMPOSER_DRAFT: "@duodate:composerDraft",
+  EDITOR_PRESETS: "@duodate:editorPresets",
 };
 
 /**
@@ -693,7 +721,15 @@ interface AppContextType {
   sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
   joinCircle: (circleId: string) => void;
   leaveCircle: (circleId: string) => void;
-  addUserPost: (post: { caption: string; media: PostMediaItem; mediaItems?: PostMediaItem[]; mentions?: PostMention[] }) => void;
+  addUserPost: (post: { caption: string; media: PostMediaItem; mediaItems?: PostMediaItem[]; mentions?: PostMention[]; location?: string }) => void;
+  // ── Composer draft (save & resume an unfinished upload) ──
+  composerDraft: ComposerDraft | null;
+  saveComposerDraft: (draft: Omit<ComposerDraft, "savedAt">) => void;
+  clearComposerDraft: () => void;
+  // ── Saved editing presets (Premium Creator Tool) ──
+  editorPresets: EditorPreset[];
+  saveEditorPreset: (name: string, filter: string, adjust: Record<string, number>) => void;
+  removeEditorPreset: (id: string) => void;
   removeUserPost: (id: string) => void;
   updateUserPostCaption: (id: string, caption: string) => void;
   addStorySegment: (media: { uri: string; kind: "image" | "video" }, caption?: string) => void;
@@ -1120,6 +1156,57 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [myComments, setMyComments] = useState<CommentRef[]>([]);
   const [postShares, setPostShares] = useState<Record<string, number>>({});
   const [shareStats, setShareStats] = useState<ShareStats>({ total: 0, byType: {} });
+  const [composerDraft, setComposerDraft] = useState<ComposerDraft | null>(null);
+  const [editorPresets, setEditorPresets] = useState<EditorPreset[]>([]);
+
+  // Load the saved composer draft + editing presets once on mount.
+  useEffect(() => {
+    (async () => {
+      try {
+        const [draftRaw, presetsRaw] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEYS.COMPOSER_DRAFT),
+          AsyncStorage.getItem(STORAGE_KEYS.EDITOR_PRESETS),
+        ]);
+        if (draftRaw) setComposerDraft(JSON.parse(draftRaw));
+        if (presetsRaw) setEditorPresets(JSON.parse(presetsRaw));
+      } catch {
+        // Corrupt/missing entries just mean no draft/presets.
+      }
+    })();
+  }, []);
+
+  function saveComposerDraft(draft: Omit<ComposerDraft, "savedAt">) {
+    const full: ComposerDraft = { ...draft, savedAt: new Date().toISOString() };
+    setComposerDraft(full);
+    AsyncStorage.setItem(STORAGE_KEYS.COMPOSER_DRAFT, JSON.stringify(full)).catch(() => {});
+  }
+
+  function clearComposerDraft() {
+    setComposerDraft(null);
+    AsyncStorage.removeItem(STORAGE_KEYS.COMPOSER_DRAFT).catch(() => {});
+  }
+
+  function saveEditorPreset(name: string, filter: string, adjust: Record<string, number>) {
+    setEditorPresets((prev) => {
+      const preset: EditorPreset = {
+        id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
+        name,
+        filter,
+        adjust,
+      };
+      const updated = [preset, ...prev].slice(0, 12);
+      AsyncStorage.setItem(STORAGE_KEYS.EDITOR_PRESETS, JSON.stringify(updated)).catch(() => {});
+      return updated;
+    });
+  }
+
+  function removeEditorPreset(id: string) {
+    setEditorPresets((prev) => {
+      const updated = prev.filter((p) => p.id !== id);
+      AsyncStorage.setItem(STORAGE_KEYS.EDITOR_PRESETS, JSON.stringify(updated)).catch(() => {});
+      return updated;
+    });
+  }
   // Invite-friends prompt: which milestones have already fired (persisted) and
   // whether the prompt is currently on screen. The ref is a synchronous mirror
   // so multiple triggers in the same tick stay atomic and idempotent.
@@ -2365,7 +2452,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_ROOMS, JSON.stringify(updatedRooms));
   }
 
-  function addUserPost(post: { caption: string; media: PostMediaItem; mediaItems?: PostMediaItem[]; mentions?: PostMention[] }) {
+  function addUserPost(post: { caption: string; media: PostMediaItem; mediaItems?: PostMediaItem[]; mentions?: PostMention[]; location?: string }) {
     const items = post.mediaItems && post.mediaItems.length ? post.mediaItems : [post.media];
     const newPost: UserPost = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
@@ -2373,6 +2460,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       media: items[0],
       mediaItems: items.length > 1 ? items : undefined,
       mentions: post.mentions && post.mentions.length ? post.mentions : undefined,
+      location: post.location?.trim() ? post.location.trim() : undefined,
       timestamp: new Date().toISOString(),
     };
     const firstPost = userPosts.length === 0;
@@ -4005,6 +4093,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         joinCircle,
         leaveCircle,
         addUserPost,
+        composerDraft,
+        saveComposerDraft,
+        clearComposerDraft,
+        editorPresets,
+        saveEditorPreset,
+        removeEditorPreset,
         removeUserPost,
         updateUserPostCaption,
         addStorySegment,

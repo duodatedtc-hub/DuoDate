@@ -213,16 +213,19 @@ function ViewerVideo({
   active,
   trimStart,
   trimEnd,
+  speed,
 }: {
   source: number | { uri: string };
   active: boolean;
   trimStart?: number;
   trimEnd?: number;
+  speed?: number;
 }) {
   const hasTrim = (trimStart ?? 0) > 0 || trimEnd != null;
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
+    if (speed && speed !== 1) p.playbackRate = speed;
     if (hasTrim) {
       p.timeUpdateEventInterval = 0.25;
       p.currentTime = trimStart ?? 0;
@@ -232,6 +235,9 @@ function ViewerVideo({
     if (active) player.play();
     else player.pause();
   }, [active, player]);
+  useEffect(() => {
+    player.playbackRate = speed && speed !== 1 ? speed : 1;
+  }, [player, speed]);
   useEffect(() => {
     if (!hasTrim) return;
     const s = trimStart ?? 0;
@@ -383,9 +389,15 @@ function UserPage({
     <View style={styles.page}>
       {media ? (
         media.kind === "video" ? (
-          <ViewerVideo source={{ uri: media.uri }} active={active} trimStart={media.trimStart} trimEnd={media.trimEnd} />
+          <ViewerVideo source={{ uri: media.uri }} active={active} trimStart={media.trimStart} trimEnd={media.trimEnd} speed={media.speed} />
         ) : (
-          <Image source={{ uri: media.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image
+            source={{ uri: media.uri }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            accessible={!!media.altText}
+            accessibilityLabel={media.altText}
+          />
         )
       ) : (
         <LinearGradient colors={["#4C29B3", "#34659E"]} style={styles.textOnly}>
@@ -413,6 +425,12 @@ function UserPage({
       />
 
       <View style={[styles.bottomWrap, { bottom: insets.bottom + 18 }]}>
+        {!!post.location?.trim() && (
+          <View style={styles.venueChip}>
+            <Feather name="map-pin" size={12} color="#fff" />
+            <Text style={styles.venueText} numberOfLines={1}>{post.location.trim()}</Text>
+          </View>
+        )}
         {!!post.caption && !!media && (
           <View style={styles.captionCard}>
             <Text style={styles.caption} numberOfLines={3}>{post.caption}</Text>
