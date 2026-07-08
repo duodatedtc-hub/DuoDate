@@ -1811,13 +1811,13 @@ const s = themed((c) => StyleSheet.create({
   travelBadgeText: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.text },
 
   // ── Action buttons ──
-  actionRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingTop: 16 },
-  primaryBtn: { flex: 1, borderRadius: 14, overflow: "hidden", backgroundColor: c.primary, borderWidth: 1, borderColor: c.primary },
-  primaryBtnGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 14 },
+  actionRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20, paddingTop: 16 },
+  primaryBtn: { width: 150, borderRadius: 14, overflow: "hidden", backgroundColor: c.primary, borderWidth: 1, borderColor: c.primary },
+  primaryBtnGrad: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12 },
   primaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
   secondaryBtn: {
-    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
-    paddingVertical: 14, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
+    width: 150, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
+    paddingVertical: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
   },
   secondaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: activeColors().text },
 
