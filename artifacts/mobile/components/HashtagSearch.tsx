@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+import SponsoredCard, { type AdUnit } from "@/components/SponsoredCard";
 
 export interface SearchablePost {
   id: string;
@@ -32,6 +33,8 @@ interface Props {
   posts: SearchablePost[];
   placeholder?: string;
   onSelect: (id: string) => void;
+  /** Optional sponsored placement shown above search results. */
+  sponsored?: AdUnit;
 }
 
 const HASHTAG_RE = /#\w+/g;
@@ -45,7 +48,7 @@ function extractHashtags(text: string): string[] {
  * hashtag; plain words match anywhere in the post text. When the query is
  * empty, all hashtags found across the feed are offered as tappable chips.
  */
-export default function HashtagSearch({ visible, onClose, posts, placeholder, onSelect }: Props) {
+export default function HashtagSearch({ visible, onClose, posts, placeholder, onSelect, sponsored }: Props) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
@@ -151,6 +154,13 @@ export default function HashtagSearch({ visible, onClose, posts, placeholder, on
             keyExtractor={(p) => p.id}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+            ListHeaderComponent={
+              sponsored ? (
+                <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+                  <SponsoredCard ad={sponsored} compact />
+                </View>
+              ) : null
+            }
             ListEmptyComponent={
               <Text style={[styles.emptyText, { color: c.mutedForeground }]}>
                 No posts match "{query}".

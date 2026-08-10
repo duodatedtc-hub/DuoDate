@@ -145,6 +145,15 @@ export default function BusinessHubScreen() {
         color: "#E2477A",
         image: require("@/assets/images/hub_analytics.png"),
       },
+      {
+        key: "ads",
+        route: "/ads-dashboard",
+        icon: "trending-up",
+        title: "Featured Placements",
+        sub: "Promote your business & track ads",
+        color: "#4C29B3",
+        image: require("@/assets/images/hub_analytics.png"),
+      },
     ],
     [businessPosts.length, collabOpportunities.length, businessMatches.length, activeDeals.length, businessCommunityQuestions.length],
   );

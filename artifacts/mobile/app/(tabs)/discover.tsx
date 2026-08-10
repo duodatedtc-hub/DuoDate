@@ -28,6 +28,8 @@ import { ALL_INTERESTS, VIBES, type Couple } from "@/data/mockData";
 import { calcCompatibility, feedScore } from "@/hooks/useCompatibility";
 import { distanceMiles, formatDistance, useLocation } from "@/hooks/useLocation";
 import { useNotifications } from "@/hooks/useNotifications";
+import SponsoredCard, { buildAdPool, type AdUnit } from "@/components/SponsoredCard";
+import { MOCK_SPONSORED } from "@/data/promotionData";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 const TAB_BAR_H = Platform.OS === "web" ? 64 : 83;
@@ -53,6 +55,8 @@ const AGE_OPTIONS: { label: string; value: AgeRange | null }[] = [
 ];
 
 type FeedCouple = Couple & { gpsDistance: number | null };
+/** Deck page: a profile card or a full-height sponsored placement. */
+type DeckItem = FeedCouple | { sponsoredAd: AdUnit; id: string };
 
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
@@ -77,6 +81,7 @@ export default function DiscoverScreen() {
     unfollowCouple,
     sendVibe,
     matchingEnabled,
+    campaigns,
     boostActive,
     boostUntil,
     activateBoost,
@@ -332,7 +337,7 @@ export default function DiscoverScreen() {
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: ViewToken[] }) => {
       if (viewableItems.length > 0) {
-        setActiveId((viewableItems[0].item as FeedCouple).id);
+        setActiveId((viewableItems[0].item as DeckItem).id);
       }
     }
   ).current;
@@ -349,7 +354,14 @@ export default function DiscoverScreen() {
 
   // Defined as a plain function (not memoized) so each render captures the
   // latest action handlers/state — avoids stale-closure swipes/limit gating.
-  const renderItem = ({ item }: { item: FeedCouple }) => {
+  const renderItem = ({ item }: { item: DeckItem }) => {
+    if ("sponsoredAd" in item) {
+      return (
+        <View style={{ height: cardHeight, justifyContent: "center", paddingTop: topInset }}>
+          <SponsoredCard ad={item.sponsoredAd} />
+        </View>
+      );
+    }
     const compat = profile ? calcCompatibility(profile, item) : null;
     return (
       <FeedCard
@@ -371,6 +383,21 @@ export default function DiscoverScreen() {
     );
   };
 
+  // Sponsored pages: full-height, clearly labelled, one after every 6 profiles.
+  const adPool = useMemo(() => buildAdPool(campaigns, MOCK_SPONSORED), [campaigns]);
+  const deckData: DeckItem[] = useMemo(() => {
+    const out: DeckItem[] = [];
+    let ai = 0;
+    feed.forEach((c, i) => {
+      out.push(c);
+      if ((i + 1) % 6 === 0 && ai < adPool.length) {
+        out.push({ sponsoredAd: adPool[ai], id: "sponsored:" + adPool[ai].id });
+        ai++;
+      }
+    });
+    return out;
+  }, [feed, adPool]);
+
   const matchCouple = couples.find((c) => c.id === matchModalCouple);
 
   if (!matchingEnabled) {
@@ -390,7 +417,7 @@ export default function DiscoverScreen() {
         />
       ) : (
         <FlatList
-          data={feed}
+          data={deckData}
           keyExtractor={(c) => c.id}
           renderItem={renderItem}
           getItemLayout={getItemLayout}

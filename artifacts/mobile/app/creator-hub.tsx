@@ -23,7 +23,7 @@ const PURPLE = "#4C29B3";
 export default function CreatorHubScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, userPosts, followerIds, postComments, postShares, myStory } = useApp();
+  const { profile, userPosts, followerIds, postComments, postShares, myStory, campaigns } = useApp();
 
   const isCreator = profile?.creator?.status === "approved";
   const topPad = Platform.OS === "web" ? 52 : insets.top;
@@ -134,6 +134,26 @@ export default function CreatorHubScreen() {
             </View>
             <Feather name="chevron-right" size={18} color="rgba(255,255,255,0.7)" />
           </TouchableOpacity>
+
+          {/* Featured Placements — promote content & track campaigns */}
+          <TouchableOpacity
+            style={[s.adsBtn, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)" }]}
+            activeOpacity={0.85}
+            onPress={() => router.push("/ads-dashboard" as any)}
+          >
+            <View style={s.adsBtnIcon}>
+              <Feather name="trending-up" size={16} color={PURPLE} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[s.adsBtnTitle, { color: c.text }]}>Featured Placements</Text>
+              <Text style={s.adsBtnSub}>
+                {campaigns.length > 0
+                  ? `${campaigns.length} ${campaigns.length === 1 ? "campaign" : "campaigns"} · open your Ads Dashboard`
+                  : "Promote your content and reach more duos"}
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={c.mutedForeground} />
+          </TouchableOpacity>
         </View>
 
         {/* ── Analytics ── */}
@@ -192,9 +212,25 @@ export default function CreatorHubScreen() {
                     <MediaView uri={first.uri} kind={first.kind} style={s.postThumbMedia} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={[s.postCaption, { color: c.text }]} numberOfLines={1}>
-                      {p.caption.trim() || "Untitled post"}
-                    </Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <Text style={[s.postCaption, { color: c.text, flex: 1 }]} numberOfLines={1}>
+                        {p.caption.trim() || "Untitled post"}
+                      </Text>
+                      <TouchableOpacity
+                        style={s.promoteChip}
+                        activeOpacity={0.8}
+                        onPress={() =>
+                          router.push(
+                            `/promote?type=creator&id=${p.id}&title=${encodeURIComponent(
+                              p.caption.trim().slice(0, 60) || "Creator post",
+                            )}&image=${encodeURIComponent(first.kind === "image" ? first.uri : "")}` as any,
+                          )
+                        }
+                      >
+                        <Feather name="trending-up" size={11} color={PURPLE} />
+                        <Text style={s.promoteChipText}>Promote</Text>
+                      </TouchableOpacity>
+                    </View>
                     <Text style={s.postTime}>{timeAgo(p.timestamp)}</Text>
                     <View style={s.postMetrics}>
                       <View style={s.postMetric}>
@@ -362,6 +398,22 @@ const s = themed((c) => StyleSheet.create({
   },
   postThumb: { width: 52, height: 52, borderRadius: 10, overflow: "hidden", backgroundColor: "rgba(0,0,0,0.05)" },
   postThumbMedia: { width: 52, height: 52 },
+  adsBtn: {
+    flexDirection: "row", alignItems: "center", gap: 12,
+    borderWidth: 1, borderRadius: 14, padding: 13, marginTop: 10,
+  },
+  adsBtnIcon: {
+    width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(76,41,179,0.1)",
+  },
+  adsBtnTitle: { fontSize: 14.5, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
+  adsBtnSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
+  promoteChip: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    borderWidth: 1, borderColor: "rgba(76,41,179,0.35)", borderRadius: 8,
+    paddingHorizontal: 7, paddingVertical: 3,
+  },
+  promoteChipText: { fontSize: 10.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
   postCaption: { fontSize: 13.5, fontFamily: "Inter_600SemiBold", letterSpacing: -0.2 },
   postTime: { fontSize: 11, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 1 },
   postMetrics: { flexDirection: "row", gap: 12, marginTop: 5 },

@@ -1,0 +1,92 @@
+DuoDate Final Frontend Completion Prompt
+Complete the following updates across DuoDate while maintaining the existing design language, functionality and user experience.
+General
+Add a "Show More" expandable section where appropriate and expand the available Interests list with a much wider range of hobbies, activities and lifestyle interests.
+Allow users to show/hide passwords while typing.
+Allow each individual member of a shared account to change their own password from within Settings.
+Rename Hidden Accounts to Restricted Accounts throughout the app.
+Notifications
+Add "Ask the Community" notifications to Notification Settings.
+Add all Business Hub notifications for Business Badge accounts.
+Add all Creator Hub notifications for Creator Badge accounts.
+Relationship Status
+Add "Engaged" as a relationship status option for Couple, Group and Business accounts.
+Business Accounts
+Add Linktree to Business Profile links.
+When a user upgrades from a standard account to a Business account, retain and migrate all existing profile information, posts, followers, media and settings.
+Add optional fields:
+Business Email
+Business Phone Number
+Search
+Upgrade the global search on the For You page to search:
+Hashtags
+Profiles (by Couple, Duo, Group or Business name)
+Usernames
+Businesses
+Creator Pages
+Interests
+Locations
+Community posts
+Recommendations
+Privacy
+Replace "Hidden" with Restricted.
+Allow users to restrict another account from:
+Live Stories
+Feed
+Discover
+Entire profile
+Restricted users must not be notified.
+Allow users to disable Profile View History. When disabled, they cannot see who viewed their profile and others cannot see when they view profiles.
+Implement individual privacy controls for shared accounts. If one member blocks, restricts, mutes, unfollows or hides another account or content, only that individual can view and manage their own privacy actions. Other members of the shared account must not see these actions.
+Profiles
+Add separate profile tabs for:
+Posts
+Business Posts (Business accounts)
+Creator Posts (Creator accounts)
+Memory Lane
+Memory Lane should display photos and videos in a vision board/scrapbook style. Selecting an item opens a full-screen gallery where users can swipe between memories.
+Copyright Protection
+Implement platform-wide copyright protection.
+Require upload confirmation before posting:
+"I confirm I own this content or have permission to share it."
+Apply to:
+Feed
+Stories
+Discover
+Profiles
+Business Hub
+Creator Hub
+Add reporting reasons:
+Copyright infringement
+Stolen content
+Impersonation
+Inappropriate content
+Spam
+Create a moderation workflow for review, content removal, user notification, appeals and moderation history.
+Implement a strike system:
+Warning
+Temporary upload restriction
+Account review
+Suspension for repeated abuse
+Restrict obviously unlicensed commercial music, TV/movie clips and copyrighted broadcasts while preparing the platform for future licensed music integration and automated copyright detection.
+Require Business accounts to confirm ownership of logos, product images and promotional content before uploading.
+Update the Terms & Conditions, Community Guidelines and Content Policy to clearly state that users are responsible for the content they upload.
+GDPR & Security
+Review the entire app and ensure full UK GDPR compliance.
+Implement or verify:
+Privacy Policy
+Terms & Conditions
+Cookie consent
+Download My Data
+Delete My Account
+Privacy controls
+Secure encrypted data storage
+Stripe-only payment processing (no card storage)
+Separate encrypted storage for ID verification documents
+Secure deletion processes
+Consent tracking
+Audit logs
+User controls for profile visibility, location sharing, messaging permissions and media privacy
+GDPR-compliant handling of messaging, moderation, reporting and verification data
+Final Goal
+Complete these updates, ensure every feature integrates seamlessly with existing functionality, remove inconsistencies, optimise performance, fix any related issues discovered during implementation, and leave DuoDate in a polished, stable, secure, GDPR-compliant, launch-ready state so backend development can begin immediately, followed by soft launch.

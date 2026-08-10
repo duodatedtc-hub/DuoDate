@@ -23,6 +23,33 @@ import {
   type SharedContentPreview,
 } from "@/data/mockData";
 export type { SharedContentPreview };
+
+/** Input for creating a paid promotion campaign (Featured Placements). */
+export interface CreateCampaignInput {
+  contentType: PromotedContentType;
+  contentId: string;
+  contentTitle: string;
+  contentSubtitle?: string;
+  contentImageUri?: string;
+  route?: string;
+  websiteUrl?: string;
+  objective: CampaignObjective;
+  durationDays: number;
+  budget: number;
+  targetLocation: string;
+  targetAudiences: TargetAudience[];
+  ageMin: number;
+  ageMax: number;
+  interests: string[];
+  payment: { last4: string };
+}
+import {
+  moderateCampaignContent,
+  type Campaign,
+  type CampaignObjective,
+  type PromotedContentType,
+  type TargetAudience,
+} from "@/data/promotionData";
 import { hashPassword, passwordFingerprint, verifyPassword, type StoredCredential } from "@/utils/auth";
 import type { ShareContentType } from "@/utils/externalShare";
 import { useAuth } from "@/context/LocalAuthContext";
@@ -407,6 +434,7 @@ const STORAGE_KEYS = {
   RECOMMENDATIONS: "@duodate:recommendations",
   COMPOSER_DRAFT: "@duodate:composerDraft",
   EDITOR_PRESETS: "@duodate:editorPresets",
+  CAMPAIGNS:     "@duodate:promoCampaigns",
 };
 
 /**
@@ -699,6 +727,13 @@ interface AppContextType {
   isBusiness: boolean;
   isVerifiedBusiness: boolean;
   verifyBusiness: () => void;
+  // ── Featured Placements (paid promotions) ──
+  /** Business Badge or approved Creator Badge accounts can run campaigns. */
+  canPromote: boolean;
+  campaigns: Campaign[];
+  /** Runs moderation; returns the created campaign or a rejection reason. */
+  createCampaign: (input: CreateCampaignInput) => { ok: boolean; campaign?: Campaign; reason?: string };
+  setCampaignState: (id: string, status: "paused" | "approved" | "cancelled") => void;
   applyCreator: (input: CreatorApplyInput) => void;
   updateCreatorProfile: (partial: Partial<CreatorProfile>) => void;
   removeCreator: () => void;
@@ -1183,17 +1218,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [shareStats, setShareStats] = useState<ShareStats>({ total: 0, byType: {} });
   const [composerDraft, setComposerDraft] = useState<ComposerDraft | null>(null);
   const [editorPresets, setEditorPresets] = useState<EditorPreset[]>([]);
+  // Featured Placements — paid promotion campaigns (frontend-only sim).
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
 
   // Load the saved composer draft + editing presets once on mount.
   useEffect(() => {
     (async () => {
       try {
-        const [draftRaw, presetsRaw] = await Promise.all([
+        const [draftRaw, presetsRaw, campaignsRaw] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.COMPOSER_DRAFT),
           AsyncStorage.getItem(STORAGE_KEYS.EDITOR_PRESETS),
+          AsyncStorage.getItem(STORAGE_KEYS.CAMPAIGNS),
         ]);
         if (draftRaw) setComposerDraft(JSON.parse(draftRaw));
         if (presetsRaw) setEditorPresets(JSON.parse(presetsRaw));
+        if (campaignsRaw) {
+          // Merge with any campaign created before this read resolved so a
+          // fast first purchase is never clobbered by hydration.
+          const loaded: Campaign[] = JSON.parse(campaignsRaw);
+          setCampaigns((prev) => {
+            const ids = new Set(prev.map((c) => c.id));
+            return [...prev, ...loaded.filter((c) => !ids.has(c.id))];
+          });
+        }
       } catch {
         // Corrupt/missing entries just mean no draft/presets.
       }
@@ -2175,6 +2222,80 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setHouseMessages((prev) => {
       const updated = [...prev, newMessage];
       AsyncStorage.setItem(STORAGE_KEYS.HOUSE_CHAT, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  // ── Featured Placements — paid promotion campaigns (simulated Stripe) ──
+  // Eligibility: Business Badge accounts or approved Creator Badge accounts.
+  const canPromote = isBusiness || profile?.creator?.status === "approved";
+
+  function persistCampaigns(updated: Campaign[]) {
+    AsyncStorage.setItem(STORAGE_KEYS.CAMPAIGNS, JSON.stringify(updated)).catch(() => {});
+  }
+
+  function createCampaign(input: CreateCampaignInput): { ok: boolean; campaign?: Campaign; reason?: string } {
+    if (!canPromote) {
+      return { ok: false, reason: "Promotions are available to Business and Creator badge accounts." };
+    }
+    // Moderation: every ad passes a Community Guidelines scan before review.
+    const reason = moderateCampaignContent(`${input.contentTitle} ${input.contentSubtitle ?? ""}`);
+    const advertiserName =
+      profile?.accountType === "business"
+        ? profile.business?.name || profile.name1
+        : profile?.name2
+          ? `${profile?.name1} & ${profile?.name2}`
+          : profile?.name1 ?? "You";
+    // Every ad needs a working CTA destination: fall back to the advertiser's
+    // in-app profile when no explicit route/website was provided.
+    const fallbackRoute =
+      input.contentType === "business" ? "/business/me" : "/couple/me";
+    const campaign: Campaign = {
+      ...input,
+      route: input.route || (input.websiteUrl ? undefined : fallbackRoute),
+      id: "cmp" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      createdAt: new Date().toISOString(),
+      status: reason ? "rejected" : "in_review",
+      rejectionReason: reason ?? undefined,
+      advertiserName,
+      payment: {
+        method: "card",
+        last4: input.payment.last4,
+        receiptId: "rcpt_" + Math.random().toString(36).slice(2, 10),
+        paidAt: new Date().toISOString(),
+      },
+    };
+    setCampaigns((prev) => {
+      const updated = [campaign, ...prev];
+      persistCampaigns(updated);
+      return updated;
+    });
+    return reason ? { ok: false, reason, campaign } : { ok: true, campaign };
+  }
+
+  /**
+   * Pause/resume/cancel a campaign ("approved" clears a pause).
+   * Delivery bookkeeping: pausing stamps pausedAt (metrics freeze), resuming
+   * folds the pause into pausedMs (end date extends), cancelling stamps
+   * endedAt so accrued metrics/spend are retained.
+   */
+  function setCampaignState(id: string, status: "paused" | "approved" | "cancelled") {
+    const nowIso = new Date().toISOString();
+    setCampaigns((prev) => {
+      const updated = prev.map((c) => {
+        if (c.id !== id) return c;
+        const pausedSoFar =
+          (c.pausedMs ?? 0) +
+          (c.pausedAt ? Math.max(0, Date.now() - new Date(c.pausedAt).getTime()) : 0);
+        if (status === "paused") return { ...c, status, pausedAt: nowIso };
+        if (status === "cancelled")
+          // Freeze at the pause point if already paused (don't fold the live
+          // pause into pausedMs — elapsed is measured up to endedAt).
+          return { ...c, status, endedAt: c.pausedAt ?? nowIso, pausedMs: c.pausedMs ?? 0, pausedAt: undefined };
+        // resume
+        return { ...c, status, pausedMs: pausedSoFar, pausedAt: undefined };
+      });
+      persistCampaigns(updated);
       return updated;
     });
   }
@@ -4185,6 +4306,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         sendMessage,
         reactToMessage,
         reactToHouseMessage,
+        canPromote,
+        campaigns,
+        createCampaign,
+        setCampaignState,
         sendHouseMessage,
         duoConnect,
         answerDuoConnect,

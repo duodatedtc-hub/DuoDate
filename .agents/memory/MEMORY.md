@@ -65,4 +65,5 @@
 - [Profile section tabs](profile-section-tabs.md) — own profile: fixed header thru who-viewed row, then swipeable Profile|Posts tabs (PanResponder, not paged ScrollView)
 - [Hidden accounts](hidden-accounts.md) — per-scope hide (story/post/feed) vs block; enforce filters on every feed/story surface; managed in Settings→Visibility
 - [Shared content in chats & community→feed](shared-content-chats.md) — SharedContentPreview cards + reactions in both chats; feed interleaves community Qs (biz opt-in); PostViewer needs postIndexByKey
+- [Featured Placements](featured-placements.md) — paid promo campaigns: render-derived metrics w/ pause-freeze clock, merge-on-hydrate, sponsored union pages in paged feeds, fallback CTA routes
 - [Premium differentiation](premium-differentiation.md) — real vs vaporware premium gates (now incl. who-viewed/vibes-cap/boost/circle-cap); new Usage counters MUST backfill on hydrate or caps NaN

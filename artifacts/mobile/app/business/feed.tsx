@@ -23,6 +23,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import HashtagSearch from "@/components/HashtagSearch";
 
 import { useApp } from "@/context/AppContext";
+import SponsoredCard, { buildAdPool, type AdUnit } from "@/components/SponsoredCard";
+import { MOCK_SPONSORED } from "@/data/promotionData";
 import MediaView from "@/components/MediaView";
 import MediaCarousel from "@/components/MediaCarousel";
 import { BIZ, isImageUri, openWebsite, timeAgo } from "@/utils/businessUi";
@@ -38,6 +40,9 @@ import {
 } from "@/data/businessData";
 
 const POST_TYPES: BusinessPostType[] = ["update", "product", "service", "offer", "collab", "swap", "story"];
+
+/** Business feed page: a post or a full-page sponsored placement. */
+type BizFeedItem = BusinessPost | { sponsoredAd: AdUnit; id: string };
 
 interface PostBusinessInfo {
   name: string;
@@ -72,6 +77,7 @@ export default function BusinessFeedScreen() {
     isVerifiedBusiness,
     requestBusinessConnection,
     businessConnections,
+    campaigns,
   } = useApp();
 
   const isBusiness = profile?.accountType === "business";
@@ -103,10 +109,10 @@ export default function BusinessFeedScreen() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [listH, setListH] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
-  const listRef = useRef<FlatList<BusinessPost>>(null);
+  const listRef = useRef<FlatList<BizFeedItem>>(null);
   const [headerH, setHeaderH] = useState(64);
   const feedViewCfgRef = useRef({ itemVisiblePercentThreshold: 60 });
-  const onFeedViewRef = useRef(({ viewableItems }: { viewableItems: Array<{ item: BusinessPost }> }) => {
+  const onFeedViewRef = useRef(({ viewableItems }: { viewableItems: Array<{ item: BizFeedItem }> }) => {
     if (viewableItems.length > 0) setActiveId(viewableItems[0].item.id);
   });
 
@@ -123,6 +129,21 @@ export default function BusinessFeedScreen() {
     () => [...businessPosts].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
     [businessPosts],
   );
+
+  // Sponsored pages interleaved after every 4th post (dark full-page card).
+  const adPool = useMemo(() => buildAdPool(campaigns, MOCK_SPONSORED), [campaigns]);
+  const feedItems: BizFeedItem[] = useMemo(() => {
+    const out: BizFeedItem[] = [];
+    let ai = 0;
+    sortedPosts.forEach((p, i) => {
+      out.push(p);
+      if ((i + 1) % 4 === 0 && ai < adPool.length) {
+        out.push({ sponsoredAd: adPool[ai], id: "sponsored:" + adPool[ai].id });
+        ai++;
+      }
+    });
+    return out;
+  }, [sortedPosts, adPool]);
 
   function resolvePostBusiness(post: BusinessPost): PostBusinessInfo {
     if (post.businessId === "me") {
@@ -224,6 +245,18 @@ export default function BusinessFeedScreen() {
     Haptics.selectionAsync();
     Alert.alert("Manage post", post.title || undefined, [
       { text: "Edit post", onPress: () => handleEditPost(post) },
+      {
+        text: "Promote post",
+        onPress: () =>
+          router.push(
+            `/promote?type=business&id=${post.id}&title=${encodeURIComponent(
+              (post.title || post.body).slice(0, 60),
+            )}&image=${encodeURIComponent(
+              post.mediaItems?.find((m) => m.kind === "image")?.uri ??
+                (isImageUri(post.image) ? post.image! : ""),
+            )}` as any,
+          ),
+      },
       { text: "Delete post", style: "destructive", onPress: () => confirmDeletePost(post) },
       { text: "Cancel", style: "cancel" },
     ]);
@@ -476,7 +509,15 @@ export default function BusinessFeedScreen() {
 
   const topPad = Platform.OS === "web" ? 52 : insets.top;
 
-  const renderBizPost = ({ item: post }: { item: BusinessPost }) => {
+  const renderBizPost = ({ item }: { item: BizFeedItem }) => {
+    if ("sponsoredAd" in item) {
+      return (
+        <View style={{ height: listH, justifyContent: "center", backgroundColor: "#0A0020" }}>
+          <SponsoredCard ad={item.sponsoredAd} dark />
+        </View>
+      );
+    }
+    const post = item;
     const biz = resolvePostBusiness(post);
     const liked = likedBusinessPosts.includes(post.id);
     const saved = savedBusinessPosts.includes(post.id);
@@ -622,7 +663,7 @@ export default function BusinessFeedScreen() {
       {hasPosts ? (
         <FlatList
           ref={listRef}
-          data={sortedPosts}
+          data={feedItems}
           keyExtractor={(p) => p.id}
           style={StyleSheet.absoluteFill}
           onLayout={(e) => setListH(e.nativeEvent.layout.height)}
@@ -676,6 +717,7 @@ export default function BusinessFeedScreen() {
         visible={searchOpen}
         onClose={() => setSearchOpen(false)}
         placeholder="Search hashtags #"
+        sponsored={adPool[0]}
         posts={sortedPosts.map((p) => ({
           id: p.id,
           title: resolvePostBusiness(p).name,
@@ -683,7 +725,7 @@ export default function BusinessFeedScreen() {
           tag: POST_TYPE_META[p.type]?.label,
         }))}
         onSelect={(id) => {
-          const idx = sortedPosts.findIndex((p) => p.id === id);
+          const idx = feedItems.findIndex((p) => p.id === id);
           setSearchOpen(false);
           if (idx >= 0) {
             requestAnimationFrame(() => listRef.current?.scrollToIndex({ index: idx, animated: false }));

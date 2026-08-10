@@ -41,6 +41,8 @@ import { type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { communityCategoryMeta, type CommunityQuestion, type CommunityCategory } from "@/data/communityData";
 import type { BizCommunityQuestion } from "@/data/businessData";
+import SponsoredCard, { buildAdPool, type AdUnit } from "@/components/SponsoredCard";
+import { MOCK_SPONSORED } from "@/data/promotionData";
 import {
   RECOMMEND_CATEGORIES,
   recommendCategoryMeta,
@@ -62,7 +64,8 @@ type FeedItem =
 type FeedListItem =
   | FeedItem
   | { kind: "community"; q: CommunityQuestion }
-  | { kind: "bizq"; q: BizCommunityQuestion };
+  | { kind: "bizq"; q: BizCommunityQuestion }
+  | { kind: "sponsored"; ad: AdUnit };
 
 type PostDestination = "story" | "feed" | "profile" | "recommendation";
 
@@ -91,7 +94,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hiddenFrom, hasVibed, communityQuestions, businessCommunityQuestions, sendVibe, composerDraft, saveComposerDraft, clearComposerDraft } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hiddenFrom, hasVibed, communityQuestions, businessCommunityQuestions, campaigns, canPromote, sendVibe, composerDraft, saveComposerDraft, clearComposerDraft } = useApp();
 
   // Live Story covers are picked from the user's own profile posts (images only).
   const storyCoverSources = React.useMemo(() => {
@@ -274,15 +277,22 @@ export default function FeedScreen() {
     return new Date(bt).getTime() - new Date(at).getTime();
   });
 
+  // Sponsored inventory: platform ads + the user's own active campaigns.
+  const adPool = buildAdPool(campaigns, MOCK_SPONSORED);
+
   // Interleave: keep posts in order, drop a community card in after every
-  // third post so questions stay visible without flooding the feed.
+  // third post and a clearly-labelled sponsored card after every fifth.
   const displayItems: FeedListItem[] = (() => {
     const out: FeedListItem[] = [];
     let ci = 0;
+    let ai = 0;
     feedItems.forEach((item, i) => {
       out.push(item);
       if ((i + 1) % 3 === 0 && ci < communityFeedItems.length) {
         out.push(communityFeedItems[ci++]);
+      }
+      if ((i + 1) % 5 === 0 && ai < adPool.length) {
+        out.push({ kind: "sponsored", ad: adPool[ai++] });
       }
     });
     while (ci < communityFeedItems.length) out.push(communityFeedItems[ci++]);
@@ -902,7 +912,9 @@ export default function FeedScreen() {
         keyExtractor={(item) =>
           item.kind === "community" || item.kind === "bizq"
             ? item.kind + ":" + item.q.id
-            : item.kind + ":" + item.post.id
+            : item.kind === "sponsored"
+              ? "sponsored:" + item.ad.id
+              : item.kind + ":" + item.post.id
         }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[ss.list, { paddingBottom: insets.bottom + 100 }]}
@@ -910,7 +922,9 @@ export default function FeedScreen() {
         viewabilityConfig={viewabilityConfig}
         onViewableItemsChanged={onViewableItemsChanged}
         renderItem={({ item }) =>
-          item.kind === "community" ? (
+          item.kind === "sponsored" ? (
+            <SponsoredCard ad={item.ad} />
+          ) : item.kind === "community" ? (
             <CommunityFeedCard
               badge="Ask the Community"
               icon="message-circle"
@@ -943,6 +957,20 @@ export default function FeedScreen() {
               onSave={() => handleSavePost(item.post.id)}
               onOpenPost={() => openViewer(postIndexByKey.get("user:" + item.post.id) ?? 0)}
               onDelete={() => handleDeletePost(item.post.id)}
+              onPromote={
+                canPromote
+                  ? () =>
+                      router.push(
+                        `/promote?type=post&id=${item.post.id}&title=${encodeURIComponent(
+                          item.post.caption?.slice(0, 60) || "My post",
+                        )}&image=${encodeURIComponent(
+                          (item.post.mediaItems?.[0]?.kind ?? item.post.media.kind) === "image"
+                            ? item.post.mediaItems?.[0]?.uri ?? item.post.media.uri
+                            : "",
+                        )}` as any,
+                      )
+                  : undefined
+              }
               onMentionPress={(id) => router.push(`/couple/${id}` as any)}
               commentCount={postComments[item.post.id]?.length ?? 0}
               onOpenComments={() => setCommentsPost({ id: item.post.id, title: myName })}
@@ -1610,6 +1638,7 @@ function UserPostCard({
   onSave,
   onOpenPost,
   onDelete,
+  onPromote,
   onMentionPress,
   commentCount,
   onOpenComments,
@@ -1624,6 +1653,7 @@ function UserPostCard({
   onSave: () => void;
   onOpenPost: () => void;
   onDelete: () => void;
+  onPromote?: () => void;
   onMentionPress: (id: string) => void;
   commentCount: number;
   onOpenComments: () => void;
@@ -1666,6 +1696,17 @@ function UserPostCard({
             <Text style={ss.postTime}>{timeAgo(post.timestamp)}</Text>
           </View>
         </View>
+        {onPromote && (
+          <TouchableOpacity
+            onPress={onPromote}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            style={ss.postPromoteBtn}
+            activeOpacity={0.7}
+          >
+            <Feather name="trending-up" size={13} color="#4C29B3" />
+            <Text style={ss.postPromoteText}>Promote</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
           onPress={onDelete}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -2358,6 +2399,12 @@ const ss = themed((c) => StyleSheet.create({
   cfReplies: { flexDirection: "row", alignItems: "center", gap: 4 },
   cfRepliesText: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   cfCta: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: c.primary },
+  postPromoteBtn: {
+    flexDirection: "row", alignItems: "center", gap: 4,
+    borderWidth: 1, borderColor: "#4C29B3", borderRadius: 9,
+    paddingHorizontal: 8, paddingVertical: 5, marginRight: 10,
+  },
+  postPromoteText: { fontSize: 11.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
 
   feedEmpty: { alignItems: "center", justifyContent: "center", paddingHorizontal: 40, paddingTop: 56, paddingBottom: 40 },
   feedEmptyIcon: {
