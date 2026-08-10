@@ -64,19 +64,51 @@ export interface Experience {
   location: string;
 }
 
+/**
+ * A snapshot of any DuoDate content shared into a conversation (feed posts,
+ * photos, videos, recommendations, creator content, business posts, memories…).
+ * Rendered as an interactive preview card inside chat bubbles.
+ */
+export interface SharedContentPreview {
+  contentType:
+    | "post"
+    | "photo"
+    | "video"
+    | "recommendation"
+    | "creator"
+    | "business"
+    | "memory"
+    | "community";
+  /** Original content id, when one exists. */
+  refId?: string;
+  title: string;
+  subtitle?: string;
+  /** Resolved image URI for the thumbnail (already resolved from assets). */
+  imageUri?: string;
+  mediaKind?: "image" | "video";
+  /** In-app route to open the original content, when one exists. */
+  route?: string;
+  /** Credit line, e.g. the duo or business that created the content. */
+  creator?: string;
+}
+
 export interface MessageItem {
   id: string;
   text: string;
   senderId: "me" | string;
   timestamp: string;
   /** Business messaging upgrade — structured business attachments. */
-  kind?: "collab-request" | "product-share" | "product-request";
+  kind?: "collab-request" | "product-share" | "product-request" | "shared-content";
   meta?: {
     collabType?: string;
     productName?: string;
     price?: string;
     url?: string;
+    /** Present when kind === "shared-content". */
+    shared?: SharedContentPreview;
   };
+  /** Emoji reactions on this message (any member can react). */
+  reactions?: string[];
 }
 
 export const MOCK_COUPLES: Couple[] = [

@@ -20,6 +20,7 @@ import { MOCK_COUPLES, type MessageItem } from "@/data/mockData";
 import { getBusiness, COLLAB_TYPES, type CollabType } from "@/data/businessData";
 import { openWebsite } from "@/utils/businessUi";
 import { useColors } from "@/hooks/useColors";
+import SharedContentCard from "@/components/SharedContentCard";
 
 const ICEBREAKERS = [
   "What was the last restaurant you went to as a couple?",
@@ -70,7 +71,7 @@ export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { conversations, sendMessage, isVerifiedBusiness, profile } = useApp();
+  const { conversations, sendMessage, reactToMessage, isVerifiedBusiness, profile } = useApp();
   const [inputText, setInputText] = useState("");
   const flatListRef = useRef<FlatList>(null);
 
@@ -292,6 +293,13 @@ export default function ChatScreen() {
                     </Text>
                   </View>
                 )}
+                {item.kind === "shared-content" && item.meta?.shared ? (
+                  <SharedContentCard
+                    shared={item.meta.shared}
+                    reactions={item.reactions}
+                    onToggleReaction={(emoji) => id && reactToMessage(id, item.id, emoji)}
+                  />
+                ) : null}
                 {item.kind === "product-request" && (
                   <View style={styles.attachHead}>
                     <Feather name="shopping-cart" size={13} color={colors.primary} />
@@ -301,7 +309,9 @@ export default function ChatScreen() {
                     </Text>
                   </View>
                 )}
-                <Text style={styles.bubbleText}>{item.text}</Text>
+                {(item.kind !== "shared-content" || !!item.text) && (
+                  <Text style={styles.bubbleText}>{item.text}</Text>
+                )}
                 {item.kind === "product-share" && item.meta?.url ? (
                   <TouchableOpacity
                     style={styles.attachLinkRow}

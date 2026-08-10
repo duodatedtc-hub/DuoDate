@@ -49,6 +49,8 @@ export default function CommunityScreen() {
   const [qTitle, setQTitle] = useState("");
   const [qBody, setQBody] = useState("");
   const [qTopic, setQTopic] = useState<BizCommunityTopic>("General");
+  // Business Hub questions only hit the main Feed when the author opts in.
+  const [qShareToFeed, setQShareToFeed] = useState(false);
 
   const filtered = useMemo(() => {
     const list = businessCommunityQuestions.filter((q) => filter === "All" || q.topic === filter);
@@ -79,12 +81,18 @@ export default function CommunityScreen() {
 
   function handleSubmit() {
     if (!canSubmit) return;
-    askBusinessCommunityQuestion({ title: qTitle.trim(), body: qBody.trim(), topic: qTopic });
+    askBusinessCommunityQuestion({
+      title: qTitle.trim(),
+      body: qBody.trim(),
+      topic: qTopic,
+      shareToFeed: qShareToFeed,
+    });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setComposeOpen(false);
     setQTitle("");
     setQBody("");
     setQTopic("General");
+    setQShareToFeed(false);
   }
 
   function toggleExpand(id: string) {
@@ -361,6 +369,22 @@ export default function CommunityScreen() {
                   );
                 })}
               </ScrollView>
+              {/* Optional: also publish this question to the main Feed. */}
+              <TouchableOpacity
+                style={[s.feedOptRow, { borderColor: activeColors().border, backgroundColor: qShareToFeed ? c.primary + "10" : c.muted }]}
+                onPress={() => { Haptics.selectionAsync(); setQShareToFeed((v) => !v); }}
+                activeOpacity={0.8}
+              >
+                <View style={[s.feedOptCheck, { borderColor: qShareToFeed ? c.primary : c.mutedForeground, backgroundColor: qShareToFeed ? c.primary : "transparent" }]}>
+                  {qShareToFeed && <Feather name="check" size={12} color="#fff" />}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[s.feedOptTitle, { color: c.foreground }]}>Also share to the main Feed</Text>
+                  <Text style={[s.feedOptSub, { color: c.mutedForeground }]}>
+                    Off: Business Hub only · On: Business Hub + main Feed for maximum reach
+                  </Text>
+                </View>
+              </TouchableOpacity>
               <TouchableOpacity
                 style={[s.submitBtn, { backgroundColor: canSubmit ? c.primary : c.muted }]}
                 onPress={handleSubmit}
@@ -459,5 +483,15 @@ const s = themed((c) => StyleSheet.create({
   typeChipSel: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },
   typeChipSelText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   submitBtn: { paddingVertical: 15, borderRadius: 14, alignItems: "center", marginTop: 4 },
+  feedOptRow: {
+    flexDirection: "row", alignItems: "center", gap: 10,
+    borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 2,
+  },
+  feedOptCheck: {
+    width: 20, height: 20, borderRadius: 6, borderWidth: 1.5,
+    alignItems: "center", justifyContent: "center",
+  },
+  feedOptTitle: { fontSize: 13.5, fontFamily: "Inter_600SemiBold" },
+  feedOptSub: { fontSize: 11.5, fontFamily: "Inter_400Regular", marginTop: 1, lineHeight: 15 },
   submitText: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
 }));

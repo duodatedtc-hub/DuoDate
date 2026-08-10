@@ -20,7 +20,9 @@ import {
   MOCK_COUPLES,
   MessageItem,
   type Couple,
+  type SharedContentPreview,
 } from "@/data/mockData";
+export type { SharedContentPreview };
 import { hashPassword, passwordFingerprint, verifyPassword, type StoredCredential } from "@/utils/auth";
 import type { ShareContentType } from "@/utils/externalShare";
 import { useAuth } from "@/context/LocalAuthContext";
@@ -576,6 +578,10 @@ export interface HouseMessage {
   text: string;
   senderName: string;
   timestamp: string;
+  /** Shared DuoDate content rendered as an interactive preview. */
+  shared?: SharedContentPreview;
+  /** Emoji reactions on this message. */
+  reactions?: string[];
 }
 
 // ── Duo Connect: private, members-only Q&A + challenges ──
@@ -718,7 +724,11 @@ interface AppContextType {
     text: string,
     extra?: { kind?: MessageItem["kind"]; meta?: MessageItem["meta"] },
   ) => void;
-  sendHouseMessage: (text: string, senderName: string) => void;
+  sendHouseMessage: (text: string, senderName: string, shared?: SharedContentPreview) => void;
+  /** Toggle an emoji reaction on a duo-to-duo chat message. */
+  reactToMessage: (coupleId: string, messageId: string, emoji: string) => void;
+  /** Toggle an emoji reaction on an Account Chat message. */
+  reactToHouseMessage: (messageId: string, emoji: string) => void;
   unmatch: (coupleId: string) => void;
   addToCircle: (coupleId: string, category: CircleCategory) => void;
   removeFromCircle: (coupleId: string, category: CircleCategory) => void;
@@ -826,7 +836,7 @@ interface AppContextType {
   businessPollVotes: Record<string, string>;
   // Business Hub — Ask the Community (peer Q&A)
   businessCommunityQuestions: BizCommunityQuestion[];
-  askBusinessCommunityQuestion: (input: { title: string; body: string; topic: BizCommunityTopic }) => void;
+  askBusinessCommunityQuestion: (input: { title: string; body: string; topic: BizCommunityTopic; shareToFeed?: boolean }) => void;
   answerBusinessCommunityQuestion: (questionId: string, text: string) => void;
   businessCommunityUpvotes: string[];
   toggleBusinessCommunityUpvote: (id: string) => void;
@@ -2140,27 +2150,64 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       kind: extra?.kind,
       meta: extra?.meta,
     };
-    const existing = conversations[coupleId] ?? [];
-    const updated = { ...conversations, [coupleId]: [...existing, newMessage] };
-    setConversations(updated);
-    AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(updated));
+    // Functional updater so rapid sends accumulate instead of clobbering.
+    setConversations((prev) => {
+      const updated = { ...prev, [coupleId]: [...(prev[coupleId] ?? []), newMessage] };
+      AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(updated));
+      return updated;
+    });
   }
 
   // House chat — a shared, in-app space where the holders of this account
   // (couple/duo/group members) can talk to each other. Frontend-only and
   // persisted locally; `senderName` identifies which member is speaking.
-  function sendHouseMessage(text: string, senderName: string) {
+  function sendHouseMessage(text: string, senderName: string, shared?: SharedContentPreview) {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed && !shared) return;
     const newMessage: HouseMessage = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       text: trimmed,
       senderName,
       timestamp: new Date().toISOString(),
+      ...(shared ? { shared } : {}),
     };
-    const updated = [...houseMessages, newMessage];
-    setHouseMessages(updated);
-    AsyncStorage.setItem(STORAGE_KEYS.HOUSE_CHAT, JSON.stringify(updated));
+    // Functional updater so rapid sends accumulate instead of clobbering.
+    setHouseMessages((prev) => {
+      const updated = [...prev, newMessage];
+      AsyncStorage.setItem(STORAGE_KEYS.HOUSE_CHAT, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  // ── Message reactions — toggle an emoji on a chat message ──
+  function toggleEmoji(list: string[] | undefined, emoji: string): string[] {
+    const cur = list ?? [];
+    return cur.includes(emoji) ? cur.filter((e) => e !== emoji) : [...cur, emoji];
+  }
+
+  function reactToMessage(coupleId: string, messageId: string, emoji: string) {
+    setConversations((prev) => {
+      const msgs = prev[coupleId];
+      if (!msgs) return prev;
+      const updated = {
+        ...prev,
+        [coupleId]: msgs.map((m) =>
+          m.id === messageId ? { ...m, reactions: toggleEmoji(m.reactions, emoji) } : m,
+        ),
+      };
+      AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function reactToHouseMessage(messageId: string, emoji: string) {
+    setHouseMessages((prev) => {
+      const updated = prev.map((m) =>
+        m.id === messageId ? { ...m, reactions: toggleEmoji(m.reactions, emoji) } : m,
+      );
+      AsyncStorage.setItem(STORAGE_KEYS.HOUSE_CHAT, JSON.stringify(updated));
+      return updated;
+    });
   }
 
   // ── Duo Connect mutators ──
@@ -3760,7 +3807,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.BIZ_COMMUNITY_QUESTIONS, JSON.stringify(list));
   }
 
-  function askBusinessCommunityQuestion(input: { title: string; body: string; topic: BizCommunityTopic }) {
+  function askBusinessCommunityQuestion(input: { title: string; body: string; topic: BizCommunityTopic; shareToFeed?: boolean }) {
     const title = input.title.trim();
     const body = input.body.trim();
     if (!title || !isBusiness) return;
@@ -3775,6 +3822,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       timestamp: new Date().toISOString(),
       upvotes: 0,
       answers: [],
+      // Business Hub questions only reach the main Feed when the author opts in.
+      sharedToFeed: !!input.shareToFeed,
     };
     setBusinessCommunityQuestions((prev) => {
       const updated = [question, ...prev];
@@ -4134,6 +4183,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         lastSwipe,
         undoSwipe,
         sendMessage,
+        reactToMessage,
+        reactToHouseMessage,
         sendHouseMessage,
         duoConnect,
         answerDuoConnect,

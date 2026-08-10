@@ -39,6 +39,8 @@ import Badge from "@/components/Badge";
 import { useApp, STORY_TTL_MS, type UserPost, type PostMention } from "@/context/AppContext";
 import { type Couple } from "@/data/mockData";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
+import { communityCategoryMeta, type CommunityQuestion, type CommunityCategory } from "@/data/communityData";
+import type { BizCommunityQuestion } from "@/data/businessData";
 import {
   RECOMMEND_CATEGORIES,
   recommendCategoryMeta,
@@ -53,6 +55,14 @@ import { confirmDialog } from "@/utils/dialog";
 type FeedItem =
   | { kind: "user"; post: UserPost }
   | { kind: "feed"; post: FeedPost };
+
+// Ask the Community posts published to the main Feed. App-wide community
+// questions are always published; Business Hub questions only when the author
+// opted in ("also share to main Feed").
+type FeedListItem =
+  | FeedItem
+  | { kind: "community"; q: CommunityQuestion }
+  | { kind: "bizq"; q: BizCommunityQuestion };
 
 type PostDestination = "story" | "feed" | "profile" | "recommendation";
 
@@ -81,7 +91,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hiddenFrom, hasVibed, sendVibe, composerDraft, saveComposerDraft, clearComposerDraft } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hiddenFrom, hasVibed, communityQuestions, businessCommunityQuestions, sendVibe, composerDraft, saveComposerDraft, clearComposerDraft } = useApp();
 
   // Live Story covers are picked from the user's own profile posts (images only).
   const storyCoverSources = React.useMemo(() => {
@@ -249,6 +259,41 @@ export default function FeedScreen() {
       .map((post) => ({ kind: "feed" as const, post })),
   ];
 
+  // Ask the Community posts published into the Feed: all app-wide community
+  // questions plus Business Hub questions whose author opted into the Feed.
+  const communityFeedItems: FeedListItem[] = [
+    ...communityQuestions
+      .filter((q) => !q.reported)
+      .map((q) => ({ kind: "community" as const, q })),
+    ...businessCommunityQuestions
+      .filter((q) => q.sharedToFeed)
+      .map((q) => ({ kind: "bizq" as const, q })),
+  ].sort((a, b) => {
+    const at = a.kind === "community" ? a.q.timestamp : a.q.timestamp;
+    const bt = b.kind === "community" ? b.q.timestamp : b.q.timestamp;
+    return new Date(bt).getTime() - new Date(at).getTime();
+  });
+
+  // Interleave: keep posts in order, drop a community card in after every
+  // third post so questions stay visible without flooding the feed.
+  const displayItems: FeedListItem[] = (() => {
+    const out: FeedListItem[] = [];
+    let ci = 0;
+    feedItems.forEach((item, i) => {
+      out.push(item);
+      if ((i + 1) % 3 === 0 && ci < communityFeedItems.length) {
+        out.push(communityFeedItems[ci++]);
+      }
+    });
+    while (ci < communityFeedItems.length) out.push(communityFeedItems[ci++]);
+    return out;
+  })();
+
+  // PostViewer only pages through real posts, so map each post's key to its
+  // index within feedItems (indices shift once community cards are inserted).
+  const postIndexByKey = new Map<string, number>();
+  feedItems.forEach((item, i) => postIndexByKey.set(item.kind + ":" + item.post.id, i));
+
   function handleToggleFollow(coupleId: string) {
     if (isFollowing(coupleId)) unfollowCouple(coupleId);
     else followCouple(coupleId);
@@ -298,12 +343,45 @@ export default function FeedScreen() {
   function handleMyStoryPress() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (hasStory) setMyStoryOpen(true);
-    else startPick();
+    else openStorySourceChooser();
   }
 
   function handleMyStoryAdd() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    startPick();
+    openStorySourceChooser();
+  }
+
+  // The + badge (and an empty Our Story circle) offers Camera or Gallery,
+  // then opens the composer with Story pre-selected as the destination.
+  function openStorySourceChooser() {
+    if (outOfStories()) return;
+    Alert.alert("Add to Our Story", "Choose where to get your photo or video from", [
+      { text: "Camera", onPress: () => void storyCapture() },
+      { text: "Gallery", onPress: () => void storyPick() },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  }
+
+  function openStoryComposer(items: PickedMedia[]) {
+    setDraftMedia(items);
+    setDraftCaption("");
+    setDraftMentions([]);
+    setCaptionSel({ start: 0, end: 0 });
+    setSelected({ story: true, feed: false, profile: false, recommendation: false });
+    resetRecFields();
+    setComposerOpen(true);
+  }
+
+  async function storyCapture() {
+    const media = await captureMedia();
+    if (!media) return;
+    openStoryComposer([media]);
+  }
+
+  async function storyPick() {
+    const items = await pickMediaMulti();
+    if (!items.length) return;
+    openStoryComposer(items);
   }
 
   function openCoverEditor() {
@@ -820,15 +898,41 @@ export default function FeedScreen() {
   return (
     <View style={[ss.container, { backgroundColor: activeColors().card }]}>
       <FlatList
-        data={feedItems}
-        keyExtractor={(item) => item.kind + ":" + item.post.id}
+        data={displayItems}
+        keyExtractor={(item) =>
+          item.kind === "community" || item.kind === "bizq"
+            ? item.kind + ":" + item.q.id
+            : item.kind + ":" + item.post.id
+        }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[ss.list, { paddingBottom: insets.bottom + 100 }]}
         ListHeaderComponent={header}
         viewabilityConfig={viewabilityConfig}
         onViewableItemsChanged={onViewableItemsChanged}
-        renderItem={({ item, index }) =>
-          item.kind === "user" ? (
+        renderItem={({ item }) =>
+          item.kind === "community" ? (
+            <CommunityFeedCard
+              badge="Ask the Community"
+              icon="message-circle"
+              category={item.q.category}
+              title={item.q.title}
+              body={item.q.body}
+              author={item.q.author.name}
+              replies={item.q.replies.length}
+              onPress={() => router.push(`/community/${item.q.id}` as any)}
+            />
+          ) : item.kind === "bizq" ? (
+            <CommunityFeedCard
+              badge="Business Hub · Ask the Community"
+              icon="briefcase"
+              category={item.q.topic}
+              title={item.q.title}
+              body={item.q.body}
+              author={item.q.authorName}
+              replies={item.q.answers.length}
+              onPress={() => router.push("/business/community" as any)}
+            />
+          ) : item.kind === "user" ? (
             <UserPostCard
               post={item.post}
               authorName={myName}
@@ -837,7 +941,7 @@ export default function FeedScreen() {
               isSaved={savedSet.has(item.post.id)}
               onLike={() => handleLikePost(item.post.id)}
               onSave={() => handleSavePost(item.post.id)}
-              onOpenPost={() => openViewer(index)}
+              onOpenPost={() => openViewer(postIndexByKey.get("user:" + item.post.id) ?? 0)}
               onDelete={() => handleDeletePost(item.post.id)}
               onMentionPress={(id) => router.push(`/couple/${id}` as any)}
               commentCount={postComments[item.post.id]?.length ?? 0}
@@ -866,7 +970,7 @@ export default function FeedScreen() {
                   title: `${item.post.coupleNames[0]} & ${item.post.coupleNames[1]}`,
                 })
               }
-              onOpenPost={() => openViewer(index)}
+              onOpenPost={() => openViewer(postIndexByKey.get("feed:" + item.post.id) ?? 0)}
             />
           )
         }
@@ -1447,6 +1551,54 @@ function renderCaptionWithMentions(
     }
     return <Text key={i}>{part}</Text>;
   });
+}
+
+/** An Ask the Community question published to the main Feed. */
+function CommunityFeedCard({
+  badge,
+  icon,
+  category,
+  title,
+  body,
+  author,
+  replies,
+  onPress,
+}: {
+  badge: string;
+  icon: React.ComponentProps<typeof Feather>["name"];
+  category: string;
+  title: string;
+  body?: string;
+  author: string;
+  replies: number;
+  onPress: () => void;
+}) {
+  const catColor = communityCategoryMeta(category as CommunityCategory).color;
+  return (
+    <TouchableOpacity style={ss.cfCard} activeOpacity={0.85} onPress={onPress}>
+      <View style={ss.cfBadgeRow}>
+        <View style={ss.cfBadge}>
+          <Feather name={icon} size={11} color="#4C29B3" />
+          <Text style={ss.cfBadgeText} numberOfLines={1}>{badge}</Text>
+        </View>
+        <View style={[ss.cfCatChip, { backgroundColor: catColor + "18" }]}>
+          <Text style={[ss.cfCatText, { color: catColor }]} numberOfLines={1}>{category}</Text>
+        </View>
+      </View>
+      <Text style={ss.cfTitle} numberOfLines={2}>{title}</Text>
+      {!!body && <Text style={ss.cfBody} numberOfLines={2}>{body}</Text>}
+      <View style={ss.cfFooter}>
+        <Text style={ss.cfAuthor} numberOfLines={1}>{author}</Text>
+        <View style={ss.cfReplies}>
+          <Feather name="message-square" size={12} color={activeColors().mutedForeground} />
+          <Text style={ss.cfRepliesText}>
+            {replies} {replies === 1 ? "answer" : "answers"}
+          </Text>
+        </View>
+        <Text style={ss.cfCta}>Join in</Text>
+      </View>
+    </TouchableOpacity>
+  );
 }
 
 function UserPostCard({
@@ -2183,6 +2335,29 @@ const ss = themed((c) => StyleSheet.create({
 
   feedFooter: { alignItems: "center", justifyContent: "center", paddingVertical: 8 },
   feedFooterLogo: { width: 64, height: 64 },
+
+  // Ask the Community feed cards
+  cfCard: {
+    marginHorizontal: 16, marginTop: 14, padding: 14,
+    borderRadius: 14, borderWidth: 1, borderColor: c.border,
+    backgroundColor: c.card,
+  },
+  cfBadgeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  cfBadge: {
+    flexDirection: "row", alignItems: "center", gap: 5,
+    backgroundColor: "rgba(76,41,179,0.08)", borderRadius: 8,
+    paddingHorizontal: 8, paddingVertical: 4, flexShrink: 1,
+  },
+  cfBadgeText: { fontSize: 10.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3", textTransform: "uppercase", letterSpacing: 0.4 },
+  cfCatChip: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  cfCatText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
+  cfTitle: { fontSize: 15.5, fontFamily: "Inter_600SemiBold", color: c.foreground, marginTop: 10 },
+  cfBody: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 4, lineHeight: 18 },
+  cfFooter: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 },
+  cfAuthor: { flex: 1, fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground },
+  cfReplies: { flexDirection: "row", alignItems: "center", gap: 4 },
+  cfRepliesText: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground },
+  cfCta: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: c.primary },
 
   feedEmpty: { alignItems: "center", justifyContent: "center", paddingHorizontal: 40, paddingTop: 56, paddingBottom: 40 },
   feedEmptyIcon: {

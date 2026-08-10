@@ -6,6 +6,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
+  Image as RNImage,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -20,7 +21,8 @@ import {
   type ViewToken,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useApp } from "@/context/AppContext";
+import { useApp, type SharedContentPreview } from "@/context/AppContext";
+import ShareSheet from "@/components/ShareSheet";
 import { useShare } from "@/context/ShareContext";
 import {
   PRICE_OPTIONS,
@@ -93,7 +95,29 @@ export default function RecommendationsScreen() {
   } = useApp();
   const { shareContent } = useShare();
 
-  function shareRecommendation(r: Recommendation) {
+  // Share sheet: send a recommendation into duo chats / Account Chat as an
+  // interactive preview, or externally to other apps.
+  const [shareRec, setShareRec] = useState<Recommendation | null>(null);
+
+  function recPreview(r: Recommendation): SharedContentPreview {
+    const photo = r.media?.find((m) => m.kind === "image");
+    let imageUri: string | undefined;
+    if (photo) {
+      const mod = recommendImage(photo.uri);
+      imageUri = mod ? RNImage.resolveAssetSource(mod as any)?.uri : photo.uri;
+    }
+    return {
+      contentType: "recommendation",
+      refId: r.id,
+      title: `${r.venueName} · ${r.location}`,
+      subtitle: r.description,
+      imageUri,
+      creator: r.author.name,
+      route: "/recommendations",
+    };
+  }
+
+  function shareRecommendationExternal(r: Recommendation) {
     const photo = r.media?.find((m) => m.kind === "image");
     shareContent({
       type: "recommendation",
@@ -497,7 +521,7 @@ export default function RecommendationsScreen() {
               }}
               onAuthor={() => openAuthor(r.author)}
               onEdit={() => openEdit(r)}
-              onShare={() => shareRecommendation(r)}
+              onShare={() => setShareRec(r)}
             />
           )}
         />
@@ -748,6 +772,14 @@ export default function RecommendationsScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      {/* Share recommendation into chats / Account Chat / other apps */}
+      <ShareSheet
+        post={null}
+        content={shareRec ? recPreview(shareRec) : null}
+        onShareExternal={shareRec ? () => shareRecommendationExternal(shareRec) : undefined}
+        onClose={() => setShareRec(null)}
+      />
     </View>
   );
 }

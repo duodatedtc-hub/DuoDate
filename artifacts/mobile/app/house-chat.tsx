@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import SharedContentCard from "@/components/SharedContentCard";
 import { useApp, type HouseMessage } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -39,7 +40,7 @@ export default function HouseChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, houseMessages, sendHouseMessage } = useApp();
+  const { profile, houseMessages, sendHouseMessage, reactToHouseMessage } = useApp();
   const [inputText, setInputText] = useState("");
   const flatListRef = useRef<FlatList>(null);
 
@@ -157,9 +158,19 @@ export default function HouseChatScreen() {
                   {item.senderName}
                 </Text>
                 <View style={[styles.bubble, { backgroundColor: senderColor }]}>
-                  <Text style={[styles.bubbleText, { color: textOn(senderColor) }]}>
-                    {item.text}
-                  </Text>
+                  {item.shared && (
+                    <SharedContentCard
+                      shared={item.shared}
+                      reactions={item.reactions}
+                      onToggleReaction={(emoji) => reactToHouseMessage(item.id, emoji)}
+                      onDark={textOn(senderColor) === "#FFFFFF"}
+                    />
+                  )}
+                  {(!item.shared || !!item.text) && (
+                    <Text style={[styles.bubbleText, { color: textOn(senderColor) }]}>
+                      {item.text}
+                    </Text>
+                  )}
                 </View>
                 <Text
                   style={[

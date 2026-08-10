@@ -18,24 +18,74 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import { useShare } from "@/context/ShareContext";
 import type { FeedPost } from "@/data/feedData";
+import type { SharedContentPreview } from "@/data/mockData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 
 interface ShareSheetProps {
+  /** Feed post being shared (full options: story, external, chats). */
   post: FeedPost | null;
+  /**
+   * Any other DuoDate content (photo, video, recommendation, creator content,
+   * business post, memory…) as a pre-built preview. Chat + Account Chat only.
+   */
+  content?: SharedContentPreview | null;
+  /** Optional external-share action for generic content (native OS sheet). */
+  onShareExternal?: () => void;
   onClose: () => void;
 }
 
 /**
  * Reusable share sheet: repost a post to your Story (media OR branded quote
- * card for text/venue-only posts) or send it into an open chat. Every share is
- * tracked via recordPostShare so the feed can surface a share count.
+ * card for text/venue-only posts), send it to other apps, or share it into a
+ * duo-to-duo chat or your private Account Chat as an interactive preview card
+ * that members can open, react to, and discuss without leaving the chat.
  */
-export default function ShareSheet({ post, onClose }: ShareSheetProps) {
+export default function ShareSheet({ post, content, onShareExternal, onClose }: ShareSheetProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, addStorySegment, addStoryCard, sendMessage, recordPostShare } = useApp();
+  const {
+    matches, couples, addStorySegment, addStoryCard, sendMessage, sendHouseMessage,
+    recordPostShare, profile,
+  } = useApp();
   const { shareContent } = useShare();
   const coupleById = React.useMemo(() => new Map(couples.map((c) => [c.id, c])), [couples]);
+
+  const visible = post !== null || !!content;
+
+  // Build an interactive preview snapshot from a feed post, resolving any
+  // bundled asset to a real URI so chat screens can render it directly.
+  function previewFromPost(p: FeedPost): SharedContentPreview {
+    const creator = `${p.coupleNames[0]} & ${p.coupleNames[1]}`;
+    let imageUri: string | undefined;
+    let mediaKind: "image" | "video" | undefined;
+    if (p.mediaUrl) {
+      mediaKind = p.mediaKind === "video" ? "video" : "image";
+      const mod = p.mediaKind === "video" ? mediaVideo(p.mediaUrl) : mediaImage(p.mediaUrl);
+      if (p.mediaKind !== "video") {
+        const resolved = mod ? Image.resolveAssetSource(mod as any) : null;
+        imageUri = resolved?.uri;
+      }
+    } else {
+      const resolved = coupleImage(p.couplePhotoUrl)
+        ? Image.resolveAssetSource(coupleImage(p.couplePhotoUrl) as any)
+        : null;
+      imageUri = resolved?.uri ?? undefined;
+    }
+    return {
+      contentType: "post",
+      refId: p.id,
+      title: p.venue || creator,
+      subtitle: p.content.length > 120 ? p.content.slice(0, 120) + "…" : p.content,
+      imageUri,
+      mediaKind,
+      creator,
+    };
+  }
+
+  function activePreview(): SharedContentPreview | null {
+    if (post) return previewFromPost(post);
+    return content ?? null;
+  }
 
   // Share externally (native sheet) with a watermarked image + brand tagline.
   function shareExternally(p: FeedPost) {
@@ -85,20 +135,35 @@ export default function ShareSheet({ post, onClose }: ShareSheetProps) {
     Alert.alert("Reposted to your story", `Credited to ${mention}. Live for 24 hours.`);
   }
 
-  // Share a community post into an open chat, auto-crediting the source duo.
-  function shareToChat(p: FeedPost, coupleId: string) {
-    const mention = `@${p.coupleNames[0]} & ${p.coupleNames[1]}`;
-    const snippet = p.content.length > 90 ? p.content.slice(0, 90) + "…" : p.content;
-    sendMessage(coupleId, `Shared a post from ${mention}: "${snippet}"`);
-    recordPostShare(p.id);
+  // Share into a duo-to-duo chat as an interactive preview card.
+  function shareToChat(coupleId: string) {
+    const preview = activePreview();
+    if (!preview) return;
+    sendMessage(coupleId, preview.creator ? `Shared from ${preview.creator}` : "Shared content", {
+      kind: "shared-content",
+      meta: { shared: preview },
+    });
+    if (post) recordPostShare(post.id);
     onClose();
     Haptics.selectionAsync();
     router.push(`/chat/${coupleId}` as any);
   }
 
+  // Share into the private Account Chat (couple/duo/group members only).
+  function shareToAccountChat() {
+    const preview = activePreview();
+    if (!preview) return;
+    const sender = profile?.name1?.trim() || "You";
+    sendHouseMessage("", sender, preview);
+    if (post) recordPostShare(post.id);
+    onClose();
+    Haptics.selectionAsync();
+    router.push("/house-chat" as any);
+  }
+
   return (
     <Modal
-      visible={post !== null}
+      visible={visible}
       transparent
       animationType="slide"
       onRequestClose={onClose}
@@ -109,48 +174,90 @@ export default function ShareSheet({ post, onClose }: ShareSheetProps) {
           onPress={(e) => e.stopPropagation()}
         >
           <View style={styles.shareHandle} />
-          <Text style={styles.shareTitle}>Share post</Text>
-          {post && (
+          <Text style={styles.shareTitle}>{post ? "Share post" : "Share to a chat"}</Text>
+          {post ? (
             <Text style={styles.shareSub}>
               from {post.coupleNames[0]} & {post.coupleNames[1]}
             </Text>
+          ) : content ? (
+            <Text style={styles.shareSub} numberOfLines={1}>{content.title}</Text>
+          ) : null}
+
+          {post && (
+            <>
+              <TouchableOpacity
+                style={styles.shareStoryRow}
+                activeOpacity={0.8}
+                onPress={() => repostToStory(post)}
+              >
+                <View style={styles.shareStoryIcon}>
+                  <Feather name="plus-circle" size={20} color="#4C29B3" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.shareStoryTitle}>Repost to your Story</Text>
+                  <Text style={styles.shareStoryDesc}>Auto-credits the original duo · live 24h</Text>
+                </View>
+                <Feather name="chevron-right" size={18} color={activeColors().text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.shareStoryRow}
+                activeOpacity={0.8}
+                onPress={() => shareExternally(post)}
+              >
+                <View style={styles.shareStoryIcon}>
+                  <Feather name="share-2" size={20} color="#4C29B3" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.shareStoryTitle}>Share to other apps</Text>
+                  <Text style={styles.shareStoryDesc}>Instagram, WhatsApp, X … · DuoDate watermark added</Text>
+                </View>
+                <Feather name="chevron-right" size={18} color={activeColors().text} />
+              </TouchableOpacity>
+            </>
           )}
 
-          <TouchableOpacity
-            style={styles.shareStoryRow}
-            activeOpacity={0.8}
-            onPress={() => post && repostToStory(post)}
-          >
-            <View style={styles.shareStoryIcon}>
-              <Feather name="plus-circle" size={20} color="#4C29B3" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.shareStoryTitle}>Repost to your Story</Text>
-              <Text style={styles.shareStoryDesc}>Auto-credits the original duo · live 24h</Text>
-            </View>
-            <Feather name="chevron-right" size={18} color={activeColors().text} />
-          </TouchableOpacity>
+          {!post && content && onShareExternal && (
+            <TouchableOpacity
+              style={styles.shareStoryRow}
+              activeOpacity={0.8}
+              onPress={() => {
+                onClose();
+                onShareExternal();
+              }}
+            >
+              <View style={styles.shareStoryIcon}>
+                <Feather name="share-2" size={20} color="#4C29B3" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.shareStoryTitle}>Share to other apps</Text>
+                <Text style={styles.shareStoryDesc}>Instagram, WhatsApp, X … · DuoDate watermark added</Text>
+              </View>
+              <Feather name="chevron-right" size={18} color={activeColors().text} />
+            </TouchableOpacity>
+          )}
 
+          {/* Private chat between the members of this account. */}
           <TouchableOpacity
             style={styles.shareStoryRow}
             activeOpacity={0.8}
-            onPress={() => post && shareExternally(post)}
+            onPress={shareToAccountChat}
           >
             <View style={styles.shareStoryIcon}>
-              <Feather name="share-2" size={20} color="#4C29B3" />
+              <Feather name="home" size={20} color="#4C29B3" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.shareStoryTitle}>Share to other apps</Text>
-              <Text style={styles.shareStoryDesc}>Instagram, WhatsApp, X … · DuoDate watermark added</Text>
+              <Text style={styles.shareStoryTitle}>Send to Account Chat</Text>
+              <Text style={styles.shareStoryDesc}>Private — only your account members can see it</Text>
             </View>
-            <Feather name="chevron-right" size={18} color={activeColors().text} />
+            <Feather name="send" size={16} color="#4C29B3" />
           </TouchableOpacity>
 
           <Text style={styles.shareSectionLabel}>Send to a chat</Text>
           {matches.length === 0 ? (
             <Text style={styles.shareEmpty}>No open chats yet. Match with a duo to share directly.</Text>
           ) : (
-            <ScrollView style={{ maxHeight: 260 }} keyboardShouldPersistTaps="handled">
+            <ScrollView style={{ maxHeight: 220 }} keyboardShouldPersistTaps="handled">
               {matches.map((cid) => {
                 const c = coupleById.get(cid);
                 const label = c ? `${c.names[0]} & ${c.names[1]}` : cid;
@@ -160,7 +267,7 @@ export default function ShareSheet({ post, onClose }: ShareSheetProps) {
                     key={cid}
                     style={styles.shareChatRow}
                     activeOpacity={0.7}
-                    onPress={() => post && shareToChat(post, cid)}
+                    onPress={() => shareToChat(cid)}
                   >
                     {c?.photoUrl ? (
                       <Image source={coupleImage(c.photoUrl)!} style={styles.shareChatAvatar} />

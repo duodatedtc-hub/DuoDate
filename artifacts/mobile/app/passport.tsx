@@ -17,7 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import PageHeader from "@/components/PageHeader";
 import MediaView from "@/components/MediaView";
-import { useApp } from "@/context/AppContext";
+import ShareSheet from "@/components/ShareSheet";
+import { useApp, type SharedContentPreview } from "@/context/AppContext";
 import { useShare } from "@/context/ShareContext";
 import { passportForCouple, type PassportEntry } from "@/data/bucketData";
 import { confirmDialog } from "@/utils/dialog";
@@ -44,6 +45,28 @@ export default function PassportScreen() {
   const visitorName = params.name?.trim() || "";
   const { passport: ownPassport, updatePassportEntry, togglePassportHidden, removePassportEntry, profile } = useApp();
   const { shareContent } = useShare();
+
+  // Share sheet: send a memory into duo chats / Account Chat as an
+  // interactive preview, or externally to other apps.
+  const [shareEntry, setShareEntry] = useState<PassportEntry | null>(null);
+
+  function entryPreview(entry: PassportEntry): SharedContentPreview {
+    const creator = profile
+      ? profile.name2
+        ? `${profile.name1} & ${profile.name2}`
+        : profile.name1
+      : undefined;
+    const photo = entry.media?.find((m) => m.kind === "image");
+    return {
+      contentType: "memory",
+      refId: entry.id,
+      title: `${entry.emoji} ${entry.name}`,
+      subtitle: entry.location ? `📍 ${entry.location}` : "A DuoDate Passport stamp",
+      imageUri: photo?.uri,
+      creator,
+      route: "/passport",
+    };
+  }
 
   function sharePassportEntry(entry: PassportEntry) {
     const creator = profile
@@ -244,7 +267,7 @@ export default function PassportScreen() {
                   {!detail.hidden ? (
                     <TouchableOpacity
                       style={styles.detailShareBtn}
-                      onPress={() => sharePassportEntry(detail)}
+                      onPress={() => setShareEntry(detail)}
                       activeOpacity={0.7}
                     >
                       <Feather name="share-2" size={18} color={activeColors().primary} />
@@ -358,6 +381,14 @@ export default function PassportScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Share memory into chats / Account Chat / other apps */}
+      <ShareSheet
+        post={null}
+        content={shareEntry ? entryPreview(shareEntry) : null}
+        onShareExternal={shareEntry ? () => sharePassportEntry(shareEntry) : undefined}
+        onClose={() => setShareEntry(null)}
+      />
     </View>
   );
 }

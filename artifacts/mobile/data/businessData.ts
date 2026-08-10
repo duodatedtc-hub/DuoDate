@@ -444,6 +444,8 @@ export interface BizCommunityQuestion {
   timestamp: string;
   upvotes: number;
   answers: BizCommunityAnswer[];
+  /** When true the question is also published to the main community Feed. */
+  sharedToFeed?: boolean;
 }
 
 export type BizCommunityTopic =
