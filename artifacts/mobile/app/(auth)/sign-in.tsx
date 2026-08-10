@@ -28,6 +28,7 @@ export default function SignInScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSignIn() {
     if (submitting) return;
@@ -89,15 +90,25 @@ export default function SignInScreen() {
             />
 
             <Text style={ss.label}>Password</Text>
-            <TextInput
-              style={ss.input}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Your password"
-              placeholderTextColor={activeColors().mutedForeground}
-              secureTextEntry
-              autoComplete="password"
-            />
+            <View style={ss.pwWrap}>
+              <TextInput
+                style={[ss.input, { flex: 1, marginBottom: 0 }]}
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Your password"
+                placeholderTextColor={activeColors().mutedForeground}
+                secureTextEntry={!showPassword}
+                autoComplete="password"
+              />
+              <TouchableOpacity
+                style={ss.pwEye}
+                onPress={() => setShowPassword((v) => !v)}
+                hitSlop={8}
+                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+              >
+                <Feather name={showPassword ? "eye-off" : "eye"} size={18} color={activeColors().mutedForeground} />
+              </TouchableOpacity>
+            </View>
 
             {error && <Text style={ss.error}>{error}</Text>}
 
@@ -169,6 +180,8 @@ const ss = themed((c) => StyleSheet.create({
     marginBottom: 8,
     marginTop: 14,
   },
+  pwWrap: { flexDirection: "row", alignItems: "center", position: "relative", marginBottom: 14 },
+  pwEye: { position: "absolute", right: 12, top: 0, bottom: 0, justifyContent: "center" },
   input: {
     borderWidth: 1,
     borderColor: c.border,

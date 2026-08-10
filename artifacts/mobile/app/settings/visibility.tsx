@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
+import { getActiveMember, getAttributions, setActiveMember, PrivacyAttributions } from "@/utils/memberPrivacy";
 
 const DISPLAY_KEY = "@duodate:discoveryDisplay";
 
@@ -40,9 +41,24 @@ const DEFAULTS: Record<string, boolean> = {
 export default function VisibilityScreen() {
   const {
     profile, matchingEnabled, setMatchingEnabled, setTravelMode, isPremium, promptUpgrade,
+    profileViewHistoryEnabled, setProfileViewHistoryEnabled,
     couples, blocked, unblockCouple, hiddenFrom, hideCoupleFrom, unhideCoupleFrom, flaggedProfiles,
   } = useApp();
   const isBusiness = profile?.accountType === "business";
+
+  // ── Individual privacy (shared-account member attribution) ──
+  const memberNames = useMemo(() => {
+    const names = [profile?.name1, profile?.name2, ...(profile?.groupMembers ?? [])]
+      .map((n) => (n ?? "").trim())
+      .filter(Boolean);
+    return Array.from(new Set(names));
+  }, [profile]);
+  const [activeMember, setActiveMemberState] = useState("");
+  const [attributions, setAttributions] = useState<PrivacyAttributions>({});
+  useEffect(() => {
+    getActiveMember(memberNames[0] ?? "").then(setActiveMemberState);
+    getAttributions().then(setAttributions);
+  }, [memberNames]);
 
   // ── Discovery display ──
   const options = useMemo(
@@ -173,6 +189,35 @@ export default function VisibilityScreen() {
           on any time.
         </Text>
 
+        {/* ── Profile View History ── */}
+        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Profile View History</Text>
+        <Text style={s.intro}>
+          When this is off, you can't see who viewed your profile — and other
+          accounts can't see when you view theirs.
+        </Text>
+        <View style={s.card}>
+          <View style={s.row}>
+            <View style={[s.icon, { backgroundColor: "#34659E" + "20" }]}>
+              <Feather name="eye" size={16} color="#34659E" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.label}>Profile View History</Text>
+              <Text style={s.sub}>
+                {profileViewHistoryEnabled
+                  ? "Views are recorded both ways"
+                  : "View history is off both ways"}
+              </Text>
+            </View>
+            <Switch
+              value={profileViewHistoryEnabled}
+              onValueChange={(v) => { Haptics.selectionAsync(); setProfileViewHistoryEnabled(v); }}
+              trackColor={{ false: "rgba(76,41,179,0.22)", true: "#4C29B3" }}
+              thumbColor="#fff"
+              ios_backgroundColor="rgba(76,41,179,0.22)"
+            />
+          </View>
+        </View>
+
         {/* ── Discovery display ── */}
         <Text style={[s.sectionTitle, { marginTop: 10 }]}>Discovery display</Text>
         <Text style={s.intro}>
@@ -278,11 +323,41 @@ export default function VisibilityScreen() {
           )}
         </View>
 
-        {/* ── Hidden accounts ── */}
-        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Hidden accounts</Text>
+        {/* ── Acting member (individual privacy on shared accounts) ── */}
+        {memberNames.length > 1 && (
+          <>
+            <Text style={[s.sectionTitle, { marginTop: 10 }]}>Who's managing privacy?</Text>
+            <Text style={s.intro}>
+              Shared accounts have multiple holders. Choose who you are so blocks,
+              restrictions and reports you make are attributed to you.
+            </Text>
+            <View style={s.memberRow}>
+              {memberNames.map((n) => {
+                const sel = n === activeMember;
+                return (
+                  <TouchableOpacity
+                    key={n}
+                    style={[s.memberChip, sel && s.memberChipActive]}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setActiveMemberState(n);
+                      setActiveMember(n);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[s.memberChipText, sel && { color: "#fff" }]}>{n}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </>
+        )}
+
+        {/* ── Restricted accounts ── */}
+        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Restricted accounts</Text>
         <Text style={s.intro}>
-          Accounts you've hidden from your story row, posts or feed. They're not
-          notified, and you can unhide them any time.
+          Accounts you've restricted from your story row, posts or feed. They're
+          not notified, and you can unrestrict them any time.
         </Text>
         {HIDE_SECTIONS.map((sec) => {
           const ids = hiddenFrom[sec.scope];
@@ -295,7 +370,7 @@ export default function VisibilityScreen() {
               </View>
               <View style={s.card}>
                 {ids.length === 0 ? (
-                  <Text style={s.emptyText}>No one hidden here</Text>
+                  <Text style={s.emptyText}>No one restricted here</Text>
                 ) : (
                   ids.map((cid, i) => (
                     <View key={cid}>
@@ -303,12 +378,15 @@ export default function VisibilityScreen() {
                       <View style={s.row}>
                         <View style={{ flex: 1 }}>
                           <Text style={s.label}>{coupleName(cid)}</Text>
+                          {attributions[cid] ? (
+                            <Text style={s.attribution}>Restricted by {attributions[cid]}</Text>
+                          ) : null}
                           {!hiddenAll(cid) && (
                             <TouchableOpacity
                               onPress={() => { Haptics.selectionAsync(); hideCoupleFrom(cid, "all"); }}
                               activeOpacity={0.7}
                             >
-                              <Text style={s.hideAllLink}>Hide from all</Text>
+                              <Text style={s.hideAllLink}>Restrict from all</Text>
                             </TouchableOpacity>
                           )}
                         </View>
@@ -317,7 +395,7 @@ export default function VisibilityScreen() {
                           onPress={() => { Haptics.selectionAsync(); unhideCoupleFrom(cid, sec.scope); }}
                           activeOpacity={0.8}
                         >
-                          <Text style={s.smallBtnText}>Unhide</Text>
+                          <Text style={s.smallBtnText}>Unrestrict</Text>
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -344,7 +422,12 @@ export default function VisibilityScreen() {
                   <View style={[s.icon, { backgroundColor: "rgba(217,45,32,0.10)" }]}>
                     <Feather name="slash" size={16} color="#D92D20" />
                   </View>
-                  <Text style={[s.label, { flex: 1 }]}>{coupleName(cid)}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.label}>{coupleName(cid)}</Text>
+                    {attributions[cid] ? (
+                      <Text style={s.attribution}>Blocked by {attributions[cid]}</Text>
+                    ) : null}
+                  </View>
                   <TouchableOpacity
                     style={s.smallBtn}
                     onPress={() => { Haptics.selectionAsync(); unblockCouple(cid); }}
@@ -397,14 +480,22 @@ export default function VisibilityScreen() {
   }
 
   function hiddenAll(cid: string) {
-    return hiddenFrom.story.includes(cid) && hiddenFrom.post.includes(cid) && hiddenFrom.feed.includes(cid);
+    return (
+      hiddenFrom.story.includes(cid) &&
+      hiddenFrom.post.includes(cid) &&
+      hiddenFrom.feed.includes(cid) &&
+      hiddenFrom.discover.includes(cid) &&
+      hiddenFrom.profile.includes(cid)
+    );
   }
 }
 
 const HIDE_SECTIONS = [
-  { scope: "story" as const, icon: "radio", title: "Hidden from story" },
-  { scope: "post" as const, icon: "grid", title: "Hidden from posts" },
-  { scope: "feed" as const, icon: "list", title: "Hidden from feed" },
+  { scope: "story" as const, icon: "radio", title: "Restricted from story" },
+  { scope: "post" as const, icon: "grid", title: "Restricted from posts" },
+  { scope: "feed" as const, icon: "list", title: "Restricted from feed" },
+  { scope: "discover" as const, icon: "compass", title: "Restricted from Discover" },
+  { scope: "profile" as const, icon: "user-x", title: "Entire profile restricted" },
 ];
 
 const s = themed((c) => StyleSheet.create({
@@ -465,4 +556,9 @@ const s = themed((c) => StyleSheet.create({
   },
   smallBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.primary },
   hideAllLink: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.primary, marginTop: 3 },
+  attribution: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
+  memberRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 6 },
+  memberChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+  memberChipActive: { backgroundColor: "#4C29B3", borderColor: "#4C29B3" },
+  memberChipText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.text },
 }));

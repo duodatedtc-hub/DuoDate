@@ -31,6 +31,7 @@ import { captureImage, captureMedia, pickImage, pickMediaMulti } from "@/utils/m
 import { confirmDialog, notify } from "@/utils/dialog";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
 import CaptionComposer, { type ComposerMedia } from "@/components/CaptionComposer";
+import { addStrike, checkUploadAllowed, scanForCopyright } from "@/utils/contentPolicy";
 import StoryCoverSheet from "@/components/StoryCoverSheet";
 import Badge from "@/components/Badge";
 import BadgeDetailModal from "@/components/BadgeDetailModal";
@@ -47,6 +48,7 @@ import {
   togetherMonthYearLabel,
 } from "@/constants/profileDetails";
 import DuoStoryCard from "@/components/DuoStoryCard";
+import MemoryLane, { type MemoryItem } from "@/components/MemoryLane";
 
 
 async function openLink(raw?: string) {
@@ -105,7 +107,7 @@ export default function ProfileScreen() {
     userPosts, removeUserPost, updateUserPostCaption,
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
-    bookings, setMatchingInterests, businessPosts, profileViews,
+    bookings, setMatchingInterests, businessPosts, profileViews, profileViewHistoryEnabled,
   } = useApp();
   const { shareContent } = useShare();
   const router = useRouter();
@@ -122,10 +124,17 @@ export default function ProfileScreen() {
   const [prefsInterests, setPrefsInterests] = useState<string[]>([]);
   const [storyReminderVisible, setStoryReminderVisible] = useState(false);
   const [coverSheetOpen, setCoverSheetOpen] = useState(false);
-  // Instagram-style swipeable sections below the fixed header area.
-  const [sectionTab, setSectionTab] = useState<"profile" | "posts">("profile");
+  // Instagram-style swipeable sections below the fixed header area. The set of
+  // tabs is dynamic — extra tabs appear for business/creator accounts, and a
+  // Memory Lane tab shows for everyone. See `sectionTabs` (built after profile
+  // is confirmed non-null below).
+  type SectionTabKey = "profile" | "posts" | "business" | "creator" | "memories";
+  const [sectionTab, setSectionTab] = useState<SectionTabKey>("profile");
   const sectionTabRef = useRef(sectionTab);
   sectionTabRef.current = sectionTab;
+  // Ordered list of active tab keys — kept in a ref so the once-created
+  // PanResponder callbacks always read the current set.
+  const sectionKeysRef = useRef<SectionTabKey[]>(["profile", "posts"]);
   const sectionWidthRef = useRef(Dimensions.get("window").width);
   useEffect(() => {
     const sub = Dimensions.addEventListener("change", ({ window }) => {
@@ -137,8 +146,11 @@ export default function ProfileScreen() {
   const sectionAnimating = useRef(false);
   const USE_NATIVE = Platform.OS !== "web";
   // Slide the current section out, swap content, then slide the new one in.
-  const finishSwipe = (tab: "profile" | "posts", dir: 1 | -1) => {
+  // `dir` is +1 when moving to a later tab (content enters from the right),
+  // -1 when moving to an earlier tab.
+  const finishSwipe = (tab: SectionTabKey, dir: 1 | -1) => {
     if (sectionAnimating.current || sectionTabRef.current === tab) return;
+    if (!sectionKeysRef.current.includes(tab)) return;
     sectionAnimating.current = true;
     Haptics.selectionAsync();
     const w = sectionWidthRef.current;
@@ -164,8 +176,13 @@ export default function ProfileScreen() {
       });
     });
   };
-  const switchSection = (tab: "profile" | "posts") => {
-    finishSwipe(tab, tab === "posts" ? 1 : -1);
+  // Jump to a tab from the tab bar — direction derived from its position.
+  const switchSection = (tab: SectionTabKey) => {
+    const keys = sectionKeysRef.current;
+    const from = keys.indexOf(sectionTabRef.current);
+    const to = keys.indexOf(tab);
+    if (to === -1 || to === from) return;
+    finishSwipe(tab, to > from ? 1 : -1);
   };
   // Only claim clearly-horizontal drags so vertical scrolling and taps keep working.
   const sectionPan = useRef(
@@ -175,14 +192,16 @@ export default function ProfileScreen() {
         Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderMove: (_e, g) => {
         // Follow the finger; rubber-band when dragging toward a side with no page.
-        const t = sectionTabRef.current;
-        const noPage = (t === "profile" && g.dx > 0) || (t === "posts" && g.dx < 0);
+        const keys = sectionKeysRef.current;
+        const idx = keys.indexOf(sectionTabRef.current);
+        const noPage = (idx <= 0 && g.dx > 0) || (idx >= keys.length - 1 && g.dx < 0);
         slideX.setValue(noPage ? g.dx / 4 : g.dx);
       },
       onPanResponderRelease: (_e, g) => {
-        const t = sectionTabRef.current;
-        if (g.dx <= -40 && t === "profile") finishSwipe("posts", 1);
-        else if (g.dx >= 40 && t === "posts") finishSwipe("profile", -1);
+        const keys = sectionKeysRef.current;
+        const idx = keys.indexOf(sectionTabRef.current);
+        if (g.dx <= -40 && idx < keys.length - 1) finishSwipe(keys[idx + 1], 1);
+        else if (g.dx >= 40 && idx > 0) finishSwipe(keys[idx - 1], -1);
         else
           Animated.spring(slideX, {
             toValue: 0,
@@ -294,6 +313,59 @@ export default function ProfileScreen() {
 
   // Business ads the owner chose to feature in their own profile section.
   const profileAds = businessPosts.filter((p) => p.businessId === "me" && p.onProfile);
+
+  // ── Dynamic section tabs ─────────────────────────────────────────────
+  const isBusiness = profile.accountType === "business";
+  const isCreator = profile.creator?.status === "approved";
+  // Own business posts (for the Business Posts tab).
+  const myBusinessPosts = businessPosts.filter((p) => p.businessId === "me");
+  // Creator posts live in userPosts — rendered on their own grid tab.
+  const creatorGridItems = userPosts.map((p) => ({
+    key: p.id,
+    source: { uri: p.media.uri },
+    video: p.media.kind === "video",
+    caption: p.caption || undefined,
+    trimStart: p.media.trimStart,
+    trimEnd: p.media.trimEnd,
+    removeId: p.id,
+  }));
+
+  // Memory Lane: every own photo & video (userPosts media items + gallery
+  // photos), flattened, with captions where available.
+  const memoryItems: MemoryItem[] = [
+    ...userPosts.flatMap((p) => {
+      const items = p.mediaItems?.length ? p.mediaItems : [p.media];
+      return items.map((m, mi) => ({
+        key: `${p.id}-${mi}`,
+        uri: m.uri,
+        kind: m.kind,
+        caption: p.caption || undefined,
+        trimStart: m.trimStart,
+        trimEnd: m.trimEnd,
+      }));
+    }),
+    ...photos.map((uri) => ({
+      key: `photo-${uri}`,
+      uri,
+      kind: (isVideoUri(uri) ? "video" : "image") as "image" | "video",
+      caption: photoCaptions[uri] || undefined,
+      trimStart: photoTrims[uri]?.start,
+      trimEnd: photoTrims[uri]?.end,
+    })),
+  ];
+
+  const sectionKeys: SectionTabKey[] = [
+    "profile",
+    "posts",
+    ...(isBusiness ? (["business"] as const) : []),
+    ...(isCreator ? (["creator"] as const) : []),
+    "memories",
+  ];
+  sectionKeysRef.current = sectionKeys;
+  // If the active tab disappeared (e.g. account type changed), fall back to
+  // Profile for this render; the ref keeps swipe math consistent.
+  const activeTab: SectionTabKey = sectionKeys.includes(sectionTab) ? sectionTab : "profile";
+  sectionTabRef.current = activeTab;
 
   // Follower couples (only revealed to Premium; free users see a gated count).
   const followerCouples = followerIds
@@ -421,9 +493,25 @@ export default function ProfileScreen() {
   }
 
   // Publish the picked media (with an optional caption) to the profile grid.
-  function publishPickedMedia(caption: string, items: ComposerMedia[]) {
+  async function publishPickedMedia(caption: string, items: ComposerMedia[]) {
     if (captionTarget?.mode !== "add") return;
+    // Central strike-ladder guard (see Moderation Centre).
+    const guard = await checkUploadAllowed();
+    if (!guard.allowed) {
+      notify("Upload restricted", guard.reason);
+      return;
+    }
     const cap = caption.trim();
+    // Simulated copyright scan on the caption (see Content Policy).
+    const scan = scanForCopyright(cap);
+    if (scan.flagged) {
+      addStrike(`Profile upload flagged for copyright ("${scan.term}")`);
+      notify(
+        "Upload blocked",
+        "This looks like copyrighted media you may not have rights to share. A strike has been recorded — see the Moderation Centre in Settings.",
+      );
+      return;
+    }
     items.forEach((m) =>
       addPhoto(
         m.uri,
@@ -930,43 +1018,58 @@ export default function ProfileScreen() {
           onFollowers={handleViewFollowers}
           onFollowing={handleViewFollowing}
         />
-        <View style={s.metaLinks}>
-          <TouchableOpacity
-            style={s.metaLink}
-            onPress={() => {
-              Haptics.selectionAsync();
-              router.push("/profile-views" as any);
-            }}
-            activeOpacity={0.7}
-          >
-            {!isPremium && <Feather name="lock" size={10} color="#4C29B3" />}
-            <Text style={s.metaLinkText}>Who viewed your profile</Text>
-          </TouchableOpacity>
-        </View>
+        {profileViewHistoryEnabled && (
+          <View style={s.metaLinks}>
+            <TouchableOpacity
+              style={s.metaLink}
+              onPress={() => {
+                Haptics.selectionAsync();
+                router.push("/profile-views" as any);
+              }}
+              activeOpacity={0.7}
+            >
+              {!isPremium && <Feather name="lock" size={10} color="#4C29B3" />}
+              <Text style={s.metaLinkText}>Who viewed your profile</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
       {/* ─────────── SECTION TABS (Instagram-style, swipeable) ─────────── */}
-      <View style={s.sectionTabs}>
-        <TouchableOpacity
-          style={[s.sectionTab, sectionTab === "profile" && s.sectionTabActive]}
-          onPress={() => switchSection("profile")}
-          activeOpacity={0.7}
-        >
-          <Feather name="user" size={16} color={sectionTab === "profile" ? "#4C29B3" : activeColors().mutedForeground} />
-          <Text style={[s.sectionTabText, sectionTab === "profile" && s.sectionTabTextActive]}>Profile</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[s.sectionTab, sectionTab === "posts" && s.sectionTabActive]}
-          onPress={() => switchSection("posts")}
-          activeOpacity={0.7}
-        >
-          <Feather name="grid" size={16} color={sectionTab === "posts" ? "#4C29B3" : activeColors().mutedForeground} />
-          <Text style={[s.sectionTabText, sectionTab === "posts" && s.sectionTabTextActive]}>Posts</Text>
-        </TouchableOpacity>
-      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={s.sectionTabs}
+        contentContainerStyle={sectionKeys.length <= 3 ? s.sectionTabsFill : s.sectionTabsScroll}
+      >
+        {sectionKeys.map((key) => {
+          const meta: Record<SectionTabKey, { icon: any; label: string }> = {
+            profile: { icon: "user", label: "Profile" },
+            posts: { icon: "grid", label: "Posts" },
+            business: { icon: "briefcase", label: "Business Posts" },
+            creator: { icon: "video", label: "Creator Posts" },
+            memories: { icon: "book-open", label: "Memory Lane" },
+          };
+          const on = activeTab === key;
+          return (
+            <TouchableOpacity
+              key={key}
+              style={[
+                sectionKeys.length <= 3 ? s.sectionTab : s.sectionTabScroll,
+                on && s.sectionTabActive,
+              ]}
+              onPress={() => switchSection(key)}
+              activeOpacity={0.7}
+            >
+              <Feather name={meta[key].icon} size={16} color={on ? "#4C29B3" : activeColors().mutedForeground} />
+              <Text style={[s.sectionTabText, on && s.sectionTabTextActive]}>{meta[key].label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
 
       <Animated.View {...sectionPan.panHandlers} style={{ transform: [{ translateX: slideX }] }}>
-      {sectionTab === "profile" ? (
+      {activeTab === "profile" ? (
       <>
       {/* ─────────── BADGES LINE ─────────── */}
       {earnedBadgeIds.length > 0 && (
@@ -1286,7 +1389,7 @@ export default function ProfileScreen() {
 
       </View>
       </>
-      ) : (
+      ) : activeTab === "posts" ? (
       <>
       {/* ─────────── MEDIA GRID (Instagram-style) ─────────── */}
       <View style={s.gridHeader}>
@@ -1347,6 +1450,92 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
       )}
+      </>
+      ) : activeTab === "business" ? (
+      <>
+      {/* ─────────── BUSINESS POSTS ─────────── */}
+      {myBusinessPosts.length === 0 ? (
+        <TouchableOpacity
+          style={s.mediaEmpty}
+          onPress={() => { Haptics.selectionAsync(); router.push("/business-hub" as any); }}
+          activeOpacity={0.85}
+        >
+          <View style={s.mediaEmptyIcon}>
+            <Feather name="briefcase" size={26} color="#4C29B3" />
+          </View>
+          <Text style={s.mediaEmptyTitle}>No business posts yet</Text>
+          <Text style={s.mediaEmptySub}>Create posts, offers and showcases from your Business Hub.</Text>
+        </TouchableOpacity>
+      ) : (
+        <View style={s.bizPostList}>
+          {myBusinessPosts.map((post) => {
+            const cover = post.image ?? post.mediaItems?.find((m) => m.kind === "image")?.uri;
+            return (
+              <TouchableOpacity
+                key={post.id}
+                style={s.bizPostCard}
+                activeOpacity={0.85}
+                onPress={() => { Haptics.selectionAsync(); router.push("/business/feed" as any); }}
+              >
+                {cover ? (
+                  <Image source={{ uri: cover }} style={s.bizPostImage} />
+                ) : (
+                  <View style={[s.bizPostImage, s.bizPostImageEmpty]}>
+                    <Feather name="briefcase" size={20} color="#4C29B3" />
+                  </View>
+                )}
+                <View style={s.bizPostBody}>
+                  <Text style={s.bizPostType}>{post.type.toUpperCase()}</Text>
+                  <Text style={s.bizPostTitle} numberOfLines={1}>{post.title}</Text>
+                  <Text style={s.bizPostText} numberOfLines={2}>{post.body}</Text>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
+      </>
+      ) : activeTab === "creator" ? (
+      <>
+      {/* ─────────── CREATOR POSTS (grid, userPosts only) ─────────── */}
+      {creatorGridItems.length === 0 ? (
+        <TouchableOpacity
+          style={s.mediaEmpty}
+          onPress={() => { Haptics.selectionAsync(); router.push("/creator-hub" as any); }}
+          activeOpacity={0.85}
+        >
+          <View style={s.mediaEmptyIcon}>
+            <Feather name="video" size={26} color="#4C29B3" />
+          </View>
+          <Text style={s.mediaEmptyTitle}>No creator posts yet</Text>
+          <Text style={s.mediaEmptySub}>Share content from your Creator Hub to build your grid.</Text>
+        </TouchableOpacity>
+      ) : (
+        <View style={s.mediaGrid}>
+          {creatorGridItems.map((item, i) => (
+            <TouchableOpacity
+              key={item.key + i}
+              style={s.mediaSlot}
+              onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption, trimStart: item.trimStart, trimEnd: item.trimEnd })}
+              onLongPress={() => handleLongPressGridItem({ type: "post", removeId: item.removeId, source: item.source, video: item.video, caption: item.caption })}
+              delayLongPress={400}
+              activeOpacity={0.85}
+            >
+              <Image source={item.source} style={s.mediaImage} />
+              {item.video && (
+                <View style={s.videoOverlay}>
+                  <View style={s.playBtn}><Feather name="play" size={12} color="#fff" /></View>
+                </View>
+              )}
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+      </>
+      ) : (
+      <>
+      {/* ─────────── MEMORY LANE (scrapbook collage + gallery) ─────────── */}
+      <MemoryLane items={memoryItems} />
       </>
       )}
       </Animated.View>
@@ -1433,6 +1622,7 @@ export default function ProfileScreen() {
         onSave={(cap, items) => (captionTarget?.mode === "add" ? publishPickedMedia(cap, items) : saveCaptionEdit(cap))}
         onCancel={() => setCaptionTarget(null)}
         allowTrim={captionTarget?.mode === "add"}
+        requireOwnership={captionTarget?.mode === "add"}
       />
 
       <StoryCoverSheet
@@ -1821,13 +2011,15 @@ const s = themed((c) => StyleSheet.create({
   },
   secondaryBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: activeColors().text },
 
-  // ── Section tabs (Instagram-style Profile | Posts) ──
+  // ── Section tabs (Instagram-style, dynamic; scrolls when >3 tabs) ──
   sectionTabs: {
-    flexDirection: "row",
     marginTop: 20,
     borderBottomWidth: 1,
     borderBottomColor: c.border,
+    flexGrow: 0,
   },
+  sectionTabsFill: { flexDirection: "row", flexGrow: 1 },
+  sectionTabsScroll: { flexDirection: "row", paddingHorizontal: 8 },
   sectionTab: {
     flex: 1,
     flexDirection: "row",
@@ -1835,6 +2027,17 @@ const s = themed((c) => StyleSheet.create({
     justifyContent: "center",
     gap: 7,
     paddingVertical: 12,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+    marginBottom: -1,
+  },
+  sectionTabScroll: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
     marginBottom: -1,
@@ -1866,6 +2069,23 @@ const s = themed((c) => StyleSheet.create({
     backgroundColor: c.card, alignItems: "center", justifyContent: "center", gap: 4,
   },
   mediaAddText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: c.text },
+
+  // ── Business posts list ──
+  bizPostList: { paddingHorizontal: 16, paddingTop: 14, gap: 12 },
+  bizPostCard: {
+    flexDirection: "row",
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: 14,
+    backgroundColor: c.card,
+    overflow: "hidden",
+  },
+  bizPostImage: { width: 92, height: 92, resizeMode: "cover", backgroundColor: c.muted },
+  bizPostImageEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: "rgba(76,41,179,0.08)" },
+  bizPostBody: { flex: 1, paddingHorizontal: 12, paddingVertical: 10, justifyContent: "center", gap: 3 },
+  bizPostType: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#4C29B3", letterSpacing: 0.5 },
+  bizPostTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
+  bizPostText: { fontSize: 12, lineHeight: 17, fontFamily: "Inter_400Regular", color: c.mutedForeground },
   mediaEmpty: {
     alignItems: "center",
     justifyContent: "center",

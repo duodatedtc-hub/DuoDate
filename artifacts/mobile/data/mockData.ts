@@ -44,7 +44,7 @@ export interface Couple {
   /** Weekly availability slots (e.g. "Sunday Brunch") shown to visitors. */
   availability?: string[];
   /** Business accounts: public details + external links (registration number is never shown). */
-  business?: { name?: string; industry?: string; description?: string; links?: BusinessLink[]; logo?: string };
+  business?: { name?: string; industry?: string; description?: string; links?: BusinessLink[]; logo?: string; email?: string; phone?: string };
   /** Verified Creator: shows the Creator Badge + category labels on the public profile. */
   creator?: { categories: string[]; description?: string; links?: BusinessLink[] };
 }
@@ -491,13 +491,34 @@ export const INITIAL_CONVERSATIONS: Record<string, MessageItem[]> = {
   ],
 };
 
+// Popular interests are listed first — pickers show these by default and
+// reveal the rest behind a "Show more" toggle (INTERESTS_PREVIEW_COUNT).
 export const ALL_INTERESTS = [
   "Art", "Board Games", "Brunch", "Business", "Cocktails",
   "Coffee", "Cooking", "Cycling", "Dogs", "Film",
   "Fitness", "Food", "Hiking", "Markets", "Music",
   "Nightlife", "Photography", "Pubs", "Reading", "Running",
   "Tech", "Theatre", "Travel", "Wellness", "Wine", "Yoga",
+  // Extended interests (behind "Show more")
+  "Antiques", "Archery", "Astronomy", "Baking", "Ballet",
+  "Basketball", "Beach Days", "Bird Watching", "Bouldering", "Bowling",
+  "Camping", "Ceramics", "Chess", "Climbing", "Comedy",
+  "Crafts", "Cricket", "Dancing", "Darts", "DIY",
+  "Escape Rooms", "Fashion", "Festivals", "Fishing", "Football",
+  "Foraging", "Gaming", "Gardening", "Golf", "Gigs",
+  "History", "Home Decor", "Horse Riding", "Ice Skating", "Interior Design",
+  "Karaoke", "Kayaking", "Knitting", "Languages", "Live Music",
+  "Meditation", "Motorsport", "Museums", "Netball", "Padel",
+  "Paddleboarding", "Painting", "Picnics", "Pilates", "Podcasts",
+  "Poetry", "Pottery", "Quizzes", "Road Trips", "Rock Climbing",
+  "Rugby", "Sailing", "Skiing", "Snowboarding", "Spa Days",
+  "Squash", "Stand-up", "Street Food", "Surfing", "Swimming",
+  "Tennis", "Thrifting", "Vegan Food", "Vintage", "Volunteering",
+  "Walking", "Watersports", "Wild Swimming", "Woodwork", "Writing",
 ];
+
+/** How many interests pickers show before the "Show more" toggle. */
+export const INTERESTS_PREVIEW_COUNT = 26;
 
 export const VIBES = [
   { label: "Adventure Seekers", icon: "map" },

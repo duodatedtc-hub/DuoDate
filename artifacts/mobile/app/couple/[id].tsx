@@ -27,6 +27,7 @@ import { useApp, type MyProfile, type HideScope } from "@/context/AppContext";
 import { useShare } from "@/context/ShareContext";
 import type { Couple } from "@/data/mockData";
 import { confirmDialog } from "@/utils/dialog";
+import { getActiveMember, recordAttribution } from "@/utils/memberPrivacy";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
 import VibePickerSheet from "@/components/VibePickerSheet";
 import FollowButton, { FollowCounts } from "@/components/FollowButton";
@@ -151,6 +152,8 @@ function buildSelfCouple(p: MyProfile): Couple {
           description: p.business.description,
           links: p.business.links,
           logo: p.business.logo,
+          email: p.business.email,
+          phone: p.business.phone,
         }
       : undefined,
     creator:
@@ -259,6 +262,9 @@ export default function CoupleDetailScreen() {
     "Inappropriate Content (Sexual)",
     "Harassment or Bullying",
     "Violent Behaviour",
+    "Copyright Infringement",
+    "Stolen Content",
+    "Impersonation",
     "Fake Account",
     "Spam",
     "Scam or Fraud",
@@ -343,6 +349,28 @@ export default function CoupleDetailScreen() {
     return (
       <View style={[s.container, { padding: 24 }]}>
         <Text style={{ color: activeColors().text }}>Couple not found.</Text>
+      </View>
+    );
+  }
+
+  // Entire profile restricted — do not render their profile to this user.
+  if (!isSelf && hiddenFrom.profile.includes(id ?? "")) {
+    return (
+      <View style={[s.container, { padding: 24, alignItems: "center", justifyContent: "center", gap: 12 }]}>
+        <Feather name="user-x" size={30} color={activeColors().mutedForeground} />
+        <Text style={{ color: activeColors().text, fontFamily: "Inter_600SemiBold", fontSize: 16 }}>
+          Profile restricted
+        </Text>
+        <Text style={{ color: activeColors().mutedForeground, fontFamily: "Inter_400Regular", fontSize: 13, textAlign: "center", lineHeight: 19 }}>
+          You've restricted this account's entire profile. Manage restricted accounts in Settings → Visibility.
+        </Text>
+        <TouchableOpacity
+          onPress={() => { Haptics.selectionAsync(); unhideCoupleFrom(id ?? "", "profile"); }}
+          activeOpacity={0.8}
+          style={{ marginTop: 6, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: "#4C29B3" }}
+        >
+          <Text style={{ color: "#4C29B3", fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Unrestrict</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -442,6 +470,7 @@ export default function CoupleDetailScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     // Reporting logs a moderation report, then blocks the duo so they no longer surface.
     reportCouple(id ?? "", reportReason, reportDescription);
+    attributePrivacyAction();
     setReportDone(true);
     reportTimer.current = setTimeout(() => {
       setReportVisible(false);
@@ -452,6 +481,15 @@ export default function CoupleDetailScreen() {
     }, 1600);
   }
 
+  // Attribute privacy actions (block/restrict/report) to the acting member of
+  // this shared account — see Settings → Visibility → "Who's managing privacy?".
+  function attributePrivacyAction() {
+    const fallback = profile?.name1?.trim() || "";
+    getActiveMember(fallback).then((member) => {
+      if (member && id) recordAttribution(id, member);
+    });
+  }
+
   function handleBlock() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     confirmDialog({
@@ -459,7 +497,7 @@ export default function CoupleDetailScreen() {
       message: `Block ${couple!.names[0]} & ${couple!.names[1]}? They won't be able to reach you and you'll stop seeing them.`,
       confirmText: "Block",
       destructive: true,
-      onConfirm: () => { blockCouple(id ?? ""); router.back(); },
+      onConfirm: () => { blockCouple(id ?? ""); attributePrivacyAction(); router.back(); },
     });
   }
 
@@ -886,6 +924,18 @@ export default function CoupleDetailScreen() {
                     <Text style={s.detailValue}>{couple.business.industry}</Text>
                   </View>
                 ) : null}
+                {couple.business?.email ? (
+                  <View style={s.detailRow}>
+                    <Text style={s.detailLabel}>Email</Text>
+                    <Text style={s.detailValue}>{couple.business.email}</Text>
+                  </View>
+                ) : null}
+                {couple.business?.phone ? (
+                  <View style={s.detailRow}>
+                    <Text style={s.detailLabel}>Phone</Text>
+                    <Text style={s.detailValue}>{couple.business.phone}</Text>
+                  </View>
+                ) : null}
               </View>
               {couple.business?.description ? (
                 <Text style={[s.cardBody, { marginTop: 12 }]}>{couple.business.description}</Text>
@@ -1271,13 +1321,13 @@ export default function CoupleDetailScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* ── Hide modal ── */}
+      {/* ── Restrict modal ── */}
       <Modal visible={hideVisible} transparent animationType="slide">
         <View style={s.modalOverlay}>
           <TouchableOpacity style={s.modalBackdrop} onPress={() => setHideVisible(false)} />
           <View style={[s.reportSheet, { paddingBottom: insets.bottom + 16 }]}>
             <View style={s.sheetHandle} />
-            <Text style={s.sheetTitle}>Hide {couple.names[0]} & {couple.names[1]}</Text>
+            <Text style={s.sheetTitle}>Restrict {couple.names[0]} & {couple.names[1]}</Text>
             <Text style={s.sheetSub}>
               Choose what you'd rather not see from them. They won't be notified, and you
               can undo this any time in Settings → Visibility.
@@ -1286,9 +1336,11 @@ export default function CoupleDetailScreen() {
             <View style={s.hideList}>
               {(
                 [
-                  { scope: "story" as HideScope, icon: "radio", label: "Hide their story", sub: "Their story ring disappears from your feed" },
-                  { scope: "post" as HideScope, icon: "grid", label: "Hide their posts", sub: "Their posts stop appearing in your feed" },
-                  { scope: "feed" as HideScope, icon: "list", label: "Hide from your feed", sub: "All their feed content is hidden" },
+                  { scope: "story" as HideScope, icon: "radio", label: "Restrict their story", sub: "Their story ring disappears from your feed" },
+                  { scope: "post" as HideScope, icon: "grid", label: "Restrict their posts", sub: "Their posts stop appearing in your feed" },
+                  { scope: "feed" as HideScope, icon: "list", label: "Restrict from your feed", sub: "All their feed content is hidden" },
+                  { scope: "discover" as HideScope, icon: "compass", label: "Restrict from Discover", sub: "They no longer appear in your Discover deck" },
+                  { scope: "profile" as HideScope, icon: "user-x", label: "Restrict their entire profile", sub: "Their profile is hidden from you everywhere" },
                 ]
               ).map((opt) => {
                 const on = hiddenFrom[opt.scope].includes(id ?? "");
@@ -1299,7 +1351,7 @@ export default function CoupleDetailScreen() {
                     onPress={() => {
                       Haptics.selectionAsync();
                       if (on) unhideCoupleFrom(id ?? "", opt.scope);
-                      else hideCoupleFrom(id ?? "", opt.scope);
+                      else { hideCoupleFrom(id ?? "", opt.scope); attributePrivacyAction(); }
                     }}
                     activeOpacity={0.8}
                   >
@@ -1318,14 +1370,14 @@ export default function CoupleDetailScreen() {
               })}
             </View>
 
-            {(["story", "post", "feed"] as HideScope[]).every((sc) => hiddenFrom[sc].includes(id ?? "")) ? (
+            {(["story", "post", "feed", "discover", "profile"] as HideScope[]).every((sc) => hiddenFrom[sc].includes(id ?? "")) ? (
               <TouchableOpacity
                 style={s.hideAllBtnOutline}
                 onPress={() => { Haptics.selectionAsync(); unhideCoupleFrom(id ?? "", "all"); }}
                 activeOpacity={0.85}
               >
                 <Feather name="eye" size={16} color="#4C29B3" />
-                <Text style={s.hideAllBtnOutlineText}>Unhide everywhere</Text>
+                <Text style={s.hideAllBtnOutlineText}>Unrestrict everywhere</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
@@ -1333,11 +1385,12 @@ export default function CoupleDetailScreen() {
                 onPress={() => {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                   hideCoupleFrom(id ?? "", "all");
+                  attributePrivacyAction();
                 }}
                 activeOpacity={0.85}
               >
                 <Feather name="eye-off" size={16} color="#fff" />
-                <Text style={s.hideAllBtnText}>Hide from all</Text>
+                <Text style={s.hideAllBtnText}>Restrict from all</Text>
               </TouchableOpacity>
             )}
           </View>

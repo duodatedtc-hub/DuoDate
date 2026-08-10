@@ -43,6 +43,7 @@ export default function UpgradeToGroupScreen() {
   const [groupName, setGroupName] = useState(existingName);
   const [members, setMembers] = useState<NewMember[]>([blankMember()]);
   const [submitting, setSubmitting] = useState(false);
+  const [shownPw, setShownPw] = useState<Record<string, boolean>>({});
 
   const isDuo = profile?.accountType === "friends";
 
@@ -286,14 +287,24 @@ export default function UpgradeToGroupScreen() {
                   autoCapitalize="none"
                   keyboardType="email-address"
                 />
-                <TextInput
-                  style={[s.input, s.inputSpaced]}
-                  placeholder="Password"
-                  placeholderTextColor={activeColors().mutedForeground}
-                  value={m.password}
-                  onChangeText={(t) => setMember(m.key, { password: t })}
-                  secureTextEntry
-                />
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <TextInput
+                    style={[s.input, s.inputSpaced, { flex: 1 }]}
+                    placeholder="Password"
+                    placeholderTextColor={activeColors().mutedForeground}
+                    value={m.password}
+                    onChangeText={(t) => setMember(m.key, { password: t })}
+                    secureTextEntry={!shownPw[m.key]}
+                  />
+                  <TouchableOpacity
+                    style={{ position: "absolute", right: 12, top: 0, bottom: 0, justifyContent: "center" }}
+                    onPress={() => setShownPw((p) => ({ ...p, [m.key]: !p[m.key] }))}
+                    hitSlop={8}
+                    accessibilityLabel={shownPw[m.key] ? "Hide password" : "Show password"}
+                  >
+                    <Feather name={shownPw[m.key] ? "eye-off" : "eye"} size={17} color={activeColors().mutedForeground} />
+                  </TouchableOpacity>
+                </View>
                 <TouchableOpacity
                   style={[s.verifyRow, m.idVerified && s.verifyRowDone]}
                   activeOpacity={0.85}

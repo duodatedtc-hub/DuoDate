@@ -22,7 +22,7 @@ import { useApp } from "@/context/AppContext";
 import type { AccountType } from "@/context/AppContext";
 import { useAuth } from "@/context/LocalAuthContext";
 import { LINK_PLATFORMS, linkMeta, type BusinessLink, type BusinessLinkType } from "@/constants/businessLinks";
-import { ALL_INTERESTS, VIBES } from "@/data/mockData";
+import { ALL_INTERESTS, INTERESTS_PREVIEW_COUNT, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 import { isValidPassword, passwordIssue, suggestPasswordVariations, PASSWORD_RULE_TEXT } from "@/utils/auth";
 import { persistMedia } from "@/utils/media";
@@ -1832,8 +1832,27 @@ function StepInterests({ colors, accountType, selected, onToggle }: {
         Select at least 3 things you love{" "}
         {accountType === "group" ? "as a group" : accountType === "friends" ? "doing together" : "as a couple"}.
       </Text>
+      <ExpandableInterestGrid selected={selected} onToggle={onToggle} />
+    </View>
+  );
+}
+
+/** Interests chip grid showing the popular set first, with a Show more toggle. */
+function ExpandableInterestGrid({ selected, onToggle }: {
+  selected: string[];
+  onToggle: (i: string) => void;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll
+    ? ALL_INTERESTS
+    : [
+        ...ALL_INTERESTS.slice(0, INTERESTS_PREVIEW_COUNT),
+        ...selected.filter((i) => !ALL_INTERESTS.slice(0, INTERESTS_PREVIEW_COUNT).includes(i)),
+      ];
+  return (
+    <>
       <View style={step.grid}>
-        {ALL_INTERESTS.map((interest) => {
+        {visible.map((interest) => {
           const active = selected.includes(interest);
           return (
             <TouchableOpacity
@@ -1849,7 +1868,13 @@ function StepInterests({ colors, accountType, selected, onToggle }: {
           );
         })}
       </View>
-    </View>
+      <TouchableOpacity onPress={() => setShowAll((v) => !v)} activeOpacity={0.7} style={{ alignSelf: "center", marginTop: 12, flexDirection: "row", alignItems: "center", gap: 5 }}>
+        <Text style={{ fontFamily: "Inter_600SemiBold", fontSize: 13, color: "#4C29B3" }}>
+          {showAll ? "Show less" : `Show more (${ALL_INTERESTS.length - INTERESTS_PREVIEW_COUNT})`}
+        </Text>
+        <Feather name={showAll ? "chevron-up" : "chevron-down"} size={15} color="#4C29B3" />
+      </TouchableOpacity>
+    </>
   );
 }
 
@@ -1866,23 +1891,7 @@ function StepMatchingInterests({ accountType, selected, onToggle }: {
         {accountType === "group" ? "groups" : accountType === "friends" ? "duos" : "couples"}.
         This is optional and helps us match you with the right people.
       </Text>
-      <View style={step.grid}>
-        {ALL_INTERESTS.map((interest) => {
-          const active = selected.includes(interest);
-          return (
-            <TouchableOpacity
-              key={interest}
-              style={[step.chip, active && step.chipActive]}
-              onPress={() => onToggle(interest)}
-              activeOpacity={0.8}
-            >
-              <Text style={[step.chipText, active && step.chipTextActive]}>
-                {interest}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <ExpandableInterestGrid selected={selected} onToggle={onToggle} />
     </View>
   );
 }

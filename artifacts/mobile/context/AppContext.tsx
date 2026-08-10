@@ -427,6 +427,7 @@ const STORAGE_KEYS = {
   NEARBY:        "@duodate:nearbyActivity",
   NEARBY_VISIBILITY: "@duodate:nearbyVisibility",
   MATCHING_ENABLED: "@duodate:matchingEnabled",
+  PROFILE_VIEW_HISTORY: "@duodate:profileViewHistoryEnabled",
   WEEKEND:       "@duodate:weekendAvailability",
   MY_WEEKEND:    "@duodate:myWeekendAvailability",
   WEEKEND_FREE_RECEIVED: "@duodate:weekendFreeReceived",
@@ -479,6 +480,10 @@ export interface BusinessProfile {
   registrationNumber?: string;
   logo?: string;
   verified: boolean;
+  /** Optional public business contact email (separate from login emails). */
+  email?: string;
+  /** Optional public business phone number. */
+  phone?: string;
 }
 
 export type CreatorStatus = "none" | "approved";
@@ -501,15 +506,19 @@ export interface CreatorApplyInput {
   links?: BusinessLink[];
 }
 
-export type HideScope = "story" | "post" | "feed";
+export type HideScope = "story" | "post" | "feed" | "discover" | "profile";
 
 export interface HiddenFrom {
   story: string[];
   post: string[];
   feed: string[];
+  /** Restricted from your Discover deck. */
+  discover: string[];
+  /** Entire profile restricted — hidden from you everywhere. */
+  profile: string[];
 }
 
-const EMPTY_HIDDEN: HiddenFrom = { story: [], post: [], feed: [] };
+const EMPTY_HIDDEN: HiddenFrom = { story: [], post: [], feed: [], discover: [], profile: [] };
 
 export interface FlagReport {
   id: string;
@@ -981,6 +990,13 @@ interface AppContextType {
   setNearbyVisibility: (v: NearbyVisibility) => void;
   matchingEnabled: boolean;
   setMatchingEnabled: (v: boolean) => void;
+  /**
+   * Profile View History. When OFF: the user can't see who viewed their
+   * profile AND their own visits don't show in others' view lists (simulated
+   * frontend-only via this same flag).
+   */
+  profileViewHistoryEnabled: boolean;
+  setProfileViewHistoryEnabled: (v: boolean) => void;
   toggleNearbyLike: (id: string) => void;
   toggleNearbySave: (id: string) => void;
   commentOnNearby: (id: string, text: string) => void;
@@ -1439,6 +1455,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [nearbyActivity, setNearbyActivity] = useState<NearbyActivity[]>(SEED_NEARBY_ACTIVITY);
   const [nearbyVisibility, setNearbyVisibilityState] = useState<NearbyVisibility>("everyone");
   const [matchingEnabled, setMatchingEnabledState] = useState(false);
+  const [profileViewHistoryEnabled, setProfileViewHistoryEnabledState] = useState(true);
   const [weekendAvailability, setWeekendAvailability] = useState<WeekendAvailability[]>(SEED_WEEKEND_AVAILABILITY);
   const [myWeekendAvailability, setMyWeekendAvailability] = useState<WeekendAvailability | null>(null);
   const [weekendFreeReceived, setWeekendFreeReceived] = useState<WeekendFreeSignal[]>(SEED_WEEKEND_FREE_RECEIVED);
@@ -1572,6 +1589,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             story: Array.isArray(parsed?.story) ? parsed.story : [],
             post: Array.isArray(parsed?.post) ? parsed.post : [],
             feed: Array.isArray(parsed?.feed) ? parsed.feed : [],
+            discover: Array.isArray(parsed?.discover) ? parsed.discover : [],
+            profile: Array.isArray(parsed?.profile) ? parsed.profile : [],
           });
         } catch {
           // corrupted — keep defaults
@@ -1676,6 +1695,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (nearbyVisStr) setNearbyVisibilityState(JSON.parse(nearbyVisStr));
       const matchingStr = await AsyncStorage.getItem(STORAGE_KEYS.MATCHING_ENABLED);
       if (matchingStr) setMatchingEnabledState(JSON.parse(matchingStr) === false ? false : true);
+      const pvhStr = await AsyncStorage.getItem(STORAGE_KEYS.PROFILE_VIEW_HISTORY);
+      if (pvhStr) setProfileViewHistoryEnabledState(JSON.parse(pvhStr) === false ? false : true);
       if (weekendStr) {
         // Drop availabilities whose weekend has fully passed.
         const parsed: WeekendAvailability[] = JSON.parse(weekendStr);
@@ -1796,12 +1817,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (me.hasProfile && me.profile) {
         const mp = apiToMyProfile(me.profile);
         setProfile((prev) => {
-          // business.links and storyCovers are frontend-only concepts the API
-          // doesn't persist yet — carry them over from local state so hydration
-          // doesn't wipe them.
+          // business.links/email/phone and storyCovers are frontend-only
+          // concepts the API doesn't persist yet — carry them over from local
+          // state so hydration doesn't wipe them.
           let next: MyProfile =
-            mp.business && prev?.business?.links?.length
-              ? { ...mp, business: { ...mp.business, links: prev.business.links } }
+            mp.business && prev?.business
+              ? {
+                  ...mp,
+                  business: {
+                    ...mp.business,
+                    ...(prev.business.links?.length ? { links: prev.business.links } : {}),
+                    ...(prev.business.email ? { email: prev.business.email } : {}),
+                    ...(prev.business.phone ? { phone: prev.business.phone } : {}),
+                  },
+                }
               : mp;
           if (prev?.storyCovers?.length) {
             next = { ...next, storyCovers: prev.storyCovers };
@@ -3241,6 +3270,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.MATCHING_ENABLED, JSON.stringify(v));
   }
 
+  function setProfileViewHistoryEnabled(v: boolean) {
+    setProfileViewHistoryEnabledState(v);
+    AsyncStorage.setItem(STORAGE_KEYS.PROFILE_VIEW_HISTORY, JSON.stringify(v));
+  }
+
   function toggleNearbyLike(id: string) {
     setNearbyActivity((prev) => {
       const updated = prev.map((a) =>
@@ -4014,7 +4048,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   function hideCoupleFrom(coupleId: string, scope: HideScope | "all") {
     setHiddenFrom((prev) => {
-      const scopes: HideScope[] = scope === "all" ? ["story", "post", "feed"] : [scope];
+      const scopes: HideScope[] = scope === "all" ? ["story", "post", "feed", "discover", "profile"] : [scope];
       const updated: HiddenFrom = { ...prev };
       for (const sc of scopes) {
         if (!updated[sc].includes(coupleId)) updated[sc] = [...updated[sc], coupleId];
@@ -4026,7 +4060,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   function unhideCoupleFrom(coupleId: string, scope: HideScope | "all") {
     setHiddenFrom((prev) => {
-      const scopes: HideScope[] = scope === "all" ? ["story", "post", "feed"] : [scope];
+      const scopes: HideScope[] = scope === "all" ? ["story", "post", "feed", "discover", "profile"] : [scope];
       const updated: HiddenFrom = { ...prev };
       for (const sc of scopes) {
         updated[sc] = updated[sc].filter((id) => id !== coupleId);
@@ -4439,6 +4473,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         nearbyVisibility,
         setNearbyVisibility,
         matchingEnabled,
+        profileViewHistoryEnabled,
+        setProfileViewHistoryEnabled,
         setMatchingEnabled,
         toggleNearbyLike,
         toggleNearbySave,

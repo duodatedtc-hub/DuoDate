@@ -24,7 +24,7 @@ import NotificationPrompt from "@/components/NotificationPrompt";
 import VibePickerSheet from "@/components/VibePickerSheet";
 import { useApp } from "@/context/AppContext";
 import { coupleImage } from "@/data/imageAssets";
-import { ALL_INTERESTS, VIBES, type Couple } from "@/data/mockData";
+import { ALL_INTERESTS, INTERESTS_PREVIEW_COUNT, VIBES, type Couple } from "@/data/mockData";
 import { calcCompatibility, feedScore } from "@/hooks/useCompatibility";
 import { distanceMiles, formatDistance, useLocation } from "@/hooks/useLocation";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -66,6 +66,7 @@ export default function DiscoverScreen() {
     liked,
     passed,
     blocked,
+    hiddenFrom,
     couples,
     likeCouple,
     passCouple,
@@ -128,7 +129,11 @@ export default function DiscoverScreen() {
   const feed = useMemo(() => {
     let list = withDistance.filter(
       (c) =>
-        !liked.includes(c.id) && !passed.includes(c.id) && !blocked.includes(c.id)
+        !liked.includes(c.id) &&
+        !passed.includes(c.id) &&
+        !blocked.includes(c.id) &&
+        !hiddenFrom.discover.includes(c.id) &&
+        !hiddenFrom.profile.includes(c.id)
     );
 
     if (radiusFilter !== null && location.coords) {
@@ -174,6 +179,7 @@ export default function DiscoverScreen() {
     liked,
     passed,
     blocked,
+    hiddenFrom,
     radiusFilter,
     ageFilter,
     location.coords,
@@ -189,10 +195,14 @@ export default function DiscoverScreen() {
       withDistance
         .filter(
           (c) =>
-            !liked.includes(c.id) && !passed.includes(c.id) && !blocked.includes(c.id)
+            !liked.includes(c.id) &&
+            !passed.includes(c.id) &&
+            !blocked.includes(c.id) &&
+            !hiddenFrom.discover.includes(c.id) &&
+            !hiddenFrom.profile.includes(c.id)
         )
         .slice(0, 8),
-    [withDistance, liked, passed, blocked]
+    [withDistance, liked, passed, blocked, hiddenFrom]
   );
 
   const activeFilterCount =
@@ -712,6 +722,7 @@ function Filtersmodal({
   onClearAll: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const [showAllFilterInterests, setShowAllFilterInterests] = useState(false);
 
   function toggle(
     setter: React.Dispatch<React.SetStateAction<string[]>>,
@@ -804,7 +815,13 @@ function Filtersmodal({
             {/* Interests */}
             <Text style={fs.section}>INTERESTS</Text>
             <View style={fs.chipsWrap}>
-              {ALL_INTERESTS.map((i) => (
+              {(showAllFilterInterests
+                ? ALL_INTERESTS
+                : [
+                    ...ALL_INTERESTS.slice(0, INTERESTS_PREVIEW_COUNT),
+                    ...filterInterests.filter((i) => !ALL_INTERESTS.slice(0, INTERESTS_PREVIEW_COUNT).includes(i)),
+                  ]
+              ).map((i) => (
                 <FiltersmodalChip
                   key={i}
                   label={i}
@@ -813,6 +830,16 @@ function Filtersmodal({
                 />
               ))}
             </View>
+            <TouchableOpacity
+              onPress={() => setShowAllFilterInterests((v) => !v)}
+              activeOpacity={0.7}
+              style={{ alignSelf: "center", marginTop: 8, flexDirection: "row", alignItems: "center", gap: 5 }}
+            >
+              <Text style={{ fontFamily: "Inter_600SemiBold", fontSize: 13, color: "#4C29B3" }}>
+                {showAllFilterInterests ? "Show less" : `Show more (${ALL_INTERESTS.length - INTERESTS_PREVIEW_COUNT})`}
+              </Text>
+              <Feather name={showAllFilterInterests ? "chevron-up" : "chevron-down"} size={15} color="#4C29B3" />
+            </TouchableOpacity>
 
             {/* Lifestyle / Vibes */}
             <Text style={fs.section}>LIFESTYLE & VIBES</Text>

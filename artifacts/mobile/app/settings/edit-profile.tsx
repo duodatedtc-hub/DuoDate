@@ -1,4 +1,6 @@
 import { themed, activeColors } from "@/constants/theme";
+import { BUSINESS_OWNERSHIP_CONFIRM_TEXT } from "@/utils/contentPolicy";
+import { confirmDialog } from "@/utils/dialog";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -20,7 +22,7 @@ import {
 } from "react-native";
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
-import { ALL_INTERESTS, VIBES } from "@/data/mockData";
+import { ALL_INTERESTS, INTERESTS_PREVIEW_COUNT, VIBES } from "@/data/mockData";
 import { CAREERS, CAREER_OTHER, CAREER_PREFER_NOT, CAREER_OTHER_MAX } from "@/constants/careers";
 import { isImageUri } from "@/utils/businessUi";
 import { persistMedia } from "@/utils/media";
@@ -123,6 +125,8 @@ export default function EditProfileScreen() {
     Array.from({ length: DUO_QUESTION_COUNT }, (_, i) => profile?.duoAnswers?.[i] ?? ""),
   );
   const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
+  const [showAllInterests, setShowAllInterests] = useState(false);
+  const [showAllMatchingInterests, setShowAllMatchingInterests] = useState(false);
   const [matchingInterests, setMatchingInterests] = useState<string[]>(profile?.matchingInterests ?? []);
   const initialCareers = profile?.careers ?? [];
   const [careerSel, setCareerSel] = useState<string[]>(
@@ -141,6 +145,8 @@ export default function EditProfileScreen() {
   // in state so handleSave persists it unchanged; there is intentionally no setter.
   const [bizRegNumber] = useState(profile?.business?.registrationNumber ?? "");
   const [bizLogo, setBizLogo] = useState<string | null>(profile?.business?.logo ?? null);
+  const [bizEmail, setBizEmail] = useState(profile?.business?.email ?? "");
+  const [bizPhone, setBizPhone] = useState(profile?.business?.phone ?? "");
   const [bizLinks, setBizLinks] = useState<BusinessLink[]>(profile?.business?.links ?? []);
   const [linkType, setLinkType] = useState<BusinessLinkType>("website");
   const [linkUrl, setLinkUrl] = useState("");
@@ -204,8 +210,17 @@ export default function EditProfileScreen() {
       quality: 0.8,
     });
     if (!result.canceled && result.assets[0]?.uri) {
-      setBizLogo(persistMedia(result.assets[0].uri));
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const uri = result.assets[0].uri;
+      // Businesses must confirm ownership/licence of branding (Content Policy).
+      confirmDialog({
+        title: "Confirm ownership",
+        message: BUSINESS_OWNERSHIP_CONFIRM_TEXT + ".",
+        confirmText: "I confirm",
+        onConfirm: () => {
+          setBizLogo(persistMedia(uri));
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        },
+      });
     }
   }
   const isCreator = profile.creator?.status === "approved";
@@ -298,6 +313,8 @@ export default function EditProfileScreen() {
               links: bizLinks.length ? bizLinks : undefined,
               // Keep the legacy single website field in sync with the links list.
               website: bizLinks.find((l) => l.type === "website")?.url || undefined,
+              email: bizEmail.trim() || undefined,
+              phone: bizPhone.trim() || undefined,
             },
           }
         : {}),
@@ -455,6 +472,27 @@ export default function EditProfileScreen() {
                 textAlignVertical="top"
               />
               <Text style={s.aboutCounter}>{bizDescription.length}/200</Text>
+
+              <Text style={s.label}>Business email <Text style={s.labelCount}>(optional)</Text></Text>
+              <TextInput
+                style={s.input}
+                value={bizEmail}
+                onChangeText={setBizEmail}
+                placeholder="hello@yourbusiness.com"
+                placeholderTextColor={activeColors().mutedForeground}
+                autoCapitalize="none"
+                keyboardType="email-address"
+              />
+
+              <Text style={s.label}>Business phone number <Text style={s.labelCount}>(optional)</Text></Text>
+              <TextInput
+                style={s.input}
+                value={bizPhone}
+                onChangeText={setBizPhone}
+                placeholder="+44 20 1234 5678"
+                placeholderTextColor={activeColors().mutedForeground}
+                keyboardType="phone-pad"
+              />
 
               <Text style={s.label}>Registration number</Text>
               <View style={s.readonlyField}>
@@ -741,7 +779,13 @@ export default function EditProfileScreen() {
           <CollapsibleSection title="Interests" subtitle="What you love and what you want to share">
           <Text style={s.label}>Interests <Text style={s.labelCount}>({interests.length})</Text></Text>
           <View style={s.wrap}>
-            {ALL_INTERESTS.map((interest) => {
+            {(showAllInterests
+              ? ALL_INTERESTS
+              : [
+                  ...ALL_INTERESTS.slice(0, INTERESTS_PREVIEW_COUNT),
+                  ...interests.filter((i) => !ALL_INTERESTS.slice(0, INTERESTS_PREVIEW_COUNT).includes(i)),
+                ]
+            ).map((interest) => {
               const sel = interests.includes(interest);
               return (
                 <TouchableOpacity
@@ -755,6 +799,12 @@ export default function EditProfileScreen() {
               );
             })}
           </View>
+          <TouchableOpacity onPress={() => setShowAllInterests((v) => !v)} activeOpacity={0.7} style={s.showMoreBtn}>
+            <Text style={s.showMoreText}>
+              {showAllInterests ? "Show less" : `Show more (${ALL_INTERESTS.length - INTERESTS_PREVIEW_COUNT})`}
+            </Text>
+            <Feather name={showAllInterests ? "chevron-up" : "chevron-down"} size={15} color="#4C29B3" />
+          </TouchableOpacity>
 
           {/* Matching interests */}
           <Text style={s.label}>
@@ -762,7 +812,13 @@ export default function EditProfileScreen() {
           </Text>
           <Text style={s.qaHint}>Interests you most want to share with the couples you meet.</Text>
           <View style={s.wrap}>
-            {ALL_INTERESTS.map((interest) => {
+            {(showAllMatchingInterests
+              ? ALL_INTERESTS
+              : [
+                  ...ALL_INTERESTS.slice(0, INTERESTS_PREVIEW_COUNT),
+                  ...matchingInterests.filter((i) => !ALL_INTERESTS.slice(0, INTERESTS_PREVIEW_COUNT).includes(i)),
+                ]
+            ).map((interest) => {
               const sel = matchingInterests.includes(interest);
               return (
                 <TouchableOpacity
@@ -776,6 +832,12 @@ export default function EditProfileScreen() {
               );
             })}
           </View>
+          <TouchableOpacity onPress={() => setShowAllMatchingInterests((v) => !v)} activeOpacity={0.7} style={s.showMoreBtn}>
+            <Text style={s.showMoreText}>
+              {showAllMatchingInterests ? "Show less" : `Show more (${ALL_INTERESTS.length - INTERESTS_PREVIEW_COUNT})`}
+            </Text>
+            <Feather name={showAllMatchingInterests ? "chevron-up" : "chevron-down"} size={15} color="#4C29B3" />
+          </TouchableOpacity>
 
           </CollapsibleSection>
 
@@ -942,6 +1004,8 @@ const s = themed((c) => StyleSheet.create({
   aboutInput: { minHeight: 110, paddingTop: 13, lineHeight: 21 },
   aboutCounter: { fontSize: 12, fontFamily: "Inter_500Medium", color: c.mutedForeground, alignSelf: "flex-end", marginTop: 6 },
   qaHint: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 4, marginBottom: 4 },
+  showMoreBtn: { alignSelf: "center", marginTop: 10, flexDirection: "row", alignItems: "center", gap: 5 },
+  showMoreText: { fontFamily: "Inter_600SemiBold", fontSize: 13, color: "#4C29B3" },
   qaItem: { marginTop: 12 },
   qaQuestion: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text, marginBottom: 7 },
   logoRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 4 },

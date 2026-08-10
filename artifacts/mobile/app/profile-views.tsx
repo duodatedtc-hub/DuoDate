@@ -31,11 +31,33 @@ export default function ProfileViewsScreen() {
   const router = useRouter();
   const topPad = Platform.OS === "web" ? 18 : insets.top;
 
-  const { profileViews, couples, isPremium, promptUpgrade } = useApp();
+  const { profileViews, couples, isPremium, promptUpgrade, profileViewHistoryEnabled } = useApp();
 
   const views = profileViews
     .map((v) => ({ view: v, couple: couples.find((c) => c.id === v.coupleId) }))
     .filter((x) => x.couple);
+
+  if (!profileViewHistoryEnabled) {
+    return (
+      <View style={[ss.screen, { alignItems: "center", justifyContent: "center", padding: 28, gap: 12 }]}>
+        <Feather name="eye-off" size={30} color={activeColors().mutedForeground} />
+        <Text style={{ fontFamily: "Inter_600SemiBold", fontSize: 16, color: activeColors().text }}>
+          Profile View History is off
+        </Text>
+        <Text style={{ fontFamily: "Inter_400Regular", fontSize: 13, color: activeColors().mutedForeground, textAlign: "center", lineHeight: 19 }}>
+          While it's off you can't see who viewed your profile, and others can't
+          see when you view theirs. Turn it back on in Settings → Visibility.
+        </Text>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          activeOpacity={0.8}
+          style={{ marginTop: 6, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: "#4C29B3" }}
+        >
+          <Text style={{ color: "#4C29B3", fontFamily: "Inter_600SemiBold", fontSize: 14 }}>Back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   function openCouple(cid: string) {
     if (!isPremium) {

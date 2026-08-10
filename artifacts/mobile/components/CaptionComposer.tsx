@@ -3,6 +3,7 @@ import { Feather } from "@expo/vector-icons";
 import { Image } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import VideoTrimSheet from "@/components/VideoTrimSheet";
+import OwnershipCheckRow from "@/components/OwnershipCheckRow";
 import React, { useEffect, useState } from "react";
 import {
   Dimensions,
@@ -48,6 +49,7 @@ export default function CaptionComposer({
   onSave,
   onCancel,
   allowTrim = false,
+  requireOwnership = false,
 }: {
   visible: boolean;
   media: ComposerMedia[];
@@ -59,8 +61,11 @@ export default function CaptionComposer({
   onCancel: () => void;
   /** Show a Trim button on video previews (used when uploading new media). */
   allowTrim?: boolean;
+  /** Require the copyright ownership confirmation before saving (new uploads). */
+  requireOwnership?: boolean;
 }) {
   const [caption, setCaption] = useState(initialCaption);
+  const [ownershipOk, setOwnershipOk] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [items, setItems] = useState<ComposerMedia[]>(media);
   const [trimIndex, setTrimIndex] = useState<number | null>(null);
@@ -72,6 +77,7 @@ export default function CaptionComposer({
       setActiveIndex(0);
       setItems(media);
       setTrimIndex(null);
+      setOwnershipOk(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, initialCaption]);
@@ -97,8 +103,14 @@ export default function CaptionComposer({
               <Text style={styles.cancel}>Cancel</Text>
             </TouchableOpacity>
             <Text style={styles.title}>{title}</Text>
-            <TouchableOpacity onPress={() => onSave(caption, items)} hitSlop={10}>
-              <Text style={styles.save}>{saveLabel}</Text>
+            <TouchableOpacity
+              onPress={() => onSave(caption, items)}
+              hitSlop={10}
+              disabled={requireOwnership && !ownershipOk}
+            >
+              <Text style={[styles.save, requireOwnership && !ownershipOk && { opacity: 0.4 }]}>
+                {saveLabel}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -182,6 +194,10 @@ export default function CaptionComposer({
               <Text style={styles.hint}>
                 This caption will be added to all {count} items.
               </Text>
+            )}
+
+            {requireOwnership && (
+              <OwnershipCheckRow checked={ownershipOk} onToggle={setOwnershipOk} />
             )}
 
             {initialCaption.trim().length > 0 && (

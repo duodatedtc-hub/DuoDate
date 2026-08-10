@@ -29,6 +29,9 @@ import MediaView from "@/components/MediaView";
 import MediaCarousel from "@/components/MediaCarousel";
 import { BIZ, isImageUri, openWebsite, timeAgo } from "@/utils/businessUi";
 import { persistMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
+import OwnershipCheckRow from "@/components/OwnershipCheckRow";
+import { notify } from "@/utils/dialog";
+import { addStrike, BUSINESS_OWNERSHIP_CONFIRM_TEXT, checkUploadAllowed, scanForCopyright } from "@/utils/contentPolicy";
 import {
   COLLAB_TYPES,
   POST_TYPE_LABEL,
@@ -84,6 +87,8 @@ export default function BusinessFeedScreen() {
   const canPost = isVerifiedBusiness;
 
   const [composeOpen, setComposeOpen] = useState(false);
+  // Business uploads require an ownership/licence confirmation (Content Policy).
+  const [ownershipOk, setOwnershipOk] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [postType, setPostType] = useState<BusinessPostType>("update");
   const [title, setTitle] = useState("");
@@ -309,6 +314,7 @@ export default function BusinessFeedScreen() {
 
   function closeCompose() {
     setComposeOpen(false);
+    setOwnershipOk(false);
     resetCompose();
   }
 
@@ -374,6 +380,7 @@ export default function BusinessFeedScreen() {
   }
 
   const canSubmit = (() => {
+    if (!ownershipOk) return false;
     if (!title.trim() || !body.trim()) return false;
     if (postType === "product") return !!productName.trim();
     if (postType === "swap") return !!swapOffering.trim() && !!swapSeeking.trim();
@@ -381,8 +388,25 @@ export default function BusinessFeedScreen() {
     return true;
   })();
 
-  function handleSubmitPost() {
+  async function handleSubmitPost() {
     if (!canSubmit) return;
+    // Central strike-ladder guard (see Moderation Centre).
+    const guard = await checkUploadAllowed();
+    if (!guard.allowed) {
+      notify("Upload restricted", guard.reason);
+      return;
+    }
+    // Simulated copyright scan on business content (see Content Policy).
+    const scan = scanForCopyright(`${title} ${body}`);
+    if (scan.flagged) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      addStrike(`Business post flagged for copyright ("${scan.term}")`);
+      notify(
+        "Upload blocked",
+        "This looks like copyrighted media your business may not have rights to share. A strike has been recorded — see the Moderation Centre in Settings.",
+      );
+      return;
+    }
     if (!canPost) {
       Alert.alert(
         "Premium businesses only",
@@ -1059,6 +1083,11 @@ export default function BusinessFeedScreen() {
                   })}
                 </View>
 
+                <OwnershipCheckRow
+                  checked={ownershipOk}
+                  onToggle={setOwnershipOk}
+                  text={BUSINESS_OWNERSHIP_CONFIRM_TEXT}
+                />
                 <View style={s.composeActions}>
                   <TouchableOpacity style={[s.cancelBtn, { borderColor: "#000000"}]} onPress={closeCompose}>
                     <Text style={[s.cancelBtnText, { color: c.mutedForeground }]}>Cancel</Text>

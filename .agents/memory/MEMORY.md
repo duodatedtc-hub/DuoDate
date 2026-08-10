@@ -66,4 +66,7 @@
 - [Hidden accounts](hidden-accounts.md) — per-scope hide (story/post/feed) vs block; enforce filters on every feed/story surface; managed in Settings→Visibility
 - [Shared content in chats & community→feed](shared-content-chats.md) — SharedContentPreview cards + reactions in both chats; feed interleaves community Qs (biz opt-in); PostViewer needs postIndexByKey
 - [Featured Placements](featured-placements.md) — paid promo campaigns: render-derived metrics w/ pause-freeze clock, merge-on-hydrate, sponsored union pages in paged feeds, fallback CTA routes
+- [Copyright & moderation](copyright-moderation.md) — ownership checkbox on EVERY upload composer, keyword scan → strikes; standings & case statuses are render-derived, never stored
+- [Privacy/GDPR/member controls](privacy-gdpr-member.md) — Privacy & Data hub + consent log, profileViewHistoryEnabled gates view-history both ways, per-member privacy = attribution not enforcement, per-member change-password
+- [Global search & profile tabs](search-profile-tabs.md) — /search (grouped corpus from AppContext), own profile now dynamic tabs incl. Business/Creator Posts + Memory Lane scrapbook (components/MemoryLane)
 - [Premium differentiation](premium-differentiation.md) — real vs vaporware premium gates (now incl. who-viewed/vibes-cap/boost/circle-cap); new Usage counters MUST backfill on hydrate or caps NaN

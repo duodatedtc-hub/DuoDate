@@ -8,6 +8,7 @@ export type BusinessLinkType =
   | "facebook"
   | "twitter"
   | "youtube"
+  | "linktree"
   | "other";
 
 export interface BusinessLink {
@@ -32,6 +33,7 @@ export const LINK_PLATFORMS: LinkPlatform[] = [
   { type: "facebook", label: "Facebook", icon: "facebook", placeholder: "facebook.com/yourbiz" },
   { type: "twitter", label: "X", icon: "twitter", placeholder: "x.com/yourbiz" },
   { type: "youtube", label: "YouTube", icon: "youtube", placeholder: "youtube.com/@yourbiz" },
+  { type: "linktree", label: "Linktree", icon: "link-2", placeholder: "linktr.ee/yourbiz" },
   { type: "other", label: "Other", icon: "link", placeholder: "https://…" },
 ];
 

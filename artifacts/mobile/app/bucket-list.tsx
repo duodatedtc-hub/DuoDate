@@ -1,8 +1,10 @@
 import { themed, activeColors } from "@/constants/theme";
+import { checkUploadAllowed, OWNERSHIP_CONFIRM_TEXT } from "@/utils/contentPolicy";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useMemo, useState } from "react";
 import {
+  Alert,
   Modal,
   Platform,
   ScrollView,
@@ -176,9 +178,28 @@ export default function BucketListScreen() {
     }
   }
 
-  function confirmComplete() {
+  async function confirmComplete() {
     if (!completeItem) return;
     const media = cMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
+    // Sharing completion media to feed/story goes through the same policy
+    // guard + ownership confirmation as every other upload route.
+    if (media.length && (cPost || cStory)) {
+      const guard = await checkUploadAllowed();
+      if (!guard.allowed) {
+        notify("Upload restricted", guard.reason);
+        return;
+      }
+      const confirmed = await new Promise<boolean>((resolve) => {
+        confirmDialog({
+          title: "Before you share",
+          message: OWNERSHIP_CONFIRM_TEXT + ".",
+          confirmText: "I confirm — share",
+          onConfirm: () => resolve(true),
+          onCancel: () => resolve(false),
+        });
+      });
+      if (!confirmed) return;
+    }
     completeBucketItem(completeItem.id, {
       media: media.length ? media : undefined,
       notes: cNotes.trim() || undefined,

@@ -25,6 +25,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
 import MediaEditor from "@/components/MediaEditor";
+import OwnershipCheckRow from "@/components/OwnershipCheckRow";
+import { addStrike, checkUploadAllowed, OWNERSHIP_CONFIRM_TEXT, scanForCopyright } from "@/utils/contentPolicy";
 import MediaCarousel from "@/components/MediaCarousel";
 import PostViewer from "@/components/PostViewer";
 import VideoTrimSheet from "@/components/VideoTrimSheet";
@@ -52,7 +54,7 @@ import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
 import { useColors } from "@/hooks/useColors";
 import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
 import StoryCoverSheet from "@/components/StoryCoverSheet";
-import { confirmDialog } from "@/utils/dialog";
+import { confirmDialog, notify } from "@/utils/dialog";
 
 type FeedItem =
   | { kind: "user"; post: UserPost }
@@ -124,6 +126,8 @@ export default function FeedScreen() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [draftLocation, setDraftLocation] = useState("");
   const [draftCaption, setDraftCaption] = useState("");
+  // Copyright: every upload requires an ownership confirmation (Content Policy).
+  const [draftOwnershipOk, setDraftOwnershipOk] = useState(false);
   const [draftMentions, setDraftMentions] = useState<PostMention[]>([]);
   const [captionSel, setCaptionSel] = useState({ start: 0, end: 0 });
   const [selected, setSelected] = useState<Record<PostDestination, boolean>>({
@@ -205,9 +209,9 @@ export default function FeedScreen() {
   const captionHasHashtag = /(?:^|\s)#[^\s#]+/.test(draftCaption);
 
   // Recommendations can be text-only; every other destination needs media.
-  const canPublish = isRec
+  const canPublish = (isRec
     ? recVenue.trim().length > 0 && recLocation.trim().length > 0 && draftCaption.trim().length > 0
-    : anyMediaDest && draftMedia.length > 0;
+    : anyMediaDest && draftMedia.length > 0) && draftOwnershipOk;
   const publishLabel = isRec
     ? "Share"
     : selectedList.length <= 1
@@ -249,7 +253,8 @@ export default function FeedScreen() {
     (p) =>
       !blocked.includes(p.coupleId) &&
       !hiddenFrom.feed.includes(p.coupleId) &&
-      !hiddenFrom.post.includes(p.coupleId),
+      !hiddenFrom.post.includes(p.coupleId) &&
+      !hiddenFrom.profile.includes(p.coupleId),
   );
   const feedItems: FeedItem[] = [
     ...userPosts.map((post) => ({ kind: "user" as const, post })),
@@ -343,10 +348,23 @@ export default function FeedScreen() {
   // The header camera posts straight to Your Story (not the community feed).
   async function postToStory() {
     if (outOfStories()) return;
+    const guard = await checkUploadAllowed();
+    if (!guard.allowed) {
+      notify("Upload restricted", guard.reason);
+      return;
+    }
     const media = await captureMedia();
     if (media) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      addStorySegment({ uri: media.uri, kind: media.kind });
+      // Direct story posting still requires the copyright ownership confirmation.
+      confirmDialog({
+        title: "Post to Our Story",
+        message: OWNERSHIP_CONFIRM_TEXT + ".",
+        confirmText: "I confirm — post",
+        onConfirm: () => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          addStorySegment({ uri: media.uri, kind: media.kind });
+        },
+      });
     }
   }
 
@@ -375,6 +393,7 @@ export default function FeedScreen() {
   function openStoryComposer(items: PickedMedia[]) {
     setDraftMedia(items);
     setDraftCaption("");
+    setDraftOwnershipOk(false);
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
     setSelected({ story: true, feed: false, profile: false, recommendation: false });
@@ -474,9 +493,16 @@ export default function FeedScreen() {
     setDraftMedia((prev) => prev.filter((_, i) => i !== index));
   }
 
-  function publishPost() {
+  async function publishPost() {
     const dests = (Object.keys(selected) as PostDestination[]).filter((k) => selected[k]);
     if (dests.length === 0) return;
+
+    // Central strike-ladder guard (see Moderation Centre).
+    const guard = await checkUploadAllowed();
+    if (!guard.allowed) {
+      notify("Upload restricted", guard.reason);
+      return;
+    }
 
     const rec = dests.includes("recommendation");
     const media = draftMedia.map((m) => ({
@@ -507,6 +533,19 @@ export default function FeedScreen() {
         Alert.alert("Add a description", "Tell others why you recommend it.");
         return;
       }
+    }
+
+    // Simulated automated copyright detection: block obvious unlicensed-media
+    // captions and record a strike (see Content Policy / Moderation Centre).
+    const scan = scanForCopyright(draftCaption);
+    if (scan.flagged) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      addStrike(`Attempted upload flagged for copyright ("${scan.term}")`);
+      notify(
+        "Upload blocked",
+        "This looks like copyrighted media you may not have rights to share. A strike has been recorded on your account — see the Moderation Centre in Settings.",
+      );
+      return;
     }
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -594,6 +633,7 @@ export default function FeedScreen() {
     setComposerOpen(false);
     setDraftMedia([]);
     setDraftCaption("");
+    setDraftOwnershipOk(false);
     setDraftMentions([]);
     setDraftLocation("");
     setCaptionSel({ start: 0, end: 0 });
@@ -619,6 +659,7 @@ export default function FeedScreen() {
     setPreviewOpen(false);
     setDraftMedia([]);
     setDraftCaption("");
+    setDraftOwnershipOk(false);
     setDraftMentions([]);
     setDraftLocation("");
     setCaptionSel({ start: 0, end: 0 });
@@ -671,6 +712,8 @@ export default function FeedScreen() {
     );
     setDraftCaption(composerDraft.caption);
     setDraftLocation(composerDraft.location ?? "");
+    // Ownership consent is never persisted with a draft — re-confirm each time.
+    setDraftOwnershipOk(false);
     setDraftMentions([]);
     setCaptionSel({ start: 0, end: 0 });
     setSelected({ story: false, feed: true, profile: false, recommendation: false });
@@ -732,6 +775,13 @@ export default function FeedScreen() {
             <Text style={ss.wordmarkText}>DuoDate</Text>
           </View>
           <View style={ss.headerActions}>
+            <TouchableOpacity
+              style={[ss.headerBtn, { backgroundColor: activeColors().card, borderColor: activeColors().border}]}
+              activeOpacity={0.8}
+              onPress={() => router.push("/search" as any)}
+            >
+              <Feather name="search" size={18} color={activeColors().text} />
+            </TouchableOpacity>
             <TouchableOpacity
               style={[ss.headerBtn, { backgroundColor: activeColors().card, borderColor: activeColors().border}]}
               activeOpacity={0.8}
@@ -816,7 +866,7 @@ export default function FeedScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={ss.storiesContent}
           >
-            {couples.filter((c) => !blocked.includes(c.id) && !hiddenFrom.story.includes(c.id)).map((couple) => (
+            {couples.filter((c) => !blocked.includes(c.id) && !hiddenFrom.story.includes(c.id) && !hiddenFrom.profile.includes(c.id)).map((couple) => (
               <StoryRing
                 key={couple.id}
                 couple={couple}
@@ -1402,6 +1452,9 @@ export default function FeedScreen() {
             </View>
             </ScrollView>
 
+            <View style={{ paddingHorizontal: 4 }}>
+              <OwnershipCheckRow checked={draftOwnershipOk} onToggle={setDraftOwnershipOk} />
+            </View>
             <View style={ss.publishRow}>
               {!isRec && draftMedia.length > 0 && (
                 <TouchableOpacity

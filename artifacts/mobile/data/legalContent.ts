@@ -92,7 +92,11 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
       },
       {
         heading: "Content you post",
-        body: "You keep ownership of the photos and content you upload, but you grant DuoDate a licence to display it within the app to provide the service. You are responsible for having the rights to anything you post.",
+        body: "You keep ownership of the photos and content you upload, but you grant DuoDate a licence to display it within the app to provide the service. You are solely responsible for the content you upload and for having the rights or permission to post it. Before publishing, you must confirm that you own the content or have permission to share it.",
+      },
+      {
+        heading: "Copyright & intellectual property",
+        body: "Do not upload content you do not own or have permission to use — including commercial music, TV or film clips, broadcasts, logos or product imagery belonging to others. We respond to copyright reports, remove infringing content, and apply a strike system that can lead to upload restrictions, account review, or suspension for repeated infringement. Business accounts must confirm ownership of logos, product images and promotional material before uploading.",
       },
       {
         heading: "Termination",
@@ -140,8 +144,12 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
         body: "When you meet in person, choose public venues, tell a friend your plans, and trust your instincts. See our Safety guide for more tips.",
       },
       {
+        heading: "Share only what's yours",
+        body: "Only upload photos, videos and music you own or have permission to share. Stolen content, impersonation, and unlicensed commercial music, TV or film clips are removed, and repeated infringement leads to strikes on your account. You are responsible for the content you upload.",
+      },
+      {
         heading: "Report concerns",
-        body: "If someone makes you uncomfortable or breaks these rules, use the report and block tools on their profile, or email " + CONTACT + ". Reports are confidential.",
+        body: "If someone makes you uncomfortable or breaks these rules, use the report and block tools on their profile, or email " + CONTACT + ". Reports are confidential, and the account you report is never notified of who reported them. Reporting reasons include copyright infringement, stolen content, impersonation, inappropriate content and spam.",
       },
     ],
   },
@@ -182,6 +190,87 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
       },
     ],
   },
+  content: {
+    slug: "content",
+    title: "Content Policy",
+    subtitle: "Copyright, ownership & takedowns",
+    lastUpdated: UPDATED,
+    icon: "film",
+    accent: "#B32922",
+    intro:
+      `You are responsible for everything you upload to ${COMPANY}. This policy explains what content is allowed, how copyright protection works, and what happens when content breaks the rules.`,
+    sections: [
+      {
+        heading: "Upload confirmation",
+        body: "Every upload — to the feed, stories, Discover, profiles, the Business Hub and the Creator Hub — requires you to confirm: \"I confirm I own this content or have permission to share it.\" Posting without the rights to do so breaches our Terms of Service.",
+      },
+      {
+        heading: "What's not allowed",
+        body: "Obviously unlicensed commercial music, TV or movie clips, live broadcasts, and other copyrighted media you don't have rights to; content stolen from other accounts or platforms; and content that impersonates another person or business.",
+      },
+      {
+        heading: "Business content",
+        body: "Business accounts must confirm they own or are licensed to use their logos, product images and promotional content before uploading. Using another business's branding or imagery is treated as infringement.",
+      },
+      {
+        heading: "Reporting infringement",
+        body: "Anyone can report content or accounts for copyright infringement, stolen content, impersonation, inappropriate content or spam directly from the profile or post. Reports go to our moderation queue for review.",
+      },
+      {
+        heading: "Moderation workflow",
+        body: "Reported content is reviewed by moderation. If it infringes, the content is removed, the uploader is notified with the reason, and the action is recorded in their moderation history. Uploaders can appeal any removal; appeals are reviewed and the outcome is final.",
+      },
+      {
+        heading: "Strike system",
+        body: "Violations escalate: first a warning; then a temporary upload restriction; then account review; and suspension for repeated abuse. Strikes and their outcomes are visible in your Moderation Centre.",
+      },
+      {
+        heading: "Licensed music (coming soon)",
+        body: "We are preparing licensed music integration and automated copyright detection. Until then, use original audio or music you have rights to.",
+      },
+      {
+        heading: "Contact",
+        body: "Rights holders can send takedown requests to " + CONTACT + " with a link to the content and proof of ownership.",
+      },
+    ],
+  },
+
+  cookies: {
+    slug: "cookies",
+    title: "Cookie Policy",
+    subtitle: "How we use cookies & local storage",
+    lastUpdated: UPDATED,
+    icon: "database",
+    accent: "#B39600",
+    intro:
+      `${COMPANY} uses a small number of cookies and on-device storage to run the app, keep you signed in and understand how the app is used. Here's exactly what we store and the choices you have.`,
+    sections: [
+      {
+        heading: "Strictly necessary",
+        body: "Session and security storage that keeps you signed in and protects your account. The app cannot work without these, so they are always on.",
+      },
+      {
+        heading: "Preferences",
+        body: "Your settings — theme, notification choices, privacy controls — are stored on your device so the app remembers them. You can clear them by resetting the app or deleting your account.",
+      },
+      {
+        heading: "Analytics",
+        body: "Optional, aggregated usage data (which screens are used, feature adoption) that helps us improve DuoDate. You can turn analytics off in Settings → Privacy & Data at any time.",
+      },
+      {
+        heading: "Personalisation",
+        body: "Optional signals (interests, activity) used to rank your feed and suggestions. Turning this off gives you a more generic experience but everything still works.",
+      },
+      {
+        heading: "No advertising trackers",
+        body: "We do not use third-party advertising cookies and we never sell your data to ad networks.",
+      },
+      {
+        heading: "Managing consent",
+        body: "Your consent choices are recorded with a timestamp and can be changed any time in Settings → Privacy & Data. Withdrawing consent stops the related processing going forward.",
+      },
+    ],
+  },
 };
 
-export const LEGAL_ORDER = ["safety", "guidelines", "privacy", "terms"] as const;
+export const LEGAL_ORDER = ["safety", "guidelines", "privacy", "terms", "content", "cookies"] as const;
