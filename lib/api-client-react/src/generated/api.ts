@@ -17,21 +17,38 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  BlockList,
+  Comment,
+  CommentInput,
+  CommentList,
   CoupleList,
   FounderStatus,
+  GetPostFeedParams,
   HealthStatus,
   Interactions,
   LikeResult,
   MeResponse,
   OkResult,
+  Post,
+  PostFeed,
+  PostInput,
+  PostList,
   Profile,
   ProfileInput,
+  ReactionCounts,
+  ReactionInput,
+  ReportInput,
+  Story,
+  StoryInput,
+  StoryList,
   TargetInput,
   UnauthorizedResponse,
   UniquenessInput,
   UniquenessResult,
   UploadUrlRequest,
   UploadUrlResult,
+  VibeInput,
+  VibeLists,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -1232,4 +1249,1416 @@ export const useDeleteFollow = <
   TContext
 > => {
   return useMutation(getDeleteFollowMutationOptions(options));
+};
+
+/**
+ * @summary Publish a post
+ */
+export const getCreatePostUrl = () => {
+  return `/api/posts`;
+};
+
+export const createPost = async (
+  postInput: PostInput,
+  options?: RequestInit,
+): Promise<Post> => {
+  return customFetch<Post>(getCreatePostUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(postInput),
+  });
+};
+
+export const getCreatePostMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPost>>,
+    TError,
+    { data: BodyType<PostInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPost>>,
+  TError,
+  { data: BodyType<PostInput> },
+  TContext
+> => {
+  const mutationKey = ["createPost"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPost>>,
+    { data: BodyType<PostInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createPost(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPost>>
+>;
+export type CreatePostMutationBody = BodyType<PostInput>;
+export type CreatePostMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Publish a post
+ */
+export const useCreatePost = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPost>>,
+    TError,
+    { data: BodyType<PostInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createPost>>,
+  TError,
+  { data: BodyType<PostInput> },
+  TContext
+> => {
+  return useMutation(getCreatePostMutationOptions(options));
+};
+
+/**
+ * @summary Recent posts from other accounts (followed first), paginated
+ */
+export const getGetPostFeedUrl = (params?: GetPostFeedParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/posts/feed?${stringifiedParams}`
+    : `/api/posts/feed`;
+};
+
+export const getPostFeed = async (
+  params?: GetPostFeedParams,
+  options?: RequestInit,
+): Promise<PostFeed> => {
+  return customFetch<PostFeed>(getGetPostFeedUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPostFeedQueryKey = (params?: GetPostFeedParams) => {
+  return [`/api/posts/feed`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetPostFeedQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPostFeed>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(
+  params?: GetPostFeedParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPostFeed>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPostFeedQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPostFeed>>> = ({
+    signal,
+  }) => getPostFeed(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPostFeed>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPostFeedQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPostFeed>>
+>;
+export type GetPostFeedQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Recent posts from other accounts (followed first), paginated
+ */
+
+export function useGetPostFeed<
+  TData = Awaited<ReturnType<typeof getPostFeed>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(
+  params?: GetPostFeedParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPostFeed>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPostFeedQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Posts published by an account
+ */
+export const getGetAccountPostsUrl = (accountId: string) => {
+  return `/api/accounts/${accountId}/posts`;
+};
+
+export const getAccountPosts = async (
+  accountId: string,
+  options?: RequestInit,
+): Promise<PostList> => {
+  return customFetch<PostList>(getGetAccountPostsUrl(accountId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAccountPostsQueryKey = (accountId: string) => {
+  return [`/api/accounts/${accountId}/posts`] as const;
+};
+
+export const getGetAccountPostsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAccountPosts>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(
+  accountId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAccountPosts>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetAccountPostsQueryKey(accountId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAccountPosts>>> = ({
+    signal,
+  }) => getAccountPosts(accountId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!accountId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountPosts>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAccountPostsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAccountPosts>>
+>;
+export type GetAccountPostsQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Posts published by an account
+ */
+
+export function useGetAccountPosts<
+  TData = Awaited<ReturnType<typeof getAccountPosts>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(
+  accountId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getAccountPosts>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAccountPostsQueryOptions(accountId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Delete one of your own posts
+ */
+export const getDeletePostUrl = (postId: string) => {
+  return `/api/posts/${postId}`;
+};
+
+export const deletePost = async (
+  postId: string,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getDeletePostUrl(postId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeletePostMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePost>>,
+    TError,
+    { postId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePost>>,
+  TError,
+  { postId: string },
+  TContext
+> => {
+  const mutationKey = ["deletePost"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePost>>,
+    { postId: string }
+  > = (props) => {
+    const { postId } = props ?? {};
+
+    return deletePost(postId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeletePostMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePost>>
+>;
+
+export type DeletePostMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Delete one of your own posts
+ */
+export const useDeletePost = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePost>>,
+    TError,
+    { postId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deletePost>>,
+  TError,
+  { postId: string },
+  TContext
+> => {
+  return useMutation(getDeletePostMutationOptions(options));
+};
+
+/**
+ * @summary Comments on a post
+ */
+export const getGetPostCommentsUrl = (postId: string) => {
+  return `/api/posts/${postId}/comments`;
+};
+
+export const getPostComments = async (
+  postId: string,
+  options?: RequestInit,
+): Promise<CommentList> => {
+  return customFetch<CommentList>(getGetPostCommentsUrl(postId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPostCommentsQueryKey = (postId: string) => {
+  return [`/api/posts/${postId}/comments`] as const;
+};
+
+export const getGetPostCommentsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPostComments>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(
+  postId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPostComments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPostCommentsQueryKey(postId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPostComments>>> = ({
+    signal,
+  }) => getPostComments(postId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!postId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPostComments>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPostCommentsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPostComments>>
+>;
+export type GetPostCommentsQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Comments on a post
+ */
+
+export function useGetPostComments<
+  TData = Awaited<ReturnType<typeof getPostComments>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(
+  postId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPostComments>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPostCommentsQueryOptions(postId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Comment on a post
+ */
+export const getCreatePostCommentUrl = (postId: string) => {
+  return `/api/posts/${postId}/comments`;
+};
+
+export const createPostComment = async (
+  postId: string,
+  commentInput: CommentInput,
+  options?: RequestInit,
+): Promise<Comment> => {
+  return customFetch<Comment>(getCreatePostCommentUrl(postId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(commentInput),
+  });
+};
+
+export const getCreatePostCommentMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPostComment>>,
+    TError,
+    { postId: string; data: BodyType<CommentInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPostComment>>,
+  TError,
+  { postId: string; data: BodyType<CommentInput> },
+  TContext
+> => {
+  const mutationKey = ["createPostComment"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPostComment>>,
+    { postId: string; data: BodyType<CommentInput> }
+  > = (props) => {
+    const { postId, data } = props ?? {};
+
+    return createPostComment(postId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreatePostCommentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPostComment>>
+>;
+export type CreatePostCommentMutationBody = BodyType<CommentInput>;
+export type CreatePostCommentMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Comment on a post
+ */
+export const useCreatePostComment = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPostComment>>,
+    TError,
+    { postId: string; data: BodyType<CommentInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createPostComment>>,
+  TError,
+  { postId: string; data: BodyType<CommentInput> },
+  TContext
+> => {
+  return useMutation(getCreatePostCommentMutationOptions(options));
+};
+
+/**
+ * @summary Set or clear a like/save/share reaction on a post
+ */
+export const getSetPostReactionUrl = (postId: string) => {
+  return `/api/posts/${postId}/reactions`;
+};
+
+export const setPostReaction = async (
+  postId: string,
+  reactionInput: ReactionInput,
+  options?: RequestInit,
+): Promise<ReactionCounts> => {
+  return customFetch<ReactionCounts>(getSetPostReactionUrl(postId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(reactionInput),
+  });
+};
+
+export const getSetPostReactionMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setPostReaction>>,
+    TError,
+    { postId: string; data: BodyType<ReactionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setPostReaction>>,
+  TError,
+  { postId: string; data: BodyType<ReactionInput> },
+  TContext
+> => {
+  const mutationKey = ["setPostReaction"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setPostReaction>>,
+    { postId: string; data: BodyType<ReactionInput> }
+  > = (props) => {
+    const { postId, data } = props ?? {};
+
+    return setPostReaction(postId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetPostReactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setPostReaction>>
+>;
+export type SetPostReactionMutationBody = BodyType<ReactionInput>;
+export type SetPostReactionMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Set or clear a like/save/share reaction on a post
+ */
+export const useSetPostReaction = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setPostReaction>>,
+    TError,
+    { postId: string; data: BodyType<ReactionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setPostReaction>>,
+  TError,
+  { postId: string; data: BodyType<ReactionInput> },
+  TContext
+> => {
+  return useMutation(getSetPostReactionMutationOptions(options));
+};
+
+/**
+ * @summary Active (unexpired) stories from other accounts
+ */
+export const getGetStoriesUrl = () => {
+  return `/api/stories`;
+};
+
+export const getStories = async (options?: RequestInit): Promise<StoryList> => {
+  return customFetch<StoryList>(getGetStoriesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStoriesQueryKey = () => {
+  return [`/api/stories`] as const;
+};
+
+export const getGetStoriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStories>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getStories>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStoriesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStories>>> = ({
+    signal,
+  }) => getStories({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStories>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetStoriesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStories>>
+>;
+export type GetStoriesQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Active (unexpired) stories from other accounts
+ */
+
+export function useGetStories<
+  TData = Awaited<ReturnType<typeof getStories>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getStories>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetStoriesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Publish a 24-hour story segment
+ */
+export const getCreateStoryUrl = () => {
+  return `/api/stories`;
+};
+
+export const createStory = async (
+  storyInput: StoryInput,
+  options?: RequestInit,
+): Promise<Story> => {
+  return customFetch<Story>(getCreateStoryUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(storyInput),
+  });
+};
+
+export const getCreateStoryMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStory>>,
+    TError,
+    { data: BodyType<StoryInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStory>>,
+  TError,
+  { data: BodyType<StoryInput> },
+  TContext
+> => {
+  const mutationKey = ["createStory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStory>>,
+    { data: BodyType<StoryInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createStory(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateStoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStory>>
+>;
+export type CreateStoryMutationBody = BodyType<StoryInput>;
+export type CreateStoryMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Publish a 24-hour story segment
+ */
+export const useCreateStory = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStory>>,
+    TError,
+    { data: BodyType<StoryInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createStory>>,
+  TError,
+  { data: BodyType<StoryInput> },
+  TContext
+> => {
+  return useMutation(getCreateStoryMutationOptions(options));
+};
+
+/**
+ * @summary Delete one of your own story segments
+ */
+export const getDeleteStoryUrl = (storyId: string) => {
+  return `/api/stories/${storyId}`;
+};
+
+export const deleteStory = async (
+  storyId: string,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getDeleteStoryUrl(storyId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteStoryMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStory>>,
+    TError,
+    { storyId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteStory>>,
+  TError,
+  { storyId: string },
+  TContext
+> => {
+  const mutationKey = ["deleteStory"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteStory>>,
+    { storyId: string }
+  > = (props) => {
+    const { storyId } = props ?? {};
+
+    return deleteStory(storyId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteStoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteStory>>
+>;
+
+export type DeleteStoryMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Delete one of your own story segments
+ */
+export const useDeleteStory = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStory>>,
+    TError,
+    { storyId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteStory>>,
+  TError,
+  { storyId: string },
+  TContext
+> => {
+  return useMutation(getDeleteStoryMutationOptions(options));
+};
+
+/**
+ * @summary Vibes sent and received by the signed-in account
+ */
+export const getGetVibesUrl = () => {
+  return `/api/vibes`;
+};
+
+export const getVibes = async (options?: RequestInit): Promise<VibeLists> => {
+  return customFetch<VibeLists>(getGetVibesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetVibesQueryKey = () => {
+  return [`/api/vibes`] as const;
+};
+
+export const getGetVibesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getVibes>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getVibes>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetVibesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getVibes>>> = ({
+    signal,
+  }) => getVibes({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getVibes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetVibesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getVibes>>
+>;
+export type GetVibesQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Vibes sent and received by the signed-in account
+ */
+
+export function useGetVibes<
+  TData = Awaited<ReturnType<typeof getVibes>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getVibes>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetVibesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Send (or replace) your vibe to another account
+ */
+export const getSendVibeUrl = () => {
+  return `/api/vibes`;
+};
+
+export const sendVibe = async (
+  vibeInput: VibeInput,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getSendVibeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(vibeInput),
+  });
+};
+
+export const getSendVibeMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendVibe>>,
+    TError,
+    { data: BodyType<VibeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendVibe>>,
+  TError,
+  { data: BodyType<VibeInput> },
+  TContext
+> => {
+  const mutationKey = ["sendVibe"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendVibe>>,
+    { data: BodyType<VibeInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return sendVibe(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendVibeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendVibe>>
+>;
+export type SendVibeMutationBody = BodyType<VibeInput>;
+export type SendVibeMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Send (or replace) your vibe to another account
+ */
+export const useSendVibe = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendVibe>>,
+    TError,
+    { data: BodyType<VibeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendVibe>>,
+  TError,
+  { data: BodyType<VibeInput> },
+  TContext
+> => {
+  return useMutation(getSendVibeMutationOptions(options));
+};
+
+/**
+ * @summary Withdraw your vibe to another account
+ */
+export const getRemoveVibeUrl = (toId: string) => {
+  return `/api/vibes/${toId}`;
+};
+
+export const removeVibe = async (
+  toId: string,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getRemoveVibeUrl(toId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getRemoveVibeMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeVibe>>,
+    TError,
+    { toId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeVibe>>,
+  TError,
+  { toId: string },
+  TContext
+> => {
+  const mutationKey = ["removeVibe"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeVibe>>,
+    { toId: string }
+  > = (props) => {
+    const { toId } = props ?? {};
+
+    return removeVibe(toId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RemoveVibeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removeVibe>>
+>;
+
+export type RemoveVibeMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Withdraw your vibe to another account
+ */
+export const useRemoveVibe = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeVibe>>,
+    TError,
+    { toId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof removeVibe>>,
+  TError,
+  { toId: string },
+  TContext
+> => {
+  return useMutation(getRemoveVibeMutationOptions(options));
+};
+
+/**
+ * @summary Accounts the signed-in account has blocked
+ */
+export const getGetBlocksUrl = () => {
+  return `/api/blocks`;
+};
+
+export const getBlocks = async (options?: RequestInit): Promise<BlockList> => {
+  return customFetch<BlockList>(getGetBlocksUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetBlocksQueryKey = () => {
+  return [`/api/blocks`] as const;
+};
+
+export const getGetBlocksQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBlocks>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getBlocks>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetBlocksQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getBlocks>>> = ({
+    signal,
+  }) => getBlocks({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBlocks>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetBlocksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBlocks>>
+>;
+export type GetBlocksQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Accounts the signed-in account has blocked
+ */
+
+export function useGetBlocks<
+  TData = Awaited<ReturnType<typeof getBlocks>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getBlocks>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetBlocksQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Block another account
+ */
+export const getCreateBlockUrl = () => {
+  return `/api/blocks`;
+};
+
+export const createBlock = async (
+  targetInput: TargetInput,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getCreateBlockUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(targetInput),
+  });
+};
+
+export const getCreateBlockMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBlock>>,
+    TError,
+    { data: BodyType<TargetInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createBlock>>,
+  TError,
+  { data: BodyType<TargetInput> },
+  TContext
+> => {
+  const mutationKey = ["createBlock"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createBlock>>,
+    { data: BodyType<TargetInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createBlock(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateBlockMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createBlock>>
+>;
+export type CreateBlockMutationBody = BodyType<TargetInput>;
+export type CreateBlockMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Block another account
+ */
+export const useCreateBlock = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createBlock>>,
+    TError,
+    { data: BodyType<TargetInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createBlock>>,
+  TError,
+  { data: BodyType<TargetInput> },
+  TContext
+> => {
+  return useMutation(getCreateBlockMutationOptions(options));
+};
+
+/**
+ * @summary Unblock another account
+ */
+export const getDeleteBlockUrl = (toId: string) => {
+  return `/api/blocks/${toId}`;
+};
+
+export const deleteBlock = async (
+  toId: string,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getDeleteBlockUrl(toId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteBlockMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBlock>>,
+    TError,
+    { toId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteBlock>>,
+  TError,
+  { toId: string },
+  TContext
+> => {
+  const mutationKey = ["deleteBlock"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteBlock>>,
+    { toId: string }
+  > = (props) => {
+    const { toId } = props ?? {};
+
+    return deleteBlock(toId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteBlockMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteBlock>>
+>;
+
+export type DeleteBlockMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Unblock another account
+ */
+export const useDeleteBlock = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBlock>>,
+    TError,
+    { toId: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBlock>>,
+  TError,
+  { toId: string },
+  TContext
+> => {
+  return useMutation(getDeleteBlockMutationOptions(options));
+};
+
+/**
+ * @summary Report an account or a piece of content
+ */
+export const getCreateReportUrl = () => {
+  return `/api/reports`;
+};
+
+export const createReport = async (
+  reportInput: ReportInput,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getCreateReportUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(reportInput),
+  });
+};
+
+export const getCreateReportMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createReport>>,
+    TError,
+    { data: BodyType<ReportInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createReport>>,
+  TError,
+  { data: BodyType<ReportInput> },
+  TContext
+> => {
+  const mutationKey = ["createReport"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createReport>>,
+    { data: BodyType<ReportInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createReport(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateReportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createReport>>
+>;
+export type CreateReportMutationBody = BodyType<ReportInput>;
+export type CreateReportMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Report an account or a piece of content
+ */
+export const useCreateReport = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createReport>>,
+    TError,
+    { data: BodyType<ReportInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createReport>>,
+  TError,
+  { data: BodyType<ReportInput> },
+  TContext
+> => {
+  return useMutation(getCreateReportMutationOptions(options));
 };

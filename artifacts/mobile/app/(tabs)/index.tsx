@@ -51,6 +51,11 @@ import {
   type RecommendCategory,
 } from "@/data/recommendData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
+
+/** Server-backed posts carry real URLs; mock posts carry local asset keys. */
+function isRemoteMedia(url: string | undefined): url is string {
+  return !!url && (url.startsWith("http") || url.startsWith("/"));
+}
 import { useColors } from "@/hooks/useColors";
 import { captureMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
 import StoryCoverSheet from "@/components/StoryCoverSheet";
@@ -96,7 +101,7 @@ export default function FeedScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hiddenFrom, hasVibed, communityQuestions, businessCommunityQuestions, campaigns, canPromote, sendVibe, composerDraft, saveComposerDraft, clearComposerDraft } = useApp();
+  const { matches, couples, userPosts, addUserPost, removeUserPost, addPhoto, photos, addRecommendation, profile, setStoryCover, clearStoryCover, myStory, addStorySegment, removeStorySegment, postComments, addPostComment, isCommentLiked, toggleCommentLike, postLikes, postSaves, togglePostLike, togglePostSave, postShares, sendMessage, isPremium, remaining, promptUpgrade, following, isFollowing, followCouple, unfollowCouple, blocked, hiddenFrom, remoteFeedPosts, remoteStories, loadServerComments, hasVibed, communityQuestions, businessCommunityQuestions, campaigns, canPromote, sendVibe, composerDraft, saveComposerDraft, clearComposerDraft } = useApp();
 
   // Live Story covers are picked from the user's own profile posts (images only).
   const storyCoverSources = React.useMemo(() => {
@@ -110,9 +115,15 @@ export default function FeedScreen() {
 
   const [viewedStories, setViewedStories] = useState<Set<string>>(new Set());
   const [activeStory, setActiveStory] = useState<Couple | null>(null);
+  const [remoteStoryCouple, setRemoteStoryCouple] = useState<Couple | null>(null);
   const [myStoryOpen, setMyStoryOpen] = useState(false);
   const [coverEditorOpen, setCoverEditorOpen] = useState(false);
   const [commentsPost, setCommentsPost] = useState<{ id: string; title: string } | null>(null);
+  // When comments open on a server-backed post, pull other accounts' comments.
+  useEffect(() => {
+    if (commentsPost) loadServerComments(commentsPost.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [commentsPost?.id]);
   const likedSet = React.useMemo(() => new Set(postLikes), [postLikes]);
   const savedSet = React.useMemo(() => new Set(postSaves), [postSaves]);
   const [sharePost, setSharePost] = useState<FeedPost | null>(null);
@@ -249,7 +260,8 @@ export default function FeedScreen() {
   }
 
   // Hide blocked/hidden duos' content, and surface followed duos' posts first.
-  const visibleFeedPosts = FEED_POSTS.filter(
+  // Real posts from other accounts (server) lead; mock feed fills in behind.
+  const visibleFeedPosts = [...remoteFeedPosts, ...FEED_POSTS].filter(
     (p) =>
       !blocked.includes(p.coupleId) &&
       !hiddenFrom.feed.includes(p.coupleId) &&
@@ -871,7 +883,16 @@ export default function FeedScreen() {
                 key={couple.id}
                 couple={couple}
                 viewed={viewedStories.has(couple.id)}
-                onPress={() => setActiveStory(couple)}
+                onPress={() => {
+                  // Real server-published stories take priority; the profile
+                  // slides viewer is the fallback for accounts without one.
+                  if (remoteStories[couple.id]?.length) {
+                    setRemoteStoryCouple(couple);
+                    setViewedStories((prev) => new Set([...prev, couple.id]));
+                  } else {
+                    setActiveStory(couple);
+                  }
+                }}
               />
             ))}
           </ScrollView>
@@ -1098,6 +1119,14 @@ export default function FeedScreen() {
         visible={myStoryOpen}
         onClose={() => setMyStoryOpen(false)}
         onDelete={removeStorySegment}
+      />
+
+      {/* Another account's real (server-published) story segments */}
+      <MyStoryViewer
+        segments={remoteStoryCouple ? (remoteStories[remoteStoryCouple.id] ?? []) : []}
+        authorName={remoteStoryCouple ? remoteStoryCouple.names.filter(Boolean).join(" & ") : ""}
+        visible={remoteStoryCouple !== null}
+        onClose={() => setRemoteStoryCouple(null)}
       />
 
       <StoryCoverSheet
@@ -1835,7 +1864,7 @@ function FeedImageTile({ source, style }: { source: ImageSourcePropType; style: 
   );
 }
 
-function FeedVideoTile({ source, style, active }: { source: number; style: any; active: boolean }) {
+function FeedVideoTile({ source, style, active }: { source: number | { uri: string }; style: any; active: boolean }) {
   const [ratio, setRatio] = useState(4 / 5);
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
@@ -1959,7 +1988,13 @@ function FeedPostCard({
           onPress={onOpenPost}
         >
           {post.mediaKind === "video" ? (
-            <FeedVideoTile source={mediaVideo(post.mediaUrl)!} style={ss.postMedia} active={active} />
+            <FeedVideoTile
+              source={isRemoteMedia(post.mediaUrl) ? { uri: post.mediaUrl } : mediaVideo(post.mediaUrl)!}
+              style={ss.postMedia}
+              active={active}
+            />
+          ) : isRemoteMedia(post.mediaUrl) ? (
+            <Image source={{ uri: post.mediaUrl }} style={ss.postMedia} resizeMode="cover" />
           ) : (
             <FeedImageTile source={mediaImage(post.mediaUrl)!} style={ss.postMedia} />
           )}

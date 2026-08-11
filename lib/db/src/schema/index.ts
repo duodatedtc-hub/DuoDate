@@ -196,6 +196,128 @@ export const follows = pgTable(
   (t) => [unique("follows_pair_unique").on(t.followerId, t.followingId)],
 );
 
+// ── Posts ────────────────────────────────────────────────────────────
+// User-generated feed/profile posts. `media` is an ordered array of
+// { url, kind, trimStart?, trimEnd?, speed?, muted?, coverTime?, altText? }.
+export const posts = pgTable("posts", {
+  id: id(),
+  accountId: text("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  caption: text("caption").notNull().default(""),
+  location: text("location"),
+  media: jsonb("media").notNull().default([]),
+  mentions: jsonb("mentions").notNull().default([]),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ── Stories ──────────────────────────────────────────────────────────
+// 24h ephemeral segments. Either media-backed (mediaUrl/mediaKind) or a
+// branded quote card (card jsonb). Expiry is enforced server-side via
+// `expiresAt` in every query; expired rows are pruned opportunistically.
+export const stories = pgTable("stories", {
+  id: id(),
+  accountId: text("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  mediaUrl: text("media_url"),
+  mediaKind: text("media_kind"),
+  card: jsonb("card"),
+  caption: text("caption"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+// ── Post comments ────────────────────────────────────────────────────
+export const postComments = pgTable("post_comments", {
+  id: id(),
+  postId: text("post_id")
+    .notNull()
+    .references(() => posts.id, { onDelete: "cascade" }),
+  accountId: text("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  text: text("text").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ── Post reactions (likes / saves / shares) ──────────────────────────
+export const postReactions = pgTable(
+  "post_reactions",
+  {
+    id: id(),
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // 'like' | 'save' | 'share'
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("post_reactions_unique").on(t.postId, t.accountId, t.kind)],
+);
+
+// ── Vibes (one active vibe per sender→target pair) ───────────────────
+export const vibeSends = pgTable(
+  "vibe_sends",
+  {
+    id: id(),
+    fromAccountId: text("from_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    toAccountId: text("to_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    vibeId: text("vibe_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("vibe_sends_pair_unique").on(t.fromAccountId, t.toAccountId)],
+);
+
+// ── Blocks ───────────────────────────────────────────────────────────
+// Blocking is enforced in BOTH directions in every content query.
+export const blocks = pgTable(
+  "blocks",
+  {
+    id: id(),
+    blockerId: text("blocker_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    blockedId: text("blocked_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("blocks_pair_unique").on(t.blockerId, t.blockedId)],
+);
+
+// ── Moderation: reports & copyright strikes ──────────────────────────
+export const flagReports = pgTable("flag_reports", {
+  id: id(),
+  reporterId: text("reporter_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  targetAccountId: text("target_account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  reason: text("reason").notNull(),
+  description: text("description"),
+  contentType: text("content_type"),
+  contentId: text("content_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const strikes = pgTable("strikes", {
+  id: id(),
+  accountId: text("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  reason: text("reason").notNull(),
+  term: text("term"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // ── Profile <-> interests join (catalog-backed, optional) ────────────
 export const profileInterests = pgTable(
   "profile_interests",

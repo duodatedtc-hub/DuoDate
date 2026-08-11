@@ -3,21 +3,41 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import {
   checkUniqueness,
   claimFounder,
+  createBlock,
   createFollow,
   createLike,
   createPass,
+  createPost,
+  createPostComment,
+  createReport,
+  createStory,
   deleteAccount as deleteAccountApi,
+  deleteBlock,
   deleteFollow,
+  deletePost as deletePostApi,
+  getAccountPosts,
+  deleteStory as deleteStoryApi,
   getFeed,
   getFounderStatus,
   getInteractions,
   getMatches,
   getMe,
+  getPostComments,
+  getBlocks,
+  getPostFeed,
+  getStories,
+  getVibes,
   putProfile,
+  removeVibe as removeVibeApi,
+  sendVibe as sendVibeApi,
   setAuthTokenGetter,
+  setPostReaction,
+  type Post as ApiPost,
+  type Story as ApiStory,
   type Profile as ApiProfile,
   type ProfileInput,
 } from "@workspace/api-client-react";
+import type { FeedPost } from "@/data/feedData";
 import { isLocalUri, uploadMediaToServer } from "@/utils/serverMedia";
 import {
   INITIAL_CONVERSATIONS,
@@ -742,6 +762,12 @@ interface AppContextType {
   suggestedCircles: CircleRoom[];
   userPosts: UserPost[];
   myStory: StorySegment[];
+  /** Other accounts' posts pulled from the server (ids prefixed "srv:"). */
+  remoteFeedPosts: FeedPost[];
+  /** Other accounts' live stories from the server, keyed by accountId. */
+  remoteStories: Record<string, StorySegment[]>;
+  /** Merge other accounts' comments on a server post into postComments. */
+  loadServerComments: (postId: string) => Promise<void>;
   postComments: Record<string, PostComment[]>;
   postLikes: string[];
   postSaves: string[];
@@ -1155,6 +1181,55 @@ function apiToCouple(p: ApiProfile): Couple {
   };
 }
 
+/** Mock directory ids ("c1", "b2", "me") never exist server-side — skip API sync for them. */
+function isMockId(id: string): boolean {
+  return id === "me" || /^[cb]\d+$/.test(id);
+}
+
+function shortTimeAgo(iso: string): string {
+  const mins = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return `${Math.max(1, mins)}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+/** Server post ids are namespaced "srv:<id>" so feed code can tell them from mock posts. */
+export const SERVER_POST_PREFIX = "srv:";
+
+function apiToFeedPost(p: ApiPost): FeedPost {
+  const media = (p.media ?? [])[0];
+  return {
+    id: `${SERVER_POST_PREFIX}${p.id}`,
+    coupleId: p.accountId,
+    coupleNames: (p.authorName ?? "A DuoDate member").split(" & ").slice(0, 2) as [string, string],
+    couplePhotoUrl: p.authorPhoto ?? undefined,
+    gradientColors: ["#4C29B3", "#34659E"],
+    type: "experience",
+    content: p.caption ?? "",
+    emoji: "✨",
+    tag: p.location ?? "Community",
+    mediaUrl: media?.url,
+    mediaKind: media?.kind === "video" ? "video" : media ? "image" : undefined,
+    likes: p.likeCount ?? 0,
+    comments: p.commentCount ?? 0,
+    saved: p.saveCount ?? 0,
+    timeAgo: shortTimeAgo(p.createdAt),
+  } as FeedPost;
+}
+
+function apiToStorySegment(s: ApiStory): StorySegment {
+  return {
+    id: `${SERVER_POST_PREFIX}${s.id}`,
+    ...(s.mediaUrl
+      ? { media: { uri: s.mediaUrl, kind: s.mediaKind === "video" ? "video" : "image" } }
+      : {}),
+    ...(s.card ? { card: s.card as StoryCard } : {}),
+    ...(s.caption ? { caption: s.caption } : {}),
+    timestamp: s.createdAt,
+  };
+}
+
 function apiToMyProfile(p: ApiProfile): MyProfile {
   return {
     name1: p.names[0] ?? "",
@@ -1283,6 +1358,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [suggestedCircles, setSuggestedCircles] = useState<CircleRoom[]>(SUGGESTED_CIRCLE_ROOMS);
   const [userPosts, setUserPosts] = useState<UserPost[]>([]);
   const [myStory, setMyStory] = useState<StorySegment[]>([]);
+  // Cross-account content pulled from the server (other accounts' posts/stories).
+  const [remoteFeedPosts, setRemoteFeedPosts] = useState<FeedPost[]>([]);
+  const [remoteStories, setRemoteStories] = useState<Record<string, StorySegment[]>>({});
+  // Local id → server id maps so deletes/reactions can target the server rows.
+  const serverPostIdsRef = useRef<Record<string, string>>({});
+  const serverStoryIdsRef = useRef<Record<string, string>>({});
+  useEffect(() => {
+    (async () => {
+      try {
+        const [p, s] = await Promise.all([
+          AsyncStorage.getItem("@duodate:serverPostIds"),
+          AsyncStorage.getItem("@duodate:serverStoryIds"),
+        ]);
+        if (p) serverPostIdsRef.current = JSON.parse(p);
+        if (s) serverStoryIdsRef.current = JSON.parse(s);
+      } catch (_) {}
+    })();
+  }, []);
+  // Local items deleted while their server create was still in flight — the
+  // create callback checks this so the orphaned server row gets removed too.
+  const pendingDeletedRef = useRef<Set<string>>(new Set());
+  function rememberServerId(kind: "post" | "story", localId: string, serverId: string) {
+    if (pendingDeletedRef.current.has(localId)) {
+      // Deleted locally before the server create finished — clean up the
+      // just-created server row instead of leaving ghost content live.
+      (kind === "post" ? deletePostApi(serverId) : deleteStoryApi(serverId)).catch(() => {});
+      pendingDeletedRef.current.delete(localId);
+      return;
+    }
+    const ref = kind === "post" ? serverPostIdsRef : serverStoryIdsRef;
+    ref.current = { ...ref.current, [localId]: serverId };
+    AsyncStorage.setItem(
+      kind === "post" ? "@duodate:serverPostIds" : "@duodate:serverStoryIds",
+      JSON.stringify(ref.current),
+    );
+  }
   const [postComments, setPostComments] = useState<Record<string, PostComment[]>>({});
   const [postLikes, setPostLikes] = useState<string[]>([]);
   const [postSaves, setPostSaves] = useState<string[]>([]);
@@ -1939,6 +2050,107 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (_) {
       // Keep the mock directory as a fallback so the app stays usable offline.
     }
+    // Social content (posts, stories, vibes, blocks) — each best-effort so a
+    // single failing endpoint doesn't take down the rest of hydration.
+    try {
+      const page = await getPostFeed({ limit: 50 });
+      setRemoteFeedPosts(page.posts.map(apiToFeedPost));
+      // Seed my reaction state for server posts so hearts/saves render correctly.
+      const likedIds = page.posts.filter((p) => p.likedByMe).map((p) => `${SERVER_POST_PREFIX}${p.id}`);
+      const savedIds = page.posts.filter((p) => p.savedByMe).map((p) => `${SERVER_POST_PREFIX}${p.id}`);
+      if (likedIds.length) {
+        setPostLikes((prev) => {
+          const updated = [...new Set([...prev, ...likedIds])];
+          AsyncStorage.setItem(STORAGE_KEYS.POST_LIKES, JSON.stringify(updated));
+          return updated;
+        });
+      }
+      if (savedIds.length) {
+        setPostSaves((prev) => {
+          const updated = [...new Set([...prev, ...savedIds])];
+          AsyncStorage.setItem(STORAGE_KEYS.POST_SAVES, JSON.stringify(updated));
+          return updated;
+        });
+      }
+    } catch (_) {}
+    try {
+      // Reconcile my own server posts: anything live on the server but missing
+      // locally (storage wiped / new device) is imported so it stays manageable.
+      const { posts: mine } = await getAccountPosts("me");
+      const known = new Set(Object.values(serverPostIdsRef.current));
+      const missing = mine.filter((p) => !known.has(p.id));
+      if (missing.length) {
+        setUserPosts((prev) => {
+          const localIds = new Set(prev.map((p) => p.id));
+          const imported = missing
+            .map((p) => {
+              const localId = `${SERVER_POST_PREFIX}${p.id}`;
+              rememberServerId("post", localId, p.id);
+              const first = (p.media ?? [])[0];
+              const items = (p.media ?? []).map((m) => ({
+                uri: m.url,
+                kind: m.kind === "video" ? ("video" as const) : ("image" as const),
+              }));
+              return {
+                id: localId,
+                caption: p.caption ?? "",
+                media: first
+                  ? { uri: first.url, kind: first.kind === "video" ? ("video" as const) : ("image" as const) }
+                  : { uri: "", kind: "image" as const },
+                mediaItems: items.length > 1 ? items : undefined,
+                location: p.location ?? undefined,
+                timestamp: p.createdAt,
+              } as UserPost;
+            })
+            .filter((p) => !localIds.has(p.id) && p.media.uri);
+          if (!imported.length) return prev;
+          const updated = [...prev, ...imported].sort(
+            (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+          );
+          AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
+          return updated;
+        });
+      }
+    } catch (_) {}
+    try {
+      const { stories: srvStories } = await getStories();
+      const grouped: Record<string, StorySegment[]> = {};
+      for (const s of srvStories) {
+        (grouped[s.accountId] ??= []).push(apiToStorySegment(s));
+      }
+      setRemoteStories(grouped);
+    } catch (_) {}
+    try {
+      const { received } = await getVibes();
+      if (received.length) {
+        setReceivedVibes((prev) => {
+          const have = new Set(prev.map((v) => v.id));
+          const incoming = received
+            .filter((v) => !have.has(`${SERVER_POST_PREFIX}${v.id}`))
+            .map((v) => ({
+              id: `${SERVER_POST_PREFIX}${v.id}`,
+              fromCoupleId: v.fromAccountId,
+              vibeId: v.vibeId,
+              timestamp: v.createdAt,
+            }));
+          if (!incoming.length) return prev;
+          const updated = [...incoming, ...prev];
+          AsyncStorage.setItem(STORAGE_KEYS.RECEIVED_VIBES, JSON.stringify(updated));
+          return updated;
+        });
+      }
+    } catch (_) {}
+    try {
+      const { blocked: srvBlocked } = await getBlocks();
+      if (srvBlocked.length) {
+        setBlocked((prev) => {
+          const updated = [...new Set([...prev, ...srvBlocked])];
+          if (updated.length === prev.length) return prev;
+          AsyncStorage.setItem(STORAGE_KEYS.BLOCKED, JSON.stringify(updated));
+          return updated;
+        });
+      }
+    } catch (_) {}
   }
 
   // The app is frontend-only with no backend session, so the API client has no
@@ -2959,6 +3171,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
     bumpUsage((u) => ({ ...u, posts: u.posts + 1 }));
     if (firstPost) triggerInviteMilestone("first_post");
+    // Server sync (best-effort): upload any device-local media, then create
+    // the post so other accounts can see it. Local state is the offline cache.
+    (async () => {
+      try {
+        const uploaded = await Promise.all(
+          items.map(async (m) => {
+            let url = m.uri;
+            if (isLocalUri(url)) {
+              const remote = await uploadMediaToServer(
+                url,
+                m.kind === "video" ? "video/mp4" : "image/jpeg",
+              );
+              if (!remote) throw new Error("upload failed");
+              url = remote;
+            }
+            return {
+              url,
+              kind: m.kind === "video" ? ("video" as const) : ("image" as const),
+              ...(m.trimStart != null ? { trimStart: m.trimStart } : {}),
+              ...(m.trimEnd != null ? { trimEnd: m.trimEnd } : {}),
+            };
+          }),
+        );
+        const created = await createPost({
+          caption: newPost.caption ?? "",
+          ...(newPost.location ? { location: newPost.location } : {}),
+          media: uploaded,
+          mentions: (newPost.mentions ?? []).map((m) => ({ id: m.id, name: m.name })),
+        });
+        rememberServerId("post", newPost.id, created.id);
+      } catch (_) {
+        // Offline/local-session — the post stays device-local.
+      }
+    })();
   }
 
   function removeUserPost(id: string) {
@@ -2967,6 +3213,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.USER_POSTS, JSON.stringify(updated));
       return updated;
     });
+    const serverId = serverPostIdsRef.current[id];
+    if (serverId) deletePostApi(serverId).catch(() => {});
+    else pendingDeletedRef.current.add(id);
   }
 
   /** Edit or clear the caption on a feed/profile post. Empty string clears it. */
@@ -2998,6 +3247,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
     bumpUsage((u) => ({ ...u, stories: u.stories + 1 }));
+    // Server sync (best-effort): upload local media, then publish the story.
+    (async () => {
+      try {
+        let url = media.uri;
+        if (isLocalUri(url)) {
+          const remote = await uploadMediaToServer(
+            url,
+            media.kind === "video" ? "video/mp4" : "image/jpeg",
+          );
+          if (!remote) throw new Error("upload failed");
+          url = remote;
+        }
+        const created = await createStory({
+          mediaUrl: url,
+          mediaKind: media.kind,
+          ...(trimmed ? { caption: trimmed } : {}),
+        });
+        rememberServerId("story", segment.id, created.id);
+      } catch (_) {}
+    })();
   }
 
   function addStoryCard(card: StoryCard, caption?: string) {
@@ -3015,6 +3284,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
     bumpUsage((u) => ({ ...u, stories: u.stories + 1 }));
+    (async () => {
+      try {
+        const created = await createStory({
+          card,
+          ...(trimmed ? { caption: trimmed } : {}),
+        });
+        rememberServerId("story", segment.id, created.id);
+      } catch (_) {}
+    })();
   }
 
   function removeStorySegment(id: string) {
@@ -3023,6 +3301,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.MY_STORY, JSON.stringify(updated));
       return updated;
     });
+    const serverId = serverStoryIdsRef.current[id];
+    if (serverId) deleteStoryApi(serverId).catch(() => {});
+    else pendingDeletedRef.current.add(id);
   }
 
   /** Append a snapshot of a comment I authored to my comment history. */
@@ -3074,9 +3355,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       targetId: postId,
       targetTitle: targetTitle ?? "a community post",
     });
+    if (postId.startsWith(SERVER_POST_PREFIX)) {
+      createPostComment(postId.slice(SERVER_POST_PREFIX.length), { text }).catch(() => {});
+    }
+  }
+
+  /** Merge other accounts' comments on a server post into the local record. */
+  async function loadServerComments(postId: string) {
+    if (!postId.startsWith(SERVER_POST_PREFIX)) return;
+    try {
+      const { comments } = await getPostComments(postId.slice(SERVER_POST_PREFIX.length));
+      setPostComments((prev) => {
+        const existing = prev[postId] ?? [];
+        const seenTexts = new Set(existing.map((c) => `${c.author}|${c.text}`));
+        const incoming = comments
+          .filter((c) => !seenTexts.has(`${c.authorName}|${c.text}`))
+          .map((c) => ({
+            id: `${SERVER_POST_PREFIX}${c.id}`,
+            postId,
+            author: c.authorName,
+            text: c.text,
+            timestamp: c.createdAt,
+          }));
+        if (!incoming.length) return prev;
+        const merged = [...existing, ...incoming].sort(
+          (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+        );
+        return { ...prev, [postId]: merged };
+      });
+    } catch (_) {}
+  }
+
+  /** Push a like/save/share for a server-backed feed post ("srv:<id>"). */
+  function syncServerReaction(postId: string, kind: "like" | "save" | "share", active: boolean) {
+    if (!postId.startsWith(SERVER_POST_PREFIX)) return;
+    setPostReaction(postId.slice(SERVER_POST_PREFIX.length), { kind, active }).catch(() => {});
   }
 
   function togglePostLike(postId: string) {
+    // Compute from current state BEFORE the updater so the server call
+    // matches the local toggle (never read back out of an updater).
+    const nowActive = !postLikes.includes(postId);
     setPostLikes((prev) => {
       const updated = prev.includes(postId)
         ? prev.filter((id) => id !== postId)
@@ -3084,9 +3403,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.POST_LIKES, JSON.stringify(updated));
       return updated;
     });
+    syncServerReaction(postId, "like", nowActive);
   }
 
   function togglePostSave(postId: string) {
+    const nowActive = !postSaves.includes(postId);
     setPostSaves((prev) => {
       const updated = prev.includes(postId)
         ? prev.filter((id) => id !== postId)
@@ -3094,6 +3415,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.POST_SAVES, JSON.stringify(updated));
       return updated;
     });
+    syncServerReaction(postId, "save", nowActive);
   }
 
   function recordPostShare(postId: string) {
@@ -3102,6 +3424,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.POST_SHARES, JSON.stringify(updated));
       return updated;
     });
+    syncServerReaction(postId, "share", true);
   }
 
   // Track an external (native share sheet) share for growth analytics.
@@ -3847,6 +4170,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!isPremium && !alreadyVibed) {
       bumpUsage((u) => ({ ...u, vibes: u.vibes + 1 }));
     }
+    if (!isMockId(coupleId)) {
+      sendVibeApi({ toId: coupleId, vibeId }).catch(() => {});
+    }
   }
 
   // ── Boost / Spotlight (premium) ─────────────────────────────────────
@@ -3873,6 +4199,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.SENT_VIBES, JSON.stringify(updated));
       return updated;
     });
+    if (!isMockId(coupleId)) removeVibeApi(coupleId).catch(() => {});
   }
 
   // ── Travel / matching / business profile (persisted via PROFILE) ────
@@ -4283,6 +4610,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ── Safety ─────────────────────────────────────────────────────────
   function blockCouple(coupleId: string) {
+    if (!isMockId(coupleId)) createBlock({ toId: coupleId }).catch(() => {});
     setBlocked((prev) => {
       if (prev.includes(coupleId)) return prev;
       const updated = [...prev, coupleId];
@@ -4303,6 +4631,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   function unblockCouple(coupleId: string) {
+    if (!isMockId(coupleId)) deleteBlock(coupleId).catch(() => {});
     setBlocked((prev) => {
       const updated = prev.filter((id) => id !== coupleId);
       AsyncStorage.setItem(STORAGE_KEYS.BLOCKED, JSON.stringify(updated));
@@ -4348,6 +4677,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.FLAGGED, JSON.stringify(updated));
       return updated;
     });
+    if (!isMockId(coupleId)) {
+      createReport({
+        targetId: coupleId,
+        reason: report.reason,
+        ...(report.description ? { description: report.description } : {}),
+        contentType: "profile",
+      }).catch(() => {});
+    }
     blockCouple(coupleId);
   }
 
@@ -4588,6 +4925,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         suggestedCircles,
         userPosts,
         myStory,
+        remoteFeedPosts,
+        remoteStories,
+        loadServerComments,
         postComments,
         postLikes,
         postSaves,

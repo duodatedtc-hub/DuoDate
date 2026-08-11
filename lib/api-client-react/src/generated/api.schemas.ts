@@ -179,6 +179,188 @@ export interface CoupleList {
   couples: Profile[];
 }
 
+export type PostMediaItemKind =
+  (typeof PostMediaItemKind)[keyof typeof PostMediaItemKind];
+
+export const PostMediaItemKind = {
+  image: "image",
+  video: "video",
+} as const;
+
+export interface PostMediaItem {
+  url: string;
+  kind: PostMediaItemKind;
+  trimStart?: number | null;
+  trimEnd?: number | null;
+  speed?: number | null;
+  muted?: boolean | null;
+  coverTime?: number | null;
+  altText?: string | null;
+}
+
+export interface PostMention {
+  id: string;
+  name: string;
+}
+
+export interface PostInput {
+  /** @maxLength 2000 */
+  caption?: string;
+  location?: string;
+  /**
+   * @minItems 1
+   * @maxItems 10
+   */
+  media: PostMediaItem[];
+  mentions?: PostMention[];
+}
+
+export interface Post {
+  id: string;
+  accountId: string;
+  authorName: string;
+  authorType: string;
+  authorPhoto?: string | null;
+  caption: string;
+  location?: string | null;
+  media: PostMediaItem[];
+  mentions: PostMention[];
+  likeCount: number;
+  saveCount: number;
+  shareCount: number;
+  commentCount: number;
+  likedByMe: boolean;
+  savedByMe: boolean;
+  followedAuthor: boolean;
+  createdAt: string;
+}
+
+export interface PostList {
+  posts: Post[];
+}
+
+export interface PostFeed {
+  posts: Post[];
+  nextCursor?: string | null;
+}
+
+export interface CommentInput {
+  /**
+   * @minLength 1
+   * @maxLength 1000
+   */
+  text: string;
+}
+
+export interface Comment {
+  id: string;
+  postId: string;
+  accountId: string;
+  authorName: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface CommentList {
+  comments: Comment[];
+}
+
+export type ReactionInputKind =
+  (typeof ReactionInputKind)[keyof typeof ReactionInputKind];
+
+export const ReactionInputKind = {
+  like: "like",
+  save: "save",
+  share: "share",
+} as const;
+
+export interface ReactionInput {
+  kind: ReactionInputKind;
+  active: boolean;
+}
+
+export interface ReactionCounts {
+  likeCount: number;
+  saveCount: number;
+  shareCount: number;
+  likedByMe: boolean;
+  savedByMe: boolean;
+}
+
+export interface StoryCard {
+  quote: string;
+  author: string;
+  venue?: string | null;
+  colors: string[];
+}
+
+export type StoryInputMediaKind =
+  (typeof StoryInputMediaKind)[keyof typeof StoryInputMediaKind];
+
+export const StoryInputMediaKind = {
+  image: "image",
+  video: "video",
+} as const;
+
+export interface StoryInput {
+  mediaUrl?: string;
+  mediaKind?: StoryInputMediaKind;
+  card?: StoryCard;
+  /** @maxLength 500 */
+  caption?: string;
+}
+
+export interface Story {
+  id: string;
+  accountId: string;
+  authorName: string;
+  authorPhoto?: string | null;
+  mediaUrl?: string | null;
+  mediaKind?: string | null;
+  card?: StoryCard | null;
+  caption?: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface StoryList {
+  stories: Story[];
+}
+
+export interface VibeInput {
+  /** @minLength 1 */
+  toId: string;
+  /** @minLength 1 */
+  vibeId: string;
+}
+
+export interface VibeRecord {
+  id: string;
+  fromAccountId: string;
+  toAccountId: string;
+  vibeId: string;
+  createdAt: string;
+}
+
+export interface VibeLists {
+  sent: VibeRecord[];
+  received: VibeRecord[];
+}
+
+export interface BlockList {
+  blocked: string[];
+}
+
+export interface ReportInput {
+  /** @minLength 1 */
+  targetId: string;
+  /** @minLength 1 */
+  reason: string;
+  description?: string;
+  contentType?: string;
+  contentId?: string;
+}
+
 export interface MeResponse {
   accountId: string;
   hasProfile: boolean;
@@ -189,3 +371,8 @@ export interface MeResponse {
  * Not authenticated
  */
 export type UnauthorizedResponse = ErrorResponse;
+
+export type GetPostFeedParams = {
+  cursor?: string;
+  limit?: number;
+};

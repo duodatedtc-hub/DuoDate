@@ -18,6 +18,10 @@ tags:
     description: Founder programme claims
   - name: storage
     description: Object storage uploads
+  - name: content
+    description: Posts, stories, comments and reactions
+  - name: safety
+    description: Vibes, blocks and moderation reports
 paths:
   /healthz:
     get:
@@ -278,6 +282,354 @@ paths:
       responses:
         "200":
           description: Unfollow recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /posts:
+    post:
+      operationId: createPost
+      tags: [content]
+      summary: Publish a post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PostInput"
+      responses:
+        "200":
+          description: Created post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /posts/feed:
+    get:
+      operationId: getPostFeed
+      tags: [content]
+      summary: Recent posts from other accounts (followed first), paginated
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Post feed page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostFeed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /accounts/{accountId}/posts:
+    get:
+      operationId: getAccountPosts
+      tags: [content]
+      summary: Posts published by an account
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The account's posts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /posts/{postId}:
+    delete:
+      operationId: deletePost
+      tags: [content]
+      summary: Delete one of your own posts
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Post deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /posts/{postId}/comments:
+    get:
+      operationId: getPostComments
+      tags: [content]
+      summary: Comments on a post
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Comment list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createPostComment
+      tags: [content]
+      summary: Comment on a post
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentInput"
+      responses:
+        "200":
+          description: Created comment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /posts/{postId}/reactions:
+    put:
+      operationId: setPostReaction
+      tags: [content]
+      summary: Set or clear a like/save/share reaction on a post
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReactionInput"
+      responses:
+        "200":
+          description: Updated reaction counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReactionCounts"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /stories:
+    get:
+      operationId: getStories
+      tags: [content]
+      summary: Active (unexpired) stories from other accounts
+      responses:
+        "200":
+          description: Active stories
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createStory
+      tags: [content]
+      summary: Publish a 24-hour story segment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoryInput"
+      responses:
+        "200":
+          description: Created story
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Story"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /stories/{storyId}:
+    delete:
+      operationId: deleteStory
+      tags: [content]
+      summary: Delete one of your own story segments
+      parameters:
+        - name: storyId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Story deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /vibes:
+    get:
+      operationId: getVibes
+      tags: [safety]
+      summary: Vibes sent and received by the signed-in account
+      responses:
+        "200":
+          description: Vibe lists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VibeLists"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: sendVibe
+      tags: [safety]
+      summary: Send (or replace) your vibe to another account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VibeInput"
+      responses:
+        "200":
+          description: Vibe recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /vibes/{toId}:
+    delete:
+      operationId: removeVibe
+      tags: [safety]
+      summary: Withdraw your vibe to another account
+      parameters:
+        - name: toId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Vibe removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /blocks:
+    get:
+      operationId: getBlocks
+      tags: [safety]
+      summary: Accounts the signed-in account has blocked
+      responses:
+        "200":
+          description: Blocked account ids
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createBlock
+      tags: [safety]
+      summary: Block another account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TargetInput"
+      responses:
+        "200":
+          description: Block recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /blocks/{toId}:
+    delete:
+      operationId: deleteBlock
+      tags: [safety]
+      summary: Unblock another account
+      parameters:
+        - name: toId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Unblock recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /reports:
+    post:
+      operationId: createReport
+      tags: [safety]
+      summary: Report an account or a piece of content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportInput"
+      responses:
+        "200":
+          description: Report recorded
           content:
             application/json:
               schema:
@@ -734,6 +1086,383 @@ components:
             $ref: "#/components/schemas/Profile"
       required:
         - couples
+
+    PostMediaItem:
+      type: object
+      properties:
+        url:
+          type: string
+        kind:
+          type: string
+          enum: [image, video]
+        trimStart:
+          type: number
+          nullable: true
+        trimEnd:
+          type: number
+          nullable: true
+        speed:
+          type: number
+          nullable: true
+        muted:
+          type: boolean
+          nullable: true
+        coverTime:
+          type: number
+          nullable: true
+        altText:
+          type: string
+          nullable: true
+      required:
+        - url
+        - kind
+
+    PostMention:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+
+    PostInput:
+      type: object
+      properties:
+        caption:
+          type: string
+          maxLength: 2000
+        location:
+          type: string
+        media:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/PostMediaItem"
+        mentions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostMention"
+      required:
+        - media
+
+    Post:
+      type: object
+      properties:
+        id:
+          type: string
+        accountId:
+          type: string
+        authorName:
+          type: string
+        authorType:
+          type: string
+        authorPhoto:
+          type: string
+          nullable: true
+        caption:
+          type: string
+        location:
+          type: string
+          nullable: true
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostMediaItem"
+        mentions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PostMention"
+        likeCount:
+          type: integer
+        saveCount:
+          type: integer
+        shareCount:
+          type: integer
+        commentCount:
+          type: integer
+        likedByMe:
+          type: boolean
+        savedByMe:
+          type: boolean
+        followedAuthor:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - accountId
+        - authorName
+        - authorType
+        - caption
+        - media
+        - mentions
+        - likeCount
+        - saveCount
+        - shareCount
+        - commentCount
+        - likedByMe
+        - savedByMe
+        - followedAuthor
+        - createdAt
+
+    PostList:
+      type: object
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Post"
+      required:
+        - posts
+
+    PostFeed:
+      type: object
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Post"
+        nextCursor:
+          type: string
+          nullable: true
+      required:
+        - posts
+
+    CommentInput:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+        - text
+
+    Comment:
+      type: object
+      properties:
+        id:
+          type: string
+        postId:
+          type: string
+        accountId:
+          type: string
+        authorName:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - postId
+        - accountId
+        - authorName
+        - text
+        - createdAt
+
+    CommentList:
+      type: object
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comment"
+      required:
+        - comments
+
+    ReactionInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [like, save, share]
+        active:
+          type: boolean
+      required:
+        - kind
+        - active
+
+    ReactionCounts:
+      type: object
+      properties:
+        likeCount:
+          type: integer
+        saveCount:
+          type: integer
+        shareCount:
+          type: integer
+        likedByMe:
+          type: boolean
+        savedByMe:
+          type: boolean
+      required:
+        - likeCount
+        - saveCount
+        - shareCount
+        - likedByMe
+        - savedByMe
+
+    StoryCard:
+      type: object
+      properties:
+        quote:
+          type: string
+        author:
+          type: string
+        venue:
+          type: string
+          nullable: true
+        colors:
+          type: array
+          items:
+            type: string
+      required:
+        - quote
+        - author
+        - colors
+
+    StoryInput:
+      type: object
+      properties:
+        mediaUrl:
+          type: string
+        mediaKind:
+          type: string
+          enum: [image, video]
+        card:
+          $ref: "#/components/schemas/StoryCard"
+        caption:
+          type: string
+          maxLength: 500
+      required: []
+
+    Story:
+      type: object
+      properties:
+        id:
+          type: string
+        accountId:
+          type: string
+        authorName:
+          type: string
+        authorPhoto:
+          type: string
+          nullable: true
+        mediaUrl:
+          type: string
+          nullable: true
+        mediaKind:
+          type: string
+          nullable: true
+        card:
+          oneOf:
+            - $ref: "#/components/schemas/StoryCard"
+          nullable: true
+        caption:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        expiresAt:
+          type: string
+      required:
+        - id
+        - accountId
+        - authorName
+        - createdAt
+        - expiresAt
+
+    StoryList:
+      type: object
+      properties:
+        stories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Story"
+      required:
+        - stories
+
+    VibeInput:
+      type: object
+      properties:
+        toId:
+          type: string
+          minLength: 1
+        vibeId:
+          type: string
+          minLength: 1
+      required:
+        - toId
+        - vibeId
+
+    VibeRecord:
+      type: object
+      properties:
+        id:
+          type: string
+        fromAccountId:
+          type: string
+        toAccountId:
+          type: string
+        vibeId:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - fromAccountId
+        - toAccountId
+        - vibeId
+        - createdAt
+
+    VibeLists:
+      type: object
+      properties:
+        sent:
+          type: array
+          items:
+            $ref: "#/components/schemas/VibeRecord"
+        received:
+          type: array
+          items:
+            $ref: "#/components/schemas/VibeRecord"
+      required:
+        - sent
+        - received
+
+    BlockList:
+      type: object
+      properties:
+        blocked:
+          type: array
+          items:
+            type: string
+      required:
+        - blocked
+
+    ReportInput:
+      type: object
+      properties:
+        targetId:
+          type: string
+          minLength: 1
+        reason:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        contentType:
+          type: string
+        contentId:
+          type: string
+      required:
+        - targetId
+        - reason
 
     MeResponse:
       type: object

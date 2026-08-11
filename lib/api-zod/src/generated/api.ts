@@ -438,3 +438,414 @@ export const DeleteFollowParams = zod.object({
 export const DeleteFollowResponse = zod.object({
   ok: zod.boolean(),
 });
+
+/**
+ * @summary Publish a post
+ */
+export const createPostBodyCaptionMax = 2000;
+
+export const createPostBodyMediaMax = 10;
+
+export const CreatePostBody = zod.object({
+  caption: zod.string().max(createPostBodyCaptionMax).optional(),
+  location: zod.string().optional(),
+  media: zod
+    .array(
+      zod.object({
+        url: zod.string(),
+        kind: zod.enum(["image", "video"]),
+        trimStart: zod.number().nullish(),
+        trimEnd: zod.number().nullish(),
+        speed: zod.number().nullish(),
+        muted: zod.boolean().nullish(),
+        coverTime: zod.number().nullish(),
+        altText: zod.string().nullish(),
+      }),
+    )
+    .min(1)
+    .max(createPostBodyMediaMax),
+  mentions: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string(),
+      }),
+    )
+    .optional(),
+});
+
+export const CreatePostResponse = zod.object({
+  id: zod.string(),
+  accountId: zod.string(),
+  authorName: zod.string(),
+  authorType: zod.string(),
+  authorPhoto: zod.string().nullish(),
+  caption: zod.string(),
+  location: zod.string().nullish(),
+  media: zod.array(
+    zod.object({
+      url: zod.string(),
+      kind: zod.enum(["image", "video"]),
+      trimStart: zod.number().nullish(),
+      trimEnd: zod.number().nullish(),
+      speed: zod.number().nullish(),
+      muted: zod.boolean().nullish(),
+      coverTime: zod.number().nullish(),
+      altText: zod.string().nullish(),
+    }),
+  ),
+  mentions: zod.array(
+    zod.object({
+      id: zod.string(),
+      name: zod.string(),
+    }),
+  ),
+  likeCount: zod.number(),
+  saveCount: zod.number(),
+  shareCount: zod.number(),
+  commentCount: zod.number(),
+  likedByMe: zod.boolean(),
+  savedByMe: zod.boolean(),
+  followedAuthor: zod.boolean(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Recent posts from other accounts (followed first), paginated
+ */
+export const GetPostFeedQueryParams = zod.object({
+  cursor: zod.coerce.string().optional(),
+  limit: zod.coerce.number().optional(),
+});
+
+export const GetPostFeedResponse = zod.object({
+  posts: zod.array(
+    zod.object({
+      id: zod.string(),
+      accountId: zod.string(),
+      authorName: zod.string(),
+      authorType: zod.string(),
+      authorPhoto: zod.string().nullish(),
+      caption: zod.string(),
+      location: zod.string().nullish(),
+      media: zod.array(
+        zod.object({
+          url: zod.string(),
+          kind: zod.enum(["image", "video"]),
+          trimStart: zod.number().nullish(),
+          trimEnd: zod.number().nullish(),
+          speed: zod.number().nullish(),
+          muted: zod.boolean().nullish(),
+          coverTime: zod.number().nullish(),
+          altText: zod.string().nullish(),
+        }),
+      ),
+      mentions: zod.array(
+        zod.object({
+          id: zod.string(),
+          name: zod.string(),
+        }),
+      ),
+      likeCount: zod.number(),
+      saveCount: zod.number(),
+      shareCount: zod.number(),
+      commentCount: zod.number(),
+      likedByMe: zod.boolean(),
+      savedByMe: zod.boolean(),
+      followedAuthor: zod.boolean(),
+      createdAt: zod.string(),
+    }),
+  ),
+  nextCursor: zod.string().nullish(),
+});
+
+/**
+ * @summary Posts published by an account
+ */
+export const GetAccountPostsParams = zod.object({
+  accountId: zod.coerce.string(),
+});
+
+export const GetAccountPostsResponse = zod.object({
+  posts: zod.array(
+    zod.object({
+      id: zod.string(),
+      accountId: zod.string(),
+      authorName: zod.string(),
+      authorType: zod.string(),
+      authorPhoto: zod.string().nullish(),
+      caption: zod.string(),
+      location: zod.string().nullish(),
+      media: zod.array(
+        zod.object({
+          url: zod.string(),
+          kind: zod.enum(["image", "video"]),
+          trimStart: zod.number().nullish(),
+          trimEnd: zod.number().nullish(),
+          speed: zod.number().nullish(),
+          muted: zod.boolean().nullish(),
+          coverTime: zod.number().nullish(),
+          altText: zod.string().nullish(),
+        }),
+      ),
+      mentions: zod.array(
+        zod.object({
+          id: zod.string(),
+          name: zod.string(),
+        }),
+      ),
+      likeCount: zod.number(),
+      saveCount: zod.number(),
+      shareCount: zod.number(),
+      commentCount: zod.number(),
+      likedByMe: zod.boolean(),
+      savedByMe: zod.boolean(),
+      followedAuthor: zod.boolean(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Delete one of your own posts
+ */
+export const DeletePostParams = zod.object({
+  postId: zod.coerce.string(),
+});
+
+export const DeletePostResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Comments on a post
+ */
+export const GetPostCommentsParams = zod.object({
+  postId: zod.coerce.string(),
+});
+
+export const GetPostCommentsResponse = zod.object({
+  comments: zod.array(
+    zod.object({
+      id: zod.string(),
+      postId: zod.string(),
+      accountId: zod.string(),
+      authorName: zod.string(),
+      text: zod.string(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Comment on a post
+ */
+export const CreatePostCommentParams = zod.object({
+  postId: zod.coerce.string(),
+});
+
+export const createPostCommentBodyTextMax = 1000;
+
+export const CreatePostCommentBody = zod.object({
+  text: zod.string().min(1).max(createPostCommentBodyTextMax),
+});
+
+export const CreatePostCommentResponse = zod.object({
+  id: zod.string(),
+  postId: zod.string(),
+  accountId: zod.string(),
+  authorName: zod.string(),
+  text: zod.string(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Set or clear a like/save/share reaction on a post
+ */
+export const SetPostReactionParams = zod.object({
+  postId: zod.coerce.string(),
+});
+
+export const SetPostReactionBody = zod.object({
+  kind: zod.enum(["like", "save", "share"]),
+  active: zod.boolean(),
+});
+
+export const SetPostReactionResponse = zod.object({
+  likeCount: zod.number(),
+  saveCount: zod.number(),
+  shareCount: zod.number(),
+  likedByMe: zod.boolean(),
+  savedByMe: zod.boolean(),
+});
+
+/**
+ * @summary Active (unexpired) stories from other accounts
+ */
+export const GetStoriesResponse = zod.object({
+  stories: zod.array(
+    zod.object({
+      id: zod.string(),
+      accountId: zod.string(),
+      authorName: zod.string(),
+      authorPhoto: zod.string().nullish(),
+      mediaUrl: zod.string().nullish(),
+      mediaKind: zod.string().nullish(),
+      card: zod
+        .object({
+          quote: zod.string(),
+          author: zod.string(),
+          venue: zod.string().nullish(),
+          colors: zod.array(zod.string()),
+        })
+        .nullish(),
+      caption: zod.string().nullish(),
+      createdAt: zod.string(),
+      expiresAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Publish a 24-hour story segment
+ */
+export const createStoryBodyCaptionMax = 500;
+
+export const CreateStoryBody = zod.object({
+  mediaUrl: zod.string().optional(),
+  mediaKind: zod.enum(["image", "video"]).optional(),
+  card: zod
+    .object({
+      quote: zod.string(),
+      author: zod.string(),
+      venue: zod.string().nullish(),
+      colors: zod.array(zod.string()),
+    })
+    .optional(),
+  caption: zod.string().max(createStoryBodyCaptionMax).optional(),
+});
+
+export const CreateStoryResponse = zod.object({
+  id: zod.string(),
+  accountId: zod.string(),
+  authorName: zod.string(),
+  authorPhoto: zod.string().nullish(),
+  mediaUrl: zod.string().nullish(),
+  mediaKind: zod.string().nullish(),
+  card: zod
+    .object({
+      quote: zod.string(),
+      author: zod.string(),
+      venue: zod.string().nullish(),
+      colors: zod.array(zod.string()),
+    })
+    .nullish(),
+  caption: zod.string().nullish(),
+  createdAt: zod.string(),
+  expiresAt: zod.string(),
+});
+
+/**
+ * @summary Delete one of your own story segments
+ */
+export const DeleteStoryParams = zod.object({
+  storyId: zod.coerce.string(),
+});
+
+export const DeleteStoryResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Vibes sent and received by the signed-in account
+ */
+export const GetVibesResponse = zod.object({
+  sent: zod.array(
+    zod.object({
+      id: zod.string(),
+      fromAccountId: zod.string(),
+      toAccountId: zod.string(),
+      vibeId: zod.string(),
+      createdAt: zod.string(),
+    }),
+  ),
+  received: zod.array(
+    zod.object({
+      id: zod.string(),
+      fromAccountId: zod.string(),
+      toAccountId: zod.string(),
+      vibeId: zod.string(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Send (or replace) your vibe to another account
+ */
+
+export const SendVibeBody = zod.object({
+  toId: zod.string().min(1),
+  vibeId: zod.string().min(1),
+});
+
+export const SendVibeResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Withdraw your vibe to another account
+ */
+export const RemoveVibeParams = zod.object({
+  toId: zod.coerce.string(),
+});
+
+export const RemoveVibeResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Accounts the signed-in account has blocked
+ */
+export const GetBlocksResponse = zod.object({
+  blocked: zod.array(zod.string()),
+});
+
+/**
+ * @summary Block another account
+ */
+
+export const CreateBlockBody = zod.object({
+  toId: zod.string().min(1),
+});
+
+export const CreateBlockResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Unblock another account
+ */
+export const DeleteBlockParams = zod.object({
+  toId: zod.coerce.string(),
+});
+
+export const DeleteBlockResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Report an account or a piece of content
+ */
+
+export const CreateReportBody = zod.object({
+  targetId: zod.string().min(1),
+  reason: zod.string().min(1),
+  description: zod.string().optional(),
+  contentType: zod.string().optional(),
+  contentId: zod.string().optional(),
+});
+
+export const CreateReportResponse = zod.object({
+  ok: zod.boolean(),
+});
