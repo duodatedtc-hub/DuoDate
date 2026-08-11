@@ -103,6 +103,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const {
     profile, matches, couples, photos, photoCaptions, photoTrims, addPhoto, removePhoto, updatePhotoCaption, updateProfile,
+    memories, addMemory,
     setStoryCover, clearStoryCover,
     userPosts, removeUserPost, updateUserPostCaption,
     isPremium, remaining, promptUpgrade,
@@ -225,6 +226,7 @@ export default function ProfileScreen() {
   // long-press menu (edit an existing post/photo caption).
   const [captionTarget, setCaptionTarget] = useState<
     | { mode: "add"; media: ComposerMedia[] }
+    | { mode: "add-memory"; media: ComposerMedia[] }
     | { mode: "edit-post"; id: string; media: ComposerMedia[]; initial: string }
     | { mode: "edit-photo"; uri: string; media: ComposerMedia[]; initial: string }
     | null
@@ -333,6 +335,15 @@ export default function ProfileScreen() {
   // Memory Lane: every own photo & video (userPosts media items + gallery
   // photos), flattened, with captions where available.
   const memoryItems: MemoryItem[] = [
+    // Direct Memory Lane uploads first (newest additions to the scrapbook).
+    ...memories.map((m) => ({
+      key: `memory-${m.id}`,
+      uri: m.uri,
+      kind: m.kind,
+      caption: m.caption,
+      trimStart: m.trimStart,
+      trimEnd: m.trimEnd,
+    })),
     ...userPosts.flatMap((p) => {
       const items = p.mediaItems?.length ? p.mediaItems : [p.media];
       return items.map((m, mi) => ({
@@ -490,6 +501,56 @@ export default function ProfileScreen() {
     } finally {
       setMediaLoading(false);
     }
+  }
+
+  // Pick media to upload straight into Memory Lane (scrapbook only, not the
+  // Posts grid). Caption + ownership confirmation are collected in the
+  // composer before publishing.
+  async function startMemoryUpload() {
+    setMediaLoading(true);
+    try {
+      const items = await pickMediaMulti();
+      if (items.length) {
+        setCaptionTarget({
+          mode: "add-memory",
+          media: items.map((m) => ({ uri: m.uri, kind: m.kind })),
+        });
+      }
+    } finally {
+      setMediaLoading(false);
+    }
+  }
+
+  // Publish picked media into Memory Lane, behind the same policy guard as
+  // every other upload route.
+  async function publishMemories(caption: string, items: ComposerMedia[]) {
+    if (captionTarget?.mode !== "add-memory") return;
+    const guard = await checkUploadAllowed();
+    if (!guard.allowed) {
+      notify("Upload restricted", guard.reason);
+      return;
+    }
+    const cap = caption.trim();
+    const scan = scanForCopyright(cap);
+    if (scan.flagged) {
+      addStrike(`Memory Lane upload flagged for copyright ("${scan.term}")`);
+      notify(
+        "Upload blocked",
+        "This looks like copyrighted media you may not have rights to share. A strike has been recorded — see the Moderation Centre in Settings.",
+      );
+      return;
+    }
+    items.forEach((m) =>
+      addMemory({
+        uri: m.uri,
+        kind: m.kind,
+        caption: cap || undefined,
+        trimStart: m.trimStart,
+        trimEnd: m.trimEnd,
+      }),
+    );
+    setCaptionTarget(null);
+    if (items.length) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }
 
   // Publish the picked media (with an optional caption) to the profile grid.
@@ -1535,7 +1596,7 @@ export default function ProfileScreen() {
       ) : (
       <>
       {/* ─────────── MEMORY LANE (scrapbook collage + gallery) ─────────── */}
-      <MemoryLane items={memoryItems} />
+      <MemoryLane items={memoryItems} onUpload={startMemoryUpload} />
       </>
       )}
       </Animated.View>
@@ -1616,13 +1677,29 @@ export default function ProfileScreen() {
       <CaptionComposer
         visible={!!captionTarget}
         media={captionTarget?.media ?? []}
-        initialCaption={captionTarget && captionTarget.mode !== "add" ? captionTarget.initial : ""}
-        title={captionTarget?.mode === "add" ? "Add a caption" : "Edit caption"}
-        saveLabel={captionTarget?.mode === "add" ? "Publish" : "Save"}
-        onSave={(cap, items) => (captionTarget?.mode === "add" ? publishPickedMedia(cap, items) : saveCaptionEdit(cap))}
+        initialCaption={
+          captionTarget && captionTarget.mode !== "add" && captionTarget.mode !== "add-memory"
+            ? captionTarget.initial
+            : ""
+        }
+        title={
+          captionTarget?.mode === "add-memory"
+            ? "Add to Memory Lane"
+            : captionTarget?.mode === "add"
+            ? "Add a caption"
+            : "Edit caption"
+        }
+        saveLabel={captionTarget?.mode === "add" || captionTarget?.mode === "add-memory" ? "Publish" : "Save"}
+        onSave={(cap, items) =>
+          captionTarget?.mode === "add"
+            ? publishPickedMedia(cap, items)
+            : captionTarget?.mode === "add-memory"
+            ? publishMemories(cap, items)
+            : saveCaptionEdit(cap)
+        }
         onCancel={() => setCaptionTarget(null)}
-        allowTrim={captionTarget?.mode === "add"}
-        requireOwnership={captionTarget?.mode === "add"}
+        allowTrim={captionTarget?.mode === "add" || captionTarget?.mode === "add-memory"}
+        requireOwnership={captionTarget?.mode === "add" || captionTarget?.mode === "add-memory"}
       />
 
       <StoryCoverSheet

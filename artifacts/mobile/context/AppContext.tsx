@@ -205,6 +205,17 @@ export interface UserPost {
   timestamp: string;
 }
 
+/** A photo/video uploaded directly to Memory Lane (scrapbook-only). */
+export interface MemoryEntry {
+  id: string;
+  uri: string;
+  kind: "image" | "video";
+  caption?: string;
+  trimStart?: number;
+  trimEnd?: number;
+  timestamp: string;
+}
+
 export interface StoryCard {
   quote: string;
   author: string;
@@ -375,6 +386,7 @@ const STORAGE_KEYS = {
   CIRCLES:       "@duodate:circles",
   BOOKINGS:      "@duodate:bookings",
   PHOTOS:        "@duodate:photos",
+  MEMORIES:      "@duodate:memories",
   PHOTO_CAPTIONS:"@duodate:photoCaptions",
   PHOTO_TRIMS: "@duodate:photoTrims",
   CIRCLE_ROOMS:  "@duodate:circleRooms",
@@ -696,6 +708,10 @@ interface AppContextType {
   circles: Circles;
   bookings: Booking[];
   photos: string[];
+  /** Media uploaded directly to Memory Lane (scrapbook-only, not on the Posts grid). */
+  memories: MemoryEntry[];
+  addMemory: (entry: Omit<MemoryEntry, "id" | "timestamp">) => void;
+  removeMemory: (id: string) => void;
   photoCaptions: Record<string, string>;
   /** Per-photo video trim windows (seconds), keyed by media uri. */
   photoTrims: Record<string, { start?: number; end?: number }>;
@@ -1220,6 +1236,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [photos, setPhotos] = useState<string[]>([]);
   const [photoCaptions, setPhotoCaptions] = useState<Record<string, string>>({});
   const [photoTrims, setPhotoTrims] = useState<Record<string, { start?: number; end?: number }>>({});
+  const [memories, setMemories] = useState<MemoryEntry[]>([]);
   const [circleRooms, setCircleRooms] = useState<CircleRoom[]>(INITIAL_CIRCLE_ROOMS);
   const [circleMessages, setCircleMessages] = useState<Record<string, CircleMessage[]>>(INITIAL_CIRCLE_MESSAGES);
   const [suggestedCircles, setSuggestedCircles] = useState<CircleRoom[]>(SUGGESTED_CIRCLE_ROOMS);
@@ -1533,6 +1550,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (circlesStr) setCircles(JSON.parse(circlesStr));
       if (bookingsStr) setBookings(JSON.parse(bookingsStr));
       if (photosStr) setPhotos(JSON.parse(photosStr));
+      const memoriesStr = await AsyncStorage.getItem(STORAGE_KEYS.MEMORIES);
+      if (memoriesStr) setMemories(JSON.parse(memoriesStr));
       if (photoCaptionsStr) setPhotoCaptions(JSON.parse(photoCaptionsStr));
       if (photoTrimsStr) setPhotoTrims(JSON.parse(photoTrimsStr));
       if (circleRoomsStr) setCircleRooms(JSON.parse(circleRoomsStr));
@@ -2510,6 +2529,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
     setBookings(updated);
     AsyncStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(updated));
+  }
+
+  /** Add media straight to Memory Lane (doesn't appear on the Posts grid). */
+  function addMemory(entry: Omit<MemoryEntry, "id" | "timestamp">) {
+    // Functional update so multi-select uploads in one batch don't clobber
+    // each other's snapshots (same pattern as addPhoto).
+    setMemories((prev) => {
+      const updated: MemoryEntry[] = [
+        ...prev,
+        {
+          ...entry,
+          id: `mem-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          timestamp: new Date().toISOString(),
+        },
+      ];
+      AsyncStorage.setItem(STORAGE_KEYS.MEMORIES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function removeMemory(id: string) {
+    setMemories((prev) => {
+      const updated = prev.filter((m) => m.id !== id);
+      AsyncStorage.setItem(STORAGE_KEYS.MEMORIES, JSON.stringify(updated));
+      return updated;
+    });
   }
 
   function addPhoto(uri: string, caption?: string, trim?: { start?: number; end?: number }) {
@@ -4274,6 +4319,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         circles,
         bookings,
         photos,
+        memories,
+        addMemory,
+        removeMemory,
         photoCaptions,
         photoTrims,
         circleRooms,

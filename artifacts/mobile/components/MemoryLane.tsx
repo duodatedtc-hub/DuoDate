@@ -41,9 +41,23 @@ function heightFor(i: number): number {
   return seq[i % seq.length];
 }
 
-export default function MemoryLane({ items }: { items: MemoryItem[] }) {
+export default function MemoryLane({
+  items,
+  onUpload,
+}: {
+  items: MemoryItem[];
+  /** When provided, shows an "Add a memory" upload button. */
+  onUpload?: () => void;
+}) {
   const s = styles;
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
+
+  const uploadButton = onUpload ? (
+    <TouchableOpacity style={s.uploadBtn} onPress={onUpload} activeOpacity={0.85}>
+      <Feather name="plus" size={16} color="#fff" />
+      <Text style={s.uploadBtnText}>Add a memory</Text>
+    </TouchableOpacity>
+  ) : null;
 
   if (items.length === 0) {
     return (
@@ -55,6 +69,7 @@ export default function MemoryLane({ items }: { items: MemoryItem[] }) {
         <Text style={s.emptySub}>
           Photos and videos you share appear here as a keepsake collage.
         </Text>
+        {uploadButton && <View style={s.emptyUploadWrap}>{uploadButton}</View>}
       </View>
     );
   }
@@ -95,6 +110,7 @@ export default function MemoryLane({ items }: { items: MemoryItem[] }) {
 
   return (
     <View style={s.board}>
+      {uploadButton && <View style={s.uploadRow}>{uploadButton}</View>}
       <View style={s.columns}>
         {renderColumn(left)}
         {renderColumn(right)}
@@ -253,6 +269,24 @@ const styles = themed((c) =>
       fontFamily: "Inter_500Medium",
       color: c.text,
       textAlign: "center",
+    },
+
+    // ── Upload button ──
+    uploadRow: { marginBottom: 14, alignItems: "flex-start" },
+    emptyUploadWrap: { marginTop: 14 },
+    uploadBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 7,
+      backgroundColor: "#4C29B3",
+      borderRadius: 20,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    uploadBtnText: {
+      color: "#fff",
+      fontSize: 13.5,
+      fontFamily: "Inter_600SemiBold",
     },
 
     // ── Empty state ──
