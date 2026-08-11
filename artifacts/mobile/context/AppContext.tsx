@@ -712,6 +712,7 @@ interface AppContextType {
   memories: MemoryEntry[];
   addMemory: (entry: Omit<MemoryEntry, "id" | "timestamp">) => void;
   removeMemory: (id: string) => void;
+  updateMemoryCaption: (id: string, caption: string) => void;
   photoCaptions: Record<string, string>;
   /** Per-photo video trim windows (seconds), keyed by media uri. */
   photoTrims: Record<string, { start?: number; end?: number }>;
@@ -2557,6 +2558,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  /** Re-caption a direct Memory Lane upload. Empty caption clears it. */
+  function updateMemoryCaption(id: string, caption: string) {
+    setMemories((prev) => {
+      const trimmed = caption.trim();
+      const updated = prev.map((m) =>
+        m.id === id ? { ...m, caption: trimmed || undefined } : m,
+      );
+      AsyncStorage.setItem(STORAGE_KEYS.MEMORIES, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
   function addPhoto(uri: string, caption?: string, trim?: { start?: number; end?: number }) {
     // Functional updates so several addPhoto calls in one batch (multi-select
     // publish) don't clobber each other's state snapshots.
@@ -4322,6 +4335,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         memories,
         addMemory,
         removeMemory,
+        updateMemoryCaption,
         photoCaptions,
         photoTrims,
         circleRooms,

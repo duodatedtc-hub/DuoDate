@@ -25,6 +25,11 @@ export type MemoryItem = {
   /** Optional playback window (seconds) for trimmed videos. */
   trimStart?: number;
   trimEnd?: number;
+  /**
+   * Set only for direct Memory Lane uploads (MemoryEntry id). Post/photo
+   * derived tiles omit it — they're managed from their own surfaces.
+   */
+  memoryId?: string;
 };
 
 // Deterministic pseudo-random helpers keyed by index, so tiles keep a stable
@@ -44,13 +49,21 @@ function heightFor(i: number): number {
 export default function MemoryLane({
   items,
   onUpload,
+  onEditMemory,
+  onRemoveMemory,
 }: {
   items: MemoryItem[];
   /** When provided, shows an "Add a memory" upload button. */
   onUpload?: () => void;
+  /** Long-press "Edit caption" for direct memories (items with memoryId). */
+  onEditMemory?: (item: MemoryItem) => void;
+  /** Long-press "Remove from Memory Lane" for direct memories. */
+  onRemoveMemory?: (item: MemoryItem) => void;
 }) {
   const s = styles;
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
+  // Action sheet target — a long-pressed direct-memory tile.
+  const [actionItem, setActionItem] = useState<MemoryItem | null>(null);
 
   const uploadButton = onUpload ? (
     <TouchableOpacity style={s.uploadBtn} onPress={onUpload} activeOpacity={0.85}>
@@ -89,6 +102,12 @@ export default function MemoryLane({
           style={[s.polaroid, { transform: [{ rotate: `${rotationFor(index)}deg` }] }]}
           activeOpacity={0.9}
           onPress={() => setGalleryIndex(index)}
+          onLongPress={
+            item.memoryId && (onEditMemory || onRemoveMemory)
+              ? () => setActionItem(item)
+              : undefined
+          }
+          delayLongPress={350}
         >
           <View style={[s.tileMedia, { height: heightFor(index) }]}>
             <Image source={{ uri: item.uri }} style={s.tileImage} />
@@ -121,6 +140,51 @@ export default function MemoryLane({
         index={galleryIndex}
         onClose={() => setGalleryIndex(null)}
       />
+
+      {/* Long-press action sheet for direct memories. */}
+      <Modal
+        visible={actionItem != null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActionItem(null)}
+      >
+        <Pressable style={s.actionBackdrop} onPress={() => setActionItem(null)}>
+          <View style={s.actionSheet}>
+            <Text style={s.actionTitle}>Memory</Text>
+            {onEditMemory && (
+              <TouchableOpacity
+                style={s.actionRow}
+                onPress={() => {
+                  const item = actionItem;
+                  setActionItem(null);
+                  if (item) onEditMemory(item);
+                }}
+              >
+                <Feather name="edit-2" size={17} color="#4C29B3" />
+                <Text style={s.actionRowText}>Edit caption</Text>
+              </TouchableOpacity>
+            )}
+            {onRemoveMemory && (
+              <TouchableOpacity
+                style={s.actionRow}
+                onPress={() => {
+                  const item = actionItem;
+                  setActionItem(null);
+                  if (item) onRemoveMemory(item);
+                }}
+              >
+                <Feather name="trash-2" size={17} color="#B32922" />
+                <Text style={[s.actionRowText, s.actionRowDanger]}>
+                  Remove from Memory Lane
+                </Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={s.actionCancel} onPress={() => setActionItem(null)}>
+              <Text style={s.actionCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -323,6 +387,57 @@ const styles = themed((c) =>
       color: c.mutedForeground,
       textAlign: "center",
       lineHeight: 19,
+    },
+
+    // ── Long-press action sheet ──
+    actionBackdrop: {
+      flex: 1,
+      backgroundColor: "rgba(8,5,18,0.45)",
+      justifyContent: "flex-end",
+      padding: 16,
+    },
+    actionSheet: {
+      backgroundColor: c.card,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: c.border,
+      paddingVertical: 8,
+      paddingHorizontal: 6,
+      marginBottom: 24,
+    },
+    actionTitle: {
+      fontSize: 12,
+      fontFamily: "Inter_600SemiBold",
+      color: c.mutedForeground,
+      textAlign: "center",
+      paddingVertical: 10,
+      textTransform: "uppercase",
+      letterSpacing: 0.6,
+    },
+    actionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+    },
+    actionRowText: {
+      fontSize: 15,
+      fontFamily: "Inter_500Medium",
+      color: c.text,
+    },
+    actionRowDanger: { color: "#B32922" },
+    actionCancel: {
+      alignItems: "center",
+      paddingVertical: 13,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+      marginTop: 4,
+    },
+    actionCancelText: {
+      fontSize: 15,
+      fontFamily: "Inter_600SemiBold",
+      color: c.mutedForeground,
     },
 
     // ── Gallery modal ──

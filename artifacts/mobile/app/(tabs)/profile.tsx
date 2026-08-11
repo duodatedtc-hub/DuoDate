@@ -103,7 +103,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const {
     profile, matches, couples, photos, photoCaptions, photoTrims, addPhoto, removePhoto, updatePhotoCaption, updateProfile,
-    memories, addMemory,
+    memories, addMemory, removeMemory, updateMemoryCaption,
     setStoryCover, clearStoryCover,
     userPosts, removeUserPost, updateUserPostCaption,
     isPremium, remaining, promptUpgrade,
@@ -229,6 +229,7 @@ export default function ProfileScreen() {
     | { mode: "add-memory"; media: ComposerMedia[] }
     | { mode: "edit-post"; id: string; media: ComposerMedia[]; initial: string }
     | { mode: "edit-photo"; uri: string; media: ComposerMedia[]; initial: string }
+    | { mode: "edit-memory"; id: string; media: ComposerMedia[]; initial: string }
     | null
   >(null);
   const storyReminderChecked = useRef(false);
@@ -343,6 +344,7 @@ export default function ProfileScreen() {
       caption: m.caption,
       trimStart: m.trimStart,
       trimEnd: m.trimEnd,
+      memoryId: m.id,
     })),
     ...userPosts.flatMap((p) => {
       const items = p.mediaItems?.length ? p.mediaItems : [p.media];
@@ -608,9 +610,38 @@ export default function ProfileScreen() {
       updateUserPostCaption(captionTarget.id, caption);
     } else if (captionTarget?.mode === "edit-photo") {
       updatePhotoCaption(captionTarget.uri, caption);
+    } else if (captionTarget?.mode === "edit-memory") {
+      updateMemoryCaption(captionTarget.id, caption);
     }
     setCaptionTarget(null);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }
+
+  // Long-press actions on direct Memory Lane tiles (post/photo-derived tiles
+  // are managed from their own surfaces).
+  function handleEditMemory(item: MemoryItem) {
+    if (!item.memoryId) return;
+    setCaptionTarget({
+      mode: "edit-memory",
+      id: item.memoryId,
+      media: [{ uri: item.uri, kind: item.kind }],
+      initial: item.caption ?? "",
+    });
+  }
+
+  function handleRemoveMemory(item: MemoryItem) {
+    if (!item.memoryId) return;
+    const id = item.memoryId;
+    confirmDialog({
+      title: "Remove from Memory Lane?",
+      message: "This memory will be removed from your scrapbook. This can't be undone.",
+      confirmText: "Remove",
+      destructive: true,
+      onConfirm: () => {
+        removeMemory(id);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      },
+    });
   }
 
   async function changeProfilePhotoFrom(source: "camera" | "library") {
@@ -1596,7 +1627,12 @@ export default function ProfileScreen() {
       ) : (
       <>
       {/* ─────────── MEMORY LANE (scrapbook collage + gallery) ─────────── */}
-      <MemoryLane items={memoryItems} onUpload={startMemoryUpload} />
+      <MemoryLane
+        items={memoryItems}
+        onUpload={startMemoryUpload}
+        onEditMemory={handleEditMemory}
+        onRemoveMemory={handleRemoveMemory}
+      />
       </>
       )}
       </Animated.View>
