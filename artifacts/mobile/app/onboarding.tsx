@@ -890,11 +890,7 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
             <View style={styles.gateFounderText}>
               <Text style={styles.gateFounderTitle}>Founder offer</Text>
               <Text style={styles.gateFounderBody}>
-                The first 1,000 members get 12 months of Premium free.
-                {" "}
-                <Text style={styles.gateFounderStrong}>
-                  {founderRemaining.toLocaleString()} spots left.
-                </Text>
+                The first 500 members get 12 months of Premium free.
               </Text>
             </View>
           </LinearGradient>
@@ -2273,8 +2269,8 @@ function StepTerms({
       <Text style={step.title}>{founderClosed ? "Founder Programme Closed" : "Join the Founders"}</Text>
       <Text style={step.subtitle}>
         {founderClosed
-          ? "All 1,000 Founder Badges have now been claimed."
-          : "The first 1,000 verified members become founding members — with perks that are theirs forever."}
+          ? "All 500 Founder Badges have now been claimed."
+          : "The first 500 verified members become founding members — with perks that are theirs forever."}
       </Text>
 
       {!founderClosed && (

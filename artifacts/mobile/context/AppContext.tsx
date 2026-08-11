@@ -457,7 +457,7 @@ const STORAGE_KEYS = {
  * This is a FRONTEND-ONLY simulation (no backend). {@link FOUNDER_SEED} pretends
  * a realistic number of members have already claimed, so the counter feels alive.
  */
-const FOUNDER_CAP = 1000;
+const FOUNDER_CAP = 500;
 const FOUNDER_SEED = 247;
 const FOUNDER_PREMIUM_MONTHS = 12;
 
