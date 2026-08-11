@@ -7,8 +7,10 @@
  */
 
 export * from "./businessInput";
+export * from "./businessLink";
 export * from "./coupleList";
 export * from "./errorResponse";
+export * from "./founderStatus";
 export * from "./healthStatus";
 export * from "./interactions";
 export * from "./likeResult";
@@ -20,3 +22,7 @@ export * from "./profileInput";
 export * from "./profileInputAccountType";
 export * from "./targetInput";
 export * from "./unauthorizedResponse";
+export * from "./uniquenessInput";
+export * from "./uniquenessResult";
+export * from "./uploadUrlRequest";
+export * from "./uploadUrlResult";

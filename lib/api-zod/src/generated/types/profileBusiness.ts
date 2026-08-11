@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BusinessLink } from "./businessLink";
 
 export type ProfileBusiness = {
   name: string;
@@ -12,5 +13,10 @@ export type ProfileBusiness = {
   industry: string;
   website?: string | null;
   logo?: string | null;
+  location?: string | null;
+  registrationNumber?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  links: BusinessLink[];
   verified: boolean;
 } | null;

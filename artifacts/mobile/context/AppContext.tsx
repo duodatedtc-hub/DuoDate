@@ -1,11 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
+  checkUniqueness,
+  claimFounder,
   createFollow,
   createLike,
   createPass,
+  deleteAccount as deleteAccountApi,
   deleteFollow,
   getFeed,
+  getFounderStatus,
   getInteractions,
   getMatches,
   getMe,
@@ -14,6 +18,7 @@ import {
   type Profile as ApiProfile,
   type ProfileInput,
 } from "@workspace/api-client-react";
+import { isLocalUri, uploadMediaToServer } from "@/utils/serverMedia";
 import {
   INITIAL_CONVERSATIONS,
   INITIAL_MATCHES,
@@ -52,7 +57,7 @@ import {
 } from "@/data/promotionData";
 import { hashPassword, passwordFingerprint, verifyPassword, type StoredCredential } from "@/utils/auth";
 import type { ShareContentType } from "@/utils/externalShare";
-import { useAuth } from "@/context/LocalAuthContext";
+import { useAuth } from "@/context/AuthContext";
 import type { BusinessLink } from "@/constants/businessLinks";
 import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
 import {
@@ -459,6 +464,20 @@ const STORAGE_KEYS = {
  */
 const FOUNDER_CAP = 500;
 const FOUNDER_SEED = 247;
+
+/** AsyncStorage key recording which signed-in user owns this device's local data. */
+const OWNER_KEY = "@duodate:owner";
+
+// Profile writes to the server must arrive in the order they were made
+// locally, or a slow earlier request can overwrite a newer profile (e.g. a
+// background media upload racing a fresh edit). Chain them through one queue.
+let putProfileChain: Promise<unknown> = Promise.resolve();
+function queuedPutProfile(input: ProfileInput): Promise<unknown> {
+  const next = putProfileChain.then(() => putProfile(input));
+  // Keep the chain alive even when a request fails.
+  putProfileChain = next.catch(() => {});
+  return next;
+}
 const FOUNDER_PREMIUM_MONTHS = 12;
 
 type FounderState = {
@@ -549,6 +568,8 @@ export interface MyProfile {
   dob2?: string;
   accountName?: string;
   groupMembers?: string[];
+  /** Emails of group members 3–5, reserved server-side with the profile. */
+  groupEmails?: string[];
   about?: string;
   careers?: string[];
   dateBudget?: string;
@@ -766,6 +787,10 @@ interface AppContextType {
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
   saveCredentials: (entries: { email: string; password: string }[]) => Promise<void>;
   isEmailRegistered: (email: string) => Promise<boolean>;
+  /** Server-side account-name check; null when offline (use local fallback). */
+  isAccountNameTakenOnServer: (name: string) => Promise<boolean | null>;
+  /** Delete the account on the server (real auth only; no-op offline). */
+  deleteServerAccount: () => Promise<void>;
   isPasswordRegistered: (password: string) => Promise<boolean>;
   verifyCredentials: (email: string, password: string) => Promise<boolean>;
   updateProfile: (partial: Partial<MyProfile>) => void;
@@ -1152,12 +1177,18 @@ function apiToMyProfile(p: ApiProfile): MyProfile {
     matchTypes: p.matchTypes ?? [],
     matchingInterests: p.matchingInterests ?? [],
     location: p.location ?? undefined,
+    storyCovers: p.storyCovers ?? [],
     business: p.business
       ? {
           name: p.business.name,
           description: p.business.description,
           industry: p.business.industry,
+          location: p.business.location ?? undefined,
           website: p.business.website ?? undefined,
+          links: (p.business.links ?? []) as BusinessLink[],
+          registrationNumber: p.business.registrationNumber ?? undefined,
+          email: p.business.email ?? undefined,
+          phone: p.business.phone ?? undefined,
           logo: p.business.logo ?? undefined,
           verified: p.business.verified,
         }
@@ -1192,12 +1223,21 @@ function myProfileToInput(data: Omit<MyProfile, "coupleLevel"> | MyProfile): Pro
     location: data.location,
     profilePhoto: data.profilePhoto,
     coverPhoto: data.coverPhoto,
+    storyCovers: data.storyCovers,
+    memberEmails: [data.email1, data.email2, ...(data.groupEmails ?? [])].filter(
+      (e): e is string => !!e && !!e.trim(),
+    ),
     business: data.business
       ? {
           name: data.business.name,
           description: data.business.description,
           industry: data.business.industry,
+          location: data.business.location,
           website: data.business.website,
+          links: data.business.links,
+          registrationNumber: data.business.registrationNumber,
+          email: data.business.email,
+          phone: data.business.phone,
           logo: data.business.logo,
         }
       : undefined,
@@ -1207,7 +1247,7 @@ function myProfileToInput(data: Omit<MyProfile, "coupleLevel"> | MyProfile): Pro
 const AppContext = createContext<AppContextType | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const { isLoaded: authLoaded, isSignedIn, getToken } = useAuth();
+  const { isLoaded: authLoaded, isSignedIn, getToken, serverAuth, userEmail } = useAuth();
   const [profile, setProfile] = useState<MyProfile | null>(null);
   // The app is "loading" until BOTH the local (device) load and the auth
   // resolution (incl. server hydration when signed in) have settled. Gating on
@@ -1837,23 +1877,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (me.hasProfile && me.profile) {
         const mp = apiToMyProfile(me.profile);
         setProfile((prev) => {
-          // business.links/email/phone and storyCovers are frontend-only
-          // concepts the API doesn't persist yet — carry them over from local
-          // state so hydration doesn't wipe them.
+          // business.links/email/phone and storyCovers are now server-backed.
+          // Prefer the server value; fall back to local state only when the
+          // server has nothing yet (e.g. saved before the fields existed).
           let next: MyProfile =
             mp.business && prev?.business
               ? {
                   ...mp,
                   business: {
                     ...mp.business,
-                    ...(prev.business.links?.length ? { links: prev.business.links } : {}),
-                    ...(prev.business.email ? { email: prev.business.email } : {}),
-                    ...(prev.business.phone ? { phone: prev.business.phone } : {}),
+                    ...(!mp.business.links?.length && prev.business.links?.length
+                      ? { links: prev.business.links }
+                      : {}),
+                    ...(!mp.business.email && prev.business.email
+                      ? { email: prev.business.email }
+                      : {}),
+                    ...(!mp.business.phone && prev.business.phone
+                      ? { phone: prev.business.phone }
+                      : {}),
                   },
                 }
               : mp;
-          if (prev?.storyCovers?.length) {
+          if (!next.storyCovers?.length && prev?.storyCovers?.length) {
             next = { ...next, storyCovers: prev.storyCovers };
+          }
+          // Login emails/DOBs are collected at onboarding but not returned by
+          // the API profile — carry them locally so verification stays intact.
+          if (prev?.email1 && !next.email1) {
+            next = {
+              ...next,
+              email1: prev.email1,
+              email2: prev.email2,
+              groupEmails: prev.groupEmails,
+              dob1: prev.dob1,
+              dob2: prev.dob2,
+            };
           }
           // Creator Badge status is a frontend-only concept the API doesn't
           // persist yet — carry it over so server hydration doesn't wipe it.
@@ -1899,10 +1957,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAuthResolved(false);
     (async () => {
       if (isSignedIn) {
+        // Local state on this device belongs to ONE account. If a different
+        // real user signs in on the same device, wipe everything local before
+        // restoring so they never see (or inherit) the previous user's data.
+        const currentOwner = (userEmail ?? "").trim().toLowerCase();
+        if (serverAuth && currentOwner) {
+          try {
+            const storedOwner = await AsyncStorage.getItem(OWNER_KEY);
+            if (storedOwner && storedOwner !== currentOwner) {
+              await AsyncStorage.clear();
+              setFounderCount(FOUNDER_SEED);
+              setIsFounder(false);
+              setFounderQualifiedAt(null);
+              setPremiumUntil(null);
+              setTermsAccepted(false);
+            }
+            await AsyncStorage.setItem(OWNER_KEY, currentOwner);
+          } catch (_) {
+            // Owner bookkeeping is best-effort; hydration continues below.
+          }
+        }
         // Restore the locally-persisted profile first so routing has it even
-        // when the backend is unreachable. Auth is frontend-only and sends no
-        // bearer token, so server hydration is best-effort and only refines
-        // the local profile; it must never be the sole source of it.
+        // when the backend is unreachable. Server hydration is best-effort
+        // and only refines the local profile.
         try {
           const profileStr = await AsyncStorage.getItem(STORAGE_KEYS.PROFILE);
           if (!cancelled && profileStr) setProfile(JSON.parse(profileStr));
@@ -1926,8 +2003,94 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoaded, isSignedIn]);
 
+  /**
+   * Upload any device-local media URIs (profile photo, cover, business logo,
+   * story covers) to object storage and return the profile with server URLs
+   * swapped in. Uploads are best-effort: on failure the local URI is kept so
+   * the app keeps working offline. Returns null when nothing changed.
+   */
+  async function syncProfileMedia(p: MyProfile): Promise<MyProfile | null> {
+    if (!serverAuth) return null;
+    let changed = false;
+    let next: MyProfile = { ...p };
+
+    const maybeUpload = async (uri: string | undefined) => {
+      if (!isLocalUri(uri)) return null;
+      return uploadMediaToServer(uri);
+    };
+
+    const [photo, cover, logo] = await Promise.all([
+      maybeUpload(next.profilePhoto),
+      maybeUpload(next.coverPhoto),
+      maybeUpload(next.business?.logo),
+    ]);
+    if (photo) {
+      next.profilePhoto = photo;
+      changed = true;
+    }
+    if (cover) {
+      next.coverPhoto = cover;
+      changed = true;
+    }
+    if (logo && next.business) {
+      next.business = { ...next.business, logo };
+      changed = true;
+    }
+    if (next.storyCovers?.length) {
+      const covers = await Promise.all(
+        next.storyCovers.map(async (c) => (await maybeUpload(c)) ?? c),
+      );
+      if (covers.some((c, i) => c !== next.storyCovers![i])) {
+        next.storyCovers = covers;
+        changed = true;
+      }
+    }
+    return changed ? next : null;
+  }
+
+  /**
+   * Background media sync used by the update paths: upload local URIs, then
+   * persist + re-push the profile with server URLs. Fire-and-forget.
+   */
+  function syncProfileMediaLater(p: MyProfile) {
+    syncProfileMedia(p)
+      .then((synced) => {
+        if (!synced) return;
+        setProfile((prev) => {
+          if (!prev) return prev;
+          const merged: MyProfile = {
+            ...prev,
+            profilePhoto:
+              prev.profilePhoto === p.profilePhoto ? synced.profilePhoto : prev.profilePhoto,
+            coverPhoto:
+              prev.coverPhoto === p.coverPhoto ? synced.coverPhoto : prev.coverPhoto,
+            storyCovers:
+              JSON.stringify(prev.storyCovers ?? []) === JSON.stringify(p.storyCovers ?? [])
+                ? synced.storyCovers
+                : prev.storyCovers,
+            business:
+              prev.business && synced.business && prev.business.logo === p.business?.logo
+                ? { ...prev.business, logo: synced.business.logo }
+                : prev.business,
+          };
+          AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(merged));
+          queuedPutProfile(myProfileToInput(merged)).catch(() => {});
+          return merged;
+        });
+      })
+      .catch(() => {});
+  }
+
   async function setupProfile(data: Omit<MyProfile, "coupleLevel">) {
-    const fullProfile: MyProfile = { ...data, coupleLevel: 1 };
+    // Under real auth the Clerk login email is the account's primary identity:
+    // always carry it as email1 so it gets reserved with the profile, even if
+    // the onboarding form left it blank.
+    const sessionEmail = (userEmail ?? "").trim().toLowerCase();
+    const withIdentity =
+      serverAuth && sessionEmail && !data.email1?.trim()
+        ? { ...data, email1: sessionEmail }
+        : data;
+    const fullProfile: MyProfile = { ...withIdentity, coupleLevel: 1 };
     setProfile(fullProfile);
     // Fresh account: claim the baseline synchronously so the baseline effect
     // won't silently seed "onboarding", mark it ready so completion thresholds
@@ -1952,7 +2115,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // Persist the profile to the backend, then re-hydrate so the server-issued
     // profile (ids, derived fields, feed) becomes the source of truth.
     try {
-      await putProfile(myProfileToInput(data));
+      // Upload any device-local photos first so the server stores real URLs.
+      const synced = await syncProfileMedia(fullProfile);
+      const toSave = synced ?? fullProfile;
+      if (synced) {
+        setProfile(synced);
+        AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(synced)).catch(() => {});
+      }
+      await queuedPutProfile(myProfileToInput(toSave));
       await hydrateFromServer();
     } catch (_) {
       // Network failure: keep the local profile so onboarding still completes.
@@ -1981,11 +2151,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   // True if this email already belongs to a registered account/member.
+  // Under real auth this asks the server (authoritative across all accounts);
+  // offline/local mode falls back to the on-device credential registry.
   async function isEmailRegistered(email: string): Promise<boolean> {
+    const normalized = email.trim().toLowerCase();
+    if (serverAuth) {
+      try {
+        const res = await checkUniqueness({ emails: [normalized] });
+        if (res.takenEmails.includes(normalized)) return true;
+      } catch (_) {
+        // Server unreachable — fall through to the local registry.
+      }
+    }
     const raw = await AsyncStorage.getItem(STORAGE_KEYS.CREDENTIALS);
     if (!raw) return false;
     const record = JSON.parse(raw) as Record<string, unknown>;
-    return Object.prototype.hasOwnProperty.call(record, email.trim().toLowerCase());
+    return Object.prototype.hasOwnProperty.call(record, normalized);
+  }
+
+  // Permanently delete the account on the server (cascades profile, media
+  // references, founder claim, member emails). Throws on failure so callers
+  // can abort the local wipe — otherwise a transient network error would look
+  // like a completed deletion while the server account lives on.
+  async function deleteServerAccount(): Promise<void> {
+    if (!serverAuth) return;
+    await deleteAccountApi();
+  }
+
+  // Server-side account-name uniqueness (couples/duos/groups; business exempt).
+  // Returns null when the server can't be reached so callers can fall back to
+  // the local taken-pool check.
+  async function isAccountNameTakenOnServer(name: string): Promise<boolean | null> {
+    if (!serverAuth || !name.trim()) return null;
+    try {
+      const res = await checkUniqueness({ accountName: name.trim() });
+      return res.accountNameTaken;
+    } catch (_) {
+      return null;
+    }
   }
 
   // Validate an email + password against the stored credential registry. Used by
@@ -2017,7 +2220,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
       // Fire-and-forget sync to the backend; local state stays authoritative
       // for the UI so edits feel instant even on a slow connection.
-      putProfile(myProfileToInput(updated)).catch(() => {});
+      queuedPutProfile(myProfileToInput(updated)).catch(() => {});
+      // Then upload any newly-picked local photos and re-push server URLs.
+      syncProfileMediaLater(updated);
       return updated;
     });
   }
@@ -2033,7 +2238,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       covers[slot] = uri;
       const updated = { ...prev, storyCovers: covers };
       AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
-      putProfile(myProfileToInput(updated)).catch(() => {});
+      queuedPutProfile(myProfileToInput(updated)).catch(() => {});
+      syncProfileMediaLater(updated);
       return updated;
     });
   }
@@ -2046,7 +2252,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       covers[slot] = "";
       const updated = { ...prev, storyCovers: covers.some(Boolean) ? covers : [] };
       AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(updated));
-      putProfile(myProfileToInput(updated)).catch(() => {});
+      queuedPutProfile(myProfileToInput(updated)).catch(() => {});
       return updated;
     });
   }
@@ -4234,6 +4440,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // the global counter ticks up, the account is stamped as a founder, and a
   // complimentary 12-month Premium window is granted. Guarded so each account
   // can only ever claim once (anti-abuse) and never past the cap.
+  // Under real auth the founder counter lives on the server: refresh it (and
+  // whether this account already claimed) whenever we're signed in.
+  useEffect(() => {
+    if (!serverAuth || !isSignedIn) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const status = await getFounderStatus();
+        if (cancelled) return;
+        // Server is authoritative under real auth: both the global counter
+        // and whether THIS account has claimed (prevents inheriting a founder
+        // flag from a different account's local state on the same device).
+        setFounderCount(status.count);
+        setIsFounder(status.claimed);
+      } catch (_) {
+        // Offline — keep the locally-persisted counter.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [serverAuth, isSignedIn]);
+
   useEffect(() => {
     if (isLoading || !profile) return;
     if (isFounder) return; // already claimed — one founder award per account
@@ -4248,27 +4477,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const onboardingComplete = !!profile.name1;
     if (!verifiedForFounder || !onboardingComplete || !termsAccepted) return;
 
-    const now = new Date();
-    const until = new Date(now);
-    until.setMonth(until.getMonth() + FOUNDER_PREMIUM_MONTHS);
-    const qualifiedAt = now.toISOString();
-    const newCount = founderCount + 1;
+    const finalize = (count: number) => {
+      const now = new Date();
+      const until = new Date(now);
+      until.setMonth(until.getMonth() + FOUNDER_PREMIUM_MONTHS);
+      const qualifiedAt = now.toISOString();
 
-    setFounderCount(newCount);
-    setIsFounder(true);
-    setFounderQualifiedAt(qualifiedAt);
-    setPremiumUntil(until.toISOString());
-    setPendingFounder(true);
+      setFounderCount(count);
+      setIsFounder(true);
+      setFounderQualifiedAt(qualifiedAt);
+      setPremiumUntil(until.toISOString());
+      setPendingFounder(true);
 
-    const record: FounderState = {
-      count: newCount,
-      claimed: true,
-      qualifiedAt,
-      celebrated: false,
+      const record: FounderState = {
+        count,
+        claimed: true,
+        qualifiedAt,
+        celebrated: false,
+      };
+      AsyncStorage.setItem(STORAGE_KEYS.FOUNDER, JSON.stringify(record));
+      AsyncStorage.setItem(STORAGE_KEYS.PREMIUM_UNTIL, JSON.stringify(until.toISOString()));
     };
-    AsyncStorage.setItem(STORAGE_KEYS.FOUNDER, JSON.stringify(record));
-    AsyncStorage.setItem(STORAGE_KEYS.PREMIUM_UNTIL, JSON.stringify(until.toISOString()));
-  }, [isLoading, profile, isFounder, founderCount, termsAccepted]);
+
+    if (serverAuth) {
+      // Real accounts claim through the server so the global counter is
+      // authoritative and each account claims at most once (idempotent).
+      claimFounder()
+        .then((status) => {
+          if (status.claimed) finalize(status.count);
+          else setFounderCount(status.count); // cap reached server-side
+        })
+        .catch(() => {
+          // Offline — don't claim locally; we'll retry on a future launch.
+        });
+    } else {
+      finalize(founderCount + 1);
+    }
+  }, [isLoading, profile, isFounder, founderCount, termsAccepted, serverAuth]);
 
   function setPreviewPremium(on: boolean) {
     setPremiumManual(on);
@@ -4390,6 +4635,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setupProfile,
         saveCredentials,
         isEmailRegistered,
+        isAccountNameTakenOnServer,
+        deleteServerAccount,
         isPasswordRegistered,
         verifyCredentials,
         updateProfile,

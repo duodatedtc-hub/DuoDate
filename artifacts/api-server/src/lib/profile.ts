@@ -25,6 +25,15 @@ export function toApiProfile(p: DbProfile, includePrivate = false) {
           industry: p.businessIndustry ?? "",
           website: p.businessWebsite ?? null,
           logo: p.businessLogo ?? null,
+          location: p.businessLocation ?? null,
+          // Owner-only: companies-house style registration numbers are
+          // collected at onboarding but never shown publicly.
+          registrationNumber: includePrivate
+            ? (p.businessRegistrationNumber ?? null)
+            : null,
+          email: includePrivate ? (p.businessEmail ?? null) : null,
+          phone: p.businessPhone ?? null,
+          links: (p.businessLinks as { type: string; url: string }[]) ?? [],
           verified: p.verified,
         }
       : null;
@@ -61,6 +70,7 @@ export function toApiProfile(p: DbProfile, includePrivate = false) {
       p.gradientColors && p.gradientColors.length > 0
         ? p.gradientColors
         : DEFAULT_GRADIENT,
+    storyCovers: p.storyCovers ?? [],
     verified: p.verified,
     coupleLevel: p.coupleLevel,
     streakDays: 0,

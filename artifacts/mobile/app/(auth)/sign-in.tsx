@@ -16,13 +16,71 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
-import { useAuth } from "@/context/LocalAuthContext";
+import { useAuth } from "@/context/AuthContext";
+import { clerkAvailable, clerkModule } from "@/lib/clerk";
 
-export default function SignInScreen() {
-  const { verifyCredentials } = useApp();
-  const { signIn } = useAuth();
+/** Real server auth (Clerk email + password). */
+function ClerkSignInForm() {
+  const clerk = clerkModule!;
+  const { signIn, errors, fetchStatus } = clerk.useSignIn();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const submitting = fetchStatus === "fetching";
+
+  async function handleSignIn() {
+    if (submitting) return;
+    setError(null);
+    if (!email.trim() || !password) {
+      setError("Enter your email and password.");
+      return;
+    }
+    const { error: err } = await signIn.password({
+      emailAddress: email.trim(),
+      password,
+    });
+    if (err) {
+      setError("Could not sign in. Check your details.");
+      return;
+    }
+    if (signIn.status === "complete") {
+      await signIn.finalize({
+        navigate: () => {
+          router.replace("/");
+        },
+      });
+    } else {
+      setError("Could not sign in. Check your details.");
+    }
+  }
+
+  const fieldError =
+    errors?.fields?.identifier?.message ?? errors?.fields?.password?.message ?? null;
+
+  return (
+    <SignInFormUI
+      email={email}
+      setEmail={setEmail}
+      password={password}
+      setPassword={setPassword}
+      showPassword={showPassword}
+      toggleShowPassword={() => setShowPassword((v) => !v)}
+      error={error ?? fieldError}
+      submitting={submitting}
+      onSubmit={handleSignIn}
+    />
+  );
+}
+
+/** Local fallback (Android Expo Go — Clerk needs a development build). */
+function LocalSignInForm() {
+  const { verifyCredentials } = useApp();
+  const { signInLocal } = useAuth();
+  const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,7 +102,7 @@ export default function SignInScreen() {
         setError("Could not sign in. Check your details.");
         return;
       }
-      await signIn(email);
+      await signInLocal(email);
       router.replace("/");
     } catch (_) {
       setError("Could not sign in. Check your details.");
@@ -53,6 +111,35 @@ export default function SignInScreen() {
     }
   }
 
+  return (
+    <SignInFormUI
+      email={email}
+      setEmail={setEmail}
+      password={password}
+      setPassword={setPassword}
+      showPassword={showPassword}
+      toggleShowPassword={() => setShowPassword((v) => !v)}
+      error={error}
+      submitting={submitting}
+      onSubmit={handleSignIn}
+      offlineNotice
+    />
+  );
+}
+
+function SignInFormUI(props: {
+  email: string;
+  setEmail: (v: string) => void;
+  password: string;
+  setPassword: (v: string) => void;
+  showPassword: boolean;
+  toggleShowPassword: () => void;
+  error: string | null;
+  submitting: boolean;
+  onSubmit: () => void;
+  offlineNotice?: boolean;
+}) {
+  const insets = useSafeAreaInsets();
   return (
     <View style={[ss.container, { paddingTop: insets.top }]}>
       <KeyboardAvoidingView
@@ -80,8 +167,8 @@ export default function SignInScreen() {
             <Text style={ss.label}>Email</Text>
             <TextInput
               style={ss.input}
-              value={email}
-              onChangeText={setEmail}
+              value={props.email}
+              onChangeText={props.setEmail}
               placeholder="you@example.com"
               placeholderTextColor={activeColors().mutedForeground}
               autoCapitalize="none"
@@ -93,29 +180,33 @@ export default function SignInScreen() {
             <View style={ss.pwWrap}>
               <TextInput
                 style={[ss.input, { flex: 1, marginBottom: 0 }]}
-                value={password}
-                onChangeText={setPassword}
+                value={props.password}
+                onChangeText={props.setPassword}
                 placeholder="Your password"
                 placeholderTextColor={activeColors().mutedForeground}
-                secureTextEntry={!showPassword}
+                secureTextEntry={!props.showPassword}
                 autoComplete="password"
               />
               <TouchableOpacity
                 style={ss.pwEye}
-                onPress={() => setShowPassword((v) => !v)}
+                onPress={props.toggleShowPassword}
                 hitSlop={8}
-                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+                accessibilityLabel={props.showPassword ? "Hide password" : "Show password"}
               >
-                <Feather name={showPassword ? "eye-off" : "eye"} size={18} color={activeColors().mutedForeground} />
+                <Feather
+                  name={props.showPassword ? "eye-off" : "eye"}
+                  size={18}
+                  color={activeColors().mutedForeground}
+                />
               </TouchableOpacity>
             </View>
 
-            {error && <Text style={ss.error}>{error}</Text>}
+            {props.error && <Text style={ss.error}>{props.error}</Text>}
 
             <TouchableOpacity
               activeOpacity={0.85}
-              onPress={handleSignIn}
-              disabled={submitting}
+              onPress={props.onSubmit}
+              disabled={props.submitting}
               style={ss.primaryBtn}
             >
               <LinearGradient
@@ -124,13 +215,20 @@ export default function SignInScreen() {
                 end={{ x: 1, y: 0 }}
                 style={ss.primaryGrad}
               >
-                {submitting ? (
+                {props.submitting ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
                   <Text style={ss.primaryText}>Sign In</Text>
                 )}
               </LinearGradient>
             </TouchableOpacity>
+
+            {props.offlineNotice && (
+              <Text style={ss.notice}>
+                You're using DuoDate in offline preview mode on this device.
+                Your account lives on this phone only for now.
+              </Text>
+            )}
           </View>
 
           <View style={ss.footer}>
@@ -145,6 +243,10 @@ export default function SignInScreen() {
       </KeyboardAvoidingView>
     </View>
   );
+}
+
+export default function SignInScreen() {
+  return clerkAvailable ? <ClerkSignInForm /> : <LocalSignInForm />;
 }
 
 const ss = themed((c) => StyleSheet.create({
@@ -198,6 +300,14 @@ const ss = themed((c) => StyleSheet.create({
     fontSize: 13,
     marginTop: 12,
     fontFamily: "Inter_400Regular",
+  },
+  notice: {
+    color: c.mutedForeground,
+    fontSize: 12,
+    marginTop: 16,
+    textAlign: "center",
+    fontFamily: "Inter_400Regular",
+    lineHeight: 17,
   },
   primaryBtn: { marginTop: 24, borderRadius: 14, overflow: "hidden" },
   primaryGrad: { paddingVertical: 16, alignItems: "center", justifyContent: "center" },

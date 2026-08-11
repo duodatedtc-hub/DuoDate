@@ -1,14 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
   doublePrecision,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 const id = () =>
@@ -25,6 +27,38 @@ export const accounts = pgTable("accounts", {
   email: text("email"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ── Member emails ────────────────────────────────────────────────────
+// Every member email attached to an account (couple partner, group members).
+// Globally unique so no email can belong to two DuoDate accounts.
+export const memberEmails = pgTable(
+  "member_emails",
+  {
+    id: id(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("member_emails_email_unique").on(sql`lower(${t.email})`)],
+);
+
+// ── Founder Programme ────────────────────────────────────────────────
+// One row per founder claim. `number` is the founder's position (1-based)
+// and is globally unique so the cap can be enforced transactionally.
+export const founderClaims = pgTable(
+  "founder_claims",
+  {
+    id: id(),
+    accountId: text("account_id")
+      .notNull()
+      .unique()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    number: integer("number").notNull().unique(),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+);
 
 // ── Catalogs ─────────────────────────────────────────────────────────
 export const vibes = pgTable("vibes", {
@@ -80,9 +114,23 @@ export const profiles = pgTable("profiles", {
   businessIndustry: text("business_industry"),
   businessWebsite: text("business_website"),
   businessLogo: text("business_logo"),
+  businessLocation: text("business_location"),
+  businessRegistrationNumber: text("business_registration_number"),
+  businessEmail: text("business_email"),
+  businessPhone: text("business_phone"),
+  // Multi-link list for business accounts: [{ type, url }, ...]
+  businessLinks: jsonb("business_links").notNull().default([]),
+  // Two image URIs picked from the duo's own posts, shown as the story ring.
+  storyCovers: text("story_covers").array().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+},
+(t) => [
+  // Couple/duo/group display names are globally unique (business exempt).
+  uniqueIndex("profiles_account_name_unique")
+    .on(sql`lower(${t.accountName})`)
+    .where(sql`${t.accountName} is not null and ${t.accountType} <> 'business'`),
+]);
 
 // ── Likes / Passes ───────────────────────────────────────────────────
 export const likes = pgTable(

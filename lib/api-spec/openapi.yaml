@@ -14,6 +14,10 @@ tags:
     description: Account and profile operations
   - name: discovery
     description: Discovery, likes, passes, matches and follows
+  - name: founder
+    description: Founder programme claims
+  - name: storage
+    description: Object storage uploads
 paths:
   /healthz:
     get:
@@ -62,6 +66,93 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Profile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /account:
+    delete:
+      operationId: deleteAccount
+      tags: [account]
+      summary: Permanently delete the signed-in account and all its data
+      responses:
+        "200":
+          description: Account deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /uniqueness/check:
+    post:
+      operationId: checkUniqueness
+      tags: [account]
+      summary: Check whether an account name and/or emails are already taken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UniquenessInput"
+      responses:
+        "200":
+          description: Uniqueness result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UniquenessResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /founder/status:
+    get:
+      operationId: getFounderStatus
+      tags: [founder]
+      summary: Founder programme counter and the caller's claim state
+      responses:
+        "200":
+          description: Founder status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FounderStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /founder/claim:
+    post:
+      operationId: claimFounder
+      tags: [founder]
+      summary: Claim a founder spot (idempotent; fails when the cap is reached)
+      responses:
+        "200":
+          description: Claim result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FounderStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Request a presigned URL for a direct-to-storage upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Presigned upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResult"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -269,6 +360,17 @@ components:
         - matchedIds
         - following
 
+    BusinessLink:
+      type: object
+      properties:
+        type:
+          type: string
+        url:
+          type: string
+      required:
+        - type
+        - url
+
     BusinessInput:
       type: object
       properties:
@@ -282,10 +384,89 @@ components:
           type: string
         logo:
           type: string
+        location:
+          type: string
+        registrationNumber:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: "#/components/schemas/BusinessLink"
       required:
         - name
         - description
         - industry
+
+    UniquenessInput:
+      type: object
+      properties:
+        accountName:
+          type: string
+        emails:
+          type: array
+          items:
+            type: string
+      required: []
+
+    UniquenessResult:
+      type: object
+      properties:
+        accountNameTaken:
+          type: boolean
+        takenEmails:
+          type: array
+          items:
+            type: string
+      required:
+        - accountNameTaken
+        - takenEmails
+
+    FounderStatus:
+      type: object
+      properties:
+        count:
+          type: integer
+        cap:
+          type: integer
+        closed:
+          type: boolean
+        claimed:
+          type: boolean
+        number:
+          type: integer
+          nullable: true
+      required:
+        - count
+        - cap
+        - closed
+        - claimed
+
+    UploadUrlRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        size:
+          type: integer
+        contentType:
+          type: string
+      required:
+        - name
+
+    UploadUrlResult:
+      type: object
+      properties:
+        uploadURL:
+          type: string
+        objectPath:
+          type: string
+      required:
+        - uploadURL
+        - objectPath
 
     ProfileInput:
       type: object
@@ -364,6 +545,15 @@ components:
         coverPhoto:
           type: string
         gradientColors:
+          type: array
+          items:
+            type: string
+        storyCovers:
+          type: array
+          maxItems: 2
+          items:
+            type: string
+        memberEmails:
           type: array
           items:
             type: string
@@ -469,6 +659,10 @@ components:
           type: integer
         streakDays:
           type: integer
+        storyCovers:
+          type: array
+          items:
+            type: string
         business:
           type: object
           nullable: true
@@ -485,12 +679,29 @@ components:
             logo:
               type: string
               nullable: true
+            location:
+              type: string
+              nullable: true
+            registrationNumber:
+              type: string
+              nullable: true
+            email:
+              type: string
+              nullable: true
+            phone:
+              type: string
+              nullable: true
+            links:
+              type: array
+              items:
+                $ref: "#/components/schemas/BusinessLink"
             verified:
               type: boolean
           required:
             - name
             - description
             - industry
+            - links
             - verified
       required:
         - id

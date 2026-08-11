@@ -23,7 +23,7 @@ import BadgeDetailModal from "@/components/BadgeDetailModal";
 import FounderCelebration from "@/components/FounderCelebration";
 import { AppProvider, useApp } from "@/context/AppContext";
 import { ShareProvider } from "@/context/ShareContext";
-import { LocalAuthProvider, useAuth } from "@/context/LocalAuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 
 SplashScreen.preventAutoHideAsync();
@@ -195,7 +195,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ErrorBoundary>
         <ThemeProvider>
-          <LocalAuthProvider>
+          <AuthProvider>
             <QueryClientProvider client={queryClient}>
               <AppProvider>
                 <ShareProvider>
@@ -205,7 +205,7 @@ export default function RootLayout() {
                 </ShareProvider>
               </AppProvider>
             </QueryClientProvider>
-          </LocalAuthProvider>
+          </AuthProvider>
         </ThemeProvider>
       </ErrorBoundary>
     </SafeAreaProvider>

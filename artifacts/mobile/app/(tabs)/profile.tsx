@@ -24,7 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useApp } from "@/context/AppContext";
 import { useShare } from "@/context/ShareContext";
-import { useAuth } from "@/context/LocalAuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { MOCK_COUPLES, ALL_INTERESTS } from "@/data/mockData";
 import { coupleImage } from "@/data/imageAssets";
 import { captureImage, captureMedia, pickImage, pickMediaMulti } from "@/utils/media";
@@ -109,6 +109,7 @@ export default function ProfileScreen() {
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
     bookings, setMatchingInterests, businessPosts, profileViews, profileViewHistoryEnabled,
+    deleteServerAccount,
   } = useApp();
   const { shareContent } = useShare();
   const router = useRouter();
@@ -891,9 +892,22 @@ export default function ProfileScreen() {
       confirmText: "Delete Everything",
       destructive: true,
       onConfirm: async () => {
-        // Wipe every locally-stored byte first. Even if the clear partially
-        // fails we still tear down the session in `finally` so the user is
-        // never left signed in with half-deleted data.
+        // Delete the server-side account FIRST. If that fails, stop and tell
+        // the user — wiping local state anyway would fake a completed
+        // deletion while the server account (and its data) lives on.
+        try {
+          await deleteServerAccount();
+        } catch (_) {
+          Alert.alert(
+            "Couldn't Delete Account",
+            "We couldn't reach the server to delete your account. Check your connection and try again — nothing has been deleted yet.",
+          );
+          return;
+        }
+        // Server deletion succeeded (or app is in offline/local mode): wipe
+        // every locally-stored byte. Even if the clear partially fails we
+        // still tear down the session in `finally` so the user is never left
+        // signed in with half-deleted data.
         try {
           await AsyncStorage.clear();
         } catch (_) {

@@ -16,20 +16,144 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
-import { useAuth } from "@/context/LocalAuthContext";
+import { useAuth } from "@/context/AuthContext";
+import { clerkAvailable, clerkModule } from "@/lib/clerk";
 import { passwordIssue } from "@/utils/auth";
 
-export default function SignUpScreen() {
-  const { saveCredentials, isEmailRegistered, isPasswordRegistered } = useApp();
-  const { signIn } = useAuth();
+/** Real server auth (Clerk email + password with email code verification). */
+function ClerkSignUpForm() {
+  const clerk = clerkModule!;
+  const { signUp, errors, fetchStatus } = clerk.useSignUp();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const submitting = fetchStatus === "fetching";
+  const verifying =
+    signUp.status === "missing_requirements" &&
+    signUp.unverifiedFields.includes("email_address") &&
+    signUp.missingFields.length === 0;
+
+  async function handleSignUp() {
+    if (submitting) return;
+    setError(null);
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmedEmail)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    const pwIssue = passwordIssue(password);
+    if (pwIssue) {
+      setError(pwIssue);
+      return;
+    }
+    const { error: err } = await signUp.password({
+      emailAddress: trimmedEmail,
+      password,
+    });
+    if (err) {
+      setError(
+        errors?.fields?.emailAddress?.message ??
+          errors?.fields?.password?.message ??
+          "Could not create account.",
+      );
+      return;
+    }
+    await signUp.verifications.sendEmailCode();
+  }
+
+  async function handleVerify() {
+    if (submitting) return;
+    setError(null);
+    await signUp.verifications.verifyEmailCode({ code: code.trim() });
+    if (signUp.status === "complete") {
+      await signUp.finalize({
+        navigate: () => {
+          router.replace("/");
+        },
+      });
+    } else {
+      setError("That code didn't work. Check it and try again.");
+    }
+  }
+
+  if (verifying) {
+    return (
+      <AuthShell tagline="Check your email for a 6-digit code.">
+        <View style={ss.form}>
+          <Text style={ss.label}>Verification code</Text>
+          <TextInput
+            style={ss.input}
+            value={code}
+            onChangeText={setCode}
+            placeholder="123456"
+            placeholderTextColor={activeColors().mutedForeground}
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+          />
+          {(error ?? errors?.fields?.code?.message) && (
+            <Text style={ss.error}>{error ?? errors?.fields?.code?.message}</Text>
+          )}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={handleVerify}
+            disabled={submitting}
+            style={ss.primaryBtn}
+          >
+            <LinearGradient
+              colors={["#4C29B3", "#34659E"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={ss.primaryGrad}
+            >
+              {submitting ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={ss.primaryText}>Verify Email</Text>
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => signUp.verifications.sendEmailCode()}
+            style={ss.resend}
+          >
+            <Text style={ss.footerLink}>Send a new code</Text>
+          </TouchableOpacity>
+        </View>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell tagline="Create your account to get started.">
+      <SignUpFields
+        email={email}
+        setEmail={setEmail}
+        password={password}
+        setPassword={setPassword}
+        error={error}
+        submitting={submitting}
+        onSubmit={handleSignUp}
+      />
+      {/* Clerk bot protection mount point (web) */}
+      <View nativeID="clerk-captcha" />
+    </AuthShell>
+  );
+}
+
+/** Local fallback (Android Expo Go — Clerk needs a development build). */
+function LocalSignUpForm() {
+  const { saveCredentials, isEmailRegistered, isPasswordRegistered } = useApp();
+  const { signInLocal } = useAuth();
+  const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSignUp() {
     if (submitting) return;
@@ -55,7 +179,7 @@ export default function SignUpScreen() {
         return;
       }
       await saveCredentials([{ email: trimmedEmail, password }]);
-      await signIn(trimmedEmail);
+      await signInLocal(trimmedEmail);
       router.replace("/");
     } catch (_) {
       setError("Could not create account.");
@@ -64,6 +188,107 @@ export default function SignUpScreen() {
     }
   }
 
+  return (
+    <AuthShell tagline="Create your account to get started.">
+      <SignUpFields
+        email={email}
+        setEmail={setEmail}
+        password={password}
+        setPassword={setPassword}
+        error={error}
+        submitting={submitting}
+        onSubmit={handleSignUp}
+      />
+      <Text style={ss.notice}>
+        You're using DuoDate in offline preview mode on this device. Your
+        account lives on this phone only for now.
+      </Text>
+    </AuthShell>
+  );
+}
+
+function SignUpFields(props: {
+  email: string;
+  setEmail: (v: string) => void;
+  password: string;
+  setPassword: (v: string) => void;
+  error: string | null;
+  submitting: boolean;
+  onSubmit: () => void;
+}) {
+  const [showPassword, setShowPassword] = useState(false);
+  return (
+    <View style={ss.form}>
+      <Text style={ss.label}>Email</Text>
+      <TextInput
+        style={ss.input}
+        value={props.email}
+        onChangeText={props.setEmail}
+        placeholder="you@example.com"
+        placeholderTextColor={activeColors().mutedForeground}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        autoComplete="email"
+      />
+
+      <Text style={ss.label}>Password</Text>
+      <View style={ss.pwWrap}>
+        <TextInput
+          style={[ss.input, { flex: 1, marginBottom: 0 }]}
+          value={props.password}
+          onChangeText={props.setPassword}
+          placeholder="At least 8 characters"
+          placeholderTextColor={activeColors().mutedForeground}
+          secureTextEntry={!showPassword}
+          autoComplete="password-new"
+        />
+        <TouchableOpacity
+          style={ss.pwEye}
+          onPress={() => setShowPassword((v) => !v)}
+          hitSlop={8}
+          accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+        >
+          <Feather
+            name={showPassword ? "eye-off" : "eye"}
+            size={18}
+            color={activeColors().mutedForeground}
+          />
+        </TouchableOpacity>
+      </View>
+
+      {props.error && <Text style={ss.error}>{props.error}</Text>}
+
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={props.onSubmit}
+        disabled={props.submitting}
+        style={ss.primaryBtn}
+      >
+        <LinearGradient
+          colors={["#4C29B3", "#34659E"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={ss.primaryGrad}
+        >
+          {props.submitting ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={ss.primaryText}>Create Account</Text>
+          )}
+        </LinearGradient>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function AuthShell({
+  tagline,
+  children,
+}: {
+  tagline: string;
+  children: React.ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
   return (
     <View style={[ss.container, { paddingTop: insets.top }]}>
       <KeyboardAvoidingView
@@ -84,65 +309,10 @@ export default function SignUpScreen() {
               <Feather name="heart" size={26} color="#fff" />
             </LinearGradient>
             <Text style={ss.brand}>DuoDate</Text>
-            <Text style={ss.tagline}>Create your account to get started.</Text>
+            <Text style={ss.tagline}>{tagline}</Text>
           </View>
 
-          <View style={ss.form}>
-            <Text style={ss.label}>Email</Text>
-            <TextInput
-              style={ss.input}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@example.com"
-              placeholderTextColor={activeColors().mutedForeground}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="email"
-            />
-
-            <Text style={ss.label}>Password</Text>
-            <View style={ss.pwWrap}>
-              <TextInput
-                style={[ss.input, { flex: 1, marginBottom: 0 }]}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="At least 8 characters"
-                placeholderTextColor={activeColors().mutedForeground}
-                secureTextEntry={!showPassword}
-                autoComplete="password-new"
-              />
-              <TouchableOpacity
-                style={ss.pwEye}
-                onPress={() => setShowPassword((v) => !v)}
-                hitSlop={8}
-                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-              >
-                <Feather name={showPassword ? "eye-off" : "eye"} size={18} color={activeColors().mutedForeground} />
-              </TouchableOpacity>
-            </View>
-
-            {error && <Text style={ss.error}>{error}</Text>}
-
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={handleSignUp}
-              disabled={submitting}
-              style={ss.primaryBtn}
-            >
-              <LinearGradient
-                colors={["#4C29B3", "#34659E"]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={ss.primaryGrad}
-              >
-                {submitting ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={ss.primaryText}>Create Account</Text>
-                )}
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
+          {children}
 
           <View style={ss.footer}>
             <Text style={ss.footerText}>Already have an account?</Text>
@@ -156,6 +326,10 @@ export default function SignUpScreen() {
       </KeyboardAvoidingView>
     </View>
   );
+}
+
+export default function SignUpScreen() {
+  return clerkAvailable ? <ClerkSignUpForm /> : <LocalSignUpForm />;
 }
 
 const ss = themed((c) => StyleSheet.create({
@@ -212,6 +386,15 @@ const ss = themed((c) => StyleSheet.create({
     marginTop: 12,
     fontFamily: "Inter_400Regular",
   },
+  notice: {
+    color: c.mutedForeground,
+    fontSize: 12,
+    marginTop: 16,
+    textAlign: "center",
+    fontFamily: "Inter_400Regular",
+    lineHeight: 17,
+  },
+  resend: { alignItems: "center", marginTop: 18 },
   primaryBtn: { marginTop: 24, borderRadius: 14, overflow: "hidden" },
   primaryGrad: { paddingVertical: 16, alignItems: "center", justifyContent: "center" },
   primaryText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" },

@@ -18,6 +18,7 @@ import type {
 
 import type {
   CoupleList,
+  FounderStatus,
   HealthStatus,
   Interactions,
   LikeResult,
@@ -27,6 +28,10 @@ import type {
   ProfileInput,
   TargetInput,
   UnauthorizedResponse,
+  UniquenessInput,
+  UniquenessResult,
+  UploadUrlRequest,
+  UploadUrlResult,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -261,6 +266,415 @@ export const usePutProfile = <
   TContext
 > => {
   return useMutation(getPutProfileMutationOptions(options));
+};
+
+/**
+ * @summary Permanently delete the signed-in account and all its data
+ */
+export const getDeleteAccountUrl = () => {
+  return `/api/account`;
+};
+
+export const deleteAccount = async (
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getDeleteAccountUrl(), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAccountMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAccount>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAccount>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["deleteAccount"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAccount>>,
+    void
+  > = () => {
+    return deleteAccount(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAccountMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAccount>>
+>;
+
+export type DeleteAccountMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Permanently delete the signed-in account and all its data
+ */
+export const useDeleteAccount = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAccount>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAccount>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getDeleteAccountMutationOptions(options));
+};
+
+/**
+ * @summary Check whether an account name and/or emails are already taken
+ */
+export const getCheckUniquenessUrl = () => {
+  return `/api/uniqueness/check`;
+};
+
+export const checkUniqueness = async (
+  uniquenessInput: UniquenessInput,
+  options?: RequestInit,
+): Promise<UniquenessResult> => {
+  return customFetch<UniquenessResult>(getCheckUniquenessUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(uniquenessInput),
+  });
+};
+
+export const getCheckUniquenessMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkUniqueness>>,
+    TError,
+    { data: BodyType<UniquenessInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkUniqueness>>,
+  TError,
+  { data: BodyType<UniquenessInput> },
+  TContext
+> => {
+  const mutationKey = ["checkUniqueness"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkUniqueness>>,
+    { data: BodyType<UniquenessInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return checkUniqueness(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CheckUniquenessMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkUniqueness>>
+>;
+export type CheckUniquenessMutationBody = BodyType<UniquenessInput>;
+export type CheckUniquenessMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Check whether an account name and/or emails are already taken
+ */
+export const useCheckUniqueness = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkUniqueness>>,
+    TError,
+    { data: BodyType<UniquenessInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof checkUniqueness>>,
+  TError,
+  { data: BodyType<UniquenessInput> },
+  TContext
+> => {
+  return useMutation(getCheckUniquenessMutationOptions(options));
+};
+
+/**
+ * @summary Founder programme counter and the caller's claim state
+ */
+export const getGetFounderStatusUrl = () => {
+  return `/api/founder/status`;
+};
+
+export const getFounderStatus = async (
+  options?: RequestInit,
+): Promise<FounderStatus> => {
+  return customFetch<FounderStatus>(getGetFounderStatusUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetFounderStatusQueryKey = () => {
+  return [`/api/founder/status`] as const;
+};
+
+export const getGetFounderStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFounderStatus>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getFounderStatus>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetFounderStatusQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getFounderStatus>>
+  > = ({ signal }) => getFounderStatus({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFounderStatus>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetFounderStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFounderStatus>>
+>;
+export type GetFounderStatusQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Founder programme counter and the caller's claim state
+ */
+
+export function useGetFounderStatus<
+  TData = Awaited<ReturnType<typeof getFounderStatus>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getFounderStatus>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetFounderStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Claim a founder spot (idempotent; fails when the cap is reached)
+ */
+export const getClaimFounderUrl = () => {
+  return `/api/founder/claim`;
+};
+
+export const claimFounder = async (
+  options?: RequestInit,
+): Promise<FounderStatus> => {
+  return customFetch<FounderStatus>(getClaimFounderUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getClaimFounderMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof claimFounder>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof claimFounder>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["claimFounder"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof claimFounder>>,
+    void
+  > = () => {
+    return claimFounder(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClaimFounderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof claimFounder>>
+>;
+
+export type ClaimFounderMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Claim a founder spot (idempotent; fails when the cap is reached)
+ */
+export const useClaimFounder = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof claimFounder>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof claimFounder>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getClaimFounderMutationOptions(options));
+};
+
+/**
+ * @summary Request a presigned URL for a direct-to-storage upload
+ */
+export const getRequestUploadUrlUrl = () => {
+  return `/api/storage/uploads/request-url`;
+};
+
+export const requestUploadUrl = async (
+  uploadUrlRequest: UploadUrlRequest,
+  options?: RequestInit,
+): Promise<UploadUrlResult> => {
+  return customFetch<UploadUrlResult>(getRequestUploadUrlUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(uploadUrlRequest),
+  });
+};
+
+export const getRequestUploadUrlMutationOptions = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<UploadUrlRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<UploadUrlRequest> },
+  TContext
+> => {
+  const mutationKey = ["requestUploadUrl"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    { data: BodyType<UploadUrlRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return requestUploadUrl(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RequestUploadUrlMutationResult = NonNullable<
+  Awaited<ReturnType<typeof requestUploadUrl>>
+>;
+export type RequestUploadUrlMutationBody = BodyType<UploadUrlRequest>;
+export type RequestUploadUrlMutationError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Request a presigned URL for a direct-to-storage upload
+ */
+export const useRequestUploadUrl = <
+  TError = ErrorType<UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof requestUploadUrl>>,
+    TError,
+    { data: BodyType<UploadUrlRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof requestUploadUrl>>,
+  TError,
+  { data: BodyType<UploadUrlRequest> },
+  TContext
+> => {
+  return useMutation(getRequestUploadUrlMutationOptions(options));
 };
 
 /**

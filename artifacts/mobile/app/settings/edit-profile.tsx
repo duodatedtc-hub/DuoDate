@@ -105,7 +105,7 @@ function CollapsibleSection({
 
 export default function EditProfileScreen() {
   const router = useRouter();
-  const { profile, updateProfile } = useApp();
+  const { profile, updateProfile, isAccountNameTakenOnServer } = useApp();
 
   const [accountName, setAccountName] = useState(profile?.accountName ?? "");
   const [name1, setName1] = useState(profile?.name1 ?? "");
@@ -240,7 +240,7 @@ export default function EditProfileScreen() {
     setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!profile) return;
     if (!name1.trim() || !name2.trim()) {
       Alert.alert(
@@ -251,7 +251,18 @@ export default function EditProfileScreen() {
       );
       return;
     }
-    if (showAccountName && accountName.trim() && isAccountNameTaken(accountName, profile?.accountName)) {
+    // Server check first (authoritative across real accounts, excludes self);
+    // local taken-pool as offline fallback.
+    const changedName =
+      accountName.trim() &&
+      accountName.trim().toLowerCase() !== (profile?.accountName ?? "").trim().toLowerCase();
+    const serverTaken = showAccountName && changedName
+      ? await isAccountNameTakenOnServer(accountName)
+      : null;
+    const nameTaken =
+      serverTaken ??
+      (showAccountName && !!accountName.trim() && isAccountNameTaken(accountName, profile?.accountName));
+    if (nameTaken) {
       const nameKind =
         profile?.accountType === "group" ? "group name" :
         profile?.accountType === "friends" ? "duo name" :

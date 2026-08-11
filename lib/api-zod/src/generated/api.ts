@@ -54,6 +54,7 @@ export const GetMeResponse = zod.object({
       verified: zod.boolean(),
       coupleLevel: zod.number(),
       streakDays: zod.number(),
+      storyCovers: zod.array(zod.string()).optional(),
       business: zod
         .object({
           name: zod.string(),
@@ -61,6 +62,16 @@ export const GetMeResponse = zod.object({
           industry: zod.string(),
           website: zod.string().nullish(),
           logo: zod.string().nullish(),
+          location: zod.string().nullish(),
+          registrationNumber: zod.string().nullish(),
+          email: zod.string().nullish(),
+          phone: zod.string().nullish(),
+          links: zod.array(
+            zod.object({
+              type: zod.string(),
+              url: zod.string(),
+            }),
+          ),
           verified: zod.boolean(),
         })
         .nullish(),
@@ -74,6 +85,8 @@ export const GetMeResponse = zod.object({
 export const putProfileBodyDuoAnswersItemMax = 50;
 
 export const putProfileBodyDuoAnswersMax = 5;
+
+export const putProfileBodyStoryCoversMax = 2;
 
 export const PutProfileBody = zod.object({
   accountType: zod.enum(["couple", "friends", "group", "business"]),
@@ -106,6 +119,11 @@ export const PutProfileBody = zod.object({
   profilePhoto: zod.string().optional(),
   coverPhoto: zod.string().optional(),
   gradientColors: zod.array(zod.string()).optional(),
+  storyCovers: zod
+    .array(zod.string())
+    .max(putProfileBodyStoryCoversMax)
+    .optional(),
+  memberEmails: zod.array(zod.string()).optional(),
   business: zod
     .object({
       name: zod.string(),
@@ -113,6 +131,18 @@ export const PutProfileBody = zod.object({
       industry: zod.string(),
       website: zod.string().optional(),
       logo: zod.string().optional(),
+      location: zod.string().optional(),
+      registrationNumber: zod.string().optional(),
+      email: zod.string().optional(),
+      phone: zod.string().optional(),
+      links: zod
+        .array(
+          zod.object({
+            type: zod.string(),
+            url: zod.string(),
+          }),
+        )
+        .optional(),
     })
     .optional(),
 });
@@ -149,6 +179,7 @@ export const PutProfileResponse = zod.object({
   verified: zod.boolean(),
   coupleLevel: zod.number(),
   streakDays: zod.number(),
+  storyCovers: zod.array(zod.string()).optional(),
   business: zod
     .object({
       name: zod.string(),
@@ -156,9 +187,75 @@ export const PutProfileResponse = zod.object({
       industry: zod.string(),
       website: zod.string().nullish(),
       logo: zod.string().nullish(),
+      location: zod.string().nullish(),
+      registrationNumber: zod.string().nullish(),
+      email: zod.string().nullish(),
+      phone: zod.string().nullish(),
+      links: zod.array(
+        zod.object({
+          type: zod.string(),
+          url: zod.string(),
+        }),
+      ),
       verified: zod.boolean(),
     })
     .nullish(),
+});
+
+/**
+ * @summary Permanently delete the signed-in account and all its data
+ */
+export const DeleteAccountResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Check whether an account name and/or emails are already taken
+ */
+export const CheckUniquenessBody = zod.object({
+  accountName: zod.string().optional(),
+  emails: zod.array(zod.string()).optional(),
+});
+
+export const CheckUniquenessResponse = zod.object({
+  accountNameTaken: zod.boolean(),
+  takenEmails: zod.array(zod.string()),
+});
+
+/**
+ * @summary Founder programme counter and the caller's claim state
+ */
+export const GetFounderStatusResponse = zod.object({
+  count: zod.number(),
+  cap: zod.number(),
+  closed: zod.boolean(),
+  claimed: zod.boolean(),
+  number: zod.number().nullish(),
+});
+
+/**
+ * @summary Claim a founder spot (idempotent; fails when the cap is reached)
+ */
+export const ClaimFounderResponse = zod.object({
+  count: zod.number(),
+  cap: zod.number(),
+  closed: zod.boolean(),
+  claimed: zod.boolean(),
+  number: zod.number().nullish(),
+});
+
+/**
+ * @summary Request a presigned URL for a direct-to-storage upload
+ */
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string(),
+  size: zod.number().optional(),
+  contentType: zod.string().optional(),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string(),
+  objectPath: zod.string(),
 });
 
 /**
@@ -198,6 +295,7 @@ export const GetFeedResponse = zod.object({
       verified: zod.boolean(),
       coupleLevel: zod.number(),
       streakDays: zod.number(),
+      storyCovers: zod.array(zod.string()).optional(),
       business: zod
         .object({
           name: zod.string(),
@@ -205,6 +303,16 @@ export const GetFeedResponse = zod.object({
           industry: zod.string(),
           website: zod.string().nullish(),
           logo: zod.string().nullish(),
+          location: zod.string().nullish(),
+          registrationNumber: zod.string().nullish(),
+          email: zod.string().nullish(),
+          phone: zod.string().nullish(),
+          links: zod.array(
+            zod.object({
+              type: zod.string(),
+              url: zod.string(),
+            }),
+          ),
           verified: zod.boolean(),
         })
         .nullish(),
@@ -259,6 +367,7 @@ export const GetMatchesResponse = zod.object({
       verified: zod.boolean(),
       coupleLevel: zod.number(),
       streakDays: zod.number(),
+      storyCovers: zod.array(zod.string()).optional(),
       business: zod
         .object({
           name: zod.string(),
@@ -266,6 +375,16 @@ export const GetMatchesResponse = zod.object({
           industry: zod.string(),
           website: zod.string().nullish(),
           logo: zod.string().nullish(),
+          location: zod.string().nullish(),
+          registrationNumber: zod.string().nullish(),
+          email: zod.string().nullish(),
+          phone: zod.string().nullish(),
+          links: zod.array(
+            zod.object({
+              type: zod.string(),
+              url: zod.string(),
+            }),
+          ),
           verified: zod.boolean(),
         })
         .nullish(),

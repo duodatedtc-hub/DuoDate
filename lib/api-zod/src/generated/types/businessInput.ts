@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { BusinessLink } from "./businessLink";
 
 export interface BusinessInput {
   name: string;
@@ -12,4 +13,9 @@ export interface BusinessInput {
   industry: string;
   website?: string;
   logo?: string;
+  location?: string;
+  registrationNumber?: string;
+  email?: string;
+  phone?: string;
+  links?: BusinessLink[];
 }

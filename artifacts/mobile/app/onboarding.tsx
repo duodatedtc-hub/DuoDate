@@ -20,7 +20,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import type { AccountType } from "@/context/AppContext";
-import { useAuth } from "@/context/LocalAuthContext";
+import { useAuth } from "@/context/AuthContext";
 import { LINK_PLATFORMS, linkMeta, type BusinessLink, type BusinessLinkType } from "@/constants/businessLinks";
 import { ALL_INTERESTS, INTERESTS_PREVIEW_COUNT, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
@@ -105,6 +105,7 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const {
     setupProfile, saveCredentials, isEmailRegistered, isPasswordRegistered, verifyCredentials,
+    isAccountNameTakenOnServer,
     acceptTerms, founderCount, founderCap, founderRemaining, founderClosed,
   } = useApp();
   const [agreedTerms, setAgreedTerms] = useState(false);
@@ -113,6 +114,14 @@ export default function OnboardingScreen() {
   const prefilledEmail1Ref = useRef(false);
 
   const [step, setStep] = useState(1);
+  // Clerk resolves the session user asynchronously — backfill person 1's
+  // email once it arrives if the user hasn't typed one.
+  useEffect(() => {
+    if (sessionEmail) {
+      setEmail1((prev) => (prev.trim() ? prev : sessionEmail));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionEmail]);
   const [category, setCategory] = useState<null | "social" | "business">(null);
   const [businessVerified, setBusinessVerified] = useState(false);
   const [bizName, setBizName] = useState("");
@@ -128,7 +137,9 @@ export default function OnboardingScreen() {
   const [name3, setName3] = useState("");
   const [name4, setName4] = useState("");
   const [name5, setName5] = useState("");
-  const [email1, setEmail1] = useState("");
+  // Under real auth the signed-in (Clerk) email IS person 1's email — prefill
+  // it so the account's login identity is always reserved with the profile.
+  const [email1, setEmail1] = useState(sessionEmail);
   const [email2, setEmail2] = useState("");
   const [email3, setEmail3] = useState("");
   const [email4, setEmail4] = useState("");
@@ -251,21 +262,27 @@ export default function OnboardingScreen() {
         return;
       }
 
-      if (accountType !== "business" && accountName.trim() && isAccountNameTaken(accountName)) {
-        const nameKind =
-          accountType === "group" ? "group name" :
-          accountType === "friends" ? "duo name" :
-          "couple name";
-        const suggestion = suggestAccountName(accountName);
-        Alert.alert(
-          "Name Already Taken",
-          `That ${nameKind} is already in use. How about "${suggestion}"?`,
-          [
-            { text: "Change it", style: "cancel" },
-            { text: `Use "${suggestion}"`, onPress: () => setAccountName(suggestion) },
-          ],
-        );
-        return;
+      if (accountType !== "business" && accountName.trim()) {
+        // Server check first (authoritative across real accounts); local
+        // taken-pool as fallback when offline.
+        const serverTaken = await isAccountNameTakenOnServer(accountName);
+        const taken = serverTaken ?? isAccountNameTaken(accountName);
+        if (taken) {
+          const nameKind =
+            accountType === "group" ? "group name" :
+            accountType === "friends" ? "duo name" :
+            "couple name";
+          const suggestion = suggestAccountName(accountName);
+          Alert.alert(
+            "Name Already Taken",
+            `That ${nameKind} is already in use. How about "${suggestion}"?`,
+            [
+              { text: "Change it", style: "cancel" },
+              { text: `Use "${suggestion}"`, onPress: () => setAccountName(suggestion) },
+            ],
+          );
+          return;
+        }
       }
     }
 
@@ -470,6 +487,13 @@ export default function OnboardingScreen() {
       accountName: accountName.trim() || undefined,
       groupMembers: accountType === "group"
         ? memberInputs.slice(2).map((m) => m.name.trim()).filter(Boolean)
+        : undefined,
+      groupEmails: accountType === "group"
+        ? memberInputs
+            .slice(2)
+            .filter((m) => m.name.trim())
+            .map((m) => m.email.trim())
+            .filter(Boolean)
         : undefined,
       about: aboutUs.trim() || undefined,
       careers: resolvedCareers.length ? resolvedCareers : undefined,

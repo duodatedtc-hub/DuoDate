@@ -24,7 +24,8 @@
 - [Business networking screens](business-networking-screens.md) — app/business/* screens; businessId "me"=self (never /chat/me, hide own Message); gate OWNER actions only (feed reactions open); share count = post.shares only; local `c` has fixed keys
 - [Discover feed gestures & video](discover-feed-gestures.md) — full-screen vertical paging feed: horizontal PanResponder must only claim dominant-horizontal drags; video autoplay gated by active viewable item; renderItem un-memoized to avoid stale limit-gating
 - [Explore feed pattern](explore-feed-pattern.md) — recs+nearby grid→vertical feed; tap rotates snapshot ids (tapped first) into feedOrder, resolve via id→Map to keep objects live while order stable; nearby autoplay on FEED list, lightbox stays per-post viewer
-- [Clerk Expo v3 Android crash](clerk-expo-android.md) — @clerk/expo v3 blank-screens on Android Expo Go (top-level requireNativeModule throws); web/iOS fine; needs dev build, don't patch node_modules
+- [Clerk Expo Android crash](clerk-expo-android.md) — @clerk/expo blank-screens on Android Expo Go; lib/clerk.ts safe-loader skips require there and app falls back to local session (serverAuth=false)
+- [Server profile sync](server-profile-sync.md) — real auth era: queuedPutProfile ordering, media upload+public ACL, @duodate:owner device wipe, server-first uniqueness, server founder counter
 - [Account/house chat](account-house-chat.md) — frontend-only AsyncStorage private chat for shared-account holders; "speaking as" member selector; reset in setupProfile
 - [Credential uniqueness](credential-uniqueness.md) — emails+passwords reserved across all accounts via accumulated CREDENTIALS + salt-free PASSWORD_FPS; reuse→suggest variations; saveCredentials must accumulate not overwrite
 - [Duo detail fields](duo-detail-fields.md) — relationship/together(YYYY-MM)/kids/faith for couple+friends only, PUBLIC; optional pickers need explicit Clear for every account type, not just gated ones

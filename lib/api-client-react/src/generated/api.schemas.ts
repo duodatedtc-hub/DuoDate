@@ -33,12 +33,51 @@ export interface Interactions {
   following: string[];
 }
 
+export interface BusinessLink {
+  type: string;
+  url: string;
+}
+
 export interface BusinessInput {
   name: string;
   description: string;
   industry: string;
   website?: string;
   logo?: string;
+  location?: string;
+  registrationNumber?: string;
+  email?: string;
+  phone?: string;
+  links?: BusinessLink[];
+}
+
+export interface UniquenessInput {
+  accountName?: string;
+  emails?: string[];
+}
+
+export interface UniquenessResult {
+  accountNameTaken: boolean;
+  takenEmails: string[];
+}
+
+export interface FounderStatus {
+  count: number;
+  cap: number;
+  closed: boolean;
+  claimed: boolean;
+  number?: number | null;
+}
+
+export interface UploadUrlRequest {
+  name: string;
+  size?: number;
+  contentType?: string;
+}
+
+export interface UploadUrlResult {
+  uploadURL: string;
+  objectPath: string;
 }
 
 export type ProfileInputAccountType =
@@ -80,6 +119,9 @@ export interface ProfileInput {
   profilePhoto?: string;
   coverPhoto?: string;
   gradientColors?: string[];
+  /** @maxItems 2 */
+  storyCovers?: string[];
+  memberEmails?: string[];
   business?: BusinessInput;
 }
 
@@ -89,6 +131,11 @@ export type ProfileBusiness = {
   industry: string;
   website?: string | null;
   logo?: string | null;
+  location?: string | null;
+  registrationNumber?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  links: BusinessLink[];
   verified: boolean;
 } | null;
 
@@ -124,6 +171,7 @@ export interface Profile {
   verified: boolean;
   coupleLevel: number;
   streakDays: number;
+  storyCovers?: string[];
   business?: ProfileBusiness;
 }
 

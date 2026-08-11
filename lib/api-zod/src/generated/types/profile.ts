@@ -39,5 +39,6 @@ export interface Profile {
   verified: boolean;
   coupleLevel: number;
   streakDays: number;
+  storyCovers?: string[];
   business?: ProfileBusiness;
 }

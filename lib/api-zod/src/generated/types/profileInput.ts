@@ -37,5 +37,8 @@ export interface ProfileInput {
   profilePhoto?: string;
   coverPhoto?: string;
   gradientColors?: string[];
+  /** @maxItems 2 */
+  storyCovers?: string[];
+  memberEmails?: string[];
   business?: BusinessInput;
 }
