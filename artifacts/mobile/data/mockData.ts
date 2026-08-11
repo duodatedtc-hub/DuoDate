@@ -109,6 +109,14 @@ export interface MessageItem {
   };
   /** Emoji reactions on this message (any member can react). */
   reactions?: string[];
+  /** Server read receipt — true once the recipient opened the chat. */
+  read?: boolean;
+  /**
+   * Delivery state for server-backed sends. "pending" until the server
+   * confirms, "failed" after a definitive rejection or exhausted retries.
+   * Absent on mock/local messages and confirmed server messages.
+   */
+  status?: "pending" | "failed";
 }
 
 export const MOCK_COUPLES: Couple[] = [

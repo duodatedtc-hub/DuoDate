@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
-import { MOCK_COUPLES, type MessageItem } from "@/data/mockData";
+import { type MessageItem } from "@/data/mockData";
 import { getBusiness, COLLAB_TYPES, type CollabType } from "@/data/businessData";
 import { openWebsite } from "@/utils/businessUi";
 import { useColors } from "@/hooks/useColors";
@@ -71,7 +71,7 @@ export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { conversations, sendMessage, reactToMessage, isVerifiedBusiness, profile } = useApp();
+  const { conversations, sendMessage, reactToMessage, isVerifiedBusiness, profile, couples, syncPeerMessages, retryMessage, markChatRead } = useApp();
   const [inputText, setInputText] = useState("");
   const flatListRef = useRef<FlatList>(null);
 
@@ -84,7 +84,21 @@ export default function ChatScreen() {
   const [prodUrl, setProdUrl] = useState("");
   const [reqText, setReqText] = useState("");
 
-  const couple = MOCK_COUPLES.find((c) => c.id === id);
+  const couple = couples.find((c) => c.id === id);
+
+  // Real accounts: refresh this thread quickly while it's open and mark
+  // incoming messages read (drives the sender's blue ticks).
+  useEffect(() => {
+    if (!id) return;
+    const tick = () => {
+      syncPeerMessages(id);
+      markChatRead(id);
+    };
+    tick();
+    const t = setInterval(tick, 4000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
   const business = couple ? undefined : getBusiness(id ?? "");
   const recipientIsBusiness = !!business;
   const messages: MessageItem[] = conversations[id ?? ""] ?? [];
@@ -326,13 +340,37 @@ export default function ChatScreen() {
                 ) : null}
                 <View style={styles.metaRow}>
                   <Text style={styles.metaTime}>{formatTime(item.timestamp)}</Text>
-                  {isMe && (
-                    <View style={styles.ticks}>
-                      <Feather name="check" size={13} color={TICK_BLUE} style={{ marginRight: -7 }} />
-                      <Feather name="check" size={13} color={TICK_BLUE} />
-                    </View>
-                  )}
+                  {isMe &&
+                    (item.status === "pending" ? (
+                      // Sending — clock until the server confirms delivery.
+                      <View style={styles.ticks}>
+                        <Feather name="clock" size={12} color={BUBBLE_META} />
+                      </View>
+                    ) : item.status === "failed" ? (
+                      <View style={styles.ticks}>
+                        <Feather name="alert-circle" size={13} color="#C62828" />
+                      </View>
+                    ) : item.read === false ? (
+                      // Delivered but not yet read — single grey tick.
+                      <View style={styles.ticks}>
+                        <Feather name="check" size={13} color={BUBBLE_META} />
+                      </View>
+                    ) : (
+                      <View style={styles.ticks}>
+                        <Feather name="check" size={13} color={TICK_BLUE} style={{ marginRight: -7 }} />
+                        <Feather name="check" size={13} color={TICK_BLUE} />
+                      </View>
+                    ))}
                 </View>
+                {item.status === "failed" && (
+                  <TouchableOpacity
+                    onPress={() => id && retryMessage(id, item.id)}
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  >
+                    <Text style={styles.failedText}>Not delivered · Tap to retry</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           );
@@ -622,6 +660,13 @@ const styles = StyleSheet.create({
     color: BUBBLE_META,
   },
   ticks: { flexDirection: "row", alignItems: "center" },
+  failedText: {
+    fontSize: 11,
+    fontFamily: "Inter_500Medium",
+    color: "#C62828",
+    marginTop: 4,
+    alignSelf: "flex-end",
+  },
   icebreakerSection: {
     gap: 8,
     paddingTop: 8,

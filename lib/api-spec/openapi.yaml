@@ -637,6 +637,123 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /conversations:
+    get:
+      operationId: getConversations
+      tags: [chat]
+      summary: Chat threads for the signed-in account with last message and unread count
+      responses:
+        "200":
+          description: Conversation list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /conversations/{peerId}/messages:
+    get:
+      operationId: getChatMessages
+      tags: [chat]
+      summary: Messages exchanged with a peer (optionally only those after `since`)
+      parameters:
+        - name: peerId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Message list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessageList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a message (requires a match, or Premium to message unmatched)
+      parameters:
+        - name: peerId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageInput"
+      responses:
+        "200":
+          description: Created message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /conversations/{peerId}/read:
+    post:
+      operationId: markConversationRead
+      tags: [chat]
+      summary: Mark all messages from this peer as read
+      parameters:
+        - name: peerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /activity:
+    get:
+      operationId: getActivity
+      tags: [chat]
+      summary: Inbound activity events (likes, vibes, follows, matches, messages)
+      responses:
+        "200":
+          description: Activity feed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /activity/read:
+    post:
+      operationId: markActivityRead
+      tags: [chat]
+      summary: Mark all activity events as read
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
 components:
   responses:
     Unauthorized:
@@ -1478,3 +1595,127 @@ components:
       required:
         - accountId
         - hasProfile
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        fromAccountId:
+          type: string
+        toAccountId:
+          type: string
+        text:
+          type: string
+        kind:
+          type: string
+          nullable: true
+        meta:
+          type: object
+          additionalProperties: true
+          nullable: true
+        createdAt:
+          type: string
+        readAt:
+          type: string
+          nullable: true
+        clientId:
+          type: string
+          nullable: true
+      required:
+        - id
+        - fromAccountId
+        - toAccountId
+        - text
+        - createdAt
+
+    ChatMessageList:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+      required:
+        - messages
+
+    ChatMessageInput:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 2000
+        kind:
+          type: string
+        meta:
+          type: object
+          additionalProperties: true
+        clientId:
+          type: string
+          maxLength: 64
+      required:
+        - text
+
+    Conversation:
+      type: object
+      properties:
+        peerId:
+          type: string
+        peerName:
+          type: string
+        unread:
+          type: integer
+        lastMessage:
+          oneOf:
+            - $ref: "#/components/schemas/ChatMessage"
+          nullable: true
+      required:
+        - peerId
+        - peerName
+        - unread
+
+    ConversationList:
+      type: object
+      properties:
+        conversations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Conversation"
+      required:
+        - conversations
+
+    ActivityEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        actorId:
+          type: string
+        actorName:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+        read:
+          type: boolean
+      required:
+        - id
+        - type
+        - actorId
+        - actorName
+        - createdAt
+        - read
+
+    ActivityList:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityEvent"
+      required:
+        - events

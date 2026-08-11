@@ -367,6 +367,62 @@ export interface MeResponse {
   profile?: Profile | null;
 }
 
+export type ChatMessageMeta = { [key: string]: unknown } | null;
+
+export interface ChatMessage {
+  id: string;
+  fromAccountId: string;
+  toAccountId: string;
+  text: string;
+  kind?: string | null;
+  meta?: ChatMessageMeta;
+  createdAt: string;
+  readAt?: string | null;
+  clientId?: string | null;
+}
+
+export interface ChatMessageList {
+  messages: ChatMessage[];
+}
+
+export type ChatMessageInputMeta = { [key: string]: unknown };
+
+export interface ChatMessageInput {
+  /** @maxLength 2000 */
+  text: string;
+  kind?: string;
+  meta?: ChatMessageInputMeta;
+  /** @maxLength 64 */
+  clientId?: string;
+}
+
+export interface Conversation {
+  peerId: string;
+  peerName: string;
+  unread: number;
+  lastMessage?: ChatMessage | null;
+}
+
+export interface ConversationList {
+  conversations: Conversation[];
+}
+
+export type ActivityEventData = { [key: string]: unknown };
+
+export interface ActivityEvent {
+  id: string;
+  type: string;
+  actorId: string;
+  actorName: string;
+  data?: ActivityEventData;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface ActivityList {
+  events: ActivityEvent[];
+}
+
 /**
  * Not authenticated
  */
@@ -375,4 +431,8 @@ export type UnauthorizedResponse = ErrorResponse;
 export type GetPostFeedParams = {
   cursor?: string;
   limit?: number;
+};
+
+export type GetChatMessagesParams = {
+  since?: string;
 };

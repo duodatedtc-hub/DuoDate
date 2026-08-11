@@ -849,3 +849,121 @@ export const CreateReportBody = zod.object({
 export const CreateReportResponse = zod.object({
   ok: zod.boolean(),
 });
+
+/**
+ * @summary Chat threads for the signed-in account with last message and unread count
+ */
+export const GetConversationsResponse = zod.object({
+  conversations: zod.array(
+    zod.object({
+      peerId: zod.string(),
+      peerName: zod.string(),
+      unread: zod.number(),
+      lastMessage: zod
+        .object({
+          id: zod.string(),
+          fromAccountId: zod.string(),
+          toAccountId: zod.string(),
+          text: zod.string(),
+          kind: zod.string().nullish(),
+          meta: zod.record(zod.string(), zod.unknown()).nullish(),
+          createdAt: zod.string(),
+          readAt: zod.string().nullish(),
+          clientId: zod.string().nullish(),
+        })
+        .nullish(),
+    }),
+  ),
+});
+
+/**
+ * @summary Messages exchanged with a peer (optionally only those after `since`)
+ */
+export const GetChatMessagesParams = zod.object({
+  peerId: zod.coerce.string(),
+});
+
+export const GetChatMessagesQueryParams = zod.object({
+  since: zod.coerce.string().optional(),
+});
+
+export const GetChatMessagesResponse = zod.object({
+  messages: zod.array(
+    zod.object({
+      id: zod.string(),
+      fromAccountId: zod.string(),
+      toAccountId: zod.string(),
+      text: zod.string(),
+      kind: zod.string().nullish(),
+      meta: zod.record(zod.string(), zod.unknown()).nullish(),
+      createdAt: zod.string(),
+      readAt: zod.string().nullish(),
+      clientId: zod.string().nullish(),
+    }),
+  ),
+});
+
+/**
+ * @summary Send a message (requires a match, or Premium to message unmatched)
+ */
+export const SendChatMessageParams = zod.object({
+  peerId: zod.coerce.string(),
+});
+
+export const sendChatMessageBodyTextMax = 2000;
+
+export const sendChatMessageBodyClientIdMax = 64;
+
+export const SendChatMessageBody = zod.object({
+  text: zod.string().max(sendChatMessageBodyTextMax),
+  kind: zod.string().optional(),
+  meta: zod.record(zod.string(), zod.unknown()).optional(),
+  clientId: zod.string().max(sendChatMessageBodyClientIdMax).optional(),
+});
+
+export const SendChatMessageResponse = zod.object({
+  id: zod.string(),
+  fromAccountId: zod.string(),
+  toAccountId: zod.string(),
+  text: zod.string(),
+  kind: zod.string().nullish(),
+  meta: zod.record(zod.string(), zod.unknown()).nullish(),
+  createdAt: zod.string(),
+  readAt: zod.string().nullish(),
+  clientId: zod.string().nullish(),
+});
+
+/**
+ * @summary Mark all messages from this peer as read
+ */
+export const MarkConversationReadParams = zod.object({
+  peerId: zod.coerce.string(),
+});
+
+export const MarkConversationReadResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Inbound activity events (likes, vibes, follows, matches, messages)
+ */
+export const GetActivityResponse = zod.object({
+  events: zod.array(
+    zod.object({
+      id: zod.string(),
+      type: zod.string(),
+      actorId: zod.string(),
+      actorName: zod.string(),
+      data: zod.record(zod.string(), zod.unknown()).optional(),
+      createdAt: zod.string(),
+      read: zod.boolean(),
+    }),
+  ),
+});
+
+/**
+ * @summary Mark all activity events as read
+ */
+export const MarkActivityReadResponse = zod.object({
+  ok: zod.boolean(),
+});

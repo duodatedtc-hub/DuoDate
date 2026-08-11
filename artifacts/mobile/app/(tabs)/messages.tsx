@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MessageRow from "@/components/MessageRow";
 import NotificationPrompt from "@/components/NotificationPrompt";
 import { useApp } from "@/context/AppContext";
-import { MOCK_COUPLES } from "@/data/mockData";
+
 import { useColors } from "@/hooks/useColors";
 import { useNotifications } from "@/hooks/useNotifications";
 
@@ -14,7 +14,7 @@ export default function MessagesScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { matches, conversations } = useApp();
+  const { matches, conversations, couples, serverUnread } = useApp();
   const notif = useNotifications();
 
   // Show the prompt on first visit if permission hasn't been granted or asked
@@ -25,7 +25,11 @@ export default function MessagesScreen() {
     }
   }, [notif.isReady]);
 
-  const matchedCouples = MOCK_COUPLES.filter((c) => matches.includes(c.id));
+  // Threads: every match, plus any real account we've exchanged messages with
+  // (Premium members can chat before matching).
+  const matchedCouples = couples.filter(
+    (c) => matches.includes(c.id) || (conversations[c.id]?.length ?? 0) > 0,
+  );
 
   const sortedConversations = matchedCouples
     .map((couple) => {
@@ -107,7 +111,10 @@ export default function MessagesScreen() {
           <MessageRow
             couple={item.couple}
             lastMessage={item.last}
-            unread={!!item.last && item.last.senderId !== "me"}
+            unread={
+              (serverUnread[item.couple.id] ?? 0) > 0 ||
+              (!!item.last && item.last.senderId !== "me" && item.last.read !== true)
+            }
             onPress={() => router.push(`/chat/${item.couple.id}`)}
           />
         )}

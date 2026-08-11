@@ -6,15 +6,26 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./activityEvent";
+export * from "./activityEventData";
+export * from "./activityList";
 export * from "./blockList";
 export * from "./businessInput";
 export * from "./businessLink";
+export * from "./chatMessage";
+export * from "./chatMessageInput";
+export * from "./chatMessageInputMeta";
+export * from "./chatMessageList";
+export * from "./chatMessageMeta";
 export * from "./comment";
 export * from "./commentInput";
 export * from "./commentList";
+export * from "./conversation";
+export * from "./conversationList";
 export * from "./coupleList";
 export * from "./errorResponse";
 export * from "./founderStatus";
+export * from "./getChatMessagesParams";
 export * from "./getPostFeedParams";
 export * from "./healthStatus";
 export * from "./interactions";

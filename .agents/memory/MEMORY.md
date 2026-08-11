@@ -71,4 +71,5 @@
 - [Privacy/GDPR/member controls](privacy-gdpr-member.md) — Privacy & Data hub + consent log, profileViewHistoryEnabled gates view-history both ways, per-member privacy = attribution not enforcement, per-member change-password
 - [Global search & profile tabs](search-profile-tabs.md) — /search (grouped corpus from AppContext), own profile now dynamic tabs incl. Business/Creator Posts + Memory Lane scrapbook (components/MemoryLane)
 - [Social content backend](social-content-backend.md) — srv:-prefixed server posts/stories, best-effort sync, isMockId gate, both-direction block filtering, server copyright scan
+- [Real chat & activity feed](real-chat-activity.md) — polling DMs: drop temp msg if server copy already polled in; recordActivity only on actual DB change; server premium = founder claim
 - [Premium differentiation](premium-differentiation.md) — real vs vaporware premium gates (now incl. who-viewed/vibes-cap/boost/circle-cap); new Usage counters MUST backfill on hydrate or caps NaN

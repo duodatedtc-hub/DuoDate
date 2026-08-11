@@ -4,6 +4,7 @@ import { db, blocks, flagReports, follows, likes, matches, vibeSends } from "@wo
 import { CreateBlockBody, CreateReportBody, SendVibeBody } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
 import { blockedEitherWay } from "../lib/safety";
+import { recordActivity } from "../lib/activity";
 
 const router: IRouter = Router();
 
@@ -55,6 +56,9 @@ router.post("/vibes", requireAuth, async (req, res) => {
     return;
   }
   // One active vibe per sender→target pair — a re-send replaces it.
+  const existing = await db.query.vibeSends.findFirst({
+    where: and(eq(vibeSends.fromAccountId, accountId), eq(vibeSends.toAccountId, toId)),
+  });
   await db
     .insert(vibeSends)
     .values({ fromAccountId: accountId, toAccountId: toId, vibeId })
@@ -62,6 +66,10 @@ router.post("/vibes", requireAuth, async (req, res) => {
       target: [vibeSends.fromAccountId, vibeSends.toAccountId],
       set: { vibeId, createdAt: new Date() },
     });
+  // Notify only when the vibe is new or actually changed (no retry flood).
+  if (!existing || existing.vibeId !== vibeId) {
+    recordActivity(toId, accountId, "vibe", { vibeId });
+  }
   res.json({ ok: true });
 });
 

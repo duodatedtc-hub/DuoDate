@@ -3,7 +3,7 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import {
   FlatList,
   StyleSheet,
@@ -95,10 +95,61 @@ export default function NotificationsScreen() {
     blocked,
     isPremium,
     promptUpgrade,
+    couples,
+    serverActivity,
+    markActivityAllRead,
   } = useApp();
+
+  // Opening the bell marks server activity as read.
+  useEffect(() => {
+    markActivityAllRead();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const notifications = useMemo<NotificationRow[]>(() => {
     const rows: NotificationRow[] = [];
+
+    // Real inbound activity from the server (likes, vibes, follows, matches,
+    // messages between real accounts). Identity of likes/vibes/follows is
+    // Premium-gated, matching the local rows below.
+    serverActivity.forEach((e) => {
+      if (blocked.includes(e.actorId)) return;
+      const couple = couples.find((c) => c.id === e.actorId);
+      const gated = e.type === "like" || e.type === "vibe" || e.type === "follow";
+      const showIdentity = !gated || isPremium;
+      const name = showIdentity ? (couple ? coupleName(couple) : e.actorName) : "A duo";
+      const titles: Record<string, string> = {
+        like: `${name} liked your profile`,
+        vibe: `${name} sent you a vibe`,
+        follow: `${name} started following you`,
+        match: "New match!",
+        message: `${name} sent you a message`,
+      };
+      const bodies: Record<string, string> = {
+        like: showIdentity ? "Like them back to start a conversation." : "Upgrade to reveal who liked you.",
+        vibe: showIdentity ? "They think you'd get along — check them out." : "Upgrade to reveal who sent it.",
+        follow: showIdentity ? "Tap to view their profile and follow back." : "Upgrade to see who's interested in your duo.",
+        match: `You and ${couple ? coupleName(couple) : e.actorName} vibed with each other.`,
+        message: typeof e.data?.preview === "string" ? (e.data.preview as string) : "Tap to open the chat.",
+      };
+      rows.push({
+        id: `srv_${e.id}`,
+        type: (e.type in TYPE_META ? e.type : "system") as RowType,
+        couple: showIdentity ? couple : undefined,
+        locked: gated && !isPremium,
+        title: titles[e.type] ?? "New activity",
+        body: bodies[e.type] ?? "Tap to take a look.",
+        // Message events must open the chat even when the sender isn't in the
+        // local couples directory yet.
+        route:
+          e.type === "message"
+            ? `/chat/${e.actorId}`
+            : showIdentity && !couple
+              ? `/couple/${e.actorId}`
+              : undefined,
+        ts: new Date(e.createdAt).getTime() || Date.now(),
+      });
+    });
 
     // Inbound follows — identity hidden for free users.
     followerIds
@@ -160,8 +211,10 @@ export default function NotificationsScreen() {
       });
     });
 
-    // Latest incoming message per conversation
+    // Latest incoming message per MOCK conversation — real peers are covered
+    // by server activity events above (avoids duplicate rows).
     Object.entries(conversations).forEach(([coupleId, msgs]) => {
+      if (!MOCK_COUPLES.some((c) => c.id === coupleId)) return;
       const incoming = [...msgs]
         .reverse()
         .find((m) => m.senderId !== "me" && m.senderId !== "system");
@@ -231,7 +284,7 @@ export default function NotificationsScreen() {
     return rows
       .filter((r) => !(r.couple && blocked.includes(r.couple.id)))
       .sort((a, b) => b.ts - a.ts);
-  }, [matches, conversations, followerIds, receivedVibes, blocked, isPremium]);
+  }, [matches, conversations, followerIds, receivedVibes, blocked, isPremium, serverActivity, couples]);
 
   const onPressRow = (row: NotificationRow) => {
     if (row.locked) {

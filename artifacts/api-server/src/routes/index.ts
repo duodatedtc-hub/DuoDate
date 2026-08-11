@@ -6,6 +6,7 @@ import founderRouter from "./founder";
 import storageRouter from "./storage";
 import contentRouter from "./content";
 import safetyRouter from "./safety";
+import chatRouter from "./chat";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(founderRouter);
 router.use(storageRouter);
 router.use(contentRouter);
 router.use(safetyRouter);
+router.use(chatRouter);
 
 export default router;

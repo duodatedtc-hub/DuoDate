@@ -5,6 +5,7 @@ import { CreateLikeBody, CreatePassBody, CreateFollowBody } from "@workspace/api
 import { requireAuth } from "../middlewares/auth";
 import { toApiProfile } from "../lib/profile";
 import { blockedEitherWay } from "../lib/safety";
+import { recordActivity } from "../lib/activity";
 
 const router: IRouter = Router();
 
@@ -80,10 +81,11 @@ router.post("/likes", requireAuth, async (req, res) => {
     return;
   }
 
-  await db
+  const insertedLike = await db
     .insert(likes)
     .values({ fromAccountId: accountId, toAccountId: toId })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning();
   // Remove any prior pass so a re-like is consistent.
   await db
     .delete(passes)
@@ -95,13 +97,25 @@ router.post("/likes", requireAuth, async (req, res) => {
   });
 
   let matched = false;
+  let newMatch = false;
   if (reciprocal) {
     const [a, b] = pair(accountId, toId);
-    await db
+    const insertedMatch = await db
       .insert(matches)
       .values({ accountAId: a, accountBId: b })
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning();
     matched = true;
+    newMatch = insertedMatch.length > 0;
+  }
+
+  // Only record activity when something actually changed — retries and
+  // repeat likes must not flood the recipient's notification feed.
+  if (newMatch) {
+    recordActivity(toId, accountId, "match");
+    recordActivity(accountId, toId, "match");
+  } else if (!matched && insertedLike.length > 0) {
+    recordActivity(toId, accountId, "like");
   }
 
   res.json({ matched });
@@ -144,10 +158,12 @@ router.post("/follows", requireAuth, async (req, res) => {
     res.status(403).json({ error: "You can't interact with this account" });
     return;
   }
-  await db
+  const inserted = await db
     .insert(follows)
     .values({ followerId: accountId, followingId: toId })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning();
+  if (inserted.length > 0) recordActivity(toId, accountId, "follow");
   res.json({ ok: true });
 });
 

@@ -19,6 +19,14 @@ import {
   deleteStory as deleteStoryApi,
   getFeed,
   getFounderStatus,
+  getConversations,
+  getChatMessages,
+  sendChatMessage,
+  markConversationRead as markConversationReadApi,
+  getActivity,
+  markActivityRead as markActivityReadApi,
+  type ChatMessage as ApiChatMessage,
+  type ActivityEvent as ApiActivityEvent,
   getInteractions,
   getMatches,
   getMe,
@@ -768,6 +776,18 @@ interface AppContextType {
   remoteStories: Record<string, StorySegment[]>;
   /** Merge other accounts' comments on a server post into postComments. */
   loadServerComments: (postId: string) => Promise<void>;
+  /** Real chat: unread message counts per server peer. */
+  serverUnread: Record<string, number>;
+  /** Server-backed activity events (likes, vibes, follows, matches, messages). */
+  serverActivity: ApiActivityEvent[];
+  /** Pull the latest messages for a real peer (used by the open chat screen). */
+  syncPeerMessages: (peerId: string) => Promise<void>;
+  /** Re-send a failed message (tap-to-retry). */
+  retryMessage: (peerId: string, messageId: string) => void;
+  /** Mark a real conversation read (read receipts + unread badge). */
+  markChatRead: (peerId: string) => void;
+  /** Mark all activity events read (opening the bell screen). */
+  markActivityAllRead: () => void;
   postComments: Record<string, PostComment[]>;
   postLikes: string[];
   postSaves: string[];
@@ -1197,6 +1217,18 @@ function shortTimeAgo(iso: string): string {
 /** Server post ids are namespaced "srv:<id>" so feed code can tell them from mock posts. */
 export const SERVER_POST_PREFIX = "srv:";
 
+function apiToMessageItem(m: ApiChatMessage, myId: string | null): MessageItem {
+  return {
+    id: `${SERVER_POST_PREFIX}${m.id}`,
+    text: m.text,
+    senderId: myId && m.fromAccountId === myId ? "me" : m.fromAccountId,
+    timestamp: m.createdAt,
+    kind: (m.kind ?? undefined) as MessageItem["kind"],
+    meta: (m.meta ?? undefined) as MessageItem["meta"],
+    read: !!m.readAt,
+  };
+}
+
 function apiToFeedPost(p: ApiPost): FeedPost {
   const media = (p.media ?? [])[0];
   return {
@@ -1361,6 +1393,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Cross-account content pulled from the server (other accounts' posts/stories).
   const [remoteFeedPosts, setRemoteFeedPosts] = useState<FeedPost[]>([]);
   const [remoteStories, setRemoteStories] = useState<Record<string, StorySegment[]>>({});
+  // Real chat: unread counts per peer + server-backed activity feed (bell).
+  const [serverUnread, setServerUnread] = useState<Record<string, number>>({});
+  const [serverActivity, setServerActivity] = useState<ApiActivityEvent[]>([]);
+  const myAccountIdRef = useRef<string | null>(null);
   // Local id → server id maps so deletes/reactions can target the server rows.
   const serverPostIdsRef = useRef<Record<string, string>>({});
   const serverStoryIdsRef = useRef<Record<string, string>>({});
@@ -1985,6 +2021,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   async function hydrateFromServer() {
     try {
       const me = await getMe();
+      myAccountIdRef.current = me.accountId;
       if (me.hasProfile && me.profile) {
         const mp = apiToMyProfile(me.profile);
         setProfile((prev) => {
@@ -2656,6 +2693,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     text: string,
     extra?: { kind?: MessageItem["kind"]; meta?: MessageItem["meta"] },
   ) {
+    const isServerPeer = serverAuth && !isMockId(coupleId);
     const newMessage: MessageItem = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       text,
@@ -2663,6 +2701,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       timestamp: new Date().toISOString(),
       kind: extra?.kind,
       meta: extra?.meta,
+      // Server-backed sends start pending — no delivered/read ticks until
+      // the server confirms the message actually exists.
+      ...(isServerPeer ? { status: "pending" as const, read: false } : {}),
     };
     // Functional updater so rapid sends accumulate instead of clobbering.
     setConversations((prev) => {
@@ -2670,7 +2711,187 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(updated));
       return updated;
     });
+    if (isServerPeer) deliverMessage(coupleId, newMessage);
   }
+
+  // ── Server message delivery with bounded retries ─────────────────────
+  // Definitive rejections (4xx: unmatched without Premium, blocked, gone)
+  // mark the message failed immediately; transient/network failures retry up
+  // to MAX_SEND_ATTEMPTS via the polling loop, then fail. Failed messages
+  // are shown as "Not delivered" and can be retried by tapping.
+  const MAX_SEND_ATTEMPTS = 3;
+  const sendAttemptsRef = useRef<Record<string, number>>({});
+  const inFlightSendsRef = useRef<Set<string>>(new Set());
+
+  function updateMessage(peerId: string, messageId: string, fn: (m: MessageItem) => MessageItem | null) {
+    setConversations((prev) => {
+      const msgs = prev[peerId];
+      if (!msgs) return prev;
+      const nextMsgs = msgs.flatMap((m) => {
+        if (m.id !== messageId) return [m];
+        const out = fn(m);
+        return out ? [out] : [];
+      });
+      const updated = { ...prev, [peerId]: nextMsgs };
+      AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  function deliverMessage(peerId: string, message: MessageItem) {
+    if (inFlightSendsRef.current.has(message.id)) return;
+    inFlightSendsRef.current.add(message.id);
+    sendAttemptsRef.current[message.id] = (sendAttemptsRef.current[message.id] ?? 0) + 1;
+    sendChatMessage(peerId, {
+      text: message.text,
+      kind: message.kind,
+      meta: message.meta as Record<string, unknown> | undefined,
+      // Idempotency key: retries of this optimistic message can never create
+      // a duplicate server row.
+      clientId: message.id,
+    })
+      .then((created) => {
+        delete sendAttemptsRef.current[message.id];
+        const srvId = `${SERVER_POST_PREFIX}${created.id}`;
+        setConversations((prev) => {
+          const msgs = prev[peerId];
+          if (!msgs) return prev;
+          // If a poll already delivered the server copy, drop the temp
+          // message instead of renaming it (avoids duplicate rows/keys).
+          const hasServerCopy = msgs.some((m) => m.id === srvId);
+          const nextMsgs = hasServerCopy
+            ? msgs.filter((m) => m.id !== message.id)
+            : msgs.map((m) =>
+                m.id === message.id
+                  ? { ...m, id: srvId, timestamp: created.createdAt, status: undefined, read: false }
+                  : m,
+              );
+          const updated = { ...prev, [peerId]: nextMsgs };
+          AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(updated));
+          return updated;
+        });
+      })
+      .catch((err: unknown) => {
+        const httpStatus = (err as { response?: { status?: number } })?.response?.status;
+        const definitive = typeof httpStatus === "number" && httpStatus >= 400 && httpStatus < 500;
+        const exhausted = (sendAttemptsRef.current[message.id] ?? 0) >= MAX_SEND_ATTEMPTS;
+        if (definitive || exhausted) {
+          delete sendAttemptsRef.current[message.id];
+          updateMessage(peerId, message.id, (m) => ({ ...m, status: "failed" }));
+        }
+        // Otherwise stay pending — the polling loop retries it.
+      })
+      .finally(() => {
+        inFlightSendsRef.current.delete(message.id);
+      });
+  }
+
+  /** Tap-to-retry for a failed message. */
+  function retryMessage(peerId: string, messageId: string) {
+    const msg = (conversations[peerId] ?? []).find((m) => m.id === messageId);
+    if (!msg || isMockId(peerId)) return;
+    delete sendAttemptsRef.current[messageId];
+    updateMessage(peerId, messageId, (m) => ({ ...m, status: "pending" }));
+    deliverMessage(peerId, { ...msg, status: "pending" });
+  }
+
+  // ── Real chat sync (server accounts) ─────────────────────────────────
+  // Replace a peer's thread with the server list, keeping local messages
+  // that haven't reached the server yet (pending/offline sends).
+  async function syncPeerMessages(peerId: string) {
+    if (!serverAuth || isMockId(peerId)) return;
+    try {
+      const { messages } = await getChatMessages(peerId);
+      const serverItems = messages.map((m) => apiToMessageItem(m, myAccountIdRef.current));
+      const serverIds = new Set(serverItems.map((m) => m.id));
+      // Temp ids the server already knows (idempotent sends that committed
+      // even though our request/response was lost) — drop those local copies.
+      const serverClientIds = new Set(messages.map((m) => m.clientId).filter(Boolean));
+      let toRetry: MessageItem[] = [];
+      setConversations((prev) => {
+        const localPending = (prev[peerId] ?? []).filter(
+          (m) =>
+            !m.id.startsWith(SERVER_POST_PREFIX) &&
+            m.senderId === "me" &&
+            !serverIds.has(m.id) &&
+            !serverClientIds.has(m.id),
+        );
+        toRetry = localPending.filter(
+          (m) => m.status === "pending" && !inFlightSendsRef.current.has(m.id),
+        );
+        const merged = [...serverItems, ...localPending].sort(
+          (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+        );
+        const updated = { ...prev, [peerId]: merged };
+        AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(updated));
+        return updated;
+      });
+      // Retry pending sends that never reached the server (bounded attempts).
+      for (const m of toRetry) deliverMessage(peerId, m);
+    } catch (_) {}
+  }
+
+  const lastSeenMsgRef = useRef<Record<string, string>>({});
+  // Live mirror of conversations for the polling interval (closure is stale).
+  const conversationsRef = useRef(conversations);
+  useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
+  async function syncConversations() {
+    if (!serverAuth) return;
+    // Retry any pending sends first — independent of the server conversation
+    // list, so brand-new threads and unchanged threads still get retried
+    // (deliverMessage is bounded by attempts + in-flight tracking).
+    for (const [peerId, msgs] of Object.entries(conversationsRef.current)) {
+      if (isMockId(peerId)) continue;
+      for (const m of msgs) {
+        if (m.status === "pending" && !inFlightSendsRef.current.has(m.id)) {
+          deliverMessage(peerId, m);
+        }
+      }
+    }
+    try {
+      const { conversations: convs } = await getConversations();
+      const unread: Record<string, number> = {};
+      for (const c of convs) {
+        unread[c.peerId] = c.unread;
+        const lastId = c.lastMessage?.id;
+        if (lastId && lastSeenMsgRef.current[c.peerId] !== lastId) {
+          lastSeenMsgRef.current[c.peerId] = lastId;
+          syncPeerMessages(c.peerId);
+        }
+      }
+      setServerUnread(unread);
+    } catch (_) {}
+    try {
+      const { events } = await getActivity();
+      setServerActivity(events);
+    } catch (_) {}
+  }
+
+  /** Mark a real conversation read (clears ticks/unread on both sides). */
+  function markChatRead(peerId: string) {
+    if (!serverAuth || isMockId(peerId)) return;
+    setServerUnread((prev) => (prev[peerId] ? { ...prev, [peerId]: 0 } : prev));
+    markConversationReadApi(peerId).catch(() => {});
+  }
+
+  /** Mark the whole activity feed read (opening the bell screen). */
+  function markActivityAllRead() {
+    if (!serverAuth) return;
+    setServerActivity((prev) => prev.map((e) => (e.read ? e : { ...e, read: true })));
+    markActivityReadApi().catch(() => {});
+  }
+
+  // Poll for new messages + activity while signed in to a real account.
+  // Structured so a realtime transport can later replace the interval.
+  useEffect(() => {
+    if (!serverAuth || !isSignedIn || isLoading) return;
+    syncConversations();
+    const t = setInterval(syncConversations, 12_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverAuth, isSignedIn, isLoading]);
 
   // House chat — a shared, in-app space where the holders of this account
   // (couple/duo/group members) can talk to each other. Frontend-only and
@@ -4928,6 +5149,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         remoteFeedPosts,
         remoteStories,
         loadServerComments,
+        serverUnread,
+        serverActivity,
+        syncPeerMessages,
+        retryMessage,
+        markChatRead,
+        markActivityAllRead,
         postComments,
         postLikes,
         postSaves,

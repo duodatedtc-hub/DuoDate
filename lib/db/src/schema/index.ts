@@ -292,6 +292,52 @@ export const blocks = pgTable(
   (t) => [unique("blocks_pair_unique").on(t.blockerId, t.blockedId)],
 );
 
+// ── Chat messages ────────────────────────────────────────────────────
+// Direct messages between two accounts. Conversations are derived from
+// distinct peers; `readAt` set when the recipient marks the thread read.
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: id(),
+    fromAccountId: text("from_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    toAccountId: text("to_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    // Client-generated idempotency key: retries of the same optimistic send
+    // must not create duplicate rows (unique per sender when present).
+    clientId: text("client_id"),
+    text: text("text").notNull().default(""),
+    kind: text("kind"), // collab-request | product-share | product-request | shared-content
+    meta: jsonb("meta"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("chat_messages_sender_client_unique")
+      .on(t.fromAccountId, t.clientId)
+      .where(sql`${t.clientId} is not null`),
+  ],
+);
+
+// ── Activity events ──────────────────────────────────────────────────
+// Server-side notification feed: one row per inbound interaction
+// (like / vibe / follow / match / message) for `accountId` (the recipient).
+export const activityEvents = pgTable("activity_events", {
+  id: id(),
+  accountId: text("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  actorId: text("actor_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  type: text("type").notNull(), // 'like' | 'vibe' | 'follow' | 'match' | 'message'
+  data: jsonb("data").notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  readAt: timestamp("read_at", { withTimezone: true }),
+});
+
 // ── Moderation: reports & copyright strikes ──────────────────────────
 export const flagReports = pgTable("flag_reports", {
   id: id(),
