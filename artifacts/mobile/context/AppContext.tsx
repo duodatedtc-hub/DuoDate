@@ -1658,7 +1658,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [joinedChallenges, setJoinedChallenges] = useState<string[]>([]);
   const [nearbyActivity, setNearbyActivity] = useState<NearbyActivity[]>(SEED_NEARBY_ACTIVITY);
-  const [nearbyVisibility, setNearbyVisibilityState] = useState<NearbyVisibility>("everyone");
+  // Location sharing defaults OFF — members opt in from Nearby's privacy
+  // controls if they want to be visible.
+  const [nearbyVisibility, setNearbyVisibilityState] = useState<NearbyVisibility>("hidden");
   const [matchingEnabled, setMatchingEnabledState] = useState(false);
   const [profileViewHistoryEnabled, setProfileViewHistoryEnabledState] = useState(true);
   const [weekendAvailability, setWeekendAvailability] = useState<WeekendAvailability[]>(SEED_WEEKEND_AVAILABILITY);
@@ -2341,6 +2343,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         : data;
     const fullProfile: MyProfile = { ...withIdentity, coupleLevel: 1 };
     setProfile(fullProfile);
+    // New accounts start with location sharing OFF — the user opts in later
+    // from Nearby's privacy controls if they want to be visible.
+    setNearbyVisibilityState("hidden");
+    AsyncStorage.setItem(STORAGE_KEYS.NEARBY_VISIBILITY, JSON.stringify("hidden")).catch(() => {});
     // Fresh account: claim the baseline synchronously so the baseline effect
     // won't silently seed "onboarding", mark it ready so completion thresholds
     // can fire, then show the invite prompt for the onboarding milestone.

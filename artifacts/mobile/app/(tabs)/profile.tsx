@@ -334,39 +334,18 @@ export default function ProfileScreen() {
     removeId: p.id,
   }));
 
-  // Memory Lane: every own photo & video (userPosts media items + gallery
-  // photos), flattened, with captions where available.
-  const memoryItems: MemoryItem[] = [
-    // Direct Memory Lane uploads first (newest additions to the scrapbook).
-    ...memories.map((m) => ({
-      key: `memory-${m.id}`,
-      uri: m.uri,
-      kind: m.kind,
-      caption: m.caption,
-      trimStart: m.trimStart,
-      trimEnd: m.trimEnd,
-      memoryId: m.id,
-    })),
-    ...userPosts.flatMap((p) => {
-      const items = p.mediaItems?.length ? p.mediaItems : [p.media];
-      return items.map((m, mi) => ({
-        key: `${p.id}-${mi}`,
-        uri: m.uri,
-        kind: m.kind,
-        caption: p.caption || undefined,
-        trimStart: m.trimStart,
-        trimEnd: m.trimEnd,
-      }));
-    }),
-    ...photos.map((uri) => ({
-      key: `photo-${uri}`,
-      uri,
-      kind: (isVideoUri(uri) ? "video" : "image") as "image" | "video",
-      caption: photoCaptions[uri] || undefined,
-      trimStart: photoTrims[uri]?.start,
-      trimEnd: photoTrims[uri]?.end,
-    })),
-  ];
+  // Memory Lane: ONLY media uploaded directly to the scrapbook (MemoryEntry).
+  // Regular posts and gallery photos live on their own tabs and must not
+  // leak into Memory Lane.
+  const memoryItems: MemoryItem[] = memories.map((m) => ({
+    key: `memory-${m.id}`,
+    uri: m.uri,
+    kind: m.kind,
+    caption: m.caption,
+    trimStart: m.trimStart,
+    trimEnd: m.trimEnd,
+    memoryId: m.id,
+  }));
 
   const sectionKeys: SectionTabKey[] = [
     "profile",
