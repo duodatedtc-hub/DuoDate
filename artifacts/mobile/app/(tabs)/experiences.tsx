@@ -52,8 +52,7 @@ export default function ExperiencesComingSoon() {
           </View>
           <Text style={styles.heroTitle}>Experiences are on the way</Text>
           <Text style={styles.heroBody}>
-            We're hand-picking the best venues and double-date experiences across South London.
-            They'll be worth the wait — promise.
+            We're hand-picking the best venues and double-date experiences across London.
           </Text>
         </LinearGradient>
 
