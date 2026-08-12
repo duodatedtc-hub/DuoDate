@@ -29,6 +29,7 @@ import type { Couple } from "@/data/mockData";
 import { confirmDialog } from "@/utils/dialog";
 import { getActiveMember, recordAttribution } from "@/utils/memberPrivacy";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
+import MemoryLane, { type MemoryItem } from "@/components/MemoryLane";
 import VibePickerSheet from "@/components/VibePickerSheet";
 import FollowButton, { FollowCounts } from "@/components/FollowButton";
 import Badge from "@/components/Badge";
@@ -393,15 +394,19 @@ export default function CoupleDetailScreen() {
     }));
   }, [couple, isCreatorAccount, isSelf, userPosts, resolveMedia]);
 
-  const memoryLaneItems = React.useMemo<GalleryItem[]>(() => {
+  // Memory Lane items — rendered with the same scrapbook collage component as
+  // the own-profile tab so visitors see the identical design.
+  const memoryLaneItems = React.useMemo<MemoryItem[]>(() => {
     if (!couple) return [];
     if (isSelf) {
       // Only direct Memory Lane uploads — never regular posts or gallery photos.
       return memories.map((m) => ({
         key: `mem-${m.id}`,
-        source: { uri: m.uri },
-        video: m.kind === "video",
+        uri: m.uri,
+        kind: m.kind === "video" ? ("video" as const) : ("image" as const),
         caption: m.caption,
+        trimStart: m.trimStart,
+        trimEnd: m.trimEnd,
       }));
     }
     // Other duos: deterministic mock scrapbook (distinct rotation from Posts).
@@ -409,7 +414,12 @@ export default function CoupleDetailScreen() {
     const idx = couples.findIndex((c) => c.id === couple.id);
     const start = (idx >= 0 ? idx : 0) % venues.length;
     const rotated = [...venues.slice(start), ...venues.slice(0, start)].slice(0, 3);
-    return rotated.map((k) => ({ key: `mem-${k}`, source: resolveMedia(k), video: false }));
+    return rotated.map((k) => ({
+      key: `mem-${k}`,
+      uri: k,
+      kind: "image" as const,
+      source: resolveMedia(k),
+    }));
   }, [couple, isSelf, memories, couples, resolveMedia]);
 
   const sectionOrder: SectionKey[] = [
@@ -430,13 +440,13 @@ export default function CoupleDetailScreen() {
     slideX.setValue(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
-  const gridItemsFor: Record<Exclude<SectionKey, "profile">, GalleryItem[]> = {
+  const gridItemsFor: Record<Exclude<SectionKey, "profile" | "memories">, GalleryItem[]> = {
     posts: galleryItems,
     business: businessItems,
     creator: creatorItems,
-    memories: memoryLaneItems,
   };
-  const activeGridItems = effectiveTab === "profile" ? [] : gridItemsFor[effectiveTab];
+  const activeGridItems =
+    effectiveTab === "profile" || effectiveTab === "memories" ? [] : gridItemsFor[effectiveTab];
 
   // Deterministic, per-couple status badges (other duos — never "earned" dates).
   const coupleBadges = React.useMemo(() => {
@@ -1311,6 +1321,11 @@ export default function CoupleDetailScreen() {
 
         </View>
         </>
+        ) : effectiveTab === "memories" ? (
+        <>
+        {/* ─────────── MEMORY LANE (same scrapbook collage as own profile) ─────────── */}
+        <MemoryLane items={memoryLaneItems} />
+        </>
         ) : (
         <>
         {/* ─────────── MEDIA GRID (Instagram-style, per content tab) ─────────── */}
@@ -1325,19 +1340,17 @@ export default function CoupleDetailScreen() {
           <View style={s.mediaEmpty}>
             <View style={s.mediaEmptyIcon}>
               <Feather
-                name={effectiveTab === "memories" ? "book-open" : effectiveTab === "business" ? "briefcase" : "image"}
+                name={effectiveTab === "business" ? "briefcase" : "image"}
                 size={26}
                 color="#4C29B3"
               />
             </View>
             <Text style={s.mediaEmptyTitle}>
-              {effectiveTab === "memories"
-                ? "No memories yet"
-                : effectiveTab === "business"
-                  ? "No business posts yet"
-                  : effectiveTab === "creator"
-                    ? "No creator posts yet"
-                    : "No posts yet"}
+              {effectiveTab === "business"
+                ? "No business posts yet"
+                : effectiveTab === "creator"
+                  ? "No creator posts yet"
+                  : "No posts yet"}
             </Text>
             <Text style={s.mediaEmptySub}>
               {isSelf

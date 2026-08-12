@@ -5,6 +5,7 @@ import {
   Dimensions,
   FlatList,
   Image,
+  type ImageSourcePropType,
   Modal,
   Pressable,
   ScrollView,
@@ -20,6 +21,12 @@ const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 export type MemoryItem = {
   key: string;
   uri: string;
+  /**
+   * Optional resolved image source (e.g. a bundled require() asset for mock
+   * scrapbooks on other duos' profiles). When set, it takes priority over
+   * `uri` for image rendering; videos still play from `uri`.
+   */
+  source?: ImageSourcePropType;
   kind: "image" | "video";
   caption?: string;
   /** Optional playback window (seconds) for trimmed videos. */
@@ -110,7 +117,7 @@ export default function MemoryLane({
           delayLongPress={350}
         >
           <View style={[s.tileMedia, { height: heightFor(index) }]}>
-            <Image source={{ uri: item.uri }} style={s.tileImage} />
+            <Image source={item.source ?? { uri: item.uri }} style={s.tileImage} />
             {item.kind === "video" && (
               <View style={s.videoBadge}>
                 <Feather name="play" size={11} color="#fff" />
@@ -218,6 +225,9 @@ function MemoryGallery({
         </Pressable>
 
         <FlatList
+          // Remount per open so initialScrollIndex applies to the tapped tile
+          // (it only takes effect on first mount; see fullscreen-post-viewer).
+          key={`gallery-open-${index ?? 0}`}
           data={items}
           horizontal
           pagingEnabled
@@ -233,7 +243,7 @@ function MemoryGallery({
               {item.kind === "video" ? (
                 <GalleryVideo item={item} />
               ) : (
-                <Image source={{ uri: item.uri }} style={s.galleryMedia} resizeMode="contain" />
+                <Image source={item.source ?? { uri: item.uri }} style={s.galleryMedia} resizeMode="contain" />
               )}
             </View>
           )}
