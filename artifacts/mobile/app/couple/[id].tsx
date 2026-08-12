@@ -173,7 +173,7 @@ export default function CoupleDetailScreen() {
   const router = useRouter();
   const {
     profile, matches, liked, passCouple, unmatch, couples,
-    photos, photoCaptions, userPosts,
+    photos, photoCaptions, userPosts, memories, businessPosts,
     isPremium, remaining, promptUpgrade,
     isFollowing, followCouple, unfollowCouple, sendVibe, blockCouple, reportCouple,
     hasVibed, removeVibe, hiddenFrom, hideCoupleFrom, unhideCoupleFrom,
@@ -191,7 +191,10 @@ export default function CoupleDetailScreen() {
   useEffect(() => () => { if (reportTimer.current) clearTimeout(reportTimer.current); }, []);
 
   // Instagram-style swipeable sections (kept in sync with own-profile tab design).
-  const [sectionTab, setSectionTab] = useState<"profile" | "posts">("profile");
+  // Visitors see every content tab the account has: Posts, Business posts,
+  // Creator posts and Memory Lane.
+  type SectionKey = "profile" | "posts" | "business" | "creator" | "memories";
+  const [sectionTab, setSectionTab] = useState<SectionKey>("profile");
   const sectionTabRef = useRef(sectionTab);
   sectionTabRef.current = sectionTab;
   const sectionWidthRef = useRef(Dimensions.get("window").width);
@@ -204,8 +207,9 @@ export default function CoupleDetailScreen() {
   const slideX = useRef(new Animated.Value(0)).current;
   const sectionAnimating = useRef(false);
   const USE_NATIVE = Platform.OS !== "web";
-  const finishSwipe = (tab: "profile" | "posts", dir: 1 | -1) => {
+  const finishSwipe = (tab: SectionKey, dir: 1 | -1) => {
     if (sectionAnimating.current || sectionTabRef.current === tab) return;
+    if (!sectionOrderRef.current.includes(tab)) return;
     sectionAnimating.current = true;
     Haptics.selectionAsync();
     const w = sectionWidthRef.current;
@@ -231,8 +235,13 @@ export default function CoupleDetailScreen() {
       });
     });
   };
-  const switchSection = (tab: "profile" | "posts") => {
-    finishSwipe(tab, tab === "posts" ? 1 : -1);
+  // Ordered tab list lives in a ref so the pan responder (created once)
+  // always sees the current order.
+  const sectionOrderRef = useRef<SectionKey[]>(["profile", "posts", "memories"]);
+  const switchSection = (tab: SectionKey) => {
+    const order = sectionOrderRef.current;
+    const dir = order.indexOf(tab) > order.indexOf(sectionTabRef.current) ? 1 : -1;
+    finishSwipe(tab, dir as 1 | -1);
   };
   const sectionPan = useRef(
     PanResponder.create({
@@ -240,14 +249,16 @@ export default function CoupleDetailScreen() {
         !sectionAnimating.current &&
         Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderMove: (_e, g) => {
-        const t = sectionTabRef.current;
-        const noPage = (t === "profile" && g.dx > 0) || (t === "posts" && g.dx < 0);
+        const order = sectionOrderRef.current;
+        const i = order.indexOf(sectionTabRef.current);
+        const noPage = (i === 0 && g.dx > 0) || (i === order.length - 1 && g.dx < 0);
         slideX.setValue(noPage ? g.dx / 4 : g.dx);
       },
       onPanResponderRelease: (_e, g) => {
-        const t = sectionTabRef.current;
-        if (g.dx <= -40 && t === "profile") finishSwipe("posts", 1);
-        else if (g.dx >= 40 && t === "posts") finishSwipe("profile", -1);
+        const order = sectionOrderRef.current;
+        const i = order.indexOf(sectionTabRef.current);
+        if (g.dx <= -40 && i < order.length - 1) finishSwipe(order[i + 1], 1);
+        else if (g.dx >= 40 && i > 0) finishSwipe(order[i - 1], -1);
         else
           Animated.spring(slideX, { toValue: 0, friction: 11, tension: 90, useNativeDriver: USE_NATIVE }).start();
       },
@@ -324,6 +335,108 @@ export default function CoupleDetailScreen() {
     const keys = [couple.photoUrl, ...rotated].filter(Boolean) as string[];
     return keys.map((k) => ({ key: k, source: resolveMedia(k), video: false }));
   }, [couple, isSelf, photos, photoCaptions, userPosts, couples, resolveMedia]);
+
+  // ── Extra visitor-visible content tabs: Business / Creator / Memories ──
+  const isBusinessAccount = !!couple?.business;
+  const isCreatorAccount = !!couple?.creator;
+
+  const businessItems = React.useMemo<GalleryItem[]>(() => {
+    if (!couple || !isBusinessAccount) return [];
+    // Own business posts when previewing self; otherwise this business's
+    // posts from the hub feed (matched by owning business id).
+    const ownerId = isSelf ? "me" : couple.id;
+    const items = businessPosts
+      .filter((p) => p.businessId === ownerId)
+      .flatMap((p) => {
+        const media = p.mediaItems?.length
+          ? p.mediaItems
+          : p.video
+            ? [{ uri: p.video, kind: "video" as const }]
+            : p.image
+              ? [{ uri: p.image, kind: "image" as const }]
+              : [];
+        return media.map((m, mi) => ({
+          key: `${p.id}-${mi}`,
+          source: resolveMedia(m.uri),
+          video: m.kind === "video",
+          caption: p.title || undefined,
+        }));
+      });
+    if (items.length > 0 || isSelf) return items;
+    // Mock businesses without hub posts: show their logo/cover as a teaser
+    // so the tab isn't blank.
+    const k = couple.business?.logo || couple.photoUrl;
+    return k ? [{ key: `biz-${k}`, source: resolveMedia(k), video: false }] : [];
+  }, [couple, isBusinessAccount, isSelf, businessPosts, resolveMedia]);
+
+  const creatorItems = React.useMemo<GalleryItem[]>(() => {
+    if (!couple || !isCreatorAccount) return [];
+    if (isSelf) {
+      // Creator posts mirror the owner's post collection (as on own profile).
+      return userPosts.map((p) => ({
+        key: `cr-${p.id}`,
+        source: { uri: p.media.uri },
+        video: p.media.kind === "video",
+        caption: p.caption || undefined,
+      }));
+    }
+    // Other creators: their showcased media reel (falls back to cover photo).
+    const media = couple.media?.length
+      ? couple.media
+      : couple.photoUrl
+        ? [{ key: couple.photoUrl, kind: "image" as const }]
+        : [];
+    return media.map((m, mi) => ({
+      key: `cr-${m.key}-${mi}`,
+      source: resolveMedia(m.key),
+      video: m.kind === "video",
+    }));
+  }, [couple, isCreatorAccount, isSelf, userPosts, resolveMedia]);
+
+  const memoryLaneItems = React.useMemo<GalleryItem[]>(() => {
+    if (!couple) return [];
+    if (isSelf) {
+      // Only direct Memory Lane uploads — never regular posts or gallery photos.
+      return memories.map((m) => ({
+        key: `mem-${m.id}`,
+        source: { uri: m.uri },
+        video: m.kind === "video",
+        caption: m.caption,
+      }));
+    }
+    // Other duos: deterministic mock scrapbook (distinct rotation from Posts).
+    const venues = ["venue_5", "venue_3", "venue_1", "venue_4", "venue_2"];
+    const idx = couples.findIndex((c) => c.id === couple.id);
+    const start = (idx >= 0 ? idx : 0) % venues.length;
+    const rotated = [...venues.slice(start), ...venues.slice(0, start)].slice(0, 3);
+    return rotated.map((k) => ({ key: `mem-${k}`, source: resolveMedia(k), video: false }));
+  }, [couple, isSelf, memories, couples, resolveMedia]);
+
+  const sectionOrder: SectionKey[] = [
+    "profile",
+    "posts",
+    ...(isBusinessAccount ? (["business"] as const) : []),
+    ...(isCreatorAccount ? (["creator"] as const) : []),
+    "memories",
+  ];
+  sectionOrderRef.current = sectionOrder;
+  // Validated active tab: navigating from a business/creator profile with
+  // that tab open to a profile lacking it must fall back to Profile.
+  const effectiveTab: SectionKey = sectionOrder.includes(sectionTab) ? sectionTab : "profile";
+  sectionTabRef.current = effectiveTab;
+  // Reset to Profile when moving between accounts.
+  useEffect(() => {
+    setSectionTab("profile");
+    slideX.setValue(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  const gridItemsFor: Record<Exclude<SectionKey, "profile">, GalleryItem[]> = {
+    posts: galleryItems,
+    business: businessItems,
+    creator: creatorItems,
+    memories: memoryLaneItems,
+  };
+  const activeGridItems = effectiveTab === "profile" ? [] : gridItemsFor[effectiveTab];
 
   // Deterministic, per-couple status badges (other duos — never "earned" dates).
   const coupleBadges = React.useMemo(() => {
@@ -771,27 +884,42 @@ export default function CoupleDetailScreen() {
         )}
 
         {/* ─────────── SECTION TABS (Instagram-style, swipeable) ─────────── */}
-        <View style={s.sectionTabs}>
-          <TouchableOpacity
-            style={[s.sectionTab, sectionTab === "profile" && s.sectionTabActive]}
-            onPress={() => switchSection("profile")}
-            activeOpacity={0.7}
-          >
-            <Feather name="user" size={16} color={sectionTab === "profile" ? "#4C29B3" : activeColors().mutedForeground} />
-            <Text style={[s.sectionTabText, sectionTab === "profile" && s.sectionTabTextActive]}>Profile</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[s.sectionTab, sectionTab === "posts" && s.sectionTabActive]}
-            onPress={() => switchSection("posts")}
-            activeOpacity={0.7}
-          >
-            <Feather name="grid" size={16} color={sectionTab === "posts" ? "#4C29B3" : activeColors().mutedForeground} />
-            <Text style={[s.sectionTabText, sectionTab === "posts" && s.sectionTabTextActive]}>Posts</Text>
-          </TouchableOpacity>
-        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={s.sectionTabs}
+          contentContainerStyle={sectionOrder.length <= 3 ? s.sectionTabsFill : s.sectionTabsScroll}
+        >
+          {sectionOrder.map((key) => {
+            const meta: Record<SectionKey, { icon: React.ComponentProps<typeof Feather>["name"]; label: string }> = {
+              profile: { icon: "user", label: "Profile" },
+              posts: { icon: "grid", label: "Posts" },
+              business: { icon: "briefcase", label: "Business Posts" },
+              creator: { icon: "video", label: "Creator Posts" },
+              memories: { icon: "book-open", label: "Memory Lane" },
+            };
+            const active = effectiveTab === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                style={[
+                  sectionOrder.length <= 3 ? s.sectionTab : s.sectionTabScroll,
+                  active && s.sectionTabActive,
+                ]}
+                onPress={() => switchSection(key)}
+                activeOpacity={0.7}
+              >
+                <Feather name={meta[key].icon} size={16} color={active ? "#4C29B3" : activeColors().mutedForeground} />
+                <Text style={[s.sectionTabText, active && s.sectionTabTextActive]} numberOfLines={1}>
+                  {meta[key].label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
 
         <Animated.View {...sectionPan.panHandlers} style={{ transform: [{ translateX: slideX }] }}>
-        {sectionTab === "profile" ? (
+        {effectiveTab === "profile" ? (
         <>
         {/* ─────────── BADGES LINE ─────────── */}
         {coupleBadges.length > 0 && (
@@ -1185,27 +1313,41 @@ export default function CoupleDetailScreen() {
         </>
         ) : (
         <>
-        {/* ─────────── MEDIA GRID (Instagram-style) ─────────── */}
+        {/* ─────────── MEDIA GRID (Instagram-style, per content tab) ─────────── */}
         <View style={s.gridHeader}>
           <View />
           <View style={s.countPill}>
-            <Text style={s.countPillText}>{galleryItems.length}</Text>
+            <Text style={s.countPillText}>{activeGridItems.length}</Text>
           </View>
         </View>
 
-        {isSelf && galleryItems.length === 0 ? (
+        {activeGridItems.length === 0 ? (
           <View style={s.mediaEmpty}>
             <View style={s.mediaEmptyIcon}>
-              <Feather name="image" size={26} color="#4C29B3" />
+              <Feather
+                name={effectiveTab === "memories" ? "book-open" : effectiveTab === "business" ? "briefcase" : "image"}
+                size={26}
+                color="#4C29B3"
+              />
             </View>
-            <Text style={s.mediaEmptyTitle}>No posts yet</Text>
+            <Text style={s.mediaEmptyTitle}>
+              {effectiveTab === "memories"
+                ? "No memories yet"
+                : effectiveTab === "business"
+                  ? "No business posts yet"
+                  : effectiveTab === "creator"
+                    ? "No creator posts yet"
+                    : "No posts yet"}
+            </Text>
             <Text style={s.mediaEmptySub}>
-              Photos and videos you add to your profile will appear here.
+              {isSelf
+                ? "Photos and videos you add will appear here."
+                : "Nothing here yet — check back soon."}
             </Text>
           </View>
         ) : (
           <View style={s.mediaGrid}>
-            {galleryItems.map((item, i) => {
+            {activeGridItems.map((item, i) => {
               if (!item.source) return null;
               return (
                 <TouchableOpacity
@@ -1504,10 +1646,20 @@ const s = themed((c) => StyleSheet.create({
 
   // ── Section tabs (Instagram-style Profile | Posts) ──
   sectionTabs: {
-    flexDirection: "row",
     marginTop: 20,
     borderBottomWidth: 1,
     borderBottomColor: c.border,
+    flexGrow: 0,
+  },
+  sectionTabsFill: { flexDirection: "row", flexGrow: 1 },
+  sectionTabsScroll: { flexDirection: "row", paddingHorizontal: 8 },
+  sectionTabScroll: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
   },
   sectionTab: {
     flex: 1,
