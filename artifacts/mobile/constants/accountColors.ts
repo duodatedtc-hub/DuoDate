@@ -8,7 +8,7 @@ export function accountColor(type?: AccountKind | null): string {
     case "group":
       return "#4C29B3"; // deep purple
     case "friends":
-      return "#A78BFA"; // light purple (duo)
+      return "#E0393E"; // red (duo)
     default:
       return "#E8631E"; // couple — orange
   }
