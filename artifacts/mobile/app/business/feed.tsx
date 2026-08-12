@@ -106,7 +106,8 @@ export default function BusinessFeedScreen() {
   const [swapTerms, setSwapTerms] = useState("");
   const [pollEnabled, setPollEnabled] = useState(false);
   const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
-  const [destinations, setDestinations] = useState({ profile: false, feed: false, story: false });
+  // Feed is pre-selected: uploads share to the community feed unless opted out.
+  const [destinations, setDestinations] = useState({ profile: false, feed: true, story: false });
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState("");
 
@@ -285,7 +286,8 @@ export default function BusinessFeedScreen() {
     setSwapTerms("");
     setPollEnabled(false);
     setPollOptions(["", ""]);
-    setDestinations({ profile: false, feed: false, story: false });
+    // Feed stays pre-selected for the next new post (share-by-default).
+    setDestinations({ profile: false, feed: true, story: false });
   }
 
   function selectPostType(t: BusinessPostType) {

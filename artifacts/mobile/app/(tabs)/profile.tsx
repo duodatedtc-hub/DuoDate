@@ -105,7 +105,7 @@ export default function ProfileScreen() {
     profile, matches, couples, photos, photoCaptions, photoTrims, addPhoto, removePhoto, updatePhotoCaption, updateProfile,
     memories, addMemory, removeMemory, updateMemoryCaption,
     setStoryCover, clearStoryCover,
-    userPosts, removeUserPost, updateUserPostCaption,
+    userPosts, addUserPost, removeUserPost, updateUserPostCaption,
     isPremium, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
     bookings, setMatchingInterests, businessPosts, profileViews, profileViewHistoryEnabled,
@@ -505,7 +505,7 @@ export default function ProfileScreen() {
 
   // Publish picked media into Memory Lane, behind the same policy guard as
   // every other upload route.
-  async function publishMemories(caption: string, items: ComposerMedia[]) {
+  async function publishMemories(caption: string, items: ComposerMedia[], shareToFeed = false) {
     if (captionTarget?.mode !== "add-memory") return;
     const guard = await checkUploadAllowed();
     if (!guard.allowed) {
@@ -533,12 +533,36 @@ export default function ProfileScreen() {
         trimEnd: m.trimEnd,
       }),
     );
+    shareItemsToFeed(cap, items, shareToFeed);
     setCaptionTarget(null);
     if (items.length) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }
 
+  // Mirror an upload onto the community feed (default behaviour — the
+  // composer's "Also share to feed" toggle opts out).
+  function shareItemsToFeed(caption: string, items: ComposerMedia[], shareToFeed: boolean) {
+    if (!shareToFeed || items.length === 0) return;
+    // Respect the Community Feed cap — same rule as the main composer.
+    if (!isPremium && remaining.posts <= 0) {
+      notify(
+        "Saved, but not shared to feed",
+        "You've reached this week's feed post limit on the free plan, so this upload was kept off the feed. Upgrade to Premium for unlimited posts.",
+      );
+      return;
+    }
+    const mediaItems = items.map((m) => ({
+      uri: m.uri,
+      kind: m.kind,
+      width: m.width,
+      height: m.height,
+      trimStart: m.trimStart,
+      trimEnd: m.trimEnd,
+    }));
+    addUserPost({ caption, media: mediaItems[0], mediaItems, mentions: [] });
+  }
+
   // Publish the picked media (with an optional caption) to the profile grid.
-  async function publishPickedMedia(caption: string, items: ComposerMedia[]) {
+  async function publishPickedMedia(caption: string, items: ComposerMedia[], shareToFeed = false) {
     if (captionTarget?.mode !== "add") return;
     // Central strike-ladder guard (see Moderation Centre).
     const guard = await checkUploadAllowed();
@@ -566,6 +590,7 @@ export default function ProfileScreen() {
           : undefined,
       ),
     );
+    shareItemsToFeed(cap, items, shareToFeed);
     setCaptionTarget(null);
     if (items.length) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }
@@ -1721,16 +1746,17 @@ export default function ProfileScreen() {
             : "Edit caption"
         }
         saveLabel={captionTarget?.mode === "add" || captionTarget?.mode === "add-memory" ? "Publish" : "Save"}
-        onSave={(cap, items) =>
+        onSave={(cap, items, opts) =>
           captionTarget?.mode === "add"
-            ? publishPickedMedia(cap, items)
+            ? publishPickedMedia(cap, items, opts?.shareToFeed ?? false)
             : captionTarget?.mode === "add-memory"
-            ? publishMemories(cap, items)
+            ? publishMemories(cap, items, opts?.shareToFeed ?? false)
             : saveCaptionEdit(cap)
         }
         onCancel={() => setCaptionTarget(null)}
         allowTrim={captionTarget?.mode === "add" || captionTarget?.mode === "add-memory"}
         requireOwnership={captionTarget?.mode === "add" || captionTarget?.mode === "add-memory"}
+        feedShareOption={captionTarget?.mode === "add" || captionTarget?.mode === "add-memory"}
       />
 
       <StoryCoverSheet

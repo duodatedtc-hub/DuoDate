@@ -64,6 +64,7 @@ export default function CaptionComposer({
   onCancel,
   allowTrim = false,
   requireOwnership = false,
+  feedShareOption = false,
 }: {
   visible: boolean;
   media: ComposerMedia[];
@@ -71,15 +72,21 @@ export default function CaptionComposer({
   title?: string;
   saveLabel?: string;
   /** items carries any per-video trim windows chosen inside the composer. */
-  onSave: (caption: string, items: ComposerMedia[]) => void;
+  onSave: (caption: string, items: ComposerMedia[], opts?: { shareToFeed: boolean }) => void;
   onCancel: () => void;
   /** Show a Trim button on video previews (used when uploading new media). */
   allowTrim?: boolean;
   /** Require the copyright ownership confirmation before saving (new uploads). */
   requireOwnership?: boolean;
+  /**
+   * Show an "Also share to feed" toggle (default ON) so uploads reach the
+   * community feed unless the member opts out. Value arrives via onSave opts.
+   */
+  feedShareOption?: boolean;
 }) {
   const [caption, setCaption] = useState(initialCaption);
   const [ownershipOk, setOwnershipOk] = useState(false);
+  const [shareToFeed, setShareToFeed] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [items, setItems] = useState<ComposerMedia[]>(media);
   const [trimIndex, setTrimIndex] = useState<number | null>(null);
@@ -92,6 +99,7 @@ export default function CaptionComposer({
       setItems(media);
       setTrimIndex(null);
       setOwnershipOk(false);
+      setShareToFeed(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, initialCaption]);
@@ -118,7 +126,7 @@ export default function CaptionComposer({
             </TouchableOpacity>
             <Text style={styles.title}>{title}</Text>
             <TouchableOpacity
-              onPress={() => onSave(caption, items)}
+              onPress={() => onSave(caption, items, { shareToFeed: feedShareOption && shareToFeed })}
               hitSlop={10}
               disabled={requireOwnership && !ownershipOk}
             >
@@ -214,6 +222,24 @@ export default function CaptionComposer({
 
             {requireOwnership && (
               <OwnershipCheckRow checked={ownershipOk} onToggle={setOwnershipOk} />
+            )}
+
+            {feedShareOption && (
+              <TouchableOpacity
+                style={styles.feedShareRow}
+                onPress={() => setShareToFeed((v) => !v)}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.feedShareBox, shareToFeed && styles.feedShareBoxOn]}>
+                  {shareToFeed && <Feather name="check" size={13} color="#fff" />}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.feedShareLabel}>Also share to feed</Text>
+                  <Text style={styles.feedShareSub}>
+                    Your upload will appear on the community feed. Untick to keep it off the feed.
+                  </Text>
+                </View>
+              </TouchableOpacity>
             )}
 
             {initialCaption.trim().length > 0 && (
@@ -421,4 +447,24 @@ const styles = themed((c) => StyleSheet.create({
     alignSelf: "flex-start",
   },
   removeText: { fontSize: 14, fontFamily: "Inter_500Medium", color: "#C0392B" },
+  feedShareRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginTop: 14,
+    paddingVertical: 4,
+  },
+  feedShareBox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: "#C8CCD4",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 1,
+  },
+  feedShareBoxOn: { backgroundColor: "#4C29B3", borderColor: "#4C29B3" },
+  feedShareLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#1B1D22" },
+  feedShareSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#6B7280", marginTop: 2 },
 }));
