@@ -146,7 +146,7 @@ export default function ChallengesScreen() {
   }
 
   function confirmComplete() {
-    const media = cMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
+    const media = cMedia.map((m) => ({ uri: m.uri, kind: m.kind, width: m.width, height: m.height }));
     completeChallenge(weeklyChallenge, {
       caption: cCaption.trim() || undefined,
       media: media.length ? media : undefined,

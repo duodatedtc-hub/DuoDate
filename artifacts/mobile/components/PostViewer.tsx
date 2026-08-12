@@ -20,6 +20,19 @@ import { useApp, type UserPost } from "@/context/AppContext";
 import Badge from "@/components/Badge";
 import { type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
+import { mediaRatio } from "@/utils/mediaFit";
+
+/**
+ * Full-screen fit: portrait media fills the page (cover, like reels); square
+ * or landscape media would lose most of its frame if cropped to a portrait
+ * screen, so show the whole frame instead (contain on black).
+ */
+function viewerFit(media: { width?: number; height?: number }): "cover" | "contain" {
+  const { width: sw, height: sh } = Dimensions.get("window");
+  const r = mediaRatio(media);
+  if (r == null) return "cover";
+  return r > (sw / sh) * 1.25 ? "contain" : "cover";
+}
 
 export type ViewerItem =
   | { kind: "user"; post: UserPost }
@@ -215,12 +228,14 @@ function ViewerVideo({
   trimStart,
   trimEnd,
   speed,
+  contentFit = "cover",
 }: {
   source: number | { uri: string };
   active: boolean;
   trimStart?: number;
   trimEnd?: number;
   speed?: number;
+  contentFit?: "cover" | "contain";
 }) {
   const hasTrim = (trimStart ?? 0) > 0 || trimEnd != null;
   const player = useVideoPlayer(source, (p) => {
@@ -253,7 +268,7 @@ function ViewerVideo({
     <VideoView
       player={player}
       style={StyleSheet.absoluteFill}
-      contentFit="cover"
+      contentFit={contentFit}
       nativeControls={false}
     />
   );
@@ -397,12 +412,19 @@ function UserPage({
     <View style={styles.page}>
       {media ? (
         media.kind === "video" ? (
-          <ViewerVideo source={{ uri: media.uri }} active={active} trimStart={media.trimStart} trimEnd={media.trimEnd} speed={media.speed} />
+          <ViewerVideo
+            source={{ uri: media.uri }}
+            active={active}
+            trimStart={media.trimStart}
+            trimEnd={media.trimEnd}
+            speed={media.speed}
+            contentFit={viewerFit(media)}
+          />
         ) : (
           <Image
             source={{ uri: media.uri }}
             style={StyleSheet.absoluteFill}
-            contentFit="cover"
+            contentFit={viewerFit(media)}
             accessible={!!media.altText}
             accessibilityLabel={media.altText}
           />
@@ -548,9 +570,17 @@ function FeedPage({
   return (
     <View style={styles.page}>
       {hasMedia && videoSrc ? (
-        <ViewerVideo source={videoSrc} active={active} />
+        <ViewerVideo
+          source={videoSrc}
+          active={active}
+          contentFit={viewerFit({ width: post.mediaWidth, height: post.mediaHeight })}
+        />
       ) : hasMedia && imageSrc ? (
-        <Image source={imageSrc} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Image
+          source={imageSrc}
+          style={StyleSheet.absoluteFill}
+          contentFit={viewerFit({ width: post.mediaWidth, height: post.mediaHeight })}
+        />
       ) : (
         <LinearGradient colors={post.gradientColors as [string, string]} style={styles.textOnly}>
           <Text style={styles.textOnlyCaption}>{post.content}</Text>

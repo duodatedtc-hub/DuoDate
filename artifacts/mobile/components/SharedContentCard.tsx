@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import type { SharedContentPreview } from "@/data/mockData";
+import { clampRatio } from "@/utils/mediaFit";
 import { useColors } from "@/hooks/useColors";
 
 const QUICK_REACTIONS = ["❤️", "👍", "😂"];
@@ -49,6 +50,9 @@ export default function SharedContentCard({
   const router = useRouter();
   const colors = useColors();
   const [previewOpen, setPreviewOpen] = useState(false);
+  // Auto-fit the full-screen preview to the image's own ratio (clamped so
+  // extreme panoramas/talls stay usable); falls back to the default box.
+  const [previewRatio, setPreviewRatio] = useState<number | null>(null);
 
   function handleOpen() {
     Haptics.selectionAsync();
@@ -135,7 +139,15 @@ export default function SharedContentCard({
         <Pressable style={styles.previewBackdrop} onPress={() => setPreviewOpen(false)}>
           <View style={styles.previewBox}>
             {shared.imageUri ? (
-              <Image source={{ uri: shared.imageUri }} style={styles.previewImage} resizeMode="cover" />
+              <Image
+                source={{ uri: shared.imageUri }}
+                style={[styles.previewImage, previewRatio ? { height: undefined, aspectRatio: previewRatio } : null]}
+                resizeMode="cover"
+                onLoad={(e) => {
+                  const src = e.nativeEvent?.source;
+                  if (src?.width && src?.height) setPreviewRatio(clampRatio(src.width / src.height, 0.6, 1.91));
+                }}
+              />
             ) : (
               <View style={[styles.previewImage, styles.thumbFallback, { backgroundColor: "#2A2140" }]}>
                 <Feather

@@ -3,11 +3,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import type { MediaKind } from "@/utils/media";
-
-// Instagram-style aspect clamps: 4:5 portrait .. 1.91:1 landscape.
-const MIN_RATIO = 0.8;
-const MAX_RATIO = 1.91;
-const clampRatio = (r: number) => Math.min(Math.max(r, MIN_RATIO), MAX_RATIO);
+import { clampRatio, mediaRatio } from "@/utils/mediaFit";
 
 interface MediaViewProps {
   uri: string;
@@ -22,10 +18,14 @@ interface MediaViewProps {
   controls?: boolean;
   /** Called when a non-looping video plays to the end. */
   onEnd?: () => void;
-  /** Scale image to its natural aspect ratio (Instagram-style) instead of a fixed crop. */
+  /** Scale media to its natural aspect ratio (Instagram-style) instead of a fixed crop. */
   scale?: boolean;
   /** How media fills its box. "cover" crops to fill; "contain" shows the whole frame. Defaults to "cover". */
   contentFit?: "cover" | "contain";
+  /** Intrinsic pixel width (from upload) — enables instant auto-fit without a load round-trip. */
+  width?: number;
+  /** Intrinsic pixel height (from upload). */
+  height?: number;
   /** Playback window start (seconds) — set when the user trimmed the video. */
   trimStart?: number;
   /** Playback window end (seconds) — set when the user trimmed the video. */
@@ -41,19 +41,27 @@ interface MediaViewProps {
 }
 
 export default function MediaView({
-  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false, contentFit = "cover", trimStart, trimEnd, speed, muted, coverTime, altText,
+  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false, contentFit = "cover", width, height, trimStart, trimEnd, speed, muted, coverTime, altText,
 }: MediaViewProps) {
+  // Known intrinsic dimensions → derive the display box synchronously.
+  const knownRatio = mediaRatio({ width, height });
+  const scaledStyle = scale && knownRatio != null ? { aspectRatio: clampRatio(knownRatio) } : null;
+  // When the box exactly matches the (clamped) media ratio, "cover" fills it
+  // edge-to-edge with no distortion and only crops when the media is more
+  // extreme than the clamp — Instagram behaviour.
+  const effectiveFit = scale && knownRatio != null ? "cover" : contentFit;
+
   if (kind === "video") {
     return (
       <VideoTile
         uri={uri}
-        style={style}
+        style={[style, scaledStyle]}
         autoPlay={autoPlay}
         loop={loop}
         paused={paused}
         controls={controls}
         onEnd={onEnd}
-        contentFit={contentFit}
+        contentFit={effectiveFit}
         trimStart={trimStart}
         trimEnd={trimEnd}
         speed={speed}
@@ -63,16 +71,26 @@ export default function MediaView({
       />
     );
   }
-  return <ImageTile uri={uri} style={style} scale={scale} contentFit={contentFit} altText={altText} />;
+  return (
+    <ImageTile
+      uri={uri}
+      style={[style, scaledStyle]}
+      scale={scale && knownRatio == null}
+      contentFit={effectiveFit}
+      altText={altText}
+    />
+  );
 }
 
 function ImageTile({ uri, style, scale, contentFit, altText }: { uri: string; style?: StyleProp<ViewStyle>; scale: boolean; contentFit: "cover" | "contain"; altText?: string }) {
+  // Fallback path for media without stored dimensions (legacy posts): read the
+  // intrinsic size when the image loads and fit the box then.
   const [ratio, setRatio] = useState<number | null>(null);
   return (
     <Image
       source={{ uri }}
       style={[styles.media, style as any, scale && ratio ? { aspectRatio: ratio } : null]}
-      contentFit={contentFit}
+      contentFit={scale && ratio ? "cover" : contentFit}
       accessible={!!altText}
       accessibilityLabel={altText}
       transition={150}

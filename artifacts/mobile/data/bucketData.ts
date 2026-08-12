@@ -17,6 +17,9 @@ export type Visibility = "public" | "private";
 export interface BucketMedia {
   uri: string;
   kind: "image" | "video";
+  /** Intrinsic pixel size — captured at upload so surfaces can auto-fit. */
+  width?: number;
+  height?: number;
 }
 
 export interface BucketListItem {

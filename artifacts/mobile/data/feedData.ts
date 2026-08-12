@@ -11,6 +11,9 @@ export interface FeedPost {
   tag: string;
   mediaUrl?: string;
   mediaKind?: "image" | "video";
+  /** Intrinsic media dimensions (server posts) — used for full-screen auto-fit. */
+  mediaWidth?: number;
+  mediaHeight?: number;
   likes: number;
   comments: number;
   saved: number;

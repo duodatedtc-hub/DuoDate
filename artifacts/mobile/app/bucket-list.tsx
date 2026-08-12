@@ -180,7 +180,7 @@ export default function BucketListScreen() {
 
   async function confirmComplete() {
     if (!completeItem) return;
-    const media = cMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
+    const media = cMedia.map((m) => ({ uri: m.uri, kind: m.kind, width: m.width, height: m.height }));
     // Sharing completion media to feed/story goes through the same policy
     // guard + ownership confirmation as every other upload route.
     if (media.length && (cPost || cStory)) {

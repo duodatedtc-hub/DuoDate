@@ -190,6 +190,8 @@ export const PostMediaItemKind = {
 export interface PostMediaItem {
   url: string;
   kind: PostMediaItemKind;
+  width?: number | null;
+  height?: number | null;
   trimStart?: number | null;
   trimEnd?: number | null;
   speed?: number | null;

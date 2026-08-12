@@ -4,6 +4,7 @@ import { Image } from "react-native";
 import { useVideoPlayer, VideoView } from "expo-video";
 import VideoTrimSheet from "@/components/VideoTrimSheet";
 import OwnershipCheckRow from "@/components/OwnershipCheckRow";
+import { displayRatio } from "@/utils/mediaFit";
 import React, { useEffect, useState } from "react";
 import {
   Dimensions,
@@ -24,6 +25,8 @@ import {
 export type ComposerMedia = {
   uri: string;
   kind: "image" | "video";
+  width?: number;
+  height?: number;
   trimStart?: number;
   trimEnd?: number;
 };
@@ -32,6 +35,17 @@ const SCREEN = Dimensions.get("window");
 const H_PADDING = 20;
 const PAGE_W = SCREEN.width - H_PADDING * 2;
 const MEDIA_H = Math.min(Math.round(SCREEN.height * 0.42), 380);
+
+/**
+ * Live-preview box: mirrors the feed's auto-fit (width-based, ratio clamped
+ * 4:5..1.91:1) so the composer shows exactly how the post will look. When the
+ * exact box would push the caption field off small screens we cap the height
+ * and switch to "contain" so the full frame is still visible (no fake crop).
+ */
+function previewBox(m: { width?: number; height?: number }): { height: number; capped: boolean } {
+  const exact = Math.round(PAGE_W / displayRatio(m));
+  return exact > MEDIA_H ? { height: MEDIA_H, capped: true } : { height: exact, capped: false };
+}
 
 /**
  * Shared caption editor used when uploading to the profile grid and when
@@ -138,12 +152,14 @@ export default function CaptionComposer({
                           active={visible && activeIndex === i}
                           trimStart={m.trimStart}
                           trimEnd={m.trimEnd}
+                          height={previewBox(m).height}
+                          contain={previewBox(m).capped}
                         />
                       ) : (
                         <Image
                           source={{ uri: m.uri }}
-                          style={styles.previewMedia}
-                          resizeMode="cover"
+                          style={[styles.previewMedia, { height: previewBox(m).height }]}
+                          resizeMode={previewBox(m).capped ? "contain" : "cover"}
                         />
                       )}
                       {m.kind === "video" && !allowTrim && (
@@ -242,11 +258,15 @@ function PreviewVideo({
   active,
   trimStart,
   trimEnd,
+  height,
+  contain,
 }: {
   uri: string;
   active: boolean;
   trimStart?: number;
   trimEnd?: number;
+  height?: number;
+  contain?: boolean;
 }) {
   const player = useVideoPlayer(uri, (p) => {
     p.muted = true;
@@ -288,8 +308,8 @@ function PreviewVideo({
   return (
     <VideoView
       player={player}
-      style={styles.previewMedia}
-      contentFit="cover"
+      style={[styles.previewMedia, height != null ? { height } : null]}
+      contentFit={contain ? "contain" : "cover"}
       nativeControls={false}
     />
   );

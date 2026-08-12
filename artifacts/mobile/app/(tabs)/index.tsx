@@ -374,7 +374,7 @@ export default function FeedScreen() {
         confirmText: "I confirm — post",
         onConfirm: () => {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          addStorySegment({ uri: media.uri, kind: media.kind });
+          addStorySegment({ uri: media.uri, kind: media.kind, width: media.width, height: media.height });
         },
       });
     }
@@ -520,6 +520,8 @@ export default function FeedScreen() {
     const media = draftMedia.map((m) => ({
       uri: m.uri,
       kind: m.kind,
+      width: m.width,
+      height: m.height,
       trimStart: m.trimStart,
       trimEnd: m.trimEnd,
       speed: m.speed,
@@ -1244,6 +1246,8 @@ export default function FeedScreen() {
                   autoPlay
                   scale
                   contentFit="contain"
+                  width={draftMedia[0].width}
+                  height={draftMedia[0].height}
                   trimStart={draftMedia[0].trimStart}
                   trimEnd={draftMedia[0].trimEnd}
                 />
@@ -1565,6 +1569,8 @@ export default function FeedScreen() {
                       autoPlay
                       scale
                       contentFit="contain"
+                      width={m.width}
+                      height={m.height}
                       trimStart={m.trimStart}
                       trimEnd={m.trimEnd}
                       speed={m.speed}

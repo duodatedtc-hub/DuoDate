@@ -471,14 +471,14 @@ export default function ProfileScreen() {
           // Collect a caption before publishing to the grid.
           setCaptionTarget({
             mode: "add",
-            media: items.map((m) => ({ uri: m.uri, kind: m.kind })),
+            media: items.map((m) => ({ uri: m.uri, kind: m.kind, width: m.width, height: m.height })),
           });
         }
         return;
       }
       const media = await captureMedia();
       if (media) {
-        setCaptionTarget({ mode: "add", media: [{ uri: media.uri, kind: media.kind }] });
+        setCaptionTarget({ mode: "add", media: [{ uri: media.uri, kind: media.kind, width: media.width, height: media.height }] });
       }
     } finally {
       setMediaLoading(false);
@@ -495,7 +495,7 @@ export default function ProfileScreen() {
       if (items.length) {
         setCaptionTarget({
           mode: "add-memory",
-          media: items.map((m) => ({ uri: m.uri, kind: m.kind })),
+          media: items.map((m) => ({ uri: m.uri, kind: m.kind, width: m.width, height: m.height })),
         });
       }
     } finally {
@@ -526,6 +526,8 @@ export default function ProfileScreen() {
       addMemory({
         uri: m.uri,
         kind: m.kind,
+        width: m.width,
+        height: m.height,
         caption: cap || undefined,
         trimStart: m.trimStart,
         trimEnd: m.trimEnd,

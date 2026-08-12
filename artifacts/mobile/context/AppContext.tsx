@@ -195,6 +195,10 @@ export interface PostMention {
 export interface PostMediaItem {
   uri: string;
   kind: "image" | "video";
+  /** Intrinsic pixel width — captured at upload so every surface can auto-fit. */
+  width?: number;
+  /** Intrinsic pixel height — captured at upload so every surface can auto-fit. */
+  height?: number;
   /** Playback window start (seconds) — set when the user trimmed a video. */
   trimStart?: number;
   /** Playback window end (seconds) — set when the user trimmed a video. */
@@ -243,6 +247,8 @@ export interface MemoryEntry {
   id: string;
   uri: string;
   kind: "image" | "video";
+  width?: number;
+  height?: number;
   caption?: string;
   trimStart?: number;
   trimEnd?: number;
@@ -259,7 +265,7 @@ export interface StoryCard {
 export interface StorySegment {
   id: string;
   /** Media-backed segment. Omitted for branded text cards. */
-  media?: { uri: string; kind: "image" | "video" };
+  media?: { uri: string; kind: "image" | "video"; width?: number; height?: number };
   /** Branded quote card, used when reposting a post that has no media. */
   card?: StoryCard;
   caption?: string;
@@ -871,7 +877,7 @@ interface AppContextType {
   removePhoto: (uri: string) => void;
   updatePhotoCaption: (uri: string, caption: string) => void;
   createCircleRoom: (input: { name: string; type: CircleType; visibility: CircleVisibility }) => string;
-  sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) => void;
+  sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video"; width?: number; height?: number } }) => void;
   joinCircle: (circleId: string) => void;
   leaveCircle: (circleId: string) => void;
   addUserPost: (post: { caption: string; media: PostMediaItem; mediaItems?: PostMediaItem[]; mentions?: PostMention[]; location?: string }) => void;
@@ -885,7 +891,7 @@ interface AppContextType {
   removeEditorPreset: (id: string) => void;
   removeUserPost: (id: string) => void;
   updateUserPostCaption: (id: string, caption: string) => void;
-  addStorySegment: (media: { uri: string; kind: "image" | "video" }, caption?: string) => void;
+  addStorySegment: (media: { uri: string; kind: "image" | "video"; width?: number; height?: number }, caption?: string) => void;
   addStoryCard: (card: StoryCard, caption?: string) => void;
   removeStorySegment: (id: string) => void;
   addPostComment: (postId: string, text: string, targetTitle?: string) => void;
@@ -930,7 +936,7 @@ interface AppContextType {
     body: string;
     image?: string;
     video?: string;
-    mediaItems?: { uri: string; kind: "image" | "video" }[];
+    mediaItems?: { uri: string; kind: "image" | "video"; width?: number; height?: number }[];
     onProfile?: boolean;
     product?: BusinessProductShowcase;
     poll?: BusinessPollOption[];
@@ -946,7 +952,7 @@ interface AppContextType {
       body: string;
       image?: string;
       video?: string;
-      mediaItems?: { uri: string; kind: "image" | "video" }[];
+      mediaItems?: { uri: string; kind: "image" | "video"; width?: number; height?: number }[];
       onProfile?: boolean;
       product?: BusinessProductShowcase;
       poll?: BusinessPollOption[];
@@ -1243,6 +1249,8 @@ function apiToFeedPost(p: ApiPost): FeedPost {
     tag: p.location ?? "Community",
     mediaUrl: media?.url,
     mediaKind: media?.kind === "video" ? "video" : media ? "image" : undefined,
+    mediaWidth: media?.width ?? undefined,
+    mediaHeight: media?.height ?? undefined,
     likes: p.likeCount ?? 0,
     comments: p.commentCount ?? 0,
     saved: p.saveCount ?? 0,
@@ -3303,7 +3311,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return id;
   }
 
-  function sendCircleMessage(circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video" } }) {
+  function sendCircleMessage(circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video"; width?: number; height?: number } }) {
     const message: CircleMessage = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       text: payload.text,
@@ -3416,6 +3424,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             return {
               url,
               kind: m.kind === "video" ? ("video" as const) : ("image" as const),
+              ...(m.width != null ? { width: m.width } : {}),
+              ...(m.height != null ? { height: m.height } : {}),
               ...(m.trimStart != null ? { trimStart: m.trimStart } : {}),
               ...(m.trimEnd != null ? { trimEnd: m.trimEnd } : {}),
             };
@@ -3457,7 +3467,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
-  function addStorySegment(media: { uri: string; kind: "image" | "video" }, caption?: string) {
+  function addStorySegment(media: { uri: string; kind: "image" | "video"; width?: number; height?: number }, caption?: string) {
     const trimmed = caption?.trim();
     const segment: StorySegment = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
@@ -4449,7 +4459,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     body: string;
     image?: string;
     video?: string;
-    mediaItems?: { uri: string; kind: "image" | "video" }[];
+    mediaItems?: { uri: string; kind: "image" | "video"; width?: number; height?: number }[];
     onProfile?: boolean;
     product?: BusinessProductShowcase;
     poll?: BusinessPollOption[];
@@ -4494,7 +4504,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       body: string;
       image?: string;
       video?: string;
-      mediaItems?: { uri: string; kind: "image" | "video" }[];
+      mediaItems?: { uri: string; kind: "image" | "video"; width?: number; height?: number }[];
       onProfile?: boolean;
       product?: BusinessProductShowcase;
       poll?: BusinessPollOption[];

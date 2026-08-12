@@ -462,7 +462,7 @@ export default function BusinessFeedScreen() {
         .map((label, i) => ({ id: `o${i + 1}`, label, votes: 0 }));
     }
 
-    const mediaItems = postMedia.map((m) => ({ uri: m.uri, kind: m.kind }));
+    const mediaItems = postMedia.map((m) => ({ uri: m.uri, kind: m.kind, width: m.width, height: m.height }));
     const firstMedia = mediaItems[0];
     const imageField = firstMedia?.kind === "image" ? firstMedia.uri : undefined;
     const videoField = firstMedia?.kind === "video" ? firstMedia.uri : undefined;
@@ -501,7 +501,7 @@ export default function BusinessFeedScreen() {
       collab,
       swap,
     });
-    const sharedMedia: { uri: string; kind: "image" | "video" } | null = firstMedia ?? null;
+    const sharedMedia: { uri: string; kind: "image" | "video"; width?: number; height?: number } | null = firstMedia ?? null;
     if (destinations.feed && sharedMedia) {
       addUserPost({
         caption: [title.trim(), body.trim()].filter(Boolean).join("\n\n"),
@@ -552,9 +552,9 @@ export default function BusinessFeedScreen() {
     const isActive = activeId === post.id;
     const isMine = post.businessId === "me";
 
-    const media: { uri: string; kind: "image" | "video" }[] =
+    const media: { uri: string; kind: "image" | "video"; width?: number; height?: number }[] =
       post.mediaItems && post.mediaItems.length > 0
-        ? post.mediaItems.map((m) => ({ uri: m.uri, kind: m.kind }))
+        ? post.mediaItems.map((m) => ({ uri: m.uri, kind: m.kind, width: m.width, height: m.height }))
         : isImageUri(post.video)
           ? [{ uri: post.video!, kind: "video" }]
           : isImageUri(post.image)
@@ -1167,7 +1167,7 @@ function BizMedia({
   gradient,
   topInset,
 }: {
-  media: { uri: string; kind: "image" | "video" }[];
+  media: { uri: string; kind: "image" | "video"; width?: number; height?: number }[];
   isActive: boolean;
   gradient: readonly [string, string, ...string[]];
   topInset: number;

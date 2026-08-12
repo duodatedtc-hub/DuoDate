@@ -89,7 +89,7 @@ export default function CircleRoomScreen() {
     const media = await captureMedia();
     if (media) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      sendCircleMessage(id, { media: { uri: media.uri, kind: media.kind } });
+      sendCircleMessage(id, { media: { uri: media.uri, kind: media.kind, width: media.width, height: media.height } });
     }
   }
 
@@ -98,7 +98,7 @@ export default function CircleRoomScreen() {
     const media = await pickMedia();
     if (media) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      sendCircleMessage(id, { media: { uri: media.uri, kind: media.kind } });
+      sendCircleMessage(id, { media: { uri: media.uri, kind: media.kind, width: media.width, height: media.height } });
     }
   }
 
@@ -199,7 +199,7 @@ export default function CircleRoomScreen() {
                 )}
                 <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem, item.media && s.bubbleMedia]}>
                   {item.media && (
-                    <MediaView uri={item.media.uri} kind={item.media.kind} style={s.media} />
+                    <MediaView uri={item.media.uri} kind={item.media.kind} style={s.media} scale width={item.media.width} height={item.media.height} />
                   )}
                   {!!item.text && (
                     <Text style={[s.bubbleText, { color: isMe ? "#fff" : "#000000" }, item.media && { marginTop: 8 }]}>{item.text}</Text>

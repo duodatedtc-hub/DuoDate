@@ -1212,6 +1212,12 @@ components:
         kind:
           type: string
           enum: [image, video]
+        width:
+          type: number
+          nullable: true
+        height:
+          type: number
+          nullable: true
         trimStart:
           type: number
           nullable: true

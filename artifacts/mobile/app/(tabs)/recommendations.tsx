@@ -218,7 +218,7 @@ export default function RecommendationsScreen() {
     setFPrice(r.priceRange);
     setFSuitable(r.suitableFor);
     setFTags(r.tags ?? {});
-    setFMedia((r.media ?? []).map((m) => ({ uri: m.uri, kind: m.kind })));
+    setFMedia((r.media ?? []).map((m) => ({ uri: m.uri, kind: m.kind, width: m.width, height: m.height })));
     setFormOpen(true);
   }
 
@@ -255,7 +255,7 @@ export default function RecommendationsScreen() {
       category: fCategory,
       location: fLocation,
       description: fDesc,
-      media: fMedia.map((m) => ({ uri: m.uri, kind: m.kind })),
+      media: fMedia.map((m) => ({ uri: m.uri, kind: m.kind, width: m.width, height: m.height })),
       priceRange: fPrice,
       suitableFor: fSuitable,
       tags: fTags,

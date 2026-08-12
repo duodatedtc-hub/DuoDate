@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import MediaView from "@/components/MediaView";
 import type { PickedMedia } from "@/utils/media";
+import { carouselRatio } from "@/utils/mediaFit";
 
 interface MediaCarouselProps {
   items: PickedMedia[];
@@ -34,6 +35,10 @@ export default function MediaCarousel({ items, style, onPressItem, singleScale =
 
   if (!items.length) return null;
 
+  // Instagram-style: all pages of a carousel share one box, derived from the
+  // first item's intrinsic ratio (clamped 4:5 .. 1.91:1).
+  const sharedRatio = carouselRatio(items);
+
   if (items.length === 1) {
     const only = items[0];
     return (
@@ -44,6 +49,8 @@ export default function MediaCarousel({ items, style, onPressItem, singleScale =
           style={style}
           scale={singleScale}
           contentFit="contain"
+          width={only.width}
+          height={only.height}
           trimStart={only.trimStart}
           trimEnd={only.trimEnd}
           speed={only.speed}
@@ -76,7 +83,7 @@ export default function MediaCarousel({ items, style, onPressItem, singleScale =
             onPress={() => onPressItem?.(i)}
             style={width > 0 ? { width } : undefined}
           >
-            <MediaView uri={m.uri} kind={m.kind} style={styles.tile} contentFit="contain" trimStart={m.trimStart} trimEnd={m.trimEnd} speed={m.speed} muted={m.muted} coverTime={m.coverTime} altText={m.altText} />
+            <MediaView uri={m.uri} kind={m.kind} style={[styles.tile, { aspectRatio: sharedRatio }]} contentFit="contain" trimStart={m.trimStart} trimEnd={m.trimEnd} speed={m.speed} muted={m.muted} coverTime={m.coverTime} altText={m.altText} />
           </TouchableOpacity>
         ))}
       </ScrollView>

@@ -7,6 +7,10 @@ export type MediaKind = "image" | "video";
 export interface PickedMedia {
   uri: string;
   kind: MediaKind;
+  /** Intrinsic pixel width — captured at pick time so every surface can auto-fit. */
+  width?: number;
+  /** Intrinsic pixel height — captured at pick time so every surface can auto-fit. */
+  height?: number;
   /** Playback window start (seconds) chosen by the user when trimming a video. */
   trimStart?: number;
   /** Playback window end (seconds) chosen by the user when trimming a video. */
@@ -23,6 +27,17 @@ export interface PickedMedia {
 
 function toKind(asset: ImagePicker.ImagePickerAsset): MediaKind {
   return asset.type === "video" ? "video" : "image";
+}
+
+/** Convert a picker asset to PickedMedia, keeping intrinsic dimensions for auto-fit. */
+function toPicked(asset: ImagePicker.ImagePickerAsset): PickedMedia {
+  const m: PickedMedia = { uri: persistMedia(asset.uri), kind: toKind(asset) };
+  if (asset.width && asset.height && asset.width > 0 && asset.height > 0) {
+    // EXIF rotation (90/270°) is already normalized by expo-image-picker.
+    m.width = asset.width;
+    m.height = asset.height;
+  }
+  return m;
 }
 
 /**
@@ -69,8 +84,7 @@ export async function captureMedia(): Promise<PickedMedia | null> {
   });
 
   if (result.canceled || !result.assets?.length) return null;
-  const asset = result.assets[0];
-  return { uri: persistMedia(asset.uri), kind: toKind(asset) };
+  return toPicked(result.assets[0]);
 }
 
 /**
@@ -96,7 +110,7 @@ export async function pickMediaMulti(limit = 10): Promise<PickedMedia[]> {
   });
 
   if (result.canceled || !result.assets?.length) return [];
-  return result.assets.map((asset) => ({ uri: persistMedia(asset.uri), kind: toKind(asset) }));
+  return result.assets.map(toPicked);
 }
 
 /** Pick an existing photo or video from the library. */
@@ -117,8 +131,7 @@ export async function pickMedia(): Promise<PickedMedia | null> {
   });
 
   if (result.canceled || !result.assets?.length) return null;
-  const asset = result.assets[0];
-  return { uri: persistMedia(asset.uri), kind: toKind(asset) };
+  return toPicked(result.assets[0]);
 }
 
 /** Take a photo with the camera and crop it square — used for avatar pickers. */

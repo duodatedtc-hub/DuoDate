@@ -454,6 +454,8 @@ export const CreatePostBody = zod.object({
       zod.object({
         url: zod.string(),
         kind: zod.enum(["image", "video"]),
+        width: zod.number().nullish(),
+        height: zod.number().nullish(),
         trimStart: zod.number().nullish(),
         trimEnd: zod.number().nullish(),
         speed: zod.number().nullish(),
@@ -486,6 +488,8 @@ export const CreatePostResponse = zod.object({
     zod.object({
       url: zod.string(),
       kind: zod.enum(["image", "video"]),
+      width: zod.number().nullish(),
+      height: zod.number().nullish(),
       trimStart: zod.number().nullish(),
       trimEnd: zod.number().nullish(),
       speed: zod.number().nullish(),
@@ -532,6 +536,8 @@ export const GetPostFeedResponse = zod.object({
         zod.object({
           url: zod.string(),
           kind: zod.enum(["image", "video"]),
+          width: zod.number().nullish(),
+          height: zod.number().nullish(),
           trimStart: zod.number().nullish(),
           trimEnd: zod.number().nullish(),
           speed: zod.number().nullish(),
@@ -580,6 +586,8 @@ export const GetAccountPostsResponse = zod.object({
         zod.object({
           url: zod.string(),
           kind: zod.enum(["image", "video"]),
+          width: zod.number().nullish(),
+          height: zod.number().nullish(),
           trimStart: zod.number().nullish(),
           trimEnd: zod.number().nullish(),
           speed: zod.number().nullish(),

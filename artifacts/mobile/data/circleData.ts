@@ -19,7 +19,7 @@ export interface CircleRoom {
 export interface CircleMessage {
   id: string;
   text?: string;
-  media?: { uri: string; kind: "image" | "video" };
+  media?: { uri: string; kind: "image" | "video"; width?: number; height?: number };
   senderId: string; // "me" for the current user, otherwise a member id
   senderName: string;
   timestamp: string;

@@ -257,7 +257,15 @@ export default function MediaEditor({ visible, media, onClose, onSave }: MediaEd
     setSaving(true);
     try {
       const uri = await captureRef(canvasRef, { format: "jpg", quality: 0.92 });
-      onSave({ ...media, uri: persistMedia(uri), altText: altText.trim() || undefined });
+      onSave({
+        ...media,
+        uri: persistMedia(uri),
+        // The export is the canvas, not the source photo — refresh the stored
+        // dimensions so downstream auto-fit uses the edited ratio (crop/rotate).
+        width: Math.round(CANVAS_W),
+        height: Math.round(canvasH),
+        altText: altText.trim() || undefined,
+      });
     } catch {
       Alert.alert(
         "Couldn't export edits",
