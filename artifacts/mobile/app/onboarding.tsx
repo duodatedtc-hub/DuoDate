@@ -1580,6 +1580,13 @@ function StepPasswords({ accountType, name1, name2, name3, name4, name5, passwor
         </Text>
       </View>
 
+      <View style={step.emailInfoCard}>
+        <Feather name="lock" size={16} color="rgba(0,0,0,0.56)" />
+        <Text style={step.emailInfoText}>
+          Each member can change their own password later in Settings on their profile, for individual privacy.
+        </Text>
+      </View>
+
       <PasswordField label={label1} value={password1} onChange={onPassword1} returnKeyType={isGroup ? "next" : "done"} />
       <PasswordField label={label2} value={password2} onChange={onPassword2} returnKeyType={isGroup ? "next" : "done"} />
 
