@@ -510,7 +510,7 @@ export const ALL_INTERESTS = [
   // Extended interests (behind "Show more")
   "Antiques", "Archery", "Astronomy", "Baking", "Ballet",
   "Basketball", "Beach Days", "Bird Watching", "Bouldering", "Bowling",
-  "Camping", "Ceramics", "Chess", "Climbing", "Comedy",
+  "Camping", "Ceramics", "Chess", "Cigars", "Climbing", "Comedy",
   "Crafts", "Cricket", "Dancing", "Darts", "DIY",
   "Escape Rooms", "Fashion", "Festivals", "Fishing", "Football",
   "Foraging", "Gaming", "Gardening", "Golf", "Gigs",
