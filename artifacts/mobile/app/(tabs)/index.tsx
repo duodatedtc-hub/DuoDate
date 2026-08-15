@@ -943,7 +943,7 @@ export default function FeedScreen() {
           activeOpacity={0.8}
           onPress={() => router.push("/community" as any)}
         >
-          <Feather name="help-circle" size={18} color="#4C29B3" />
+          <Text style={ss.atcLabel}>A.T.C</Text>
         </TouchableOpacity>
       </View>
 
@@ -2215,6 +2215,7 @@ const ss = themed((c) => StyleSheet.create({
     alignItems: "center", justifyContent: "center",
     borderWidth: 1, borderColor: c.border,
   },
+  atcLabel: { fontFamily: "Poppins_600SemiBold", fontSize: 11, color: "#4C29B3", letterSpacing: 0.3 },
 
   // Composer modal
   modalBackdrop: { flex: 1, backgroundColor: c.card },
