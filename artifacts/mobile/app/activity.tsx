@@ -234,21 +234,6 @@ export default function ActivityScreen() {
           <TouchableOpacity
             style={s.collectionRow}
             activeOpacity={0.75}
-            onPress={() => router.push("/bucket-list" as any)}
-          >
-            <View style={[s.collectionIcon, { backgroundColor: "rgba(76,41,179,0.08)" }]}>
-              <Feather name="check-square" size={19} color={activeColors().primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.collectionTitle}>Bucket List</Text>
-              <Text style={s.collectionSub}>Shared goals & adventures to tick off</Text>
-            </View>
-            <Feather name="chevron-right" size={18} color={activeColors().border} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={s.collectionRow}
-            activeOpacity={0.75}
             onPress={() => router.push("/passport" as any)}
           >
             <View style={[s.collectionIcon, { backgroundColor: "rgba(179,98,46,0.08)" }]}>

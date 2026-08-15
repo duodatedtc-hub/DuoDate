@@ -913,6 +913,7 @@ export default function FeedScreen() {
           { label: "Duo Connect", icon: "heart", color: "#4C29B3", route: "/duo-connect" },
           { label: "Who's Free", icon: "calendar", color: "#248B3E", route: "/weekend" },
           { label: "Nearby", icon: "map-pin", color: "#E85D9E", route: "/nearby" },
+          { label: "Bucket List", icon: "check-square", color: "#4C29B3", route: "/bucket-list" },
         ].map((sc) => (
           <TouchableOpacity
             key={sc.route}
