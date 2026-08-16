@@ -408,7 +408,7 @@ function RailButton({
           { backgroundColor: bg },
         ]}
       >
-        <Feather name={icon} size={big ? 26 : 22} color={color} />
+        <Feather name={icon} size={big ? 22 : 18} color={color} />
       </TouchableOpacity>
       <Text style={styles.railLabel}>{label}</Text>
     </View>
@@ -527,24 +527,24 @@ const styles = StyleSheet.create({
   rail: {
     position: "absolute",
     right: 12,
-    bottom: 220,
+    bottom: 200,
     alignItems: "center",
-    gap: 18,
+    gap: 14,
     zIndex: 14,
   },
-  railItem: { alignItems: "center", gap: 5 },
+  railItem: { alignItems: "center", gap: 4 },
   railBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "#000000",
   },
-  railBtnBig: { width: 60, height: 60, borderRadius: 30 },
+  railBtnBig: { width: 50, height: 50, borderRadius: 25 },
   railLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontFamily: "Inter_600SemiBold",
     color: "#FFFFFF",
     textShadowColor: "rgba(0,0,0,0.5)",
@@ -561,7 +561,7 @@ const styles = StyleSheet.create({
   },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   name: {
-    fontSize: 24,
+    fontSize: 20,
     fontFamily: "Inter_700Bold",
     color: "#FFFFFF",
     letterSpacing: -0.4,
@@ -578,10 +578,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#000000",
   },
-  agePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
-  handleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
+  agePillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
+  handleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 3 },
   handle: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Inter_500Medium",
     color: "rgba(255,255,255,0.8)",
     flexShrink: 1,
@@ -596,9 +596,9 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   typeChipText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 8 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 6 },
   metaText: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Inter_400Regular",
     color: "rgba(255,255,255,0.85)",
     flexShrink: 1,
@@ -611,28 +611,28 @@ const styles = StyleSheet.create({
   },
   liveDotText: { fontSize: 8, fontFamily: "Inter_700Bold", color: "#FFFFFF", letterSpacing: 0.5 },
   bio: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Inter_400Regular",
     color: "rgba(255,255,255,0.92)",
-    lineHeight: 20,
-    marginTop: 8,
+    lineHeight: 18,
+    marginTop: 6,
   },
-  vibeRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 10 },
+  vibeRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 8 },
   vibeText: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Inter_600SemiBold",
     color: "#FFFFFF",
     fontStyle: "italic",
   },
-  chipsScroll: { marginTop: 10, marginRight: -84 },
+  chipsScroll: { marginTop: 8, marginRight: -84 },
   chipsRow: { flexDirection: "row", gap: 6, paddingRight: 90 },
   chip: {
     backgroundColor: "rgba(255,255,255,0.16)",
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    borderRadius: 9,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderWidth: 1,
     borderColor: "#000000",
   },
-  chipText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#FFFFFF" },
+  chipText: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#FFFFFF" },
 });
