@@ -1525,7 +1525,7 @@ function PasswordField({ label, value, onChange, returnKeyType }: {
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           style={step.passwordToggle}
         >
-          <Feather name={show ? "eye-off" : "eye"} size={18} color="rgba(255,255,255,0.7)" />
+          <Feather name={show ? "eye-off" : "eye"} size={18} color="rgba(0,0,0,0.55)" />
         </TouchableOpacity>
       </View>
       {value.length > 0 && (
