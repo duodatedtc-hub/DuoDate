@@ -37,7 +37,7 @@ export function KeyboardAwareScrollViewCompat({
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
       keyboardVerticalOffset={keyboardVerticalOffset}
     >
       <ScrollView

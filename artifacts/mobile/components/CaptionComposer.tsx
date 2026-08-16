@@ -115,7 +115,7 @@ export default function CaptionComposer({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
       <KeyboardAvoidingView
         style={styles.fill}
-        behavior={Platform.OS === "ios" ? "padding" : "padding"}
+        behavior="padding"
       >
         <Pressable style={styles.backdrop} onPress={onCancel} />
         <View style={styles.sheet}>

@@ -3,6 +3,7 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React, { useMemo, useState } from "react";
 import {
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -248,11 +249,12 @@ export default function PassportScreen() {
 
       {/* Detail modal */}
       <Modal visible={!!detail} animationType="slide" transparent onRequestClose={() => setDetail(null)}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
             <View style={styles.sheetHandle} />
             {detail ? (
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                 <View style={styles.detailHead}>
                   <Text style={styles.detailEmoji}>{detail.emoji}</Text>
                   <View style={{ flex: 1 }}>
@@ -380,6 +382,7 @@ export default function PassportScreen() {
             ) : null}
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Share memory into chats / Account Chat / other apps */}

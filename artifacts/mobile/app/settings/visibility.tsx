@@ -4,6 +4,7 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
   Switch,
@@ -145,7 +146,8 @@ export default function VisibilityScreen() {
   return (
     <View style={s.container}>
       <PageHeader title="Visibility" subtitle="Control how and where you show up" />
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* ── Matching ── */}
         <Text style={s.sectionTitle}>Matching</Text>
         <Text style={s.intro}>
@@ -470,6 +472,7 @@ export default function VisibilityScreen() {
           )}
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 

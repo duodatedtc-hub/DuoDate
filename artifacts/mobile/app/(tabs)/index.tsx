@@ -1207,7 +1207,7 @@ export default function FeedScreen() {
       >
         <KeyboardAvoidingView
           style={ss.modalBackdrop}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          behavior="padding"
         >
           <Animated.View
             style={[

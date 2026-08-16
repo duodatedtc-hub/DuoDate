@@ -3,6 +3,7 @@ import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -189,6 +190,7 @@ export default function CommunityScreen() {
     <View style={styles.container}>
       <PageHeader title="Ask the Community" subtitle="Advice from real duos & businesses" />
 
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={0}>
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
         showsVerticalScrollIndicator={false}
@@ -263,6 +265,7 @@ export default function CommunityScreen() {
           list.map(renderCard)
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* FAB */}
       <TouchableOpacity
@@ -276,6 +279,7 @@ export default function CommunityScreen() {
 
       {/* Ask modal */}
       <Modal visible={askOpen} animationType="slide" transparent onRequestClose={() => setAskOpen(false)}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
             <View style={styles.sheetHandle} />
@@ -329,6 +333,7 @@ export default function CommunityScreen() {
             </View>
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

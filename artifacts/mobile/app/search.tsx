@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
   FlatList,
+  KeyboardAvoidingView,
   StyleSheet,
   Text,
   TextInput,
@@ -275,6 +276,7 @@ export default function SearchScreen() {
 
   return (
     <View style={[s.container, { paddingTop: insets.top + 8 }]}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={0}>
       {/* ── Search bar ── */}
       <View style={s.topRow}>
         <TouchableOpacity
@@ -504,6 +506,7 @@ export default function SearchScreen() {
           }}
         />
       )}
+      </KeyboardAvoidingView>
     </View>
   );
 }

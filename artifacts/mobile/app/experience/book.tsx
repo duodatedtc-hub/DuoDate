@@ -265,7 +265,7 @@ export default function BookScreen() {
   return (
     <KeyboardAvoidingView
       style={[ss.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
     >
       {/* Header */}
       <View style={[ss.header, { paddingTop: (Platform.OS === "ios" ? insets.top : 16) + 6, borderBottomColor: "#000000"}]}>

@@ -292,7 +292,7 @@ function AuthShell({
   return (
     <View style={[ss.container, { paddingTop: insets.top }]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         style={ss.flex}
       >
         <ScrollView

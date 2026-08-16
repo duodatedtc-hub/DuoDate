@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import React, { useMemo, useState } from "react";
 import {
   Alert,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -434,11 +435,12 @@ export default function BucketListScreen() {
 
       {/* Add / Edit modal */}
       <Modal visible={formOpen} animationType="slide" transparent onRequestClose={() => setFormOpen(false)}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>{editing ? "Edit goal" : "New bucket list goal"}</Text>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <Text style={styles.inputLabel}>Title</Text>
               <TextInput
                 style={styles.input}
@@ -517,6 +519,7 @@ export default function BucketListScreen() {
             </View>
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Complete modal */}
@@ -526,6 +529,7 @@ export default function BucketListScreen() {
         transparent
         onRequestClose={() => setCompleteItem(null)}
       >
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
             <View style={styles.sheetHandle} />
@@ -533,7 +537,7 @@ export default function BucketListScreen() {
             <Text style={styles.sheetSub} numberOfLines={2}>
               {completeItem?.title}
             </Text>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <Text style={styles.inputLabel}>Add photos or video (optional)</Text>
               <View style={styles.mediaBtnRow}>
                 <TouchableOpacity style={styles.mediaBtn} onPress={() => addCompleteMedia(true)} activeOpacity={0.8}>
@@ -594,6 +598,7 @@ export default function BucketListScreen() {
             </View>
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

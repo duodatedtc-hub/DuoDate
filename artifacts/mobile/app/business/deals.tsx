@@ -167,7 +167,7 @@ export default function DealsScreen() {
       </ScrollView>
 
       <Modal visible={composeOpen} transparent animationType="slide" onRequestClose={() => setComposeOpen(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.modalOverlay}>
+        <KeyboardAvoidingView behavior="padding" style={s.modalOverlay}>
           <TouchableOpacity style={s.modalBackdrop} activeOpacity={1} onPress={() => setComposeOpen(false)} />
           <View style={[s.sheet, { backgroundColor: c.card, borderColor: activeColors().border}]}>
             <View style={s.handle} />

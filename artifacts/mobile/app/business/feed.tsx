@@ -1108,7 +1108,7 @@ export default function BusinessFeedScreen() {
       </Modal>
 
       <Modal visible={commentPostId !== null} transparent animationType="slide" onRequestClose={() => setCommentPostId(null)}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.commentOverlay}>
+        <KeyboardAvoidingView behavior="padding" style={s.commentOverlay}>
           <TouchableOpacity style={s.commentBackdrop} activeOpacity={1} onPress={() => setCommentPostId(null)} />
           <View style={[s.commentSheet, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}>
             <View style={s.commentHandle} />

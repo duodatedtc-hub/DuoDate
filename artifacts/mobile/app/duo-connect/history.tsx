@@ -2,6 +2,7 @@ import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {
+  KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
   Text,
@@ -102,6 +103,7 @@ export default function DuoConnectHistoryScreen() {
   return (
     <View style={styles.container}>
       <PageHeader title="History" subtitle="Your shared answers" />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={0}>
       <View style={styles.controls}>
         <View style={styles.searchBox}>
           <Feather name="search" size={16} color="rgba(0,0,0,0.5)" />
@@ -125,6 +127,7 @@ export default function DuoConnectHistoryScreen() {
       <ScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {filtered.length === 0 ? (
           <View style={styles.empty}>
@@ -162,6 +165,7 @@ export default function DuoConnectHistoryScreen() {
           })
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }

@@ -211,7 +211,7 @@ export default function UpgradeToGroupScreen() {
       <PageHeader title="Upgrade to Group" subtitle="Add members and grow your duo" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
         <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Text style={s.intro}>

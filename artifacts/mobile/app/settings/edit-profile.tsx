@@ -338,7 +338,7 @@ export default function EditProfileScreen() {
       <PageHeader title="Edit Profile" subtitle="Update your details" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
         <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* Account name */}

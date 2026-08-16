@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { FlatList, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MessageRow from "@/components/MessageRow";
 import NotificationPrompt from "@/components/NotificationPrompt";
@@ -56,7 +56,11 @@ export default function MessagesScreen() {
   const topPad = Platform.OS === "web" ? 18 : insets.top + 4;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      behavior="padding"
+      keyboardVerticalOffset={0}
+    >
       <View style={[styles.header, { paddingTop: topPad }]}>
         <Text style={[styles.title, { color: colors.foreground }]}>Messages</Text>
         <View style={styles.headerRight}>
@@ -126,7 +130,7 @@ export default function MessagesScreen() {
         onAllow={notif.requestPermission}
         onDismiss={notif.dismiss}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

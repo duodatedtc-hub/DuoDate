@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
   Alert,
+  KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
   Text,
@@ -367,13 +368,19 @@ export default function CreatorScreen() {
   return (
     <View style={s.container}>
       <PageHeader title="Creator Verification" subtitle="Get your free Creator Badge" />
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-        {status === "none"
-          ? renderForm("apply")
-          : editing
-            ? renderForm("edit")
-            : renderStatus()}
-      </ScrollView>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          contentContainerStyle={s.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {status === "none"
+            ? renderForm("apply")
+            : editing
+              ? renderForm("edit")
+              : renderStatus()}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
