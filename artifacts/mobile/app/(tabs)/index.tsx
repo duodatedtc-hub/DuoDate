@@ -997,7 +997,11 @@ export default function FeedScreen() {
         onViewableItemsChanged={onViewableItemsChanged}
         renderItem={({ item }) =>
           item.kind === "sponsored" ? (
-            <SponsoredCard ad={item.ad} />
+            // Extra wrapper keeps consistent 16px gaps around sponsored cards
+            // without touching SponsoredCard's shared style (used elsewhere).
+            <View style={{ marginTop: -14, marginBottom: 16 }}>
+              <SponsoredCard ad={item.ad} />
+            </View>
           ) : item.kind === "community" ? (
             <CommunityFeedCard
               badge="Ask the Community"
@@ -2475,7 +2479,7 @@ const ss = themed((c) => StyleSheet.create({
 
   // Ask the Community feed cards
   cfCard: {
-    marginHorizontal: 16, marginTop: 14, padding: 14,
+    marginHorizontal: 16, marginBottom: 16, padding: 14,
     borderRadius: 14, borderWidth: 1, borderColor: c.border,
     backgroundColor: c.card,
   },
