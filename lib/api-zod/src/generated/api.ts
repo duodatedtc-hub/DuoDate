@@ -223,6 +223,15 @@ export const CheckUniquenessResponse = zod.object({
 });
 
 /**
+ * @summary Server-verified Premium status for the signed-in account
+ */
+export const GetPremiumStatusResponse = zod.object({
+  premium: zod.boolean(),
+  source: zod.enum(["revenuecat", "founder"]).nullish(),
+  founderPremiumUntil: zod.string().nullish(),
+});
+
+/**
  * @summary Founder programme counter and the caller's claim state
  */
 export const GetFounderStatusResponse = zod.object({

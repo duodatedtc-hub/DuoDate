@@ -45,7 +45,6 @@ export default function BusinessHubScreen() {
     businessMatches,
     businessPosts,
     businessCommunityQuestions,
-    upgradeToPremium,
     isVerifiedBusiness,
   } = useApp();
 
@@ -54,8 +53,10 @@ export default function BusinessHubScreen() {
   const showVerifyCta = isBusiness && !isVerifiedBusiness;
 
   function handleUpgrade() {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    upgradeToPremium();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // Premium is server-verified now — route to the real paywall instead of
+    // flipping a local flag.
+    router.push("/premium");
   }
 
   const pending = Object.values(businessConnections).filter((v) => v === "pending").length;

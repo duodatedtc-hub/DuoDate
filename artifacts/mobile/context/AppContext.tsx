@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   checkUniqueness,
   claimFounder,
@@ -19,6 +19,7 @@ import {
   deleteStory as deleteStoryApi,
   getFeed,
   getFounderStatus,
+  getPremiumStatus,
   getConversations,
   getChatMessages,
   sendChatMessage,
@@ -86,6 +87,7 @@ import {
 import { hashPassword, passwordFingerprint, verifyPassword, type StoredCredential } from "@/utils/auth";
 import type { ShareContentType } from "@/utils/externalShare";
 import { useAuth } from "@/context/AuthContext";
+import { identifyRevenueCatUser } from "@/lib/revenuecat";
 import type { BusinessLink } from "@/constants/businessLinks";
 import { MOCK_BOOKINGS, type Booking } from "@/data/bookingData";
 import {
@@ -823,6 +825,8 @@ interface AppContextType {
   promptUpgrade: (opts?: { title?: string; message?: string }) => void;
   dismissUpgrade: () => void;
   upgradeToPremium: () => void;
+  /** Re-check server-verified Premium (call after a RevenueCat purchase). */
+  refreshPremiumStatus: () => Promise<void>;
   isBusiness: boolean;
   isVerifiedBusiness: boolean;
   verifyBusiness: () => void;
@@ -1677,10 +1681,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [weekendFreeSent, setWeekendFreeSent] = useState<Record<string, WeekendFreeSent>>({});
   const [recommendations, setRecommendations] = useState<Recommendation[]>(SEED_RECOMMENDATIONS);
 
-  // Manually-purchased Premium (never expires). The Founder Programme instead
-  // grants a time-boxed Premium window via `premiumUntil`.
+  // Dev/demo preview override (local only, never grants server-side access).
   const [premiumManual, setPremiumManual] = useState(false);
+  // Founder Programme complimentary window (local mirror of the server claim).
   const [premiumUntil, setPremiumUntil] = useState<string | null>(null);
+  // Server-verified Premium (RevenueCat entitlement or Founder claim), the
+  // authoritative source under real auth. null = not yet hydrated.
+  const [serverPremium, setServerPremium] = useState<boolean | null>(null);
 
   // Founder Badge Programme state.
   const [founderCount, setFounderCount] = useState(FOUNDER_SEED);
@@ -1689,10 +1696,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [pendingFounder, setPendingFounder] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
 
-  // Effective Premium = a manual purchase OR an unexpired Founder window. The
-  // account automatically reverts to Free once the Founder window lapses.
+  // Effective Premium. Under real auth ONLY the server-verified entitlement
+  // (RevenueCat subscription or Founder claim, checked by the API) counts —
+  // the app fails closed (free) until /premium/status confirms, and neither
+  // the preview toggle nor any locally-persisted flag can grant it. The local
+  // sources only apply to demo sessions without a server account.
+  const localFounderWindow =
+    !!premiumUntil && Date.now() < new Date(premiumUntil).getTime();
   const isPremium =
-    premiumManual || (!!premiumUntil && Date.now() < new Date(premiumUntil).getTime());
+    serverAuth && isSignedIn
+      ? serverPremium === true
+      : premiumManual || localFounderWindow;
 
   const founderClosed = founderCount >= FOUNDER_CAP;
   const founderRemaining = Math.max(0, FOUNDER_CAP - founderCount);
@@ -1972,6 +1986,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const premiumUntilStr = await AsyncStorage.getItem(STORAGE_KEYS.PREMIUM_UNTIL);
       if (premiumUntilStr) setPremiumUntil(JSON.parse(premiumUntilStr));
 
+
       const founderStr = await AsyncStorage.getItem(STORAGE_KEYS.FOUNDER);
       if (founderStr) {
         const f = JSON.parse(founderStr) as FounderState;
@@ -2032,6 +2047,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const me = await getMe();
       myAccountIdRef.current = me.accountId;
+      // Tie the RevenueCat customer to this server account so purchases made
+      // on the device are verifiable server-side (app_user_id = accountId).
+      identifyRevenueCatUser(me.accountId);
       if (me.hasProfile && me.profile) {
         const mp = apiToMyProfile(me.profile);
         setProfile((prev) => {
@@ -2560,11 +2578,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setUpgradePrompt(null);
   }
 
-  // Mock premium upgrade — flips the (otherwise default-false) premium flag and
-  // persists it so the Business Hub and other premium surfaces unlock.
+  // Called after a successful RevenueCat purchase (see app/premium.tsx). The
+  // server re-verifies the entitlement, so this is a refresh — not a grant.
+  // Without real auth (local demo sessions) it falls back to the local flag.
   function upgradeToPremium() {
-    setPremiumManual(true);
-    AsyncStorage.setItem(STORAGE_KEYS.PREMIUM, JSON.stringify(true));
+    if (serverAuth && isSignedIn) {
+      refreshPremiumStatus();
+    } else {
+      setPremiumManual(true);
+      AsyncStorage.setItem(STORAGE_KEYS.PREMIUM, JSON.stringify(true));
+    }
     setUpgradePrompt(null);
   }
 
@@ -5037,6 +5060,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [serverAuth, isSignedIn]);
 
+  // Server-verified Premium hydration. The server checks the account's real
+  // RevenueCat entitlement and Founder claim — the app never decides Premium
+  // locally under real auth, so paid features can't be unlocked by flipping a
+  // device flag.
+  const refreshPremiumStatus = useCallback(async () => {
+    if (!serverAuth || !isSignedIn) return;
+    try {
+      const status = await getPremiumStatus();
+      setServerPremium(status.premium);
+      if (status.founderPremiumUntil) {
+        setPremiumUntil(status.founderPremiumUntil);
+        AsyncStorage.setItem(
+          STORAGE_KEYS.PREMIUM_UNTIL,
+          JSON.stringify(status.founderPremiumUntil),
+        );
+      }
+    } catch (_) {
+      // Offline — keep the cached last-known value.
+    }
+  }, [serverAuth, isSignedIn]);
+
+  useEffect(() => {
+    refreshPremiumStatus();
+  }, [refreshPremiumStatus]);
+
+  // Fail closed across account transitions: signing out (or switching
+  // accounts) drops any previously-verified Premium until re-verified.
+  useEffect(() => {
+    if (!isSignedIn) setServerPremium(null);
+  }, [isSignedIn]);
+
   useEffect(() => {
     if (isLoading || !profile) return;
     if (isFounder) return; // already claimed — one founder award per account
@@ -5208,6 +5262,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         upgradePrompt,
         promptUpgrade,
         upgradeToPremium,
+        refreshPremiumStatus,
         isBusiness,
         isVerifiedBusiness,
         verifyBusiness,

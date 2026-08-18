@@ -39,6 +39,8 @@ export * from "./postList";
 export * from "./postMediaItem";
 export * from "./postMediaItemKind";
 export * from "./postMention";
+export * from "./premiumStatus";
+export * from "./premiumStatusSource";
 export * from "./profile";
 export * from "./profileBusiness";
 export * from "./profileInput";

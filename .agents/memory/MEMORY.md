@@ -73,4 +73,5 @@
 - [Social content backend](social-content-backend.md) — srv:-prefixed server posts/stories, best-effort sync, isMockId gate, both-direction block filtering, server copyright scan
 - [Real chat & activity feed](real-chat-activity.md) — polling DMs: drop temp msg if server copy already polled in; recordActivity only on actual DB change; server premium = founder claim
 - [Media auto-fit system](media-auto-fit.md) — all uploads capture width/height; surfaces derive boxes from utils/mediaFit; enumerated {uri,kind} copies strip dims; editor exports must refresh dims
+- [Server-verified Premium](server-verified-premium.md) — Premium = RevenueCat entitlement OR founder claim, verified server-side (fail closed); app hydrates from /premium/status; prices always from offerings
 - [Premium differentiation](premium-differentiation.md) — real vs vaporware premium gates (now incl. who-viewed/vibes-cap/boost/circle-cap); new Usage counters MUST backfill on hydrate or caps NaN

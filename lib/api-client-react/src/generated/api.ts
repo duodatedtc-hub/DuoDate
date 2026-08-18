@@ -39,6 +39,7 @@ import type {
   PostFeed,
   PostInput,
   PostList,
+  PremiumStatus,
   Profile,
   ProfileInput,
   ReactionCounts,
@@ -457,6 +458,81 @@ export const useCheckUniqueness = <
 > => {
   return useMutation(getCheckUniquenessMutationOptions(options));
 };
+
+/**
+ * @summary Server-verified Premium status for the signed-in account
+ */
+export const getGetPremiumStatusUrl = () => {
+  return `/api/premium/status`;
+};
+
+export const getPremiumStatus = async (
+  options?: RequestInit,
+): Promise<PremiumStatus> => {
+  return customFetch<PremiumStatus>(getGetPremiumStatusUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPremiumStatusQueryKey = () => {
+  return [`/api/premium/status`] as const;
+};
+
+export const getGetPremiumStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPremiumStatus>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPremiumStatus>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPremiumStatusQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPremiumStatus>>
+  > = ({ signal }) => getPremiumStatus({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPremiumStatus>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPremiumStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPremiumStatus>>
+>;
+export type GetPremiumStatusQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Server-verified Premium status for the signed-in account
+ */
+
+export function useGetPremiumStatus<
+  TData = Awaited<ReturnType<typeof getPremiumStatus>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPremiumStatus>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPremiumStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Founder programme counter and the caller's claim state

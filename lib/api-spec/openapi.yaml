@@ -109,6 +109,21 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /premium/status:
+    get:
+      operationId: getPremiumStatus
+      tags: [account]
+      summary: Server-verified Premium status for the signed-in account
+      responses:
+        "200":
+          description: Premium status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PremiumStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /founder/status:
     get:
       operationId: getFounderStatus
@@ -893,6 +908,21 @@ components:
       required:
         - accountNameTaken
         - takenEmails
+
+    PremiumStatus:
+      type: object
+      properties:
+        premium:
+          type: boolean
+        source:
+          type: string
+          enum: [revenuecat, founder]
+          nullable: true
+        founderPremiumUntil:
+          type: string
+          nullable: true
+      required:
+        - premium
 
     FounderStatus:
       type: object

@@ -17,6 +17,7 @@ import {
 } from "react-native";
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
 
 
 interface SettingRow {
@@ -46,6 +47,7 @@ const SETTINGS_ROWS: SettingRow[] = [
 export default function SettingsScreen() {
   const router = useRouter();
   const { profile, updateProfile, isPremium, previewPremium, premiumUntil, setPreviewPremium } = useApp();
+  const { serverAuth, isSignedIn } = useAuth();
 
   const founderPremiumActive =
     !previewPremium && !!premiumUntil && Date.now() < new Date(premiumUntil).getTime();
@@ -180,7 +182,11 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         )}
 
-        {/* ─────────── PREVIEW PREMIUM (demo/dev toggle) ─────────── */}
+        {/* ─────────── PREVIEW PREMIUM (demo/dev toggle) ───────────
+            Only rendered for local demo sessions: under real server auth the
+            override has no effect (Premium is server-verified), so hiding it
+            avoids a confusing do-nothing switch — and any tampering bypass. */}
+        {!(serverAuth && isSignedIn) && (<>
         <View style={s.previewCard}>
           <View style={[s.verifyBizIcon, { backgroundColor: "#4C29B3" }]}>
             <Feather name="star" size={15} color="#fff" />
@@ -204,6 +210,7 @@ export default function SettingsScreen() {
             ? "Founder Premium is active, so premium stays unlocked even with this off. Flip on to force the preview override."
             : "Demo tool — flip on to see the app as a Premium member, off to see the free experience."}
         </Text>
+        </>)}
       </ScrollView>
 
       {/* Business verification — collects the company name & registration number */}

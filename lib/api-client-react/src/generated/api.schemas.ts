@@ -61,6 +61,21 @@ export interface UniquenessResult {
   takenEmails: string[];
 }
 
+export type PremiumStatusSource =
+  | (typeof PremiumStatusSource)[keyof typeof PremiumStatusSource]
+  | null;
+
+export const PremiumStatusSource = {
+  revenuecat: "revenuecat",
+  founder: "founder",
+} as const;
+
+export interface PremiumStatus {
+  premium: boolean;
+  source?: PremiumStatusSource;
+  founderPremiumUntil?: string | null;
+}
+
 export interface FounderStatus {
   count: number;
   cap: number;

@@ -25,6 +25,7 @@ import { AppProvider, useApp } from "@/context/AppContext";
 import { ShareProvider } from "@/context/ShareContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
+import { initializeRevenueCat, SubscriptionProvider } from "@/lib/revenuecat";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -168,6 +169,15 @@ function KeyedNav() {
   return <RootLayoutNav key={scheme} />;
 }
 
+// Configure the RevenueCat SDK once at module load, before anything renders.
+// Failures (e.g. missing keys in an unconfigured environment) are non-fatal:
+// the app still runs, purchases just won't be available.
+try {
+  initializeRevenueCat();
+} catch (err) {
+  console.warn("[RevenueCat] initialization failed", err);
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -197,13 +207,15 @@ export default function RootLayout() {
         <ThemeProvider>
           <AuthProvider>
             <QueryClientProvider client={queryClient}>
-              <AppProvider>
+              <SubscriptionProvider>
+                <AppProvider>
                 <ShareProvider>
                   <GestureHandlerRootView style={{ flex: 1 }}>
                     <KeyedNav />
                   </GestureHandlerRootView>
                 </ShareProvider>
-              </AppProvider>
+                </AppProvider>
+              </SubscriptionProvider>
             </QueryClientProvider>
           </AuthProvider>
         </ThemeProvider>

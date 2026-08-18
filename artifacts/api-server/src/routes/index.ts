@@ -7,6 +7,7 @@ import storageRouter from "./storage";
 import contentRouter from "./content";
 import safetyRouter from "./safety";
 import chatRouter from "./chat";
+import premiumRouter from "./premium";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(storageRouter);
 router.use(contentRouter);
 router.use(safetyRouter);
 router.use(chatRouter);
+router.use(premiumRouter);
 
 export default router;

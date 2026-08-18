@@ -4,15 +4,19 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
+  ActivityIndicator,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import type { PurchasesPackage } from "react-native-purchases";
 import PageHeader from "@/components/PageHeader";
 import { notify } from "@/utils/dialog";
 import { useApp } from "@/context/AppContext";
+import { useSubscription } from "@/lib/revenuecat";
 
 // `swipe: true` marks features that only pay off while matching is ON (they live
 // in the Discover swipe deck). When a user has matching switched off we push
@@ -51,15 +55,63 @@ const COMPARE = [
   { feature: "Advanced Discover filters", free: false, premium: true, swipe: true },
 ];
 
-const PLANS = [
-  { id: "annual", label: "Annual", price: "£149.99", per: "/year", note: "Best value · £12.50/mo", highlight: true },
-  { id: "monthly", label: "Monthly", price: "£24.99", per: "/month", note: "Cancel anytime", highlight: false },
-];
-
 export default function PremiumScreen() {
-  const [plan, setPlan] = useState("annual");
-  const { matchingEnabled } = useApp();
+  const { matchingEnabled, isPremium, upgradeToPremium } = useApp();
+  const {
+    offerings,
+    purchase,
+    restore,
+    isPurchasing,
+    isRestoring,
+    isLoading: subLoading,
+  } = useSubscription();
   const matchOff = !matchingEnabled;
+
+  // Real plans come from the RevenueCat offering — never hardcode prices.
+  const packages: PurchasesPackage[] = offerings?.current?.availablePackages ?? [];
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected =
+    packages.find((p) => p.identifier === selectedId) ?? packages[0] ?? null;
+  const [confirmVisible, setConfirmVisible] = useState(false);
+
+  function planLabel(pkg: PurchasesPackage): { label: string; per: string; note: string } {
+    switch (pkg.packageType) {
+      case "ANNUAL":
+        return { label: "Annual", per: "/year", note: "Best value" };
+      case "MONTHLY":
+        return { label: "Monthly", per: "/month", note: "Cancel anytime" };
+      case "WEEKLY":
+        return { label: "Weekly", per: "/week", note: "Cancel anytime" };
+      default:
+        return { label: pkg.product.title || pkg.identifier, per: "", note: "Cancel anytime" };
+    }
+  }
+
+  async function completePurchase() {
+    if (!selected) return;
+    setConfirmVisible(false);
+    try {
+      await purchase(selected);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      // Server re-verifies the entitlement; this refreshes the app's flag.
+      upgradeToPremium();
+      notify("Welcome to Premium!", "Your subscription is active — everything is unlocked.");
+    } catch (err: any) {
+      if (!err?.userCancelled) {
+        notify("Purchase failed", "Something went wrong — you haven't been charged. Please try again.");
+      }
+    }
+  }
+
+  async function handleRestore() {
+    try {
+      await restore();
+      upgradeToPremium();
+      notify("Purchases restored", "If you had an active subscription, Premium is now unlocked.");
+    } catch {
+      notify("Restore failed", "We couldn't restore your purchases. Please try again.");
+    }
+  }
 
   // When matching is off, lead with the perks that still work and push the
   // swipe-only ones to the bottom (stable order within each group).
@@ -69,14 +121,6 @@ export default function PremiumScreen() {
   const compare = matchOff
     ? [...COMPARE.filter((r) => !r.swipe), ...COMPARE.filter((r) => r.swipe)]
     : COMPARE;
-
-  function handleJoin() {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    notify(
-      "You're on the list!",
-      "DuoDate Premium is launching soon. We'll let you know the moment it's ready — you'll be first in line.",
-    );
-  }
 
   return (
     <View style={s.container}>
@@ -171,42 +215,97 @@ export default function PremiumScreen() {
 
         {/* Plans */}
         <Text style={s.plansLabel}>Choose your plan</Text>
-        <View style={s.plans}>
-          {PLANS.map((p) => {
-            const sel = plan === p.id;
-            return (
-              <TouchableOpacity
-                key={p.id}
-                style={[s.plan, { borderColor: activeColors().border, backgroundColor: sel ? "rgba(76,41,179,0.04)" : "#FFFFFF" }]}
-                onPress={() => { Haptics.selectionAsync(); setPlan(p.id); }}
-                activeOpacity={0.85}
-              >
-                {p.highlight && (
-                  <View style={s.planTag}><Text style={s.planTagText}>POPULAR</Text></View>
-                )}
-                <View style={{ flex: 1 }}>
-                  <Text style={s.planLabel}>{p.label}</Text>
-                  <Text style={s.planNote}>{p.note}</Text>
-                </View>
-                <View style={{ alignItems: "flex-end" }}>
-                  <Text style={s.planPrice}>{p.price}</Text>
-                  <Text style={s.planPer}>{p.per}</Text>
-                </View>
-                <View style={[s.radio, sel && { borderColor: activeColors().border}]}>
-                  {sel && <View style={s.radioDot} />}
-                </View>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        <TouchableOpacity style={s.cta} onPress={handleJoin} activeOpacity={0.9}>
-          <View style={s.ctaBtn}>
-            <Text style={s.ctaText}>Join the Waitlist</Text>
+        {isPremium ? (
+          <View style={s.activeCard}>
+            <Feather name="check-circle" size={18} color="#248B3E" />
+            <Text style={s.activeText}>You're a Premium member — everything above is unlocked.</Text>
           </View>
-        </TouchableOpacity>
-        <Text style={s.note}>Premium is launching soon · No charge today · Cancel anytime</Text>
+        ) : subLoading ? (
+          <ActivityIndicator color="#4C29B3" style={{ marginTop: 8 }} />
+        ) : packages.length === 0 ? (
+          <Text style={s.note}>Plans aren't available right now. Please try again later.</Text>
+        ) : (
+          <>
+            <View style={s.plans}>
+              {packages.map((pkg) => {
+                const sel = selected?.identifier === pkg.identifier;
+                const meta = planLabel(pkg);
+                return (
+                  <TouchableOpacity
+                    key={pkg.identifier}
+                    style={[s.plan, { borderColor: activeColors().border, backgroundColor: sel ? "rgba(76,41,179,0.04)" : "#FFFFFF" }]}
+                    onPress={() => { Haptics.selectionAsync(); setSelectedId(pkg.identifier); }}
+                    activeOpacity={0.85}
+                  >
+                    {pkg.packageType === "ANNUAL" && (
+                      <View style={s.planTag}><Text style={s.planTagText}>POPULAR</Text></View>
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.planLabel}>{meta.label}</Text>
+                      <Text style={s.planNote}>{meta.note}</Text>
+                    </View>
+                    <View style={{ alignItems: "flex-end" }}>
+                      <Text style={s.planPrice}>{pkg.product.priceString}</Text>
+                      <Text style={s.planPer}>{meta.per}</Text>
+                    </View>
+                    <View style={[s.radio, sel && { borderColor: activeColors().border}]}>
+                      {sel && <View style={s.radioDot} />}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <TouchableOpacity
+              style={s.cta}
+              onPress={() => {
+                if (!selected || isPurchasing) return;
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                setConfirmVisible(true);
+              }}
+              activeOpacity={0.9}
+              disabled={!selected || isPurchasing}
+            >
+              <View style={s.ctaBtn}>
+                {isPurchasing ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={s.ctaText}>
+                    {selected ? `Subscribe · ${selected.product.priceString}` : "Subscribe"}
+                  </Text>
+                )}
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleRestore} disabled={isRestoring} activeOpacity={0.7}>
+              <Text style={s.restore}>{isRestoring ? "Restoring…" : "Restore purchases"}</Text>
+            </TouchableOpacity>
+            <Text style={s.note}>Billed through your app store · Cancel anytime</Text>
+          </>
+        )}
       </ScrollView>
+
+      {/* Purchase confirmation — required so test-store purchases are never
+          triggered silently; also a sane double-check on real stores. */}
+      <Modal visible={confirmVisible} transparent animationType="fade" onRequestClose={() => setConfirmVisible(false)}>
+        <View style={s.modalBackdrop}>
+          <View style={s.modalCard}>
+            <Text style={s.modalTitle}>Confirm subscription</Text>
+            <Text style={s.modalBody}>
+              {selected
+                ? `Subscribe to DuoDate Premium (${planLabel(selected).label}) for ${selected.product.priceString}${planLabel(selected).per}?`
+                : ""}
+            </Text>
+            <View style={s.modalRow}>
+              <TouchableOpacity style={s.modalCancel} onPress={() => setConfirmVisible(false)} activeOpacity={0.8}>
+                <Text style={s.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={s.modalConfirm} onPress={completePurchase} activeOpacity={0.8}>
+                <Text style={s.modalConfirmText}>Subscribe</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -253,4 +352,16 @@ const s = themed((c) => StyleSheet.create({
   ctaBtn: { alignItems: "center", paddingVertical: 14, backgroundColor: c.primary, borderRadius: 14 },
   ctaText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
   note: { textAlign: "center", fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground },
+  restore: { textAlign: "center", fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.primary, paddingVertical: 4 },
+  activeCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "rgba(36,139,62,0.08)", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: c.border },
+  activeText: { flex: 1, fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text, lineHeight: 20 },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center", padding: 28 },
+  modalCard: { width: "100%", backgroundColor: "#FFFFFF", borderRadius: 20, padding: 22, gap: 10 },
+  modalTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: c.text },
+  modalBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 20 },
+  modalRow: { flexDirection: "row", gap: 10, marginTop: 8 },
+  modalCancel: { flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: c.border },
+  modalCancelText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
+  modalConfirm: { flex: 1, alignItems: "center", paddingVertical: 12, borderRadius: 12, backgroundColor: c.primary },
+  modalConfirmText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
 }));
