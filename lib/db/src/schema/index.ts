@@ -222,6 +222,9 @@ export const stories = pgTable("stories", {
     .references(() => accounts.id, { onDelete: "cascade" }),
   mediaUrl: text("media_url"),
   mediaKind: text("media_kind"),
+  // Intrinsic media dimensions so every device can derive the right fit box.
+  mediaWidth: integer("media_width"),
+  mediaHeight: integer("media_height"),
   card: jsonb("card"),
   caption: text("caption"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

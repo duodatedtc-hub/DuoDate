@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Dimensions,
   Modal,
   StyleSheet,
   Text,
@@ -14,6 +15,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
 import type { StorySegment } from "@/context/AppContext";
 import { confirmDialog } from "@/utils/dialog";
+import { fullscreenFit } from "@/utils/mediaFit";
+
+const { width: SW, height: SH } = Dimensions.get("window");
+const SCREEN_RATIO = SW / SH;
 
 interface MyStoryViewerProps {
   segments: StorySegment[];
@@ -162,7 +167,7 @@ export default function MyStoryViewer({ segments, authorName, visible, onClose, 
               uri={current.media.uri}
               kind={current.media.kind}
               style={styles.media}
-              contentFit="contain"
+              contentFit={fullscreenFit(current.media, SCREEN_RATIO)}
               autoPlay
               loop={false}
               paused={paused}

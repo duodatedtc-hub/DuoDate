@@ -1487,6 +1487,10 @@ components:
         mediaKind:
           type: string
           enum: [image, video]
+        mediaWidth:
+          type: number
+        mediaHeight:
+          type: number
         card:
           $ref: "#/components/schemas/StoryCard"
         caption:
@@ -1511,6 +1515,12 @@ components:
           nullable: true
         mediaKind:
           type: string
+          nullable: true
+        mediaWidth:
+          type: number
+          nullable: true
+        mediaHeight:
+          type: number
           nullable: true
         card:
           oneOf:

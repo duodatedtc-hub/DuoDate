@@ -18,3 +18,5 @@ Rule: every upload captures intrinsic `width`/`height` (utils/media.ts `toPicked
 - CaptionComposer live preview mirrors feed box; when height-capped on small screens it switches to contain (no fake crop).
 - Profile gallery `photos` is now `GalleryPhoto[]` ({uri,kind,width,height}) with `normalizeGalleryPhoto` upgrading legacy string entries on hydration; `addPhoto` takes a media object, captions/trims remain keyed by uri. Consumers must use `p.uri`/`p.kind`, never treat entries as strings.
 - Known gap: server stories don't persist dims.
+
+Rule: any NEW media-bearing server entity (posts, stories, future types) must carry intrinsic width/height through spec+DB+client mappers from day one, and full-screen viewers must share one fit rule (portrait covers, square/landscape contains) instead of per-screen constants.

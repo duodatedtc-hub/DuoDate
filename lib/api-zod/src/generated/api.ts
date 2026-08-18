@@ -708,6 +708,8 @@ export const GetStoriesResponse = zod.object({
       authorPhoto: zod.string().nullish(),
       mediaUrl: zod.string().nullish(),
       mediaKind: zod.string().nullish(),
+      mediaWidth: zod.number().nullish(),
+      mediaHeight: zod.number().nullish(),
       card: zod
         .object({
           quote: zod.string(),
@@ -731,6 +733,8 @@ export const createStoryBodyCaptionMax = 500;
 export const CreateStoryBody = zod.object({
   mediaUrl: zod.string().optional(),
   mediaKind: zod.enum(["image", "video"]).optional(),
+  mediaWidth: zod.number().optional(),
+  mediaHeight: zod.number().optional(),
   card: zod
     .object({
       quote: zod.string(),
@@ -749,6 +753,8 @@ export const CreateStoryResponse = zod.object({
   authorPhoto: zod.string().nullish(),
   mediaUrl: zod.string().nullish(),
   mediaKind: zod.string().nullish(),
+  mediaWidth: zod.number().nullish(),
+  mediaHeight: zod.number().nullish(),
   card: zod
     .object({
       quote: zod.string(),

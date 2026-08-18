@@ -20,18 +20,12 @@ import { useApp, type UserPost } from "@/context/AppContext";
 import Badge from "@/components/Badge";
 import { type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage, mediaVideo } from "@/data/imageAssets";
-import { mediaRatio } from "@/utils/mediaFit";
+import { fullscreenFit } from "@/utils/mediaFit";
 
-/**
- * Full-screen fit: portrait media fills the page (cover, like reels); square
- * or landscape media would lose most of its frame if cropped to a portrait
- * screen, so show the whole frame instead (contain on black).
- */
+/** Full-screen fit via the shared rules (portrait covers, wide contains). */
 function viewerFit(media: { width?: number; height?: number }): "cover" | "contain" {
   const { width: sw, height: sh } = Dimensions.get("window");
-  const r = mediaRatio(media);
-  if (r == null) return "cover";
-  return r > (sw / sh) * 1.25 ? "contain" : "cover";
+  return fullscreenFit(media, sw / sh);
 }
 
 export type ViewerItem =

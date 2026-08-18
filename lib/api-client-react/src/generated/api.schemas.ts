@@ -322,6 +322,8 @@ export const StoryInputMediaKind = {
 export interface StoryInput {
   mediaUrl?: string;
   mediaKind?: StoryInputMediaKind;
+  mediaWidth?: number;
+  mediaHeight?: number;
   card?: StoryCard;
   /** @maxLength 500 */
   caption?: string;
@@ -334,6 +336,8 @@ export interface Story {
   authorPhoto?: string | null;
   mediaUrl?: string | null;
   mediaKind?: string | null;
+  mediaWidth?: number | null;
+  mediaHeight?: number | null;
   card?: StoryCard | null;
   caption?: string | null;
   createdAt: string;

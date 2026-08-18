@@ -11,6 +11,8 @@ import type { StoryInputMediaKind } from "./storyInputMediaKind";
 export interface StoryInput {
   mediaUrl?: string;
   mediaKind?: StoryInputMediaKind;
+  mediaWidth?: number;
+  mediaHeight?: number;
   card?: StoryCard;
   /** @maxLength 500 */
   caption?: string;

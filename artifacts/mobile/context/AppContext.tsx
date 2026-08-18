@@ -1304,7 +1304,14 @@ function apiToStorySegment(s: ApiStory): StorySegment {
   return {
     id: `${SERVER_POST_PREFIX}${s.id}`,
     ...(s.mediaUrl
-      ? { media: { uri: s.mediaUrl, kind: s.mediaKind === "video" ? "video" : "image" } }
+      ? {
+          media: {
+            uri: s.mediaUrl,
+            kind: s.mediaKind === "video" ? "video" : "image",
+            ...(s.mediaWidth ? { width: s.mediaWidth } : {}),
+            ...(s.mediaHeight ? { height: s.mediaHeight } : {}),
+          },
+        }
       : {}),
     ...(s.card ? { card: s.card as StoryCard } : {}),
     ...(s.caption ? { caption: s.caption } : {}),
@@ -3705,6 +3712,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const created = await createStory({
           mediaUrl: url,
           mediaKind: media.kind,
+          ...(media.width ? { mediaWidth: media.width } : {}),
+          ...(media.height ? { mediaHeight: media.height } : {}),
           ...(trimmed ? { caption: trimmed } : {}),
         });
         rememberServerId("story", segment.id, created.id);

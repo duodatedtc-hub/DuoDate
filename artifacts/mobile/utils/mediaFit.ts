@@ -53,6 +53,18 @@ export function fitModeFor(m?: MediaDims | null): "cover" | "contain" {
 }
 
 /**
+ * Full-screen viewer fit (post viewers, story viewers): portrait media fills
+ * the page (cover, like reels); square or landscape media would lose most of
+ * its frame if cropped to a portrait screen, so show the whole frame instead
+ * (contain on black). `screenRatio` = screen width / height.
+ */
+export function fullscreenFit(m: MediaDims | undefined, screenRatio: number): "cover" | "contain" {
+  const r = mediaRatio(m);
+  if (r == null) return "cover";
+  return r > screenRatio * 1.25 ? "contain" : "cover";
+}
+
+/**
  * Shared ratio for a multi-item carousel: like Instagram, all pages share one
  * box, derived from the first item (clamped). Unknown dims → 4:5.
  */

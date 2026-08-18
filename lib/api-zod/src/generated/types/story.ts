@@ -14,6 +14,8 @@ export interface Story {
   authorPhoto?: string | null;
   mediaUrl?: string | null;
   mediaKind?: string | null;
+  mediaWidth?: number | null;
+  mediaHeight?: number | null;
   card?: StoryCard | null;
   caption?: string | null;
   createdAt: string;
