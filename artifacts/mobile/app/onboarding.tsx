@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "@/context/AppContext";
 import type { AccountType } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
+import { peekPendingSignupCredentials, clearPendingSignupCredentials } from "@/lib/signupCredentials";
 import { LINK_PLATFORMS, linkMeta, type BusinessLink, type BusinessLinkType } from "@/constants/businessLinks";
 import { ALL_INTERESTS, INTERESTS_PREVIEW_COUNT, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
@@ -179,6 +180,28 @@ export default function OnboardingScreen() {
       prefilledEmail1Ref.current = true;
     }
   }, [userEmail]);
+
+  // Suggest the password created at sign-up for Person/Member 1 — held in
+  // memory only (lib/signupCredentials), never persisted in plain text, and
+  // only when it belongs to THIS signed-in session's email.
+  const signupCreds = peekPendingSignupCredentials();
+  useEffect(() => {
+    const pending = peekPendingSignupCredentials();
+    if (pending && sessionEmail && pending.email === sessionEmail) {
+      setPassword1((cur) => cur || pending.password);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionEmail]);
+
+  // Whether Person 1's email/password were carried over from account creation
+  // (used to show a hint on the relevant steps).
+  const email1FromSignup =
+    !!email1.trim() && email1.trim().toLowerCase() === sessionEmail;
+  const password1FromSignup =
+    !!password1 &&
+    !!signupCreds &&
+    signupCreds.email === sessionEmail &&
+    password1 === signupCreds.password;
 
   // An email/password only counts as "taken" when it belongs to a DIFFERENT
   // account. The account creator may reuse their own sign-up email + password.
@@ -532,6 +555,7 @@ export default function OnboardingScreen() {
             { email: email2.trim(), password: password2 },
           ]
     );
+    clearPendingSignupCredentials();
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.replace("/(tabs)");
   }
@@ -694,6 +718,7 @@ export default function OnboardingScreen() {
               onEmail3={setEmail3}
               onEmail4={setEmail4}
               onEmail5={setEmail5}
+              email1FromSignup={email1FromSignup}
             />
           )}
           {currentKey === "security" && (
@@ -714,6 +739,7 @@ export default function OnboardingScreen() {
               onPassword3={setPassword3}
               onPassword4={setPassword4}
               onPassword5={setPassword5}
+              password1FromSignup={password1FromSignup}
             />
           )}
           {currentKey === "terms" && (
@@ -1440,8 +1466,9 @@ function EmailField({ label, value, onChange, returnKeyType }: {
   );
 }
 
-function StepEmails({ accountType, name1, name2, name3, name4, name5, email1, email2, email3, email4, email5, onEmail1, onEmail2, onEmail3, onEmail4, onEmail5 }: {
+function StepEmails({ accountType, name1, name2, name3, name4, name5, email1, email2, email3, email4, email5, onEmail1, onEmail2, onEmail3, onEmail4, onEmail5, email1FromSignup }: {
   accountType: AccountType;
+  email1FromSignup?: boolean;
   name1: string;
   name2: string;
   name3: string;
@@ -1475,6 +1502,15 @@ function StepEmails({ accountType, name1, name2, name3, name4, name5, email1, em
           Emails are stored securely and never shared with other users. Required for account recovery and future individual login access.
         </Text>
       </View>
+
+      {email1FromSignup && (
+        <View style={step.emailInfoCard}>
+          <Feather name="check-circle" size={16} color="rgba(0,0,0,0.56)" />
+          <Text style={step.emailInfoText}>
+            {label1}'s email is pre-filled with the one used to create this account, so it stays connected to your login.
+          </Text>
+        </View>
+      )}
 
       <EmailField label={label1} value={email1} onChange={onEmail1} returnKeyType="next" />
       <EmailField label={label2} value={email2} onChange={onEmail2} returnKeyType={isGroup ? "next" : "done"} />
@@ -1546,8 +1582,9 @@ function PasswordField({ label, value, onChange, returnKeyType }: {
   );
 }
 
-function StepPasswords({ accountType, name1, name2, name3, name4, name5, password1, password2, password3, password4, password5, onPassword1, onPassword2, onPassword3, onPassword4, onPassword5 }: {
+function StepPasswords({ accountType, name1, name2, name3, name4, name5, password1, password2, password3, password4, password5, onPassword1, onPassword2, onPassword3, onPassword4, onPassword5, password1FromSignup }: {
   accountType: AccountType;
+  password1FromSignup?: boolean;
   name1: string;
   name2: string;
   name3: string;
@@ -1588,6 +1625,15 @@ function StepPasswords({ accountType, name1, name2, name3, name4, name5, passwor
           Each member can change their own password later in Settings on their profile, for individual privacy.
         </Text>
       </View>
+
+      {password1FromSignup && (
+        <View style={step.emailInfoCard}>
+          <Feather name="check-circle" size={16} color="rgba(0,0,0,0.56)" />
+          <Text style={step.emailInfoText}>
+            {label1}'s password is pre-filled with the one created at sign-up — keep it or type a new one.
+          </Text>
+        </View>
+      )}
 
       <PasswordField label={label1} value={password1} onChange={onPassword1} returnKeyType={isGroup ? "next" : "done"} />
       <PasswordField label={label2} value={password2} onChange={onPassword2} returnKeyType={isGroup ? "next" : "done"} />

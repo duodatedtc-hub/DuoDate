@@ -19,6 +19,7 @@ import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { clerkAvailable, clerkModule } from "@/lib/clerk";
 import { passwordIssue } from "@/utils/auth";
+import { setPendingSignupCredentials, clearPendingSignupCredentials } from "@/lib/signupCredentials";
 
 /** Real server auth (Clerk email + password with email code verification). */
 function ClerkSignUpForm() {
@@ -70,6 +71,9 @@ function ClerkSignUpForm() {
     setError(null);
     await signUp.verifications.verifyEmailCode({ code: code.trim() });
     if (signUp.status === "complete") {
+      // Only remember credentials (in memory only) once the account really
+      // exists, so an abandoned sign-up can't leak into another session.
+      setPendingSignupCredentials(email.trim(), password);
       await signUp.finalize({
         navigate: () => {
           router.replace("/");
@@ -179,9 +183,11 @@ function LocalSignUpForm() {
         return;
       }
       await saveCredentials([{ email: trimmedEmail, password }]);
+      setPendingSignupCredentials(trimmedEmail, password);
       await signInLocal(trimmedEmail);
       router.replace("/");
     } catch (_) {
+      clearPendingSignupCredentials();
       setError("Could not create account.");
     } finally {
       setSubmitting(false);

@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { clearPendingSignupCredentials } from "@/lib/signupCredentials";
 import React, {
   createContext,
   useCallback,
@@ -72,6 +73,7 @@ function LocalSessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    clearPendingSignupCredentials();
     await AsyncStorage.removeItem(SESSION_KEY);
     setUserEmail(null);
   }, []);
@@ -112,6 +114,7 @@ function ClerkBridge({ children }: { children: React.ReactNode }) {
   }, []);
 
   const doSignOut = useCallback(async () => {
+    clearPendingSignupCredentials();
     await signOut();
   }, [signOut]);
 
