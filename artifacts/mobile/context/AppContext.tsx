@@ -280,6 +280,26 @@ export interface UserPost {
   timestamp: string;
 }
 
+/** Budget tier for a Travel & Holidays post — drives the £/££/£££ filters. */
+export type TravelBudgetTier = "budget" | "mid" | "luxury";
+
+/** A holiday/travel post in the Travel & Holidays discovery section. */
+export interface TravelPost {
+  id: string;
+  /** Ordered media list (photos/videos). First item is the grid thumbnail. */
+  media: PostMediaItem[];
+  destination: string;
+  activities: string[];
+  budgetTier: TravelBudgetTier;
+  /** Free-text price/budget note, e.g. "£850pp for 5 nights". */
+  priceNote?: string;
+  /** Food & restaurant recommendations. */
+  food?: string;
+  description?: string;
+  tips?: string;
+  timestamp: string;
+}
+
 /** A photo/video uploaded directly to Memory Lane (scrapbook-only). */
 export interface MemoryEntry {
   id: string;
@@ -469,6 +489,7 @@ const STORAGE_KEYS = {
   CIRCLE_ROOMS:  "@duodate:circleRooms",
   CIRCLE_MSGS:   "@duodate:circleMessages",
   USER_POSTS:    "@duodate:userPosts",
+  TRAVEL_POSTS:  "@duodate:travelPosts",
   SUGGESTED:     "@duodate:suggestedCircles",
   MY_STORY:      "@duodate:myStory",
   POST_COMMENTS: "@duodate:postComments",
@@ -923,6 +944,10 @@ interface AppContextType {
   joinCircle: (circleId: string) => void;
   leaveCircle: (circleId: string) => void;
   addUserPost: (post: { caption: string; media: PostMediaItem; mediaItems?: PostMediaItem[]; mentions?: PostMention[]; location?: string }) => void;
+  // ── Travel & Holidays discovery section ──
+  travelPosts: TravelPost[];
+  addTravelPost: (post: Omit<TravelPost, "id" | "timestamp">) => void;
+  removeTravelPost: (id: string) => void;
   // ── Composer draft (save & resume an unfinished upload) ──
   composerDraft: ComposerDraft | null;
   saveComposerDraft: (draft: Omit<ComposerDraft, "savedAt">) => void;
@@ -1446,6 +1471,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [circleMessages, setCircleMessages] = useState<Record<string, CircleMessage[]>>(INITIAL_CIRCLE_MESSAGES);
   const [suggestedCircles, setSuggestedCircles] = useState<CircleRoom[]>(SUGGESTED_CIRCLE_ROOMS);
   const [userPosts, setUserPosts] = useState<UserPost[]>([]);
+  const [travelPosts, setTravelPosts] = useState<TravelPost[]>([]);
   const [myStory, setMyStory] = useState<StorySegment[]>([]);
   // Cross-account content pulled from the server (other accounts' posts/stories).
   const [remoteFeedPosts, setRemoteFeedPosts] = useState<FeedPost[]>([]);
@@ -1817,6 +1843,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       const memoriesStr = await AsyncStorage.getItem(STORAGE_KEYS.MEMORIES);
       if (memoriesStr) setMemories(JSON.parse(memoriesStr));
+      const travelStr = await AsyncStorage.getItem(STORAGE_KEYS.TRAVEL_POSTS);
+      if (travelStr) setTravelPosts(JSON.parse(travelStr));
       if (photoCaptionsStr) setPhotoCaptions(JSON.parse(photoCaptionsStr));
       if (photoTrimsStr) setPhotoTrims(JSON.parse(photoTrimsStr));
       if (circleRoomsStr) setCircleRooms(JSON.parse(circleRoomsStr));
@@ -3600,6 +3628,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const updatedRooms = circleRooms.filter((r) => r.id !== circleId);
     setCircleRooms(updatedRooms);
     AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_ROOMS, JSON.stringify(updatedRooms));
+  }
+
+  function addTravelPost(post: Omit<TravelPost, "id" | "timestamp">) {
+    const newPost: TravelPost = {
+      ...post,
+      id: nextLocalId(),
+      timestamp: new Date().toISOString(),
+    };
+    const updated = [newPost, ...travelPosts];
+    setTravelPosts(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.TRAVEL_POSTS, JSON.stringify(updated));
+  }
+
+  function removeTravelPost(id: string) {
+    const updated = travelPosts.filter((p) => p.id !== id);
+    setTravelPosts(updated);
+    AsyncStorage.setItem(STORAGE_KEYS.TRAVEL_POSTS, JSON.stringify(updated));
   }
 
   function addUserPost(post: { caption: string; media: PostMediaItem; mediaItems?: PostMediaItem[]; mentions?: PostMention[]; location?: string }) {
@@ -5506,6 +5551,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         joinCircle,
         leaveCircle,
         addUserPost,
+        travelPosts,
+        addTravelPost,
+        removeTravelPost,
         composerDraft,
         saveComposerDraft,
         clearComposerDraft,

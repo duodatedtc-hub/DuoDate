@@ -28,14 +28,17 @@ function NativeTabLayout() {
         <Icon sf={{ default: "star", selected: "star.fill" }} />
         <Label>Experiences</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="messages">
-        <Icon sf={{ default: "message", selected: "message.fill" }} />
-        <Label>Messages</Label>
+      <NativeTabs.Trigger name="travel">
+        <Icon sf={{ default: "airplane", selected: "airplane" }} />
+        <Label>Travel</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <Icon sf={{ default: "person.circle", selected: "person.circle.fill" }} />
         <Label>Profile</Label>
       </NativeTabs.Trigger>
+      {/* Off-tab-bar routes that are still pushed programmatically. */}
+      <NativeTabs.Trigger name="messages" hidden />
+      <NativeTabs.Trigger name="matches" hidden />
     </NativeTabs>
   );
 }
@@ -133,14 +136,14 @@ function ClassicTabLayout() {
         }}
       />
       <Tabs.Screen
-        name="messages"
+        name="travel"
         options={{
-          title: "Messages",
+          title: "Travel",
           tabBarIcon: ({ color }) =>
             isIOS ? (
-              <SymbolView name="message" tintColor={color} size={24} />
+              <SymbolView name="airplane" tintColor={color} size={24} />
             ) : (
-              <Feather name="message-circle" size={22} color={color} />
+              <Feather name="map" size={22} color={color} />
             ),
         }}
       />
@@ -157,6 +160,8 @@ function ClassicTabLayout() {
         }}
       />
       <Tabs.Screen name="matches" options={{ href: null }} />
+      {/* Messages moved off the tab bar — reachable from the Profile header. */}
+      <Tabs.Screen name="messages" options={{ href: null }} />
     </Tabs>
   );
 }

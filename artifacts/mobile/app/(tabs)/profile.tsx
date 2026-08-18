@@ -943,13 +943,24 @@ export default function ProfileScreen() {
       {/* ─────────── TOP BAR ─────────── */}
       <View style={[s.topBar, { paddingTop: topPad + 6 }]}>
         <Text style={s.topBrand}>Profile</Text>
-        <TouchableOpacity
-          style={s.iconBtn}
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/settings" as any); }}
-          activeOpacity={0.7}
-        >
-          <Feather name="settings" size={20} color={activeColors().text} />
-        </TouchableOpacity>
+        <View style={s.topBarActions}>
+          <TouchableOpacity
+            style={s.iconBtn}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/(tabs)/messages" as any); }}
+            activeOpacity={0.7}
+            accessibilityLabel="Messages"
+          >
+            <Feather name="message-circle" size={20} color={activeColors().text} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={s.iconBtn}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/settings" as any); }}
+            activeOpacity={0.7}
+            accessibilityLabel="Settings"
+          >
+            <Feather name="settings" size={20} color={activeColors().text} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* ─────────── IDENTITY ROW (avatar + name/meta) ─────────── */}
@@ -2068,6 +2079,7 @@ const s = themed((c) => StyleSheet.create({
   topBrand: {
     fontSize: 22, fontFamily: "Inter_600SemiBold", color: c.text, letterSpacing: -0.4,
   },
+  topBarActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   iconBtn: {
     width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.06)",
