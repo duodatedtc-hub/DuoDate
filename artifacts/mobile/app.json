@@ -14,9 +14,14 @@
       "backgroundColor": "#F7F7F7"
     },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "app.duodate.mobile",
+      "buildNumber": "1"
     },
-    "android": {},
+    "android": {
+      "package": "app.duodate.mobile",
+      "versionCode": 1
+    },
     "web": {
       "favicon": "./assets/images/favicon.png"
     },
@@ -28,6 +33,13 @@
         }
       ],
       "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "DuoDate uses your location to show nearby couples, groups and date spots. We never track you in the background.",
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
       "expo-web-browser",
       "expo-video",
       [

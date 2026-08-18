@@ -35,7 +35,6 @@
     "expo-image-picker": "~17.0.9",
     "expo-linear-gradient": "~15.0.8",
     "expo-linking": "~8.0.10",
-    "expo-location": "~19.0.8",
     "expo-router": "~6.0.17",
     "expo-secure-store": "~15.0.8",
     "expo-splash-screen": "~31.0.12",
@@ -60,6 +59,7 @@
   "dependencies": {
     "expo-crypto": "~15.0.9",
     "expo-file-system": "~19.0.23",
+    "expo-location": "~19.0.8",
     "expo-notifications": "^0.32.17",
     "expo-sharing": "~14.0.8",
     "expo-video": "~3.0.16",
