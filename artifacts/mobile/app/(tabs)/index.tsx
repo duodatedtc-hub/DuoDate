@@ -1882,10 +1882,16 @@ function FeedImageTile({ source, style }: { source: ImageSourcePropType; style: 
 
 function FeedVideoTile({ source, style, active }: { source: number | { uri: string }; style: any; active: boolean }) {
   const [ratio, setRatio] = useState(4 / 5);
+  // Autoplays muted (standard feed behaviour) with a speaker toggle so sound
+  // is always available on uploads that have it.
+  const [muted, setMuted] = useState(true);
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
   });
+  useEffect(() => {
+    player.muted = muted;
+  }, [player, muted]);
   useEffect(() => {
     if (active) player.play();
     else player.pause();
@@ -1905,6 +1911,14 @@ function FeedVideoTile({ source, style, active }: { source: number | { uri: stri
         contentFit="cover"
         nativeControls={false}
       />
+      <TouchableOpacity
+        style={ss.feedVideoSoundBtn}
+        onPress={() => setMuted((m) => !m)}
+        activeOpacity={0.8}
+        accessibilityLabel={muted ? "Unmute video" : "Mute video"}
+      >
+        <Feather name={muted ? "volume-x" : "volume-2"} size={14} color="#fff" />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -2445,6 +2459,17 @@ const ss = themed((c) => StyleSheet.create({
     backgroundColor: activeColors().muted,
   },
   feedVideoWrap: { overflow: "hidden", backgroundColor: c.card },
+  feedVideoSoundBtn: {
+    position: "absolute",
+    bottom: 10,
+    right: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   mediaVenueOverlay: {
     position: "absolute",
     bottom: 12, left: 16,

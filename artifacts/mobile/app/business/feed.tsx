@@ -28,7 +28,7 @@ import { MOCK_SPONSORED } from "@/data/promotionData";
 import MediaView from "@/components/MediaView";
 import MediaCarousel from "@/components/MediaCarousel";
 import { BIZ, isImageUri, openWebsite, timeAgo } from "@/utils/businessUi";
-import { persistMedia, pickMediaMulti, type PickedMedia } from "@/utils/media";
+import { persistMedia, pickMediaMulti, videoTooLong, alertVideoTooLong, MAX_VIDEO_SECONDS, type PickedMedia } from "@/utils/media";
 import OwnershipCheckRow from "@/components/OwnershipCheckRow";
 import { notify } from "@/utils/dialog";
 import { addStrike, BUSINESS_OWNERSHIP_CONFIRM_TEXT, checkUploadAllowed, scanForCopyright } from "@/utils/contentPolicy";
@@ -107,7 +107,8 @@ export default function BusinessFeedScreen() {
   const [pollEnabled, setPollEnabled] = useState(false);
   const [pollOptions, setPollOptions] = useState<string[]>(["", ""]);
   // Feed is pre-selected: uploads share to the community feed unless opted out.
-  const [destinations, setDestinations] = useState({ profile: false, feed: true, story: false });
+  // Posts only go where the user explicitly selects — nothing is pre-ticked.
+  const [destinations, setDestinations] = useState({ profile: false, feed: false, story: false });
   const [commentPostId, setCommentPostId] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState("");
 
@@ -287,7 +288,7 @@ export default function BusinessFeedScreen() {
     setPollEnabled(false);
     setPollOptions(["", ""]);
     // Feed stays pre-selected for the next new post (share-by-default).
-    setDestinations({ profile: false, feed: true, story: false });
+    setDestinations({ profile: false, feed: false, story: false });
   }
 
   function selectPostType(t: BusinessPostType) {
@@ -364,8 +365,16 @@ export default function BusinessFeedScreen() {
   async function handleAddPostVideo() {
     Haptics.selectionAsync();
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["videos"], quality: 0.8 });
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["videos"],
+        quality: 0.8,
+        videoMaxDuration: MAX_VIDEO_SECONDS,
+      });
       if (!result.canceled && result.assets[0]?.uri) {
+        if (videoTooLong(result.assets[0])) {
+          alertVideoTooLong();
+          return;
+        }
         setPostMedia((prev) => [...prev, { uri: persistMedia(result.assets[0].uri), kind: "video" }]);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
@@ -1069,7 +1078,12 @@ export default function BusinessFeedScreen() {
                     { key: "profile", icon: "user", label: "Profile" },
                     { key: "feed", icon: "globe", label: "Community Feed" },
                     { key: "story", icon: "radio", label: "Live Story" },
-                  ] as const).map((d) => {
+                  ] as const)
+                    // Edits update the Hub post in place — re-sharing to the
+                    // Community Feed or Live Story isn't supported, so only
+                    // the Profile flag is offered when editing.
+                    .filter((d) => !editingId || d.key === "profile")
+                    .map((d) => {
                     const sel = destinations[d.key];
                     return (
                       <TouchableOpacity
@@ -1175,6 +1189,8 @@ function BizMedia({
   topInset: number;
 }) {
   const [mi, setMi] = useState(0);
+  // Reel videos autoplay muted with a speaker toggle so sound is reachable.
+  const [muted, setMuted] = useState(true);
   useEffect(() => {
     if (!isActive) setMi(0);
   }, [isActive]);
@@ -1190,6 +1206,7 @@ function BizMedia({
           style={StyleSheet.absoluteFill as any}
           contentFit="cover"
           autoPlay
+          autoPlaySound={!muted}
           loop
           paused={current.kind === "video" ? !isActive : false}
         />
@@ -1212,6 +1229,17 @@ function BizMedia({
             </View>
           ))}
         </View>
+      )}
+
+      {current?.kind === "video" && (
+        <TouchableOpacity
+          style={[bf.soundBtn, { top: topInset + 44 }]}
+          onPress={() => setMuted((m) => !m)}
+          activeOpacity={0.8}
+          accessibilityLabel={muted ? "Unmute video" : "Mute video"}
+        >
+          <Feather name={muted ? "volume-x" : "volume-2"} size={14} color="#fff" />
+        </TouchableOpacity>
       )}
     </>
   );
@@ -1238,6 +1266,16 @@ const bf = StyleSheet.create({
   progressRow: { position: "absolute", left: 12, right: 12, flexDirection: "row", gap: 4, zIndex: 12 },
   progressTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.3)", overflow: "hidden" },
   progressFill: { height: 3, borderRadius: 2, backgroundColor: "#fff" },
+  soundBtn: {
+    position: "absolute",
+    right: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   fab: {
     position: "absolute", right: 20, width: 56, height: 56, borderRadius: 28,
     alignItems: "center", justifyContent: "center", zIndex: 20,

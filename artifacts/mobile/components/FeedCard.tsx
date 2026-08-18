@@ -416,6 +416,8 @@ function RailButton({
 }
 
 function FeedVideo({ source, paused }: { source: number; paused: boolean }) {
+  // Autoplays muted with a speaker toggle so sound is always reachable.
+  const [muted, setMuted] = useState(true);
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
@@ -423,19 +425,47 @@ function FeedVideo({ source, paused }: { source: number; paused: boolean }) {
   });
 
   useEffect(() => {
+    player.muted = muted;
+  }, [player, muted]);
+
+  useEffect(() => {
     if (paused) player.pause();
     else player.play();
   }, [paused, player]);
 
   return (
-    <VideoView
-      player={player}
-      style={StyleSheet.absoluteFill}
-      contentFit="cover"
-      nativeControls={false}
-    />
+    <View style={StyleSheet.absoluteFill}>
+      <VideoView
+        player={player}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        nativeControls={false}
+      />
+      <TouchableOpacity
+        style={fcSound.btn}
+        onPress={() => setMuted((m) => !m)}
+        activeOpacity={0.8}
+        accessibilityLabel={muted ? "Unmute video" : "Mute video"}
+      >
+        <Feather name={muted ? "volume-x" : "volume-2"} size={14} color="#fff" />
+      </TouchableOpacity>
+    </View>
   );
 }
+
+const fcSound = StyleSheet.create({
+  btn: {
+    position: "absolute",
+    top: 110,
+    right: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
 
 const styles = StyleSheet.create({
   card: {

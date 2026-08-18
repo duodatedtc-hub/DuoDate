@@ -169,6 +169,7 @@ export default function MyStoryViewer({ segments, authorName, visible, onClose, 
               style={styles.media}
               contentFit={fullscreenFit(current.media, SCREEN_RATIO)}
               autoPlay
+              autoPlaySound
               loop={false}
               paused={paused}
               controls={false}

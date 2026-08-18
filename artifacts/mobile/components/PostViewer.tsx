@@ -222,6 +222,7 @@ function ViewerVideo({
   trimStart,
   trimEnd,
   speed,
+  muted,
   contentFit = "cover",
 }: {
   source: number | { uri: string };
@@ -229,18 +230,27 @@ function ViewerVideo({
   trimStart?: number;
   trimEnd?: number;
   speed?: number;
+  /** Editor "Mute" choice — when true the video always plays silent. */
+  muted?: boolean;
   contentFit?: "cover" | "contain";
 }) {
   const hasTrim = (trimStart ?? 0) > 0 || trimEnd != null;
+  // Full-screen viewer plays WITH sound (unless the creator muted it), with a
+  // speaker toggle for the watcher.
+  const [userMuted, setUserMuted] = useState(false);
+  const silent = !!muted || userMuted;
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
-    p.muted = true;
+    p.muted = silent;
     if (speed && speed !== 1) p.playbackRate = speed;
     if (hasTrim) {
       p.timeUpdateEventInterval = 0.25;
       p.currentTime = trimStart ?? 0;
     }
   });
+  useEffect(() => {
+    player.muted = silent;
+  }, [player, silent]);
   useEffect(() => {
     if (active) player.play();
     else player.pause();
@@ -259,14 +269,40 @@ function ViewerVideo({
     return () => sub.remove();
   }, [player, hasTrim, trimStart, trimEnd]);
   return (
-    <VideoView
-      player={player}
-      style={StyleSheet.absoluteFill}
-      contentFit={contentFit}
-      nativeControls={false}
-    />
+    <View style={StyleSheet.absoluteFill}>
+      <VideoView
+        player={player}
+        style={StyleSheet.absoluteFill}
+        contentFit={contentFit}
+        nativeControls={false}
+      />
+      {!muted && (
+        <TouchableOpacity
+          style={viewerSound.btn}
+          onPress={() => setUserMuted((m) => !m)}
+          activeOpacity={0.8}
+          accessibilityLabel={userMuted ? "Unmute video" : "Mute video"}
+        >
+          <Feather name={userMuted ? "volume-x" : "volume-2"} size={16} color="#fff" />
+        </TouchableOpacity>
+      )}
+    </View>
   );
 }
+
+const viewerSound = StyleSheet.create({
+  btn: {
+    position: "absolute",
+    top: 110,
+    right: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
 
 function HeaderPill({
   top,
@@ -412,6 +448,7 @@ function UserPage({
             trimStart={media.trimStart}
             trimEnd={media.trimEnd}
             speed={media.speed}
+            muted={media.muted}
             contentFit={viewerFit(media)}
           />
         ) : (

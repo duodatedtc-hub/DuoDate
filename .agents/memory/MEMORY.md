@@ -77,3 +77,4 @@
 - [Server-verified Premium](server-verified-premium.md) — Premium = RevenueCat entitlement OR founder claim, verified server-side (fail closed); app hydrates from /premium/status; prices always from offerings
 - [Premium differentiation](premium-differentiation.md) — real vs vaporware premium gates (now incl. who-viewed/vibes-cap/boost/circle-cap); new Usage counters MUST backfill on hydrate or caps NaN
 - [Sign-up credential carry-forward](signup-credential-carryforward.md) — sign-up email+password suggested for Person 1 in onboarding via in-memory-only holder; set only after real success, session-bound, cleared on sign-out
+- [Video sound & upload cap](video-sound-and-caps.md) — 4-min strict cap via shared utils/media helpers on every picker; inline autoplay videos need speaker toggle, full-screen viewers play with sound, editor mute wins

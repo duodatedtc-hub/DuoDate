@@ -957,25 +957,53 @@ const nf = StyleSheet.create({
   mineText: { fontSize: 12, fontFamily: "Inter_500Medium", color: "rgba(255,255,255,0.9)" },
 });
 
-/** Feed thumbnail video — autoplays muted & looping while its card is on screen. */
+/** Feed thumbnail video — autoplays muted & looping, with a speaker toggle. */
 function FeedVideo({ source, active }: { source: number | string; active: boolean }) {
+  const [muted, setMuted] = useState(true);
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
   });
   useEffect(() => {
+    player.muted = muted;
+  }, [player, muted]);
+  useEffect(() => {
     if (active) player.play();
     else player.pause();
   }, [active, player]);
   return (
-    <VideoView
-      player={player}
-      style={StyleSheet.absoluteFill}
-      contentFit="cover"
-      nativeControls={false}
-    />
+    <View style={StyleSheet.absoluteFill}>
+      <VideoView
+        player={player}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        nativeControls={false}
+      />
+      <TouchableOpacity
+        style={fvSound.btn}
+        onPress={() => setMuted((m) => !m)}
+        activeOpacity={0.8}
+        accessibilityLabel={muted ? "Unmute video" : "Mute video"}
+      >
+        <Feather name={muted ? "volume-x" : "volume-2"} size={14} color="#fff" />
+      </TouchableOpacity>
+    </View>
   );
 }
+
+const fvSound = StyleSheet.create({
+  btn: {
+    position: "absolute",
+    top: 110,
+    right: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
 
 /** Fullscreen lightbox video — plays with sound & controls when it's the active page. */
 function LightboxVideo({ source, active }: { source: number | string; active: boolean }) {

@@ -29,6 +29,30 @@ function toKind(asset: ImagePicker.ImagePickerAsset): MediaKind {
   return asset.type === "video" ? "video" : "image";
 }
 
+/** All video uploads are capped at 4 minutes. */
+export const MAX_VIDEO_SECONDS = 240;
+
+/**
+ * True when a picked asset is a video longer than the upload cap.
+ * `duration` is in milliseconds; the 4-minute cap is strict.
+ */
+export function videoTooLong(asset: ImagePicker.ImagePickerAsset): boolean {
+  return (
+    asset.type === "video" &&
+    asset.duration != null &&
+    asset.duration > MAX_VIDEO_SECONDS * 1000
+  );
+}
+
+export function alertVideoTooLong(count = 1) {
+  Alert.alert(
+    "Video too long",
+    count > 1
+      ? `Videos can be up to 4 minutes long. ${count} longer videos weren't added — trim them and try again.`
+      : "Videos can be up to 4 minutes long. Trim it and try again.",
+  );
+}
+
 /** Convert a picker asset to PickedMedia, keeping intrinsic dimensions for auto-fit. */
 function toPicked(asset: ImagePicker.ImagePickerAsset): PickedMedia {
   const m: PickedMedia = { uri: persistMedia(asset.uri), kind: toKind(asset) };
@@ -80,10 +104,14 @@ export async function captureMedia(): Promise<PickedMedia | null> {
   const result = await ImagePicker.launchCameraAsync({
     mediaTypes: ["images", "videos"],
     quality: 0.8,
-    videoMaxDuration: 60,
+    videoMaxDuration: MAX_VIDEO_SECONDS,
   });
 
   if (result.canceled || !result.assets?.length) return null;
+  if (videoTooLong(result.assets[0])) {
+    alertVideoTooLong();
+    return null;
+  }
   return toPicked(result.assets[0]);
 }
 
@@ -104,13 +132,16 @@ export async function pickMediaMulti(limit = 10): Promise<PickedMedia[]> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images", "videos"],
     quality: 0.8,
-    videoMaxDuration: 60,
+    videoMaxDuration: MAX_VIDEO_SECONDS,
     allowsMultipleSelection: true,
     selectionLimit: limit,
   });
 
   if (result.canceled || !result.assets?.length) return [];
-  return result.assets.map(toPicked);
+  const ok = result.assets.filter((a) => !videoTooLong(a));
+  const dropped = result.assets.length - ok.length;
+  if (dropped > 0) alertVideoTooLong(dropped);
+  return ok.map(toPicked);
 }
 
 /** Pick an existing photo or video from the library. */
@@ -127,10 +158,14 @@ export async function pickMedia(): Promise<PickedMedia | null> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images", "videos"],
     quality: 0.8,
-    videoMaxDuration: 60,
+    videoMaxDuration: MAX_VIDEO_SECONDS,
   });
 
   if (result.canceled || !result.assets?.length) return null;
+  if (videoTooLong(result.assets[0])) {
+    alertVideoTooLong();
+    return null;
+  }
   return toPicked(result.assets[0]);
 }
 

@@ -34,6 +34,8 @@ interface MediaViewProps {
   speed?: number;
   /** Play without the original audio (editor "Mute" choice). */
   muted?: boolean;
+  /** Keep audio ON while autoplaying (stories, full-screen viewers). Editor mute still wins. */
+  autoPlaySound?: boolean;
   /** Cover frame time (seconds) — seek here when the video is paused. */
   coverTime?: number;
   /** Accessibility description applied to the media. */
@@ -41,7 +43,7 @@ interface MediaViewProps {
 }
 
 export default function MediaView({
-  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false, contentFit = "cover", width, height, trimStart, trimEnd, speed, muted, coverTime, altText,
+  uri, kind, style, autoPlay = false, loop = true, paused = false, controls = true, onEnd, scale = false, contentFit = "cover", width, height, trimStart, trimEnd, speed, muted, autoPlaySound = false, coverTime, altText,
 }: MediaViewProps) {
   // Known intrinsic dimensions → derive the display box synchronously.
   const knownRatio = mediaRatio({ width, height });
@@ -66,6 +68,7 @@ export default function MediaView({
         trimEnd={trimEnd}
         speed={speed}
         muteOverride={muted}
+        autoPlaySound={autoPlaySound}
         coverTime={coverTime}
         altText={altText}
       />
@@ -108,7 +111,7 @@ function ImageTile({ uri, style, scale, contentFit, altText }: { uri: string; st
 }
 
 function VideoTile({
-  uri, style, autoPlay, loop, paused, controls, onEnd, contentFit, trimStart, trimEnd, speed, muteOverride, coverTime, altText,
+  uri, style, autoPlay, loop, paused, controls, onEnd, contentFit, trimStart, trimEnd, speed, muteOverride, autoPlaySound, coverTime, altText,
 }: {
   uri: string;
   style?: StyleProp<ViewStyle>;
@@ -122,6 +125,7 @@ function VideoTile({
   trimEnd?: number;
   speed?: number;
   muteOverride?: boolean;
+  autoPlaySound?: boolean;
   coverTime?: number;
   altText?: string;
 }) {
@@ -129,7 +133,7 @@ function VideoTile({
 
   const player = useVideoPlayer(uri, (p) => {
     p.loop = loop && !hasTrim;
-    p.muted = muteOverride || autoPlay;
+    p.muted = muteOverride || (autoPlay && !autoPlaySound);
     if (speed && speed !== 1) p.playbackRate = speed;
     if (hasTrim) {
       p.timeUpdateEventInterval = 0.25;
@@ -142,8 +146,8 @@ function VideoTile({
 
   // Editor "Mute" wins over the autoplay unmute; keep both reactive.
   useEffect(() => {
-    player.muted = muteOverride || autoPlay;
-  }, [player, muteOverride, autoPlay]);
+    player.muted = muteOverride || (autoPlay && !autoPlaySound);
+  }, [player, muteOverride, autoPlay, autoPlaySound]);
   useEffect(() => {
     player.playbackRate = speed && speed !== 1 ? speed : 1;
   }, [player, speed]);
