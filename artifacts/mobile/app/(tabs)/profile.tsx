@@ -49,6 +49,7 @@ import {
 } from "@/constants/profileDetails";
 import DuoStoryCard from "@/components/DuoStoryCard";
 import MemoryLane, { type MemoryItem } from "@/components/MemoryLane";
+import { fitModeFor } from "@/utils/mediaFit";
 
 
 async function openLink(raw?: string) {
@@ -275,19 +276,23 @@ export default function ProfileScreen() {
       caption: p.caption || undefined,
       type: "post" as const,
       removeId: p.id,
+      width: p.media.width,
+      height: p.media.height,
       trimStart: p.media.trimStart,
       trimEnd: p.media.trimEnd,
     })),
-    ...photos.map((uri) => ({
-      key: uri,
-      source: { uri },
-      video: isVideoUri(uri),
+    ...photos.map((p) => ({
+      key: p.uri,
+      source: { uri: p.uri },
+      video: p.kind === "video",
       real: true,
-      caption: photoCaptions[uri],
+      caption: photoCaptions[p.uri],
       type: "photo" as const,
-      removeId: uri,
-      trimStart: photoTrims[uri]?.start,
-      trimEnd: photoTrims[uri]?.end,
+      removeId: p.uri,
+      width: p.width,
+      height: p.height,
+      trimStart: photoTrims[p.uri]?.start,
+      trimEnd: photoTrims[p.uri]?.end,
     })),
   ];
 
@@ -298,7 +303,7 @@ export default function ProfileScreen() {
         const items = p.mediaItems?.length ? p.mediaItems : [p.media];
         return items.filter((m) => m.kind === "image").map((m) => m.uri);
       }),
-      ...photos.filter((uri) => !isVideoUri(uri)),
+      ...photos.filter((p) => p.kind === "image").map((p) => p.uri),
     ]),
   );
 
@@ -329,6 +334,8 @@ export default function ProfileScreen() {
     source: { uri: p.media.uri },
     video: p.media.kind === "video",
     caption: p.caption || undefined,
+    width: p.media.width,
+    height: p.media.height,
     trimStart: p.media.trimStart,
     trimEnd: p.media.trimEnd,
     removeId: p.id,
@@ -583,7 +590,7 @@ export default function ProfileScreen() {
     }
     items.forEach((m) =>
       addPhoto(
-        m.uri,
+        { uri: m.uri, kind: m.kind, width: m.width, height: m.height },
         cap || undefined,
         m.trimStart != null || m.trimEnd != null
           ? { start: m.trimStart, end: m.trimEnd }
@@ -1543,12 +1550,12 @@ export default function ProfileScreen() {
             <TouchableOpacity
               key={item.key + i}
               style={s.mediaSlot}
-              onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption, trimStart: item.trimStart, trimEnd: item.trimEnd })}
+              onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption, width: item.width, height: item.height, trimStart: item.trimStart, trimEnd: item.trimEnd })}
               onLongPress={item.real ? () => handleLongPressGridItem(item) : undefined}
               delayLongPress={400}
               activeOpacity={0.85}
             >
-              <Image source={item.source} style={s.mediaImage} />
+              <Image source={item.source} style={s.mediaImage} resizeMode={fitModeFor(item)} />
               {item.video && (
                 <View style={s.videoOverlay}>
                   <View style={s.playBtn}><Feather name="play" size={12} color="#fff" /></View>
@@ -1628,12 +1635,12 @@ export default function ProfileScreen() {
             <TouchableOpacity
               key={item.key + i}
               style={s.mediaSlot}
-              onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption, trimStart: item.trimStart, trimEnd: item.trimEnd })}
+              onPress={() => setLightbox({ source: item.source, kind: item.video ? "video" : "image", caption: item.caption, width: item.width, height: item.height, trimStart: item.trimStart, trimEnd: item.trimEnd })}
               onLongPress={() => handleLongPressGridItem({ type: "post", removeId: item.removeId, source: item.source, video: item.video, caption: item.caption })}
               delayLongPress={400}
               activeOpacity={0.85}
             >
-              <Image source={item.source} style={s.mediaImage} />
+              <Image source={item.source} style={s.mediaImage} resizeMode={fitModeFor(item)} />
               {item.video && (
                 <View style={s.videoOverlay}>
                   <View style={s.playBtn}><Feather name="play" size={12} color="#fff" /></View>

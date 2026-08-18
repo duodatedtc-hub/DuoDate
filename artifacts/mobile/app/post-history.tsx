@@ -48,7 +48,7 @@ export default function PostHistoryScreen() {
   );
 
   const profileItems = useMemo<Item[]>(
-    () => photos.map((uri, i) => ({ id: `photo-${i}-${uri}`, uri, isVideo: false })),
+    () => photos.map((p, i) => ({ id: `photo-${i}-${p.uri}`, uri: p.uri, isVideo: p.kind === "video" })),
     [photos],
   );
 

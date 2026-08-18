@@ -16,4 +16,5 @@ Rule: every upload captures intrinsic `width`/`height` (utils/media.ts `toPicked
 - MediaEditor visual edits export a NEW canvas image — must overwrite width/height with canvas dims or ratios go stale after crop/rotate.
 - Full-screen viewers: `viewerFit` in PostViewer → contain for square/landscape media on portrait screens, cover for portrait (reels-style).
 - CaptionComposer live preview mirrors feed box; when height-capped on small screens it switches to contain (no fake crop).
-- Known gaps: profile gallery `photos` is still `string[]` (URI-only, falls back to async fit); server stories don't persist dims.
+- Profile gallery `photos` is now `GalleryPhoto[]` ({uri,kind,width,height}) with `normalizeGalleryPhoto` upgrading legacy string entries on hydration; `addPhoto` takes a media object, captions/trims remain keyed by uri. Consumers must use `p.uri`/`p.kind`, never treat entries as strings.
+- Known gap: server stories don't persist dims.

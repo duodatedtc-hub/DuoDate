@@ -11,6 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { mediaRatio } from "@/utils/mediaFit";
 
 const { width, height } = Dimensions.get("window");
 
@@ -18,10 +19,24 @@ export type LightboxMedia = {
   source: ImageSourcePropType;
   kind: "image" | "video";
   caption?: string;
+  /** Intrinsic pixel dimensions (from the central auto-fit system) for instant sizing. */
+  width?: number;
+  height?: number;
   /** Optional playback window (seconds) for trimmed videos. */
   trimStart?: number;
   trimEnd?: number;
 };
+
+/**
+ * Box for the full-screen viewer: when intrinsic dims are known the box is
+ * sized to the media's exact ratio (no letterbox flash / on-load reflow);
+ * unknown dims fall back to the full-height box with "contain".
+ */
+function lightboxBox(m: { width?: number; height?: number }) {
+  const r = mediaRatio(m);
+  if (r == null) return styles.media;
+  return { width, height: Math.min(height * 0.82, width / r) };
+}
 
 export default function MediaLightbox({
   media,
@@ -39,9 +54,14 @@ export default function MediaLightbox({
         </Pressable>
         {media &&
           (media.kind === "video" ? (
-            <LightboxVideo source={media.source} trimStart={media.trimStart} trimEnd={media.trimEnd} />
+            <LightboxVideo
+              source={media.source}
+              box={lightboxBox(media)}
+              trimStart={media.trimStart}
+              trimEnd={media.trimEnd}
+            />
           ) : (
-            <Image source={media.source} style={styles.media} resizeMode="contain" />
+            <Image source={media.source} style={lightboxBox(media)} resizeMode="contain" />
           ))}
         {!!media?.caption && (
           <View style={styles.captionWrap} pointerEvents="none">
@@ -55,10 +75,12 @@ export default function MediaLightbox({
 
 function LightboxVideo({
   source,
+  box,
   trimStart,
   trimEnd,
 }: {
   source: ImageSourcePropType;
+  box: { width: number; height: number };
   trimStart?: number;
   trimEnd?: number;
 }) {
@@ -92,7 +114,7 @@ function LightboxVideo({
   }, [player, hasTrim, trimStart, trimEnd]);
 
   return (
-    <VideoView player={player} style={styles.media} contentFit="contain" nativeControls />
+    <VideoView player={player} style={box} contentFit="contain" nativeControls />
   );
 }
 

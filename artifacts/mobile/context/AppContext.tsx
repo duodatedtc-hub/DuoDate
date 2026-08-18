@@ -215,6 +215,42 @@ export interface PostMediaItem {
   altText?: string;
 }
 
+/**
+ * A profile gallery item stored with its intrinsic dimensions so every surface
+ * can auto-fit instantly (see utils/mediaFit.ts). Legacy galleries persisted
+ * plain uri strings — {@link normalizeGalleryPhoto} upgrades those on hydration.
+ */
+export interface GalleryPhoto {
+  uri: string;
+  kind: "image" | "video";
+  /** Intrinsic pixel width — captured at upload so every surface can auto-fit. */
+  width?: number;
+  /** Intrinsic pixel height — captured at upload so every surface can auto-fit. */
+  height?: number;
+}
+
+/** Input for adding a gallery photo; kind is inferred from the uri when omitted. */
+export interface GalleryPhotoInput {
+  uri: string;
+  kind?: "image" | "video";
+  width?: number;
+  height?: number;
+}
+
+/** Best-effort video detection for legacy uri-only gallery entries. */
+function looksLikeVideoUri(uri: string): boolean {
+  const lower = uri.toLowerCase();
+  return /\.(mp4|mov|m4v|webm|avi|mkv)(\?|$)/.test(lower) || lower.includes("video");
+}
+
+/** Upgrade a persisted gallery entry (legacy string or record) to a GalleryPhoto. */
+export function normalizeGalleryPhoto(entry: string | GalleryPhoto): GalleryPhoto {
+  if (typeof entry === "string") {
+    return { uri: entry, kind: looksLikeVideoUri(entry) ? "video" : "image" };
+  }
+  return { ...entry, kind: entry.kind ?? (looksLikeVideoUri(entry.uri) ? "video" : "image") };
+}
+
 /** A saved editing preset (Creator Studio): filter + adjustment values. */
 export interface EditorPreset {
   id: string;
@@ -764,7 +800,7 @@ interface AppContextType {
   streakDays: number;
   circles: Circles;
   bookings: Booking[];
-  photos: string[];
+  photos: GalleryPhoto[];
   /** Media uploaded directly to Memory Lane (scrapbook-only, not on the Posts grid). */
   memories: MemoryEntry[];
   addMemory: (entry: Omit<MemoryEntry, "id" | "timestamp">) => void;
@@ -879,7 +915,7 @@ interface AppContextType {
   addBooking: (booking: Booking) => void;
   cancelBooking: (bookingId: string) => void;
   markReviewed: (bookingId: string) => void;
-  addPhoto: (uri: string, caption?: string, trim?: { start?: number; end?: number }) => void;
+  addPhoto: (media: GalleryPhotoInput, caption?: string, trim?: { start?: number; end?: number }) => void;
   removePhoto: (uri: string) => void;
   updatePhotoCaption: (uri: string, caption: string) => void;
   createCircleRoom: (input: { name: string; type: CircleType; visibility: CircleVisibility }) => string;
@@ -1395,7 +1431,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [streakDays, setStreakDays] = useState(0);
   const [circles, setCircles] = useState<Circles>(EMPTY_CIRCLES);
   const [bookings, setBookings] = useState<Booking[]>(MOCK_BOOKINGS);
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
   const [photoCaptions, setPhotoCaptions] = useState<Record<string, string>>({});
   const [photoTrims, setPhotoTrims] = useState<Record<string, { start?: number; end?: number }>>({});
   const [memories, setMemories] = useState<MemoryEntry[]>([]);
@@ -1766,7 +1802,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (houseChatStr) setHouseMessages(JSON.parse(houseChatStr));
       if (circlesStr) setCircles(JSON.parse(circlesStr));
       if (bookingsStr) setBookings(JSON.parse(bookingsStr));
-      if (photosStr) setPhotos(JSON.parse(photosStr));
+      if (photosStr) {
+        // Legacy galleries stored plain uri strings; upgrade them to media
+        // records so they participate in the central auto-fit system.
+        const parsedPhotos = JSON.parse(photosStr) as (string | GalleryPhoto)[];
+        setPhotos(parsedPhotos.map(normalizeGalleryPhoto));
+      }
       const memoriesStr = await AsyncStorage.getItem(STORAGE_KEYS.MEMORIES);
       if (memoriesStr) setMemories(JSON.parse(memoriesStr));
       if (photoCaptionsStr) setPhotoCaptions(JSON.parse(photoCaptionsStr));
@@ -3381,11 +3422,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
-  function addPhoto(uri: string, caption?: string, trim?: { start?: number; end?: number }) {
+  function addPhoto(media: GalleryPhotoInput, caption?: string, trim?: { start?: number; end?: number }) {
+    const uri = media.uri;
+    const record: GalleryPhoto = {
+      uri,
+      kind: media.kind ?? (looksLikeVideoUri(uri) ? "video" : "image"),
+      width: media.width,
+      height: media.height,
+    };
     // Functional updates so several addPhoto calls in one batch (multi-select
     // publish) don't clobber each other's state snapshots.
     setPhotos((prev) => {
-      const updated = [...prev, uri];
+      const updated = [...prev, record];
       AsyncStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(updated));
       return updated;
     });
@@ -3407,7 +3455,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   function removePhoto(uri: string) {
-    const updated = photos.filter((p) => p !== uri);
+    const updated = photos.filter((p) => p.uri !== uri);
     setPhotos(updated);
     AsyncStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(updated));
     if (photoCaptions[uri]) {

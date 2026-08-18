@@ -109,7 +109,7 @@ export default function FeedScreen() {
       const items = p.mediaItems?.length ? p.mediaItems : [p.media];
       return items.filter((m) => m.kind === "image").map((m) => m.uri);
     });
-    const fromPhotos = photos.filter((uri) => !/\.(mp4|mov|m4v|webm|avi|mkv)(\?|$)/i.test(uri));
+    const fromPhotos = photos.filter((p) => p.kind === "image").map((p) => p.uri);
     return Array.from(new Set([...fromPosts, ...fromPhotos]));
   }, [userPosts, photos]);
 
@@ -601,7 +601,12 @@ export default function FeedScreen() {
             `Only ${remaining.photos} more ${remaining.photos === 1 ? "photo" : "photos"} fit on the free plan. The rest weren't added.`,
           );
         }
-        items.forEach((m, i) => addPhoto(m.uri, i === 0 ? caption || undefined : undefined));
+        items.forEach((m, i) =>
+          addPhoto(
+            { uri: m.uri, kind: m.kind, width: m.width, height: m.height },
+            i === 0 ? caption || undefined : undefined,
+          ),
+        );
         posted = true;
       }
     }

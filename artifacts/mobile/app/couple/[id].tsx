@@ -29,6 +29,7 @@ import type { Couple } from "@/data/mockData";
 import { confirmDialog } from "@/utils/dialog";
 import { getActiveMember, recordAttribution } from "@/utils/memberPrivacy";
 import MediaLightbox, { type LightboxMedia } from "@/components/MediaLightbox";
+import { fitModeFor } from "@/utils/mediaFit";
 import MemoryLane, { type MemoryItem } from "@/components/MemoryLane";
 import VibePickerSheet from "@/components/VibePickerSheet";
 import FollowButton, { FollowCounts } from "@/components/FollowButton";
@@ -110,6 +111,9 @@ type GalleryItem = {
   source: ImageSourcePropType | undefined;
   video: boolean;
   caption?: string;
+  /** Intrinsic dims from the central auto-fit system (own uploads only). */
+  width?: number;
+  height?: number;
 };
 
 // Build a public-profile Couple from the current user's own profile so the
@@ -319,12 +323,16 @@ export default function CoupleDetailScreen() {
           source: { uri: p.media.uri },
           video: p.media.kind === "video",
           caption: p.caption || undefined,
+          width: p.media.width,
+          height: p.media.height,
         })),
-        ...photos.map((uri) => ({
-          key: uri,
-          source: { uri },
-          video: isVideoUri(uri),
-          caption: photoCaptions[uri],
+        ...photos.map((p) => ({
+          key: p.uri,
+          source: { uri: p.uri },
+          video: p.kind === "video",
+          caption: photoCaptions[p.uri],
+          width: p.width,
+          height: p.height,
         })),
       ];
     }
@@ -1371,11 +1379,13 @@ export default function CoupleDetailScreen() {
                       source: item.source!,
                       kind: item.video ? "video" : "image",
                       caption: item.caption,
+                      width: item.width,
+                      height: item.height,
                     })
                   }
                   activeOpacity={0.85}
                 >
-                  <Image source={item.source} style={s.mediaImage} />
+                  <Image source={item.source} style={s.mediaImage} resizeMode={item.width && item.height ? fitModeFor(item) : "cover"} />
                   {item.video && (
                     <View style={s.videoOverlay}>
                       <View style={s.playBtn}>
