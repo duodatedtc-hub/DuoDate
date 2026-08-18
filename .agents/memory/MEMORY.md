@@ -71,6 +71,7 @@
 - [Privacy/GDPR/member controls](privacy-gdpr-member.md) — Privacy & Data hub + consent log, profileViewHistoryEnabled gates view-history both ways, per-member privacy = attribution not enforcement, per-member change-password
 - [Global search & profile tabs](search-profile-tabs.md) — /search (grouped corpus from AppContext), own profile now dynamic tabs incl. Business/Creator Posts + Memory Lane scrapbook (components/MemoryLane)
 - [Social content backend](social-content-backend.md) — srv:-prefixed server posts/stories, best-effort sync, isMockId gate, both-direction block filtering, server copyright scan
+- [Realtime chat channel](realtime-chat-channel.md) — WebSocket /api/realtime pushes messages/read/activity; publish() for new instant events; polling is fallback only
 - [Real chat & activity feed](real-chat-activity.md) — polling DMs: drop temp msg if server copy already polled in; recordActivity only on actual DB change; server premium = founder claim
 - [Media auto-fit system](media-auto-fit.md) — all uploads capture width/height; surfaces derive boxes from utils/mediaFit; enumerated {uri,kind} copies strip dims; editor exports must refresh dims
 - [Server-verified Premium](server-verified-premium.md) — Premium = RevenueCat entitlement OR founder claim, verified server-side (fail closed); app hydrates from /premium/status; prices always from offerings

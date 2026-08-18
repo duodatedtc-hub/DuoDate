@@ -790,6 +790,8 @@ interface AppContextType {
   serverActivity: ApiActivityEvent[];
   /** Pull the latest messages for a real peer (used by the open chat screen). */
   syncPeerMessages: (peerId: string) => Promise<void>;
+  /** True while the realtime (WebSocket) channel is connected — fast polling can stand down. */
+  realtimeConnected: boolean;
   /** Re-send a failed message (tap-to-retry). */
   retryMessage: (peerId: string, messageId: string) => void;
   /** Mark a real conversation read (read receipts + unread badge). */
@@ -1408,6 +1410,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Real chat: unread counts per peer + server-backed activity feed (bell).
   const [serverUnread, setServerUnread] = useState<Record<string, number>>({});
   const [serverActivity, setServerActivity] = useState<ApiActivityEvent[]>([]);
+  // Realtime (WebSocket) channel state — when connected, fast polling stands down.
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const realtimeConnectedRef = useRef(false);
   const myAccountIdRef = useRef<string | null>(null);
   // Local id → server id maps so deletes/reactions can target the server rows.
   const serverPostIdsRef = useRef<Record<string, string>>({});
@@ -2920,12 +2925,142 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     markActivityReadApi().catch(() => {});
   }
 
+  // ── Realtime channel (WebSocket) ─────────────────────────────────────
+  // Messages, read receipts and activity events are pushed instantly while
+  // the socket is up; the polling loop below stands down to a slow safety
+  // net and resumes full fallback polling whenever the socket drops.
+
+  /** Merge a pushed server message into the right thread (dedupes optimistic sends). */
+  function applyRealtimeMessage(m: ApiChatMessage) {
+    const myId = myAccountIdRef.current;
+    const peerId = myId && m.fromAccountId === myId ? m.toAccountId : m.fromAccountId;
+    if (isMockId(peerId)) return;
+    const item = apiToMessageItem(m, myId);
+    // Remember the newest id so the next conversation poll doesn't re-fetch.
+    lastSeenMsgRef.current[peerId] = m.id;
+    setConversations((prev) => {
+      const msgs = prev[peerId] ?? [];
+      if (msgs.some((x) => x.id === item.id)) return prev;
+      // Our own send echoed back: drop the optimistic temp copy (clientId = temp id).
+      const base = m.clientId ? msgs.filter((x) => x.id !== m.clientId) : msgs;
+      const merged = [...base, item].sort(
+        (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+      );
+      const updated = { ...prev, [peerId]: merged };
+      AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(updated));
+      return updated;
+    });
+    if (myId && m.toAccountId === myId && !m.readAt) {
+      setServerUnread((prev) => ({ ...prev, [peerId]: (prev[peerId] ?? 0) + 1 }));
+    }
+  }
+
+  /** Peer read our messages — flip ticks blue instantly. */
+  function applyRealtimeRead(peerId: string) {
+    setConversations((prev) => {
+      const msgs = prev[peerId];
+      if (!msgs) return prev;
+      let changed = false;
+      const next = msgs.map((x) => {
+        if (x.senderId === "me" && !x.read) {
+          changed = true;
+          return { ...x, read: true };
+        }
+        return x;
+      });
+      if (!changed) return prev;
+      const updated = { ...prev, [peerId]: next };
+      AsyncStorage.setItem(STORAGE_KEYS.CONVERSATIONS, JSON.stringify(updated));
+      return updated;
+    });
+  }
+
+  useEffect(() => {
+    if (!serverAuth || !isSignedIn || isLoading) return;
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    if (!domain) return;
+    let closed = false;
+    let ws: WebSocket | null = null;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
+    const schedule = () => {
+      if (closed || retry) return;
+      const delay = Math.min(30_000, 2_000 * 2 ** attempt++);
+      retry = setTimeout(() => {
+        retry = null;
+        connect();
+      }, delay);
+    };
+    const connect = async () => {
+      let token: string | null = null;
+      try {
+        token = await getToken();
+      } catch {}
+      if (closed) return;
+      if (!token) {
+        schedule();
+        return;
+      }
+      try {
+        ws = new WebSocket(`wss://${domain}/api/realtime?token=${encodeURIComponent(token)}`);
+      } catch {
+        schedule();
+        return;
+      }
+      ws.onopen = () => {
+        if (closed) return;
+        attempt = 0;
+        realtimeConnectedRef.current = true;
+        setRealtimeConnected(true);
+        // Catch up on anything missed while disconnected.
+        syncConversations();
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(String(ev.data));
+          if (data?.type === "message" && data.message) {
+            applyRealtimeMessage(data.message as ApiChatMessage);
+          } else if (data?.type === "read" && data.peerId) {
+            applyRealtimeRead(String(data.peerId));
+          } else if (data?.type === "activity") {
+            getActivity()
+              .then(({ events }) => setServerActivity(events))
+              .catch(() => {});
+          }
+        } catch {}
+      };
+      ws.onerror = () => {};
+      ws.onclose = () => {
+        realtimeConnectedRef.current = false;
+        setRealtimeConnected(false);
+        if (!closed) schedule();
+      };
+    };
+    connect();
+    return () => {
+      closed = true;
+      if (retry) clearTimeout(retry);
+      realtimeConnectedRef.current = false;
+      setRealtimeConnected(false);
+      try {
+        ws?.close();
+      } catch {}
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverAuth, isSignedIn, isLoading]);
+
   // Poll for new messages + activity while signed in to a real account.
-  // Structured so a realtime transport can later replace the interval.
+  // Full 12s polling is the FALLBACK when the realtime socket is down; while
+  // it's connected we keep only a slow (~60s) safety-net sync.
   useEffect(() => {
     if (!serverAuth || !isSignedIn || isLoading) return;
     syncConversations();
-    const t = setInterval(syncConversations, 12_000);
+    let tick = 0;
+    const t = setInterval(() => {
+      tick += 1;
+      if (realtimeConnectedRef.current && tick % 5 !== 0) return;
+      syncConversations();
+    }, 12_000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverAuth, isSignedIn, isLoading]);
@@ -5222,6 +5357,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         serverUnread,
         serverActivity,
         syncPeerMessages,
+        realtimeConnected,
         retryMessage,
         markChatRead,
         markActivityAllRead,

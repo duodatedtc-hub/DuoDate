@@ -71,7 +71,7 @@ export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { conversations, sendMessage, reactToMessage, isVerifiedBusiness, profile, couples, syncPeerMessages, retryMessage, markChatRead } = useApp();
+  const { conversations, sendMessage, reactToMessage, isVerifiedBusiness, profile, couples, syncPeerMessages, retryMessage, markChatRead, realtimeConnected } = useApp();
   const [inputText, setInputText] = useState("");
   const flatListRef = useRef<FlatList>(null);
 
@@ -86,8 +86,10 @@ export default function ChatScreen() {
 
   const couple = couples.find((c) => c.id === id);
 
-  // Real accounts: refresh this thread quickly while it's open and mark
-  // incoming messages read (drives the sender's blue ticks).
+  // Real accounts: refresh this thread while it's open and mark incoming
+  // messages read (drives the sender's blue ticks). While the realtime
+  // channel is connected, messages are pushed instantly, so the fast 4s
+  // poll stands down and only resumes as a fallback when the socket drops.
   useEffect(() => {
     if (!id) return;
     const tick = () => {
@@ -95,13 +97,21 @@ export default function ChatScreen() {
       markChatRead(id);
     };
     tick();
+    if (realtimeConnected) return;
     const t = setInterval(tick, 4000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, realtimeConnected]);
   const business = couple ? undefined : getBusiness(id ?? "");
   const recipientIsBusiness = !!business;
   const messages: MessageItem[] = conversations[id ?? ""] ?? [];
+  // Realtime: when a new incoming message is pushed while this chat is open,
+  // mark it read immediately (drives the sender's blue ticks within ~1s).
+  const incomingCount = messages.filter((m) => m.senderId !== "me" && m.senderId !== "system").length;
+  useEffect(() => {
+    if (id && incomingCount > 0) markChatRead(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, incomingCount]);
   const realMessages = messages.filter((m) => m.senderId !== "system");
   // A regular user can request a product from a business; that request activates
   // the business's "Share product" action in this conversation.

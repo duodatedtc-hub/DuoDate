@@ -6,6 +6,7 @@ import { requireAuth } from "../middlewares/auth";
 import { blockedEitherWay } from "../lib/safety";
 import { hasServerPremium } from "../lib/premium";
 import { listActivity, markAllActivityRead, recordActivity } from "../lib/activity";
+import { publish } from "../lib/realtime";
 
 const router: IRouter = Router();
 
@@ -175,7 +176,12 @@ router.post("/conversations/:peerId/messages", requireAuth, async (req, res) => 
     return;
   }
   recordActivity(peerId, accountId, "message", { preview: row.text.slice(0, 120) });
-  res.json(toApiMessage(row));
+  // Realtime push: peer sees the message instantly; sender's other devices
+  // (and the sending device, which dedupes by clientId) get the server copy.
+  const apiMsg = toApiMessage(row);
+  publish(peerId, { type: "message", message: apiMsg });
+  publish(accountId, { type: "message", message: apiMsg });
+  res.json(apiMsg);
 });
 
 // ── Mark all messages from this peer as read ─────────────────────────
@@ -188,16 +194,22 @@ router.post("/conversations/:peerId/read", requireAuth, async (req, res) => {
     res.json({ ok: true });
     return;
   }
-  await db
+  const readAt = new Date();
+  const updated = await db
     .update(chatMessages)
-    .set({ readAt: new Date() })
+    .set({ readAt })
     .where(
       and(
         eq(chatMessages.fromAccountId, peerId),
         eq(chatMessages.toAccountId, accountId),
         isNull(chatMessages.readAt),
       ),
-    );
+    )
+    .returning({ id: chatMessages.id });
+  // Realtime push: sender's ticks turn blue instantly.
+  if (updated.length > 0) {
+    publish(peerId, { type: "read", peerId: accountId, readAt: readAt.toISOString() });
+  }
   res.json({ ok: true });
 });
 

@@ -1,5 +1,6 @@
 import { desc, eq, inArray, isNull, and } from "drizzle-orm";
 import { db, activityEvents, profiles } from "@workspace/db";
+import { publish } from "./realtime";
 
 export type ActivityType = "like" | "vibe" | "follow" | "match" | "message";
 
@@ -15,6 +16,7 @@ export function recordActivity(
 ): void {
   db.insert(activityEvents)
     .values({ accountId: recipientId, actorId, type, data })
+    .then(() => publish(recipientId, { type: "activity" }))
     .catch(() => {});
 }
 
