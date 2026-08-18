@@ -45,7 +45,7 @@ export default function TravelScreen() {
   const { travelPosts, addTravelPost, removeTravelPost } = useApp();
 
   const [query, setQuery] = useState("");
-  const [viewing, setViewing] = useState<TravelPost | null>(null);
+  const [viewIndex, setViewIndex] = useState<number | null>(null);
   const [composing, setComposing] = useState(false);
 
   // User uploads first, then seed inspiration — one list, newest first per group.
@@ -122,8 +122,8 @@ export default function TravelScreen() {
         numColumns={numColumns}
         columnWrapperStyle={{ gap: GAP, paddingHorizontal: H_PAD }}
         contentContainerStyle={{ gap: GAP, paddingBottom: insets.bottom + 90 }}
-        renderItem={({ item }) => (
-          <TravelTile post={item} width={tileW} onPress={() => setViewing(item)} />
+        renderItem={({ item, index }) => (
+          <TravelTile post={item} width={tileW} onPress={() => setViewIndex(index)} />
         )}
         ListEmptyComponent={
           <View style={s.empty}>
@@ -135,11 +135,12 @@ export default function TravelScreen() {
       />
 
       <TravelDetail
-        post={viewing}
-        onClose={() => setViewing(null)}
+        posts={filtered}
+        initialIndex={viewIndex}
+        onClose={() => setViewIndex(null)}
         onDelete={(id) => {
           removeTravelPost(id);
-          setViewing(null);
+          setViewIndex(null);
         }}
       />
       <TravelComposer
@@ -233,28 +234,80 @@ function TileVideoThumb({ source }: { source: number | { uri: string } }) {
 // ────────────────────────────────────────────────────────── detail modal ──
 
 function TravelDetail({
-  post,
+  posts,
+  initialIndex,
   onClose,
   onDelete,
 }: {
-  post: TravelPost | null;
+  posts: TravelPost[];
+  initialIndex: number | null;
+  onClose: () => void;
+  onDelete: (id: string) => void;
+}) {
+  const { height: pageH } = useWindowDimensions();
+  const [activeIdx, setActiveIdx] = useState(0);
+  // Synchronous render-time reset so the opened page is active on FIRST
+  // render (an effect would gate playback with the previous index briefly).
+  const [lastInitial, setLastInitial] = useState<number | null>(null);
+  if (initialIndex !== lastInitial) {
+    setLastInitial(initialIndex);
+    if (initialIndex != null) setActiveIdx(Math.min(initialIndex, Math.max(0, posts.length - 1)));
+  }
+  if (initialIndex == null || posts.length === 0) return null;
+  const startIdx = Math.min(initialIndex, posts.length - 1);
+
+  return (
+    <Modal visible animationType="slide" onRequestClose={onClose}>
+      <FlatList
+        data={posts}
+        keyExtractor={(p) => p.id}
+        pagingEnabled
+        showsVerticalScrollIndicator={false}
+        initialScrollIndex={startIdx}
+        getItemLayout={(_, index) => ({ length: pageH, offset: pageH * index, index })}
+        onMomentumScrollEnd={(e) => setActiveIdx(Math.round(e.nativeEvent.contentOffset.y / pageH))}
+        renderItem={({ item, index }) => (
+          <TravelDetailPage
+            post={item}
+            height={pageH}
+            active={index === activeIdx}
+            onClose={onClose}
+            onDelete={onDelete}
+          />
+        )}
+      />
+    </Modal>
+  );
+}
+
+/** One full-screen post page inside the vertical swipe viewer. */
+function TravelDetailPage({
+  post,
+  height,
+  active,
+  onClose,
+  onDelete,
+}: {
+  post: TravelPost;
+  height: number;
+  active: boolean;
   onClose: () => void;
   onDelete: (id: string) => void;
 }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [mi, setMi] = useState(0);
-  useEffect(() => {
-    setMi(0);
-  }, [post?.id]);
-  if (!post) return null;
+  // Only let the info body claim vertical drags when it actually overflows —
+  // otherwise the whole page swipes to the next/previous post from anywhere.
+  const [bodyH, setBodyH] = useState(0);
+  const [bodyContentH, setBodyContentH] = useState(0);
+  const bodyScrollable = bodyContentH > bodyH + 1;
 
   const c = activeColors();
   const mine = !isSeedTravelPost(post);
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
-      <View style={s.detailScreen}>
+      <View style={[s.detailScreen, { height }]}>
         <View style={{ height: width * (4 / 3), maxHeight: 460 }}>
           <FlatList
             horizontal
@@ -270,7 +323,7 @@ function TravelDetail({
                   {source == null ? (
                     <View style={[StyleSheet.absoluteFill, s.tileFallback]} />
                   ) : item.kind === "video" ? (
-                    <DetailVideo item={item} active={index === mi} />
+                    <DetailVideo item={item} active={active && index === mi} />
                   ) : (
                     <Image source={source as any} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
                   )}
@@ -295,7 +348,14 @@ function TravelDetail({
           </TouchableOpacity>
         </View>
 
-        <ScrollView style={s.detailBody} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 32 }}>
+        <ScrollView
+          style={s.detailBody}
+          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 32 }}
+          scrollEnabled={bodyScrollable}
+          nestedScrollEnabled
+          onLayout={(e) => setBodyH(e.nativeEvent.layout.height)}
+          onContentSizeChange={(_, h) => setBodyContentH(h)}
+        >
           <View style={s.detailHeadRow}>
             <View style={{ flex: 1 }}>
               <Text style={s.detailDest}>{post.destination}</Text>
@@ -365,7 +425,6 @@ function TravelDetail({
           )}
         </ScrollView>
       </View>
-    </Modal>
   );
 }
 
