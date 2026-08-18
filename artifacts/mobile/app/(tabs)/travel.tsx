@@ -20,20 +20,22 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import MediaEditor from "@/components/MediaEditor";
+import MediaView from "@/components/MediaView";
 import OwnershipCheckRow from "@/components/OwnershipCheckRow";
+import VideoTrimSheet from "@/components/VideoTrimSheet";
 import { activeColors, themed } from "@/constants/theme";
 import { useApp, type TravelBudgetTier, type TravelPost } from "@/context/AppContext";
 import { TRAVEL_SEED_POSTS, isSeedTravelPost, resolveTravelSource } from "@/data/travelData";
 import { pickMediaMulti, type PickedMedia } from "@/utils/media";
 
+// Legacy budget-tier labels — only used to render older posts that stored one.
 const BUDGET_LABEL: Record<TravelBudgetTier, string> = {
   budget: "£ Budget",
   mid: "££ Mid-range",
   luxury: "£££ Luxury",
 };
 const BUDGET_SHORT: Record<TravelBudgetTier, string> = { budget: "£", mid: "££", luxury: "£££" };
-
-type TypeFilter = "all" | "image" | "video";
 
 // ─────────────────────────────────────────────────────────────── screen ──
 
@@ -43,8 +45,6 @@ export default function TravelScreen() {
   const { travelPosts, addTravelPost, removeTravelPost } = useApp();
 
   const [query, setQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
-  const [budgetFilter, setBudgetFilter] = useState<TravelBudgetTier | null>(null);
   const [viewing, setViewing] = useState<TravelPost | null>(null);
   const [composing, setComposing] = useState(false);
 
@@ -54,23 +54,22 @@ export default function TravelScreen() {
   const q = query.trim().toLowerCase();
   const filtered = useMemo(() => {
     return allPosts.filter((p) => {
-      if (typeFilter !== "all" && p.media[0]?.kind !== typeFilter) return false;
-      if (budgetFilter && p.budgetTier !== budgetFilter) return false;
       if (!q) return true;
       const hay = [
         p.destination,
+        p.hotel ?? "",
         p.activities.join(" "),
         p.priceNote ?? "",
         p.food ?? "",
         p.description ?? "",
         p.tips ?? "",
-        BUDGET_LABEL[p.budgetTier],
+        p.budgetTier ? BUDGET_LABEL[p.budgetTier] : "",
       ]
         .join(" ")
         .toLowerCase();
       return q.split(/\s+/).every((w) => hay.includes(w));
     });
-  }, [allPosts, q, typeFilter, budgetFilter]);
+  }, [allPosts, q]);
 
   // Responsive grid: 2 columns on phones, 3 on wide screens.
   const numColumns = width >= 700 ? 3 : 2;
@@ -102,7 +101,7 @@ export default function TravelScreen() {
         <Feather name="search" size={16} color={c.mutedForeground} />
         <TextInput
           style={s.searchInput}
-          placeholder="Destinations, activities, budget, food…"
+          placeholder="Destinations, hotels, activities, food…"
           placeholderTextColor={c.mutedForeground}
           value={query}
           onChangeText={setQuery}
@@ -114,48 +113,6 @@ export default function TravelScreen() {
             <Feather name="x" size={16} color={c.mutedForeground} />
           </TouchableOpacity>
         )}
-      </View>
-
-      <View style={s.chipsRow}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipsContent}>
-          {([
-            { key: "all", label: "All" },
-            { key: "image", label: "Photos" },
-            { key: "video", label: "Videos" },
-          ] as const).map((f) => {
-            const on = typeFilter === f.key;
-            return (
-              <TouchableOpacity
-                key={f.key}
-                style={[s.chip, on && s.chipOn]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setTypeFilter(f.key);
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={[s.chipText, on && s.chipTextOn]}>{f.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-          <View style={s.chipDivider} />
-          {(Object.keys(BUDGET_LABEL) as TravelBudgetTier[]).map((tier) => {
-            const on = budgetFilter === tier;
-            return (
-              <TouchableOpacity
-                key={tier}
-                style={[s.chip, on && s.chipOn]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setBudgetFilter(on ? null : tier);
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={[s.chipText, on && s.chipTextOn]}>{BUDGET_LABEL[tier]}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
       </View>
 
       <FlatList
@@ -209,7 +166,26 @@ function TravelTile({ post, width, onPress }: { post: TravelPost; width: number;
     <TouchableOpacity style={[s.tile, { width, height: h }]} onPress={onPress} activeOpacity={0.9}>
       {source != null ? (
         media.kind === "video" ? (
-          <TileVideoThumb source={source as number | { uri: string }} />
+          typeof source === "number" ? (
+            <TileVideoThumb source={source} />
+          ) : (
+            // Uploaded videos: MediaView shows the editor-chosen cover frame
+            // (coverTime seek happens when not autoplaying).
+            <MediaView
+              uri={media.uri}
+              kind="video"
+              style={StyleSheet.absoluteFill}
+              paused
+              controls={false}
+              width={media.width}
+              height={media.height}
+              trimStart={media.trimStart}
+              trimEnd={media.trimEnd}
+              muted
+              coverTime={media.coverTime}
+              altText={media.altText}
+            />
+          )
         ) : (
           <Image source={source as any} style={StyleSheet.absoluteFill} contentFit="cover" transition={120} />
         )
@@ -229,10 +205,14 @@ function TravelTile({ post, width, onPress }: { post: TravelPost; width: number;
       <View style={s.tileInfo} pointerEvents="none">
         <Text style={s.tileDest} numberOfLines={1}>{post.destination}</Text>
         <View style={s.tileMetaRow}>
-          <View style={s.tileBadge}>
-            <Text style={s.tileBadgeText}>{BUDGET_SHORT[post.budgetTier]}</Text>
-          </View>
-          {post.activities[0] ? (
+          {post.budgetTier ? (
+            <View style={s.tileBadge}>
+              <Text style={s.tileBadgeText}>{BUDGET_SHORT[post.budgetTier]}</Text>
+            </View>
+          ) : null}
+          {post.hotel ? (
+            <Text style={s.tileActivity} numberOfLines={1}>{post.hotel}</Text>
+          ) : post.activities[0] ? (
             <Text style={s.tileActivity} numberOfLines={1}>{post.activities[0]}</Text>
           ) : null}
         </View>
@@ -290,7 +270,7 @@ function TravelDetail({
                   {source == null ? (
                     <View style={[StyleSheet.absoluteFill, s.tileFallback]} />
                   ) : item.kind === "video" ? (
-                    <DetailVideo source={source as number | { uri: string }} active={index === mi} muted={item.muted} />
+                    <DetailVideo item={item} active={index === mi} />
                   ) : (
                     <Image source={source as any} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
                   )}
@@ -319,11 +299,19 @@ function TravelDetail({
           <View style={s.detailHeadRow}>
             <View style={{ flex: 1 }}>
               <Text style={s.detailDest}>{post.destination}</Text>
+              {post.hotel ? (
+                <View style={s.detailHotelRow}>
+                  <Feather name="home" size={13} color={c.mutedForeground} />
+                  <Text style={s.detailHotel}>{post.hotel}</Text>
+                </View>
+              ) : null}
               {post.priceNote ? <Text style={s.detailPrice}>{post.priceNote}</Text> : null}
             </View>
-            <View style={s.detailBudget}>
-              <Text style={s.detailBudgetText}>{BUDGET_LABEL[post.budgetTier]}</Text>
-            </View>
+            {post.budgetTier ? (
+              <View style={s.detailBudget}>
+                <Text style={s.detailBudgetText}>{BUDGET_LABEL[post.budgetTier]}</Text>
+              </View>
+            ) : null}
           </View>
 
           {post.activities.length > 0 && (
@@ -381,25 +369,40 @@ function TravelDetail({
   );
 }
 
-/** Full-screen viewer video — plays WITH sound (creator mute wins) + toggle. */
-function DetailVideo({ source, active, muted }: { source: number | { uri: string }; active: boolean; muted?: boolean }) {
+/**
+ * Full-screen viewer video — plays WITH sound (creator mute wins) + toggle.
+ * Uses the shared MediaView so trims, speed and mute made in the editor are
+ * honored at playback (seed "seed:" URIs never carry edits, so plain {uri}
+ * handling inside MediaView is fine for uploads; seeds resolve upstream).
+ */
+function DetailVideo({ item, active }: { item: TravelPost["media"][number]; active: boolean }) {
   const [userMuted, setUserMuted] = useState(false);
-  const silent = !!muted || userMuted;
-  const player = useVideoPlayer(source, (p) => {
-    p.loop = true;
-    p.muted = silent;
-  });
-  useEffect(() => {
-    player.muted = silent;
-  }, [player, silent]);
-  useEffect(() => {
-    if (active) player.play();
-    else player.pause();
-  }, [active, player]);
+  const source = resolveTravelSource(item.uri);
+  const isSeedAsset = typeof source === "number";
   return (
     <View style={StyleSheet.absoluteFill}>
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
-      {!muted && (
+      {isSeedAsset ? (
+        <SeedDetailVideo source={source as number} active={active} muted={userMuted} />
+      ) : (
+        <MediaView
+          uri={item.uri}
+          kind="video"
+          style={StyleSheet.absoluteFill}
+          autoPlay
+          autoPlaySound={!userMuted}
+          paused={!active}
+          controls={false}
+          width={item.width}
+          height={item.height}
+          trimStart={item.trimStart}
+          trimEnd={item.trimEnd}
+          speed={item.speed}
+          muted={item.muted}
+          coverTime={item.coverTime}
+          altText={item.altText}
+        />
+      )}
+      {!item.muted && (
         <TouchableOpacity
           style={s.soundBtn}
           onPress={() => setUserMuted((m) => !m)}
@@ -411,6 +414,22 @@ function DetailVideo({ source, active, muted }: { source: number | { uri: string
       )}
     </View>
   );
+}
+
+/** Bundled seed clips can't go through MediaView (it takes string URIs). */
+function SeedDetailVideo({ source, active, muted }: { source: number; active: boolean; muted: boolean }) {
+  const player = useVideoPlayer(source, (p) => {
+    p.loop = true;
+    p.muted = muted;
+  });
+  useEffect(() => {
+    player.muted = muted;
+  }, [player, muted]);
+  useEffect(() => {
+    if (active) player.play();
+    else player.pause();
+  }, [active, player]);
+  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />;
 }
 
 // ──────────────────────────────────────────────────────── upload composer ──
@@ -427,9 +446,11 @@ function TravelComposer({
   const insets = useSafeAreaInsets();
   const [media, setMedia] = useState<PickedMedia[]>([]);
   const [destination, setDestination] = useState("");
+  const [hotel, setHotel] = useState("");
   const [activities, setActivities] = useState("");
-  const [budgetTier, setBudgetTier] = useState<TravelBudgetTier>("mid");
   const [priceNote, setPriceNote] = useState("");
+  const [editIndex, setEditIndex] = useState<number | null>(null);
+  const [trimIndex, setTrimIndex] = useState<number | null>(null);
   const [food, setFood] = useState("");
   const [description, setDescription] = useState("");
   const [tips, setTips] = useState("");
@@ -440,9 +461,11 @@ function TravelComposer({
   function reset() {
     setMedia([]);
     setDestination("");
+    setHotel("");
     setActivities("");
-    setBudgetTier("mid");
     setPriceNote("");
+    setEditIndex(null);
+    setTrimIndex(null);
     setFood("");
     setDescription("");
     setTips("");
@@ -473,13 +496,17 @@ function TravelComposer({
         height: m.height,
         trimStart: m.trimStart,
         trimEnd: m.trimEnd,
+        speed: m.speed,
+        muted: m.muted,
+        coverTime: m.coverTime,
+        altText: m.altText,
       })),
       destination: destination.trim(),
+      hotel: hotel.trim() || undefined,
       activities: activities
         .split(",")
         .map((a) => a.trim())
         .filter(Boolean),
-      budgetTier,
       priceNote: priceNote.trim() || undefined,
       food: food.trim() || undefined,
       description: description.trim() || undefined,
@@ -512,6 +539,24 @@ function TravelComposer({
                 ) : (
                   <Image source={{ uri: m.uri }} style={s.mediaThumb} contentFit="cover" />
                 )}
+                <View style={s.mediaTools}>
+                  <TouchableOpacity
+                    style={s.mediaToolBtn}
+                    onPress={() => setEditIndex(i)}
+                    accessibilityLabel="Edit media"
+                  >
+                    <Feather name="edit-2" size={12} color="#fff" />
+                  </TouchableOpacity>
+                  {m.kind === "video" && (
+                    <TouchableOpacity
+                      style={s.mediaToolBtn}
+                      onPress={() => setTrimIndex(i)}
+                      accessibilityLabel="Trim video"
+                    >
+                      <Feather name="scissors" size={12} color="#fff" />
+                    </TouchableOpacity>
+                  )}
+                </View>
                 <TouchableOpacity
                   style={s.mediaRemove}
                   onPress={() => setMedia((prev) => prev.filter((_, j) => j !== i))}
@@ -538,6 +583,15 @@ function TravelComposer({
             onChangeText={setDestination}
           />
 
+          <Text style={s.fieldLabel}>Hotel</Text>
+          <TextInput
+            style={s.field}
+            placeholder="Where did you stay? e.g. Grace Hotel"
+            placeholderTextColor={c.mutedForeground}
+            value={hotel}
+            onChangeText={setHotel}
+          />
+
           <Text style={s.fieldLabel}>Activities</Text>
           <TextInput
             style={s.field}
@@ -546,26 +600,6 @@ function TravelComposer({
             value={activities}
             onChangeText={setActivities}
           />
-
-          <Text style={s.fieldLabel}>Budget</Text>
-          <View style={s.tierRow}>
-            {(Object.keys(BUDGET_LABEL) as TravelBudgetTier[]).map((tier) => {
-              const on = budgetTier === tier;
-              return (
-                <TouchableOpacity
-                  key={tier}
-                  style={[s.tierBtn, on && s.tierBtnOn]}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    setBudgetTier(tier);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[s.tierBtnText, on && s.tierBtnTextOn]}>{BUDGET_LABEL[tier]}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
 
           <Text style={s.fieldLabel}>Price / budget details</Text>
           <TextInput
@@ -608,6 +642,38 @@ function TravelComposer({
 
           <OwnershipCheckRow checked={ownershipOk} onToggle={setOwnershipOk} />
         </ScrollView>
+
+        {editIndex !== null && media[editIndex] && (
+          <MediaEditor
+            visible
+            media={media[editIndex]}
+            onClose={() => setEditIndex(null)}
+            onSave={(updated) => {
+              setMedia((prev) => prev.map((m, i) => (i === editIndex ? updated : m)));
+              setEditIndex(null);
+            }}
+          />
+        )}
+
+        {trimIndex !== null && media[trimIndex]?.kind === "video" && (
+          <VideoTrimSheet
+            visible
+            uri={media[trimIndex].uri}
+            initialStart={media[trimIndex].trimStart}
+            initialEnd={media[trimIndex].trimEnd}
+            onClose={() => setTrimIndex(null)}
+            onSave={(start, end) => {
+              setMedia((prev) =>
+                prev.map((m, i) =>
+                  i === trimIndex
+                    ? { ...m, trimStart: start > 0.05 ? start : undefined, trimEnd: end }
+                    : m,
+                ),
+              );
+              setTrimIndex(null);
+            }}
+          />
+        )}
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -651,21 +717,6 @@ const s = themed((c) =>
       borderColor: c.border,
     },
     searchInput: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular", color: c.text, paddingVertical: 0 },
-
-    chipsRow: { marginBottom: 10 },
-    chipsContent: { paddingHorizontal: 16, gap: 8, alignItems: "center" },
-    chip: {
-      paddingHorizontal: 12,
-      paddingVertical: 7,
-      borderRadius: 999,
-      backgroundColor: c.card,
-      borderWidth: 1,
-      borderColor: c.border,
-    },
-    chipOn: { backgroundColor: c.primary, borderColor: c.primary },
-    chipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
-    chipTextOn: { color: "#fff" },
-    chipDivider: { width: 1, height: 18, backgroundColor: c.border, marginHorizontal: 2 },
 
     tile: { borderRadius: 14, overflow: "hidden", backgroundColor: c.card },
     tileFallback: { backgroundColor: c.muted },
@@ -733,6 +784,8 @@ const s = themed((c) =>
     detailBody: { flex: 1 },
     detailHeadRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 6 },
     detailDest: { fontSize: 20, fontFamily: "Inter_700Bold", color: c.text },
+    detailHotelRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
+    detailHotel: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
     detailPrice: { marginTop: 3, fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.primary },
     detailBudget: {
       backgroundColor: c.primary + "15",
@@ -815,6 +868,15 @@ const s = themed((c) =>
       paddingHorizontal: 6,
     },
     mediaAddText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: c.mutedForeground, textAlign: "center" },
+    mediaTools: { position: "absolute", bottom: 6, left: 6, right: 6, flexDirection: "row", gap: 6 },
+    mediaToolBtn: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      backgroundColor: "rgba(0,0,0,0.6)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
     fieldLabel: {
       marginTop: 16,
       marginBottom: 6,
@@ -834,18 +896,5 @@ const s = themed((c) =>
       color: c.text,
     },
     fieldMulti: { minHeight: 76, textAlignVertical: "top" },
-    tierRow: { flexDirection: "row", gap: 8 },
-    tierBtn: {
-      flex: 1,
-      alignItems: "center",
-      paddingVertical: 9,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: c.border,
-      backgroundColor: c.card,
-    },
-    tierBtnOn: { backgroundColor: c.primary, borderColor: c.primary },
-    tierBtnText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
-    tierBtnTextOn: { color: "#fff" },
   }),
 );

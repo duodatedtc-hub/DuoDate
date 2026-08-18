@@ -174,7 +174,12 @@ function VideoTile({
       }
     });
     const endSub = player.addListener("playToEnd", () => {
-      if (loop) player.currentTime = s;
+      if (loop) {
+        // A start-only trim reaches the natural end: native looping is off
+        // (hasTrim), so we must both seek back AND resume playback.
+        player.currentTime = s;
+        player.play();
+      }
     });
     return () => {
       sub.remove();

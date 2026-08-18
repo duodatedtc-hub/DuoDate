@@ -280,7 +280,7 @@ export interface UserPost {
   timestamp: string;
 }
 
-/** Budget tier for a Travel & Holidays post — drives the £/££/£££ filters. */
+/** Budget tier for a Travel & Holidays post (legacy — optional info only). */
 export type TravelBudgetTier = "budget" | "mid" | "luxury";
 
 /** A holiday/travel post in the Travel & Holidays discovery section. */
@@ -289,8 +289,11 @@ export interface TravelPost {
   /** Ordered media list (photos/videos). First item is the grid thumbnail. */
   media: PostMediaItem[];
   destination: string;
+  /** Where they stayed — searchable like destination. */
+  hotel?: string;
   activities: string[];
-  budgetTier: TravelBudgetTier;
+  /** Optional legacy tier; new uploads use the free-text priceNote instead. */
+  budgetTier?: TravelBudgetTier;
   /** Free-text price/budget note, e.g. "£850pp for 5 nights". */
   priceNote?: string;
   /** Food & restaurant recommendations. */
