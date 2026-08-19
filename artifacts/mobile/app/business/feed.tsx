@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
+  Dimensions,
   FlatList,
   Image,
   KeyboardAvoidingView,
@@ -26,6 +27,8 @@ import { useApp } from "@/context/AppContext";
 import SponsoredCard, { buildAdPool, type AdUnit } from "@/components/SponsoredCard";
 import { MOCK_SPONSORED } from "@/data/promotionData";
 import MediaView from "@/components/MediaView";
+import { fullscreenFit } from "@/utils/mediaFit";
+import { useScreenFocused } from "@/hooks/useScreenFocused";
 import MediaCarousel from "@/components/MediaCarousel";
 import { BIZ, isImageUri, openWebsite, timeAgo } from "@/utils/businessUi";
 import { persistMedia, pickMediaMulti, videoTooLong, alertVideoTooLong, MAX_VIDEO_SECONDS, type PickedMedia } from "@/utils/media";
@@ -114,6 +117,7 @@ export default function BusinessFeedScreen() {
 
   // Full-screen reels feed state
   const [activeId, setActiveId] = useState<string | null>(null);
+  const screenFocused = useScreenFocused();
   const [listH, setListH] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const listRef = useRef<FlatList<BizFeedItem>>(null);
@@ -331,7 +335,18 @@ export default function BusinessFeedScreen() {
         }
         const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 });
         if (!result.canceled && result.assets[0]?.uri) {
-          setPostMedia((prev) => [...prev, { uri: persistMedia(result.assets[0].uri), kind: "image" }]);
+          const a = result.assets[0];
+          setPostMedia((prev) => [
+            ...prev,
+            {
+              uri: persistMedia(a.uri),
+              kind: "image",
+              // Keep intrinsic dims so the feed can auto-fit (see utils/mediaFit).
+              ...(a.width && a.height && a.width > 0 && a.height > 0
+                ? { width: a.width, height: a.height }
+                : null),
+            },
+          ]);
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         }
         return;
@@ -375,7 +390,18 @@ export default function BusinessFeedScreen() {
           alertVideoTooLong();
           return;
         }
-        setPostMedia((prev) => [...prev, { uri: persistMedia(result.assets[0].uri), kind: "video" }]);
+        const a = result.assets[0];
+        setPostMedia((prev) => [
+          ...prev,
+          {
+            uri: persistMedia(a.uri),
+            kind: "video",
+            // Keep intrinsic dims so the feed can auto-fit (see utils/mediaFit).
+            ...(a.width && a.height && a.width > 0 && a.height > 0
+              ? { width: a.width, height: a.height }
+              : null),
+          },
+        ]);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
     } catch (_) {}
@@ -560,7 +586,7 @@ export default function BusinessFeedScreen() {
     const commentCount = post.comments + (businessComments[post.id]?.length ?? 0);
     const myVote = businessPollVotes[post.id];
     const pollTotal = post.poll?.reduce((sum, o) => sum + o.votes, 0) ?? 0;
-    const isActive = activeId === post.id;
+    const isActive = screenFocused && activeId === post.id;
     const isMine = post.businessId === "me";
 
     const media: { uri: string; kind: "image" | "video"; width?: number; height?: number }[] =
@@ -1192,7 +1218,11 @@ function BizMedia({
   // Reel videos autoplay muted with a speaker toggle so sound is reachable.
   const [muted, setMuted] = useState(true);
   useEffect(() => {
-    if (!isActive) setMi(0);
+    if (!isActive) {
+      setMi(0);
+      // Sound always resets to muted when the post scrolls out of view.
+      setMuted(true);
+    }
   }, [isActive]);
   const idx = media.length ? Math.min(mi, media.length - 1) : 0;
   const current = media[idx];
@@ -1204,7 +1234,9 @@ function BizMedia({
           uri={current.uri}
           kind={current.kind}
           style={StyleSheet.absoluteFill as any}
-          contentFit="cover"
+          width={current.width}
+          height={current.height}
+          contentFit={fullscreenFit(current, SCREEN_RATIO)}
           autoPlay
           autoPlaySound={!muted}
           loop
@@ -1249,12 +1281,15 @@ function BizRail({ icon, label, active, onPress }: { icon: keyof typeof Feather.
   return (
     <TouchableOpacity style={bf.railBtn} onPress={onPress} activeOpacity={0.8}>
       <View style={[bf.railIcon, active && bf.railIconActive]}>
-        <Feather name={icon} size={22} color={active ? "#4C29B3" : "#fff"} />
+        <Feather name={icon} size={17} color={active ? "#4C29B3" : "#fff"} />
       </View>
       <Text style={bf.railLabel} numberOfLines={1}>{label}</Text>
     </TouchableOpacity>
   );
 }
+
+/** Full-screen viewer fit ratio — same rule as the For You / story viewers. */
+const SCREEN_RATIO = Dimensions.get("window").width / Dimensions.get("window").height;
 
 const bf = StyleSheet.create({
   card: { width: "100%", backgroundColor: "#0A0020" },
@@ -1282,14 +1317,14 @@ const bf = StyleSheet.create({
     borderWidth: 1, borderColor: "#000000",
     shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
-  rail: { position: "absolute", right: 12, alignItems: "center", gap: 18, zIndex: 14 },
-  railBtn: { alignItems: "center", gap: 4, width: 60 },
+  rail: { position: "absolute", right: 10, alignItems: "center", gap: 12, zIndex: 14 },
+  railBtn: { alignItems: "center", gap: 3, width: 52 },
   railIcon: {
-    width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.35)",
+    width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.4)", borderWidth: 1, borderColor: "rgba(255,255,255,0.35)",
   },
   railIconActive: { backgroundColor: "#fff", borderColor: "#fff" },
-  railLabel: { fontFamily: "Inter_600SemiBold", fontSize: 11, color: "#fff", textShadowColor: "rgba(0,0,0,0.5)", textShadowRadius: 3 },
+  railLabel: { fontFamily: "Inter_600SemiBold", fontSize: 9, color: "#fff", textShadowColor: "rgba(0,0,0,0.5)", textShadowRadius: 3 },
   info: { position: "absolute", left: 18, right: 84, zIndex: 10, gap: 8 },
   kindRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   kindPill: {
