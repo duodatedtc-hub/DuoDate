@@ -9,6 +9,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -29,6 +30,7 @@ import VideoTrimSheet from "@/components/VideoTrimSheet";
 import { activeColors, themed } from "@/constants/theme";
 import { useApp, type TravelBudgetTier, type TravelPost } from "@/context/AppContext";
 import { TRAVEL_SEED_POSTS, isSeedTravelPost, resolveTravelSource } from "@/data/travelData";
+import { fullscreenFit } from "@/utils/mediaFit";
 import { pickMediaMulti, type PickedMedia } from "@/utils/media";
 
 // Legacy budget-tier labels — only used to render older posts that stored one.
@@ -250,7 +252,9 @@ function TravelDetail({
   onDelete: (id: string) => void;
 }) {
   const { height: pageH } = useWindowDimensions();
+  const [listH, setListH] = useState(0);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [mediaIndexByPost, setMediaIndexByPost] = useState<Record<string, number>>({});
   // Stops playback (and sound) if the user navigates away with the viewer open.
   const screenFocused = useScreenFocused();
   const onViewable = useRef(
@@ -268,6 +272,7 @@ function TravelDetail({
   }
   if (initialIndex == null || posts.length === 0) return null;
   const startIdx = Math.min(initialIndex, posts.length - 1);
+  const reelHeight = listH || pageH;
 
   return (
     <Modal visible animationType="fade" onRequestClose={onClose}>
@@ -275,24 +280,28 @@ function TravelDetail({
         style={StyleSheet.absoluteFill}
         data={posts}
         keyExtractor={(p) => p.id}
+        onLayout={(e) => setListH(e.nativeEvent.layout.height)}
         pagingEnabled
         showsVerticalScrollIndicator={false}
-        decelerationRate="fast"
         initialScrollIndex={startIdx}
-        getItemLayout={(_, index) => ({ length: pageH, offset: pageH * index, index })}
+        getItemLayout={(_, index) => ({ length: reelHeight, offset: reelHeight * index, index })}
         // Viewability (not momentum-end) drives playback so the video of the
         // incoming page starts as soon as the swipe settles on it.
         viewabilityConfig={VIEWABILITY}
         onViewableItemsChanged={onViewable.current}
         removeClippedSubviews
-        extraData={activeIdx}
+        extraData={`${activeIdx}:${reelHeight}`}
         windowSize={5}
         maxToRenderPerBatch={3}
         renderItem={({ item, index }) => (
           <TravelDetailPage
             post={item}
-            height={pageH}
+            height={reelHeight}
             active={screenFocused && index === activeIdx}
+            mediaIndex={mediaIndexByPost[item.id] ?? 0}
+            onMediaIndexChange={(next) =>
+              setMediaIndexByPost((current) => (current[item.id] === next ? current : { ...current, [item.id]: next }))
+            }
             onClose={onClose}
             onDelete={onDelete}
           />
@@ -302,155 +311,134 @@ function TravelDetail({
   );
 }
 
-/** One full-screen post page inside the vertical swipe viewer. */
+/** One full-screen reel inside the vertical travel viewer. */
 function TravelDetailPage({
   post,
   height,
   active,
+  mediaIndex,
+  onMediaIndexChange,
   onClose,
   onDelete,
 }: {
   post: TravelPost;
   height: number;
   active: boolean;
+  mediaIndex: number;
+  onMediaIndexChange: (next: number) => void;
   onClose: () => void;
   onDelete: (id: string) => void;
 }) {
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [mi, setMi] = useState(0);
-  // Only let the info body claim vertical drags when it actually overflows —
-  // otherwise the whole page swipes to the next/previous post from anywhere.
-  const [bodyH, setBodyH] = useState(0);
-  const [bodyContentH, setBodyContentH] = useState(0);
-  const bodyScrollable = bodyContentH > bodyH + 1;
-
-  const c = activeColors();
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  useEffect(() => {
+    if (!active) setDetailsOpen(false);
+  }, [active]);
+  const mediaIndexRef = useRef(mediaIndex);
+  const mediaChangeRef = useRef(onMediaIndexChange);
+  const mediaCountRef = useRef(post.media.length);
+  mediaIndexRef.current = mediaIndex;
+  mediaChangeRef.current = onMediaIndexChange;
+  mediaCountRef.current = post.media.length;
+  const mediaSwipe = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        Math.abs(gesture.dx) > 14 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25,
+      onPanResponderRelease: (_, gesture) => {
+        if (gesture.dx < -48) {
+          mediaChangeRef.current(Math.min(mediaCountRef.current - 1, mediaIndexRef.current + 1));
+        } else if (gesture.dx > 48) {
+          mediaChangeRef.current(Math.max(0, mediaIndexRef.current - 1));
+        }
+      },
+    }),
+  ).current;
+  const idx = Math.min(mediaIndex, Math.max(0, post.media.length - 1));
+  const current = post.media[idx];
   const mine = !isSeedTravelPost(post);
 
   return (
-      <View style={[s.detailScreen, { height }]}>
-        <View style={{ height: width * (4 / 3), maxHeight: 460 }}>
-          <FlatList
-              style={StyleSheet.absoluteFill}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-              decelerationRate="fast"
-            data={post.media}
-            keyExtractor={(m, i) => `${m.uri}-${i}`}
-              getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-              removeClippedSubviews
-              extraData={`${mi}:${active}`}
-            onMomentumScrollEnd={(e) => setMi(Math.round(e.nativeEvent.contentOffset.x / width))}
-            renderItem={({ item, index }) => {
-              const source = resolveTravelSource(item.uri);
-              return (
-                <View style={{ width, height: "100%" }}>
-                  {source == null ? (
-                    <View style={[StyleSheet.absoluteFill, s.tileFallback]} />
-                  ) : item.kind === "video" ? (
-                    <DetailVideo item={item} active={active && index === mi} />
-                  ) : (
-                    <Image source={source as any} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
-                  )}
-                </View>
-              );
-            }}
+    <View style={[s.reelPage, { height }]} {...mediaSwipe.panHandlers}>
+      <TravelReelMedia
+        key={current ? `${current.uri}-${idx}` : "empty"}
+        item={current}
+        active={active}
+        controlBottom={insets.bottom + 132}
+      />
+      <LinearGradient colors={["rgba(0,0,0,0.56)", "transparent"]} style={s.reelTopScrim} pointerEvents="none" />
+      <LinearGradient
+        colors={["transparent", "rgba(0,0,0,0.48)", "rgba(0,0,0,0.9)"]}
+        locations={[0, 0.42, 1]}
+        style={s.reelBottomScrim}
+        pointerEvents="none"
+      />
+
+      {post.media.length > 1 && (
+        <View style={[s.reelTapZones, { top: insets.top + 46, bottom: 235 }]} pointerEvents="box-none">
+          <Pressable style={s.reelTapSide} onPress={() => onMediaIndexChange(Math.max(0, idx - 1))} />
+          <View style={s.reelTapMiddle} pointerEvents="none" />
+          <Pressable
+            style={s.reelTapSide}
+            onPress={() => onMediaIndexChange(Math.min(post.media.length - 1, idx + 1))}
           />
-          <LinearGradient
-            colors={["rgba(0,0,0,0.5)", "transparent"]}
-            style={s.detailTopScrim}
-            pointerEvents="none"
-          />
-          <LinearGradient
-            colors={["transparent", "rgba(0,0,0,0.35)", "rgba(0,0,0,0.76)"]}
-            locations={[0, 0.48, 1]}
-            style={s.detailBottomScrim}
-            pointerEvents="none"
-          />
-          {post.media.length > 1 && (
-            <View style={[s.detailProgressRow, { top: insets.top + 9 }]} pointerEvents="none">
-              {post.media.map((_, i) => (
-                <View key={i} style={s.detailProgressTrack}>
-                  <View style={[s.detailProgressFill, { width: i <= mi ? "100%" : "0%" }]} />
-                </View>
-              ))}
-            </View>
-          )}
-          <TouchableOpacity
-            style={[s.detailClose, { top: insets.top + 8 }]}
-            onPress={onClose}
-            activeOpacity={0.8}
-            accessibilityLabel="Close"
-          >
-            <Feather name="x" size={18} color="#fff" />
-          </TouchableOpacity>
         </View>
+      )}
 
-        <ScrollView
-          style={s.detailBody}
-          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 32 }}
-          scrollEnabled={bodyScrollable}
-          nestedScrollEnabled
-          onLayout={(e) => setBodyH(e.nativeEvent.layout.height)}
-          onContentSizeChange={(_, h) => setBodyContentH(h)}
-        >
-          <View style={s.detailHeadRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.detailDest}>{post.destination}</Text>
-              {post.hotel ? (
-                <View style={s.detailHotelRow}>
-                  <Feather name="home" size={13} color={c.mutedForeground} />
-                  <Text style={s.detailHotel}>{post.hotel}</Text>
-                </View>
-              ) : null}
-              {post.priceNote ? <Text style={s.detailPrice}>{post.priceNote}</Text> : null}
+      {post.media.length > 1 && (
+        <View style={[s.reelProgressRow, { top: insets.top + 10 }]} pointerEvents="none">
+          {post.media.map((media, i) => (
+            <View key={`${media.uri}-${i}`} style={s.reelProgressTrack}>
+              <View style={[s.reelProgressFill, { width: i <= idx ? "100%" : "0%" }]} />
             </View>
-            {post.budgetTier ? (
-              <View style={s.detailBudget}>
-                <Text style={s.detailBudgetText}>{BUDGET_LABEL[post.budgetTier]}</Text>
-              </View>
-            ) : null}
+          ))}
+        </View>
+      )}
+
+      <TouchableOpacity
+        style={[s.reelClose, { top: insets.top + 12 }]}
+        onPress={onClose}
+        activeOpacity={0.8}
+        accessibilityLabel="Close travel post"
+      >
+        <Feather name="x" size={19} color="#fff" />
+      </TouchableOpacity>
+
+      <View style={[s.reelInfo, { bottom: insets.bottom + 22 }]} pointerEvents="box-none">
+        <View style={s.reelTitleRow}>
+          <Text style={s.reelDestination} numberOfLines={1}>{post.destination}</Text>
+          {post.budgetTier ? (
+            <View style={s.reelBudgetPill}>
+              <Text style={s.reelBudgetText}>{BUDGET_SHORT[post.budgetTier]}</Text>
+            </View>
+          ) : null}
+        </View>
+        {post.hotel ? (
+          <View style={s.reelMetaRow}>
+            <Feather name="home" size={13} color="rgba(255,255,255,0.9)" />
+            <Text style={s.reelMeta} numberOfLines={1}>{post.hotel}</Text>
           </View>
-
-          {post.activities.length > 0 && (
-            <View style={s.detailSection}>
-              <Text style={s.detailLabel}>Activities</Text>
-              <View style={s.activityWrap}>
-                {post.activities.map((a) => (
-                  <View key={a} style={s.activityChip}>
-                    <Text style={s.activityChipText}>{a}</Text>
-                  </View>
-                ))}
+        ) : null}
+        {post.priceNote ? <Text style={s.reelPrice}>{post.priceNote}</Text> : null}
+        {post.activities.length > 0 ? (
+          <View style={s.reelChipRow}>
+            {post.activities.slice(0, 3).map((activity) => (
+              <View key={activity} style={s.reelChip}>
+                <Text style={s.reelChipText} numberOfLines={1}>{activity}</Text>
               </View>
-            </View>
-          )}
-
-          {post.food ? (
-            <View style={s.detailSection}>
-              <Text style={s.detailLabel}>Food & restaurants</Text>
-              <Text style={s.detailText}>{post.food}</Text>
-            </View>
-          ) : null}
-
-          {post.description ? (
-            <View style={s.detailSection}>
-              <Text style={s.detailLabel}>About this trip</Text>
-              <Text style={s.detailText}>{post.description}</Text>
-            </View>
-          ) : null}
-
-          {post.tips ? (
-            <View style={s.detailSection}>
-              <Text style={s.detailLabel}>Travel tips</Text>
-              <Text style={s.detailText}>{post.tips}</Text>
-            </View>
-          ) : null}
-
-          {mine && (
+            ))}
+          </View>
+        ) : null}
+        {post.description || post.tips ? (
+          <Text style={s.reelDescription} numberOfLines={2}>{post.description ?? post.tips}</Text>
+        ) : null}
+        <View style={s.reelInfoActions}>
+          <TouchableOpacity style={s.reelMore} onPress={() => setDetailsOpen(true)} activeOpacity={0.8}>
+            <Feather name="info" size={13} color="#fff" />
+            <Text style={s.reelMoreText}>More details</Text>
+          </TouchableOpacity>
+          {mine ? (
             <TouchableOpacity
-              style={s.deleteBtn}
+              style={s.reelDelete}
               onPress={() =>
                 Alert.alert("Delete this trip?", "This removes it from Travel & Holidays.", [
                   { text: "Cancel", style: "cancel" },
@@ -459,100 +447,255 @@ function TravelDetailPage({
               }
               activeOpacity={0.8}
             >
-              <Feather name="trash-2" size={15} color="#C0392B" />
-              <Text style={s.deleteBtnText}>Delete post</Text>
+              <Feather name="trash-2" size={13} color="#fff" />
+              <Text style={s.reelDeleteText}>Delete</Text>
             </TouchableOpacity>
-          )}
-        </ScrollView>
+          ) : null}
+        </View>
       </View>
+
+      <Modal visible={detailsOpen} transparent animationType="slide" onRequestClose={() => setDetailsOpen(false)}>
+        <View style={s.detailsModal}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setDetailsOpen(false)} />
+          <View style={[s.detailsSheet, { maxHeight: height * 0.76, paddingBottom: insets.bottom + 10 }]}>
+            <View style={s.detailsHandle} />
+            <View style={s.detailsHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.detailsTitle}>{post.destination}</Text>
+                {post.hotel ? <Text style={s.detailsSubtitle}>{post.hotel}</Text> : null}
+              </View>
+              <TouchableOpacity style={s.detailsClose} onPress={() => setDetailsOpen(false)} accessibilityLabel="Close details">
+                <Feather name="x" size={18} color="#fff" />
+              </TouchableOpacity>
+            </View>
+            <ScrollView
+              style={s.detailsScroll}
+              contentContainerStyle={s.detailsContent}
+              showsVerticalScrollIndicator={false}
+            >
+              {post.priceNote ? <TravelDetailSection label="Price" text={post.priceNote} /> : null}
+              {post.activities.length > 0 ? (
+                <View style={s.detailsSection}>
+                  <Text style={s.detailsLabel}>Activities</Text>
+                  <View style={s.detailsChipWrap}>
+                    {post.activities.map((activity) => (
+                      <View key={activity} style={s.detailsChip}>
+                        <Text style={s.detailsChipText}>{activity}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              {post.food ? <TravelDetailSection label="Food & restaurants" text={post.food} /> : null}
+              {post.description ? <TravelDetailSection label="About this trip" text={post.description} /> : null}
+              {post.tips ? <TravelDetailSection label="Travel tips" text={post.tips} /> : null}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
-/**
- * Full-screen reel video — autoplay is muted, has a familiar tap-to-pause
- * interaction and lets the viewer opt into sound. Uses the shared MediaView
- * so trims, speed and creator mute made in the editor are
- * honored at playback (seed "seed:" URIs never carry edits, so plain {uri}
- * handling inside MediaView is fine for uploads; seeds resolve upstream).
- */
-function DetailVideo({ item, active }: { item: TravelPost["media"][number]; active: boolean }) {
+function TravelDetailSection({ label, text }: { label: string; text: string }) {
+  return (
+    <View style={s.detailsSection}>
+      <Text style={s.detailsLabel}>{label}</Text>
+      <Text style={s.detailsText}>{text}</Text>
+    </View>
+  );
+}
+
+function TravelReelMedia({
+  item,
+  active,
+  controlBottom,
+}: {
+  item: TravelPost["media"][number] | undefined;
+  active: boolean;
+  controlBottom: number;
+}) {
+  const { width, height } = useWindowDimensions();
+  if (!item) return <View style={[StyleSheet.absoluteFill, s.reelFallback]} />;
+  const source = resolveTravelSource(item.uri);
+  if (!source) return <View style={[StyleSheet.absoluteFill, s.reelFallback]} />;
+  if (item.kind === "video") {
+    return <TravelReelVideo item={item} active={active} controlBottom={controlBottom} />;
+  }
+  return (
+    <Image
+      source={source as any}
+      style={StyleSheet.absoluteFill}
+      contentFit={fullscreenFit(item, width / height)}
+      transition={160}
+      accessible={!!item.altText}
+      accessibilityLabel={item.altText}
+    />
+  );
+}
+
+/** TikTok-style reel player with seeking, skip controls and creator-mute protection. */
+function TravelReelVideo({
+  item,
+  active,
+  controlBottom,
+}: {
+  item: TravelPost["media"][number];
+  active: boolean;
+  controlBottom: number;
+}) {
+  const { width, height } = useWindowDimensions();
   const [soundOn, setSoundOn] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
-  // Moving away always returns a reel to its default, quiet autoplay state.
+  const [position, setPosition] = useState(item.trimStart ?? 0);
+  const [duration, setDuration] = useState(0);
+  const [trackWidth, setTrackWidth] = useState(0);
+  const source = resolveTravelSource(item.uri);
+  const videoSource = typeof source === "number" ? source : item.uri;
+  const start = item.trimStart ?? 0;
+  const player = useVideoPlayer(videoSource, (p) => {
+    p.loop = false;
+    p.muted = true;
+    p.timeUpdateEventInterval = 0.25;
+    p.currentTime = start;
+    if (item.speed && item.speed !== 1) p.playbackRate = item.speed;
+  });
+
+  useEffect(() => {
+    player.muted = !!item.muted || !soundOn;
+  }, [player, item.muted, soundOn]);
+  useEffect(() => {
+    player.playbackRate = item.speed && item.speed !== 1 ? item.speed : 1;
+  }, [player, item.speed]);
   useEffect(() => {
     if (!active) {
+      player.pause();
       setUserPaused(false);
       setSoundOn(false);
+      return;
     }
-  }, [active]);
-  const source = resolveTravelSource(item.uri);
-  const isSeedAsset = typeof source === "number";
-  const playing = active && !userPaused;
-  const muted = !!item.muted || !soundOn;
+    if (!userPaused) player.play();
+  }, [active, userPaused, player]);
+  useEffect(() => {
+    const sub = player.addListener("timeUpdate", ({ currentTime }) => {
+      const playerDuration = Number.isFinite(player.duration) ? player.duration : 0;
+      if (playerDuration > 0) setDuration(playerDuration);
+      const end = item.trimEnd ?? playerDuration;
+      if (end > start && currentTime >= end) {
+        player.currentTime = start;
+        setPosition(start);
+        if (active && !userPaused) player.play();
+      } else {
+        setPosition(Math.max(start, currentTime));
+      }
+    });
+    const endSub = player.addListener("playToEnd", () => {
+      player.currentTime = start;
+      setPosition(start);
+      if (active && !userPaused) player.play();
+    });
+    return () => {
+      sub.remove();
+      endSub.remove();
+    };
+  }, [active, item.trimEnd, player, start, userPaused]);
+
+  const end = item.trimEnd ?? duration;
+  const seekTo = (next: number) => {
+    if (end <= start) return;
+    const clamped = Math.max(start, Math.min(end, next));
+    player.currentTime = clamped;
+    setPosition(clamped);
+    if (active && !userPaused) player.play();
+  };
+  const seekBy = (seconds: number) => {
+    Haptics.selectionAsync();
+    seekTo(position + seconds);
+  };
+  const progress = end > start ? Math.max(0, Math.min(1, (position - start) / (end - start))) : 0;
+
   return (
     <View style={StyleSheet.absoluteFill}>
-      {isSeedAsset ? (
-        <SeedDetailVideo source={source as number} active={playing} muted={muted} />
-      ) : (
-        <MediaView
-          uri={item.uri}
-          kind="video"
-          style={StyleSheet.absoluteFill}
-          autoPlay
-          autoPlaySound={soundOn}
-          paused={!playing}
-          controls={false}
-          width={item.width}
-          height={item.height}
-          trimStart={item.trimStart}
-          trimEnd={item.trimEnd}
-          speed={item.speed}
-          muted={item.muted}
-          coverTime={item.coverTime}
-          altText={item.altText}
-        />
-      )}
+      <VideoView
+        player={player}
+        style={StyleSheet.absoluteFill}
+        contentFit={fullscreenFit(item, width / height)}
+        nativeControls={false}
+      />
       <Pressable
         style={StyleSheet.absoluteFill}
         onPress={() => setUserPaused((paused) => !paused)}
         accessibilityRole="button"
         accessibilityLabel={userPaused ? "Resume video" : "Pause video"}
       />
-      {userPaused && (
+      {userPaused ? (
         <View style={s.pauseOverlay} pointerEvents="none">
-          <View style={s.pauseBadge}>
-            <Feather name="play" size={26} color="#fff" />
-          </View>
+          <View style={s.pauseBadge}><Feather name="play" size={26} color="#fff" /></View>
         </View>
-      )}
-      {!item.muted && (
-        <TouchableOpacity
-          style={[s.detailSoundBtn, soundOn && s.detailSoundBtnOn]}
-          onPress={() => setSoundOn((on) => !on)}
-          activeOpacity={0.8}
-          accessibilityLabel={soundOn ? "Mute video" : "Unmute video"}
-        >
-          <Feather name={soundOn ? "volume-2" : "volume-x"} size={17} color="#fff" />
-        </TouchableOpacity>
-      )}
+      ) : null}
+
+      <Pressable
+        style={[s.videoScrubber, { bottom: controlBottom + 88 }]}
+        onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
+        onPress={(e) => {
+          if (trackWidth > 0 && end > start) {
+            seekTo(start + (e.nativeEvent.locationX / trackWidth) * (end - start));
+          }
+        }}
+        accessibilityRole="adjustable"
+        accessibilityLabel="Video progress"
+      >
+        <View style={s.videoScrubberTrack}>
+          <View style={[s.videoScrubberFill, { width: `${progress * 100}%` }]} />
+        </View>
+        <Text style={s.videoTime}>{formatPlaybackTime(position)} / {formatPlaybackTime(end)}</Text>
+      </Pressable>
+
+      <View style={[s.videoRail, { bottom: controlBottom }]}>
+        {!item.muted ? (
+          <TravelVideoButton
+            icon={soundOn ? "volume-2" : "volume-x"}
+            label="Sound"
+            active={soundOn}
+            onPress={() => setSoundOn((on) => !on)}
+          />
+        ) : null}
+        <TravelVideoButton icon="rotate-ccw" label="10s" onPress={() => seekBy(-10)} />
+        <TravelVideoButton
+          icon={userPaused ? "play" : "pause"}
+          label={userPaused ? "Play" : "Pause"}
+          onPress={() => setUserPaused((paused) => !paused)}
+        />
+        <TravelVideoButton icon="rotate-cw" label="10s" onPress={() => seekBy(10)} />
+      </View>
     </View>
   );
 }
 
-/** Bundled seed clips can't go through MediaView (it takes string URIs). */
-function SeedDetailVideo({ source, active, muted }: { source: number; active: boolean; muted: boolean }) {
-  const player = useVideoPlayer(source, (p) => {
-    p.loop = true;
-    p.muted = muted;
-  });
-  useEffect(() => {
-    player.muted = muted;
-  }, [player, muted]);
-  useEffect(() => {
-    if (active) player.play();
-    else player.pause();
-  }, [active, player]);
-  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />;
+function TravelVideoButton({
+  icon,
+  label,
+  active,
+  onPress,
+}: {
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity style={s.videoRailButton} onPress={onPress} activeOpacity={0.8}>
+      <View style={[s.videoRailIcon, active && s.videoRailIconActive]}>
+        <Feather name={icon} size={17} color="#fff" />
+      </View>
+      <Text style={s.videoRailLabel}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+function formatPlaybackTime(seconds: number) {
+  const value = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
 }
 
 // ──────────────────────────────────────────────────────── upload composer ──
@@ -871,35 +1014,181 @@ const s = themed((c) =>
     emptyTitle: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: c.text },
     emptySub: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground },
 
-    detailScreen: { flex: 1, backgroundColor: c.background },
-    detailClose: {
-      position: "absolute",
-      right: 16,
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      backgroundColor: "rgba(0,0,0,0.45)",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    detailTopScrim: { ...StyleSheet.absoluteFillObject, bottom: "55%" },
-    detailBottomScrim: { ...StyleSheet.absoluteFillObject, top: "36%" },
-    detailProgressRow: {
+    reelPage: { width: "100%", backgroundColor: "#0A0020", overflow: "hidden" },
+    reelFallback: { backgroundColor: "#160C2E" },
+    reelTopScrim: { position: "absolute", top: 0, left: 0, right: 0, height: 180, zIndex: 4 },
+    reelBottomScrim: { position: "absolute", bottom: 0, left: 0, right: 0, height: 470, zIndex: 4 },
+    reelTapZones: { position: "absolute", left: 0, right: 0, flexDirection: "row", zIndex: 7 },
+    reelTapSide: { width: "25%" },
+    reelTapMiddle: { flex: 1 },
+    reelProgressRow: {
       position: "absolute",
       left: 14,
       right: 58,
       flexDirection: "row",
       gap: 4,
+      zIndex: 12,
     },
-    detailProgressTrack: {
+    reelProgressTrack: {
       flex: 1,
       height: 3,
       borderRadius: 2,
       overflow: "hidden",
-      backgroundColor: "rgba(255,255,255,0.4)",
+      backgroundColor: "rgba(255,255,255,0.38)",
     },
-    detailProgressFill: { height: "100%", borderRadius: 2, backgroundColor: "#fff" },
-    pauseOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+    reelProgressFill: { height: 3, borderRadius: 2, backgroundColor: "#fff" },
+    reelClose: {
+      position: "absolute",
+      right: 14,
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: "rgba(0,0,0,0.42)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.34)",
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 20,
+    },
+    reelInfo: {
+      position: "absolute",
+      left: 18,
+      right: 84,
+      gap: 6,
+      zIndex: 10,
+    },
+    reelTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    reelDestination: {
+      flex: 1,
+      fontSize: 22,
+      lineHeight: 27,
+      fontFamily: "Inter_700Bold",
+      color: "#fff",
+      textShadowColor: "rgba(0,0,0,0.55)",
+      textShadowRadius: 4,
+    },
+    reelBudgetPill: {
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: 999,
+      backgroundColor: "rgba(76,41,179,0.9)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.38)",
+    },
+    reelBudgetText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
+    reelMetaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    reelMeta: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.92)" },
+    reelPrice: { fontSize: 13, fontFamily: "Inter_700Bold", color: "#D6CAFF" },
+    reelChipRow: { flexDirection: "row", gap: 6 },
+    reelChip: {
+      flexShrink: 1,
+      maxWidth: "42%",
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 999,
+      backgroundColor: "rgba(255,255,255,0.15)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.28)",
+    },
+    reelChipText: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#fff" },
+    reelDescription: {
+      fontSize: 13,
+      lineHeight: 18,
+      fontFamily: "Inter_400Regular",
+      color: "rgba(255,255,255,0.92)",
+    },
+    reelInfoActions: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
+    reelMore: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      paddingHorizontal: 9,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: "rgba(76,41,179,0.72)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.32)",
+    },
+    reelMoreText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
+    reelDelete: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      marginTop: 2,
+      paddingHorizontal: 9,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: "rgba(0,0,0,0.35)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.28)",
+    },
+    reelDeleteText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
+    detailsModal: {
+      flex: 1,
+      justifyContent: "flex-end",
+      backgroundColor: "rgba(0,0,0,0.5)",
+    },
+    detailsSheet: {
+      minHeight: 300,
+      paddingTop: 9,
+      paddingHorizontal: 20,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      backgroundColor: "#170E2C",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.13)",
+    },
+    detailsHandle: {
+      alignSelf: "center",
+      width: 38,
+      height: 4,
+      borderRadius: 2,
+      marginBottom: 14,
+      backgroundColor: "rgba(255,255,255,0.34)",
+    },
+    detailsHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 12 },
+    detailsTitle: { fontSize: 21, fontFamily: "Inter_700Bold", color: "#fff" },
+    detailsSubtitle: {
+      marginTop: 3,
+      fontSize: 13,
+      fontFamily: "Inter_500Medium",
+      color: "rgba(255,255,255,0.72)",
+    },
+    detailsClose: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "rgba(255,255,255,0.11)",
+    },
+    detailsScroll: { flexShrink: 1 },
+    detailsContent: { paddingBottom: 18, gap: 18 },
+    detailsSection: { gap: 7 },
+    detailsLabel: {
+      fontSize: 10,
+      fontFamily: "Inter_700Bold",
+      color: "#B9A6FF",
+      letterSpacing: 0.7,
+      textTransform: "uppercase",
+    },
+    detailsText: { fontSize: 14, lineHeight: 21, fontFamily: "Inter_400Regular", color: "#fff" },
+    detailsChipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+    detailsChip: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 999,
+      backgroundColor: "rgba(255,255,255,0.1)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.15)",
+    },
+    detailsChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#fff" },
+    pauseOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 8,
+    },
     pauseBadge: {
       width: 62,
       height: 62,
@@ -909,65 +1198,50 @@ const s = themed((c) =>
       justifyContent: "center",
       paddingLeft: 4,
     },
-    detailSoundBtn: {
+    videoScrubber: {
       position: "absolute",
-      bottom: 16,
-      right: 14,
+      left: 18,
+      right: 80,
+      minHeight: 34,
+      justifyContent: "center",
+      gap: 5,
+      zIndex: 19,
+    },
+    videoScrubberTrack: {
+      height: 4,
+      borderRadius: 2,
+      overflow: "hidden",
+      backgroundColor: "rgba(255,255,255,0.34)",
+    },
+    videoScrubberFill: { height: 4, borderRadius: 2, backgroundColor: "#fff" },
+    videoTime: {
+      alignSelf: "flex-end",
+      fontSize: 9,
+      fontFamily: "Inter_600SemiBold",
+      color: "rgba(255,255,255,0.86)",
+      textShadowColor: "rgba(0,0,0,0.7)",
+      textShadowRadius: 3,
+    },
+    videoRail: { position: "absolute", right: 10, alignItems: "center", gap: 12, zIndex: 20 },
+    videoRailButton: { width: 52, alignItems: "center", gap: 3 },
+    videoRailIcon: {
       width: 40,
       height: 40,
       borderRadius: 20,
-      backgroundColor: "rgba(0,0,0,0.45)",
+      backgroundColor: "rgba(0,0,0,0.42)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.36)",
       alignItems: "center",
       justifyContent: "center",
-      borderWidth: 1,
-      borderColor: "rgba(255,255,255,0.4)",
     },
-    detailSoundBtnOn: { backgroundColor: "rgba(119,79,255,0.88)", borderColor: "#D6CAFF" },
-    detailBody: { flex: 1 },
-    detailHeadRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 6 },
-    detailDest: { fontSize: 20, fontFamily: "Inter_700Bold", color: c.text },
-    detailHotelRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
-    detailHotel: { flex: 1, fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.mutedForeground },
-    detailPrice: { marginTop: 3, fontSize: 13, fontFamily: "Inter_600SemiBold", color: c.primary },
-    detailBudget: {
-      backgroundColor: c.primary + "15",
-      borderRadius: 10,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
+    videoRailIconActive: { backgroundColor: "rgba(119,79,255,0.9)", borderColor: "#D6CAFF" },
+    videoRailLabel: {
+      fontSize: 9,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+      textShadowColor: "rgba(0,0,0,0.65)",
+      textShadowRadius: 3,
     },
-    detailBudgetText: { fontSize: 12, fontFamily: "Inter_700Bold", color: c.primary },
-    detailSection: { marginTop: 16 },
-    detailLabel: {
-      fontSize: 11,
-      fontFamily: "Inter_700Bold",
-      color: c.mutedForeground,
-      textTransform: "uppercase",
-      letterSpacing: 0.6,
-      marginBottom: 6,
-    },
-    detailText: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.text, lineHeight: 21 },
-    activityWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-    activityChip: {
-      backgroundColor: c.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      borderRadius: 999,
-      paddingHorizontal: 11,
-      paddingVertical: 6,
-    },
-    activityChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.text },
-    deleteBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 7,
-      marginTop: 28,
-      paddingVertical: 12,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: "#C0392B40",
-    },
-    deleteBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#C0392B" },
 
     composerScreen: { flex: 1, backgroundColor: c.background },
     composerTop: {

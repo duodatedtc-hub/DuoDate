@@ -1034,6 +1034,7 @@ export default function FeedScreen() {
           ) : item.kind === "user" ? (
             <UserPostCard
               post={item.post}
+              active={screenFocused && viewableKeys.has("user:" + item.post.id)}
               authorName={myName}
               authorPhoto={profile?.profilePhoto}
               isLiked={likedSet.has(item.post.id)}
@@ -1731,6 +1732,7 @@ function CommunityFeedCard({
 
 function UserPostCard({
   post,
+  active,
   authorName,
   isLiked,
   isSaved,
@@ -1745,6 +1747,7 @@ function UserPostCard({
   authorPhoto,
 }: {
   post: UserPost;
+  active: boolean;
   authorName: string;
   authorPhoto?: string;
   isLiked: boolean;
@@ -1827,6 +1830,7 @@ function UserPostCard({
         items={post.mediaItems?.length ? post.mediaItems : [post.media]}
         style={ss.userPostMedia}
         singleScale
+        active={active}
         onPressItem={() => onOpenPost()}
       />
 

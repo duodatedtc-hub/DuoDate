@@ -22,6 +22,8 @@ interface MediaCarouselProps {
   onPressItem?: (index: number) => void;
   /** For a single item, scale to its natural aspect ratio (feed style). */
   singleScale?: boolean;
+  /** Play only the visible video while the containing feed card is on screen. */
+  active?: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ interface MediaCarouselProps {
  * single-media behaviour); multiple items become a horizontally paged carousel
  * with page dots and an "n/total" counter.
  */
-export default function MediaCarousel({ items, style, onPressItem, singleScale = false }: MediaCarouselProps) {
+export default function MediaCarousel({ items, style, onPressItem, singleScale = false, active = false }: MediaCarouselProps) {
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
 
@@ -55,6 +57,8 @@ export default function MediaCarousel({ items, style, onPressItem, singleScale =
           trimEnd={only.trimEnd}
           speed={only.speed}
           muted={only.muted}
+          autoPlay={active && only.kind === "video"}
+          paused={only.kind === "video" ? !active : false}
           coverTime={only.coverTime}
           altText={only.altText}
         />
@@ -83,7 +87,20 @@ export default function MediaCarousel({ items, style, onPressItem, singleScale =
             onPress={() => onPressItem?.(i)}
             style={width > 0 ? { width } : undefined}
           >
-            <MediaView uri={m.uri} kind={m.kind} style={[styles.tile, { aspectRatio: sharedRatio }]} contentFit="contain" trimStart={m.trimStart} trimEnd={m.trimEnd} speed={m.speed} muted={m.muted} coverTime={m.coverTime} altText={m.altText} />
+            <MediaView
+              uri={m.uri}
+              kind={m.kind}
+              style={[styles.tile, { aspectRatio: sharedRatio }]}
+              contentFit="contain"
+              trimStart={m.trimStart}
+              trimEnd={m.trimEnd}
+              speed={m.speed}
+              muted={m.muted}
+              autoPlay={active && i === index && m.kind === "video"}
+              paused={m.kind === "video" ? !(active && i === index) : false}
+              coverTime={m.coverTime}
+              altText={m.altText}
+            />
           </TouchableOpacity>
         ))}
       </ScrollView>
