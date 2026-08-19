@@ -28,6 +28,7 @@ const SOURCE_LABEL: Record<CommentRef["source"], string> = {
   feed: "Community",
   recommendation: "Interests & Recommendations",
   business: "Business Feed",
+  travel: "Travel & Holidays",
 };
 
 function timeAgo(iso: string): string {

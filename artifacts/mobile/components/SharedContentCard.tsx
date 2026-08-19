@@ -25,6 +25,7 @@ const TYPE_LABEL: Record<SharedContentPreview["contentType"], string> = {
   creator: "Creator content",
   business: "Business post",
   memory: "Memory",
+  travel: "Travel post",
   community: "Community",
 };
 

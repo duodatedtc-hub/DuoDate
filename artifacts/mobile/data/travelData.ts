@@ -39,6 +39,8 @@ export const TRAVEL_SEED_POSTS: TravelPost[] = [
     food: "Metaxi Mas taverna — book ahead; fresh seafood in Amoudi Bay",
     description: "Anniversary trip around Oia and Imerovigli. October crowds were much kinder than August.",
     tips: "Stay in Imerovigli for the caldera views without the Oia prices.",
+    author: { accountId: "c5", name: "Zara & Daniel", photo: "couple_5" },
+    social: { likes: 184, comments: 21, saves: 67, shares: 18 },
     timestamp: "2026-08-02T10:00:00.000Z",
   },
   {
@@ -52,6 +54,8 @@ export const TRAVEL_SEED_POSTS: TravelPost[] = [
     food: "Time Out Market for variety, pastéis de nata at Manteigaria",
     description: "Perfect long-weekend city break — everything walkable, great light for photos.",
     tips: "Buy the Viva Viagem card straight away; taxis to Sintra beat the queue for the train back.",
+    author: { accountId: "c1", name: "Marcus & Sofia", photo: "couple_1" },
+    social: { likes: 132, comments: 14, saves: 49, shares: 11 },
     timestamp: "2026-07-28T10:00:00.000Z",
   },
   {
@@ -64,6 +68,8 @@ export const TRAVEL_SEED_POSTS: TravelPost[] = [
     priceNote: "£700pp · 6 nights",
     food: "Osteria del Teatro in Cortona; agriturismo dinners are the real win",
     tips: "Hire a car — the best vineyards and hill towns aren't reachable by train.",
+    author: { accountId: "c4", name: "Oliver & Amara", photo: "couple_4" },
+    social: { likes: 205, comments: 18, saves: 82, shares: 25 },
     timestamp: "2026-07-20T10:00:00.000Z",
   },
   {
@@ -77,6 +83,8 @@ export const TRAVEL_SEED_POSTS: TravelPost[] = [
     food: "Nomad for rooftop dinner, street food tour in Jemaa el-Fnaa",
     description: "Colour everywhere. The riad was half the price of a hotel and twice the charm.",
     tips: "Agree taxi fares before you get in, and carry small notes for the souks.",
+    author: { accountId: "c3", name: "Aisha & Tom", photo: "couple_3" },
+    social: { likes: 163, comments: 27, saves: 54, shares: 19 },
     timestamp: "2026-07-12T10:00:00.000Z",
   },
   {
@@ -89,6 +97,8 @@ export const TRAVEL_SEED_POSTS: TravelPost[] = [
     priceNote: "£900pp · 4 nights",
     food: "Smørrebrød at Aamanns; book Noma-alumni spots weeks ahead",
     tips: "Rent bikes on day one — it's genuinely the fastest way around.",
+    author: { accountId: "c8", name: "Chloe & Raj", photo: "couple_3" },
+    social: { likes: 117, comments: 9, saves: 43, shares: 8 },
     timestamp: "2026-07-05T10:00:00.000Z",
   },
   {
@@ -102,6 +112,8 @@ export const TRAVEL_SEED_POSTS: TravelPost[] = [
     food: "Lángos at the Central Market Hall, goulash at Gettó Gulyás",
     description: "Cheapest city break we've done that still felt special.",
     tips: "Széchenyi baths at 7am — you'll have the outdoor pools almost to yourselves.",
+    author: { accountId: "c2", name: "Priya & James", photo: "couple_2" },
+    social: { likes: 96, comments: 12, saves: 38, shares: 7 },
     timestamp: "2026-06-27T10:00:00.000Z",
   },
   {
@@ -114,6 +126,8 @@ export const TRAVEL_SEED_POSTS: TravelPost[] = [
     priceNote: "£1,600pp · 7 nights",
     food: "Lo Scoglio for spaghetti alla Nerano — arrive by boat if you can",
     tips: "Base yourselves in Praiano, not Positano — same views, calmer evenings.",
+    author: { accountId: "c7", name: "Leila & Noah", photo: "couple_2" },
+    social: { likes: 228, comments: 31, saves: 91, shares: 29 },
     timestamp: "2026-06-18T10:00:00.000Z",
   },
   {
@@ -127,6 +141,8 @@ export const TRAVEL_SEED_POSTS: TravelPost[] = [
     food: "Sticky toffee pudding at the Cartmel village shop",
     description: "No flights, no faff — just boots, rain jackets and the best views in England.",
     tips: "Book Sunday lunch pubs in advance; everything fills up by noon.",
+    author: { accountId: "c6", name: "Sophie & Kwame", photo: "couple_1" },
+    social: { likes: 88, comments: 7, saves: 34, shares: 6 },
     timestamp: "2026-06-10T10:00:00.000Z",
   },
 ];

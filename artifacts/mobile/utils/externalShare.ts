@@ -23,6 +23,7 @@ export type ShareContentType =
   | "passport"
   | "bucket"
   | "challenge"
+  | "travel"
   | "profile";
 
 export function buildShareMessage(opts: {

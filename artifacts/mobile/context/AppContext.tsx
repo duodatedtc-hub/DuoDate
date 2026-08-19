@@ -301,6 +301,19 @@ export interface TravelPost {
   food?: string;
   description?: string;
   tips?: string;
+  /** Uploading account snapshot; accountId links the post back to its profile. */
+  author?: {
+    accountId: string;
+    name: string;
+    photo?: string;
+  };
+  /** Seed/display totals. The viewer adds this device's persisted interactions. */
+  social?: {
+    likes: number;
+    comments: number;
+    saves: number;
+    shares: number;
+  };
   timestamp: string;
 }
 
@@ -433,7 +446,7 @@ export interface CommentRef {
   author: string;
   text: string;
   timestamp: string;
-  source: "feed" | "recommendation" | "business";
+  source: "feed" | "recommendation" | "business" | "travel";
   targetId: string;
   targetTitle: string;
   /** When this snapshot was recorded (added to a history list). */
@@ -965,7 +978,7 @@ interface AppContextType {
   addStorySegment: (media: { uri: string; kind: "image" | "video"; width?: number; height?: number }, caption?: string) => void;
   addStoryCard: (card: StoryCard, caption?: string) => void;
   removeStorySegment: (id: string) => void;
-  addPostComment: (postId: string, text: string, targetTitle?: string) => void;
+  addPostComment: (postId: string, text: string, targetTitle?: string, source?: CommentRef["source"]) => void;
   togglePostLike: (postId: string) => void;
   togglePostSave: (postId: string) => void;
   toggleCommentLike: (ref: CommentRef) => void;
@@ -3635,8 +3648,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   function addTravelPost(post: Omit<TravelPost, "id" | "timestamp">) {
+    const memberNames = profile ? [profile.name1, profile.name2].map((name) => name.trim()).filter(Boolean) : [];
+    const authorName = profile?.accountName?.trim() || memberNames.join(" & ") || "Your account";
     const newPost: TravelPost = {
       ...post,
+      author: post.author ?? {
+        accountId: "me",
+        name: authorName,
+        photo: profile?.profilePhoto,
+      },
+      social: post.social ?? { likes: 0, comments: 0, saves: 0, shares: 0 },
       id: nextLocalId(),
       timestamp: new Date().toISOString(),
     };
@@ -3833,7 +3854,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return likedComments.some((c) => c.id === id);
   }
 
-  function addPostComment(postId: string, text: string, targetTitle?: string) {
+  function addPostComment(
+    postId: string,
+    text: string,
+    targetTitle?: string,
+    source: CommentRef["source"] = "feed",
+  ) {
     const author = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
     const comment: PostComment = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
@@ -3852,7 +3878,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       author,
       text: comment.text,
       timestamp: comment.timestamp,
-      source: "feed",
+      source,
       targetId: postId,
       targetTitle: targetTitle ?? "a community post",
     });

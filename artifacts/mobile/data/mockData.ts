@@ -78,6 +78,7 @@ export interface SharedContentPreview {
     | "creator"
     | "business"
     | "memory"
+     | "travel"
     | "community";
   /** Original content id, when one exists. */
   refId?: string;

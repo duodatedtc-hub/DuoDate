@@ -31,6 +31,10 @@ interface ShareSheetProps {
   content?: SharedContentPreview | null;
   /** Optional external-share action for generic content (native OS sheet). */
   onShareExternal?: () => void;
+  /** Records a completed generic-content share (external or to a chat). */
+  onShared?: () => void;
+  /** Called before a generic share opens a chat route. */
+  onNavigateAway?: () => void;
   onClose: () => void;
 }
 
@@ -40,7 +44,14 @@ interface ShareSheetProps {
  * duo-to-duo chat or your private Account Chat as an interactive preview card
  * that members can open, react to, and discuss without leaving the chat.
  */
-export default function ShareSheet({ post, content, onShareExternal, onClose }: ShareSheetProps) {
+export default function ShareSheet({
+  post,
+  content,
+  onShareExternal,
+  onShared,
+  onNavigateAway,
+  onClose,
+}: ShareSheetProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const {
@@ -144,8 +155,10 @@ export default function ShareSheet({ post, content, onShareExternal, onClose }: 
       meta: { shared: preview },
     });
     if (post) recordPostShare(post.id);
+    else onShared?.();
     onClose();
     Haptics.selectionAsync();
+    onNavigateAway?.();
     router.push(`/chat/${coupleId}` as any);
   }
 
@@ -156,8 +169,10 @@ export default function ShareSheet({ post, content, onShareExternal, onClose }: 
     const sender = profile?.name1?.trim() || "You";
     sendHouseMessage("", sender, preview);
     if (post) recordPostShare(post.id);
+    else onShared?.();
     onClose();
     Haptics.selectionAsync();
+    onNavigateAway?.();
     router.push("/house-chat" as any);
   }
 
@@ -222,6 +237,7 @@ export default function ShareSheet({ post, content, onShareExternal, onClose }: 
               style={styles.shareStoryRow}
               activeOpacity={0.8}
               onPress={() => {
+                  onShared?.();
                 onClose();
                 onShareExternal();
               }}

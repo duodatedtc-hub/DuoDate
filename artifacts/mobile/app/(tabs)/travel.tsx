@@ -1,12 +1,14 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   FlatList,
+  Image as RNImage,
   KeyboardAvoidingView,
   Modal,
   PanResponder,
@@ -26,10 +28,20 @@ import { useScreenFocused } from "@/hooks/useScreenFocused";
 import MediaEditor from "@/components/MediaEditor";
 import MediaView from "@/components/MediaView";
 import OwnershipCheckRow from "@/components/OwnershipCheckRow";
+import PostComments from "@/components/PostComments";
+import ShareSheet from "@/components/ShareSheet";
 import VideoTrimSheet from "@/components/VideoTrimSheet";
 import { activeColors, themed } from "@/constants/theme";
-import { useApp, type TravelBudgetTier, type TravelPost } from "@/context/AppContext";
+import {
+  useApp,
+  type PostComment,
+  type SharedContentPreview,
+  type TravelBudgetTier,
+  type TravelPost,
+} from "@/context/AppContext";
+import { useShare } from "@/context/ShareContext";
 import { TRAVEL_SEED_POSTS, isSeedTravelPost, resolveTravelSource } from "@/data/travelData";
+import { coupleImage } from "@/data/imageAssets";
 import { fullscreenFit } from "@/utils/mediaFit";
 import { pickMediaMulti, type PickedMedia } from "@/utils/media";
 
@@ -46,14 +58,51 @@ const BUDGET_SHORT: Record<TravelBudgetTier, string> = { budget: "£", mid: "£�
 export default function TravelScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { travelPosts, addTravelPost, removeTravelPost } = useApp();
+  const router = useRouter();
+  const { shareContent } = useShare();
+  const {
+    travelPosts,
+    addTravelPost,
+    removeTravelPost,
+    profile,
+    postComments,
+    postLikes,
+    postSaves,
+    postShares,
+    addPostComment,
+    togglePostLike,
+    togglePostSave,
+    toggleCommentLike,
+    isCommentLiked,
+    recordPostShare,
+  } = useApp();
 
   const [query, setQuery] = useState("");
   const [viewIndex, setViewIndex] = useState<number | null>(null);
   const [composing, setComposing] = useState(false);
+  const [commentsPost, setCommentsPost] = useState<TravelPost | null>(null);
+  const [sharePost, setSharePost] = useState<TravelPost | null>(null);
 
   // User uploads first, then seed inspiration — one list, newest first per group.
-  const allPosts = useMemo(() => [...travelPosts, ...TRAVEL_SEED_POSTS], [travelPosts]);
+  const myAuthor = useMemo(() => {
+    const names = profile ? [profile.name1, profile.name2].map((name) => name.trim()).filter(Boolean) : [];
+    return {
+      accountId: "me",
+      name: profile?.accountName?.trim() || names.join(" & ") || "Your account",
+      photo: profile?.profilePhoto,
+    };
+  }, [profile]);
+  const allPosts = useMemo(
+    () => [
+      ...travelPosts.map((post) =>
+        post.author && post.author.accountId !== "me" ? post : { ...post, author: myAuthor },
+      ),
+      ...TRAVEL_SEED_POSTS,
+    ],
+    [travelPosts, myAuthor],
+  );
+  const likedSet = useMemo(() => new Set(postLikes), [postLikes]);
+  const savedSet = useMemo(() => new Set(postSaves), [postSaves]);
 
   const q = query.trim().toLowerCase();
   const filtered = useMemo(() => {
@@ -82,6 +131,48 @@ export default function TravelScreen() {
   const tileW = (width - H_PAD * 2 - GAP * (numColumns - 1)) / numColumns;
 
   const c = activeColors();
+
+  function openAuthorProfile(post: TravelPost) {
+    const accountId = post.author?.accountId ?? "me";
+    setCommentsPost(null);
+    setSharePost(null);
+    setViewIndex(null);
+    requestAnimationFrame(() => router.push(`/couple/${accountId}` as any));
+  }
+
+  function travelPreview(post: TravelPost): SharedContentPreview {
+    const first = post.media[0];
+    const source = first ? resolveTravelSource(first.uri) : undefined;
+    const imageUri =
+      first?.kind === "image"
+        ? typeof source === "number"
+          ? RNImage.resolveAssetSource(source)?.uri
+          : source && typeof source === "object" && "uri" in source
+            ? source.uri
+            : undefined
+        : undefined;
+    return {
+      contentType: "travel",
+      refId: post.id,
+      title: post.destination,
+      subtitle: post.description ?? post.tips ?? post.hotel,
+      imageUri,
+      mediaKind: first?.kind,
+      creator: post.author?.name ?? myAuthor.name,
+      route: "/travel",
+    };
+  }
+
+  function shareTravelExternal(post: TravelPost) {
+    const image = post.media.find((item) => item.kind === "image");
+    shareContent({
+      type: "travel",
+      title: post.destination,
+      body: post.description ?? post.tips ?? post.hotel,
+      creator: post.author?.name ?? myAuthor.name,
+      imageSource: image ? (resolveTravelSource(image.uri) as any) : null,
+    });
+  }
 
   return (
     <View style={[s.screen, { paddingTop: insets.top + 6 }]}>
@@ -141,11 +232,51 @@ export default function TravelScreen() {
       <TravelDetail
         posts={filtered}
         initialIndex={viewIndex}
+        paused={commentsPost !== null || sharePost !== null}
+        likedSet={likedSet}
+        savedSet={savedSet}
+        postComments={postComments}
+        postShares={postShares}
+        onLike={togglePostLike}
+        onSave={togglePostSave}
+        onOpenComments={setCommentsPost}
+        onShare={setSharePost}
+        onProfilePress={openAuthorProfile}
         onClose={() => setViewIndex(null)}
         onDelete={(id) => {
           removeTravelPost(id);
           setViewIndex(null);
         }}
+      />
+      <PostComments
+        visible={commentsPost !== null}
+        onClose={() => setCommentsPost(null)}
+        comments={commentsPost ? postComments[commentsPost.id] ?? [] : []}
+        coupleNames={commentsPost?.author?.name ?? myAuthor.name}
+        onAdd={(text) => {
+          if (commentsPost) addPostComment(commentsPost.id, text, commentsPost.destination, "travel");
+        }}
+        isLiked={isCommentLiked}
+        onToggleLike={(comment) =>
+          toggleCommentLike({
+            id: comment.id,
+            author: comment.author,
+            text: comment.text,
+            timestamp: comment.timestamp,
+            source: "travel",
+            targetId: comment.postId,
+            targetTitle: commentsPost?.destination ?? "a travel post",
+            savedAt: new Date().toISOString(),
+          })
+        }
+      />
+      <ShareSheet
+        post={null}
+        content={sharePost ? travelPreview(sharePost) : null}
+        onShareExternal={sharePost ? () => shareTravelExternal(sharePost) : undefined}
+        onShared={sharePost ? () => recordPostShare(sharePost.id) : undefined}
+        onNavigateAway={() => setViewIndex(null)}
+        onClose={() => setSharePost(null)}
       />
       <TravelComposer
         visible={composing}
@@ -243,11 +374,31 @@ const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 function TravelDetail({
   posts,
   initialIndex,
+  paused,
+  likedSet,
+  savedSet,
+  postComments,
+  postShares,
+  onLike,
+  onSave,
+  onOpenComments,
+  onShare,
+  onProfilePress,
   onClose,
   onDelete,
 }: {
   posts: TravelPost[];
   initialIndex: number | null;
+  paused: boolean;
+  likedSet: Set<string>;
+  savedSet: Set<string>;
+  postComments: Record<string, PostComment[]>;
+  postShares: Record<string, number>;
+  onLike: (id: string) => void;
+  onSave: (id: string) => void;
+  onOpenComments: (post: TravelPost) => void;
+  onShare: (post: TravelPost) => void;
+  onProfilePress: (post: TravelPost) => void;
   onClose: () => void;
   onDelete: (id: string) => void;
 }) {
@@ -290,18 +441,29 @@ function TravelDetail({
         viewabilityConfig={VIEWABILITY}
         onViewableItemsChanged={onViewable.current}
         removeClippedSubviews
-        extraData={`${activeIdx}:${reelHeight}`}
+        extraData={{ activeIdx, reelHeight, paused, likedSet, savedSet, postComments, postShares }}
         windowSize={5}
         maxToRenderPerBatch={3}
         renderItem={({ item, index }) => (
           <TravelDetailPage
             post={item}
             height={reelHeight}
-            active={screenFocused && index === activeIdx}
+            active={screenFocused && !paused && index === activeIdx}
+            isLiked={likedSet.has(item.id)}
+            isSaved={savedSet.has(item.id)}
+            likeCount={(item.social?.likes ?? 0) + (likedSet.has(item.id) ? 1 : 0)}
+            commentCount={(item.social?.comments ?? 0) + (postComments[item.id]?.length ?? 0)}
+            saveCount={(item.social?.saves ?? 0) + (savedSet.has(item.id) ? 1 : 0)}
+            shareCount={(item.social?.shares ?? 0) + (postShares[item.id] ?? 0)}
             mediaIndex={mediaIndexByPost[item.id] ?? 0}
             onMediaIndexChange={(next) =>
               setMediaIndexByPost((current) => (current[item.id] === next ? current : { ...current, [item.id]: next }))
             }
+            onLike={() => onLike(item.id)}
+            onSave={() => onSave(item.id)}
+            onOpenComments={() => onOpenComments(item)}
+            onShare={() => onShare(item)}
+            onProfilePress={() => onProfilePress(item)}
             onClose={onClose}
             onDelete={onDelete}
           />
@@ -316,16 +478,38 @@ function TravelDetailPage({
   post,
   height,
   active,
+  isLiked,
+  isSaved,
+  likeCount,
+  commentCount,
+  saveCount,
+  shareCount,
   mediaIndex,
   onMediaIndexChange,
+  onLike,
+  onSave,
+  onOpenComments,
+  onShare,
+  onProfilePress,
   onClose,
   onDelete,
 }: {
   post: TravelPost;
   height: number;
   active: boolean;
+  isLiked: boolean;
+  isSaved: boolean;
+  likeCount: number;
+  commentCount: number;
+  saveCount: number;
+  shareCount: number;
   mediaIndex: number;
   onMediaIndexChange: (next: number) => void;
+  onLike: () => void;
+  onSave: () => void;
+  onOpenComments: () => void;
+  onShare: () => void;
+  onProfilePress: () => void;
   onClose: () => void;
   onDelete: (id: string) => void;
 }) {
@@ -356,13 +540,24 @@ function TravelDetailPage({
   const idx = Math.min(mediaIndex, Math.max(0, post.media.length - 1));
   const current = post.media[idx];
   const mine = !isSeedTravelPost(post);
+  const author = post.author ?? { accountId: "me", name: "Your account" };
+  const authorPhoto = author.photo
+    ? author.photo.startsWith("http") ||
+      author.photo.startsWith("file:") ||
+      author.photo.startsWith("content:") ||
+      author.photo.startsWith("data:")
+      ? { uri: author.photo }
+      : coupleImage(author.photo)
+    : undefined;
+  const authorParts = author.name.split("&").map((name) => name.trim()).filter(Boolean);
+  const authorInitials = ((authorParts[0]?.[0] ?? "?") + (authorParts[1]?.[0] ?? "")).toUpperCase();
 
   return (
     <View style={[s.reelPage, { height }]} {...mediaSwipe.panHandlers}>
       <TravelReelMedia
         key={current ? `${current.uri}-${idx}` : "empty"}
         item={current}
-        active={active}
+        active={active && !detailsOpen}
         controlBottom={insets.bottom + 132}
       />
       <LinearGradient colors={["rgba(0,0,0,0.56)", "transparent"]} style={s.reelTopScrim} pointerEvents="none" />
@@ -404,6 +599,23 @@ function TravelDetailPage({
       </TouchableOpacity>
 
       <View style={[s.reelInfo, { bottom: insets.bottom + 22 }]} pointerEvents="box-none">
+        <TouchableOpacity
+          style={s.reelAuthor}
+          onPress={onProfilePress}
+          activeOpacity={0.82}
+          accessibilityRole="button"
+          accessibilityLabel={`View ${author.name} profile`}
+        >
+          {authorPhoto ? (
+            <Image source={authorPhoto as any} style={s.reelAuthorPhoto} contentFit="cover" />
+          ) : (
+            <LinearGradient colors={["#4C29B3", "#34659E"]} style={s.reelAuthorPhoto}>
+              <Text style={s.reelAuthorInitials}>{authorInitials}</Text>
+            </LinearGradient>
+          )}
+          <Text style={s.reelAuthorName} numberOfLines={1}>{author.name}</Text>
+          <Feather name="chevron-right" size={15} color="rgba(255,255,255,0.82)" />
+        </TouchableOpacity>
         <View style={s.reelTitleRow}>
           <Text style={s.reelDestination} numberOfLines={1}>{post.destination}</Text>
           {post.budgetTier ? (
@@ -431,6 +643,36 @@ function TravelDetailPage({
         {post.description || post.tips ? (
           <Text style={s.reelDescription} numberOfLines={2}>{post.description ?? post.tips}</Text>
         ) : null}
+        <View style={s.reelSocialRow}>
+          <TravelSocialButton
+            icon="heart"
+            count={likeCount}
+            active={isLiked}
+            activeColor="#FF7B7B"
+            accessibilityLabel={isLiked ? "Unlike travel post" : "Like travel post"}
+            onPress={onLike}
+          />
+          <TravelSocialButton
+            icon="message-circle"
+            count={commentCount}
+            accessibilityLabel="View comments"
+            onPress={onOpenComments}
+          />
+          <TravelSocialButton
+            icon="bookmark"
+            count={saveCount}
+            active={isSaved}
+            activeColor="#D6CAFF"
+            accessibilityLabel={isSaved ? "Remove saved travel post" : "Save travel post"}
+            onPress={onSave}
+          />
+          <TravelSocialButton
+            icon="share-2"
+            count={shareCount}
+            accessibilityLabel="Share travel post"
+            onPress={onShare}
+          />
+        </View>
         <View style={s.reelInfoActions}>
           <TouchableOpacity style={s.reelMore} onPress={() => setDetailsOpen(true)} activeOpacity={0.8}>
             <Feather name="info" size={13} color="#fff" />
@@ -503,6 +745,39 @@ function TravelDetailSection({ label, text }: { label: string; text: string }) {
       <Text style={s.detailsLabel}>{label}</Text>
       <Text style={s.detailsText}>{text}</Text>
     </View>
+  );
+}
+
+function TravelSocialButton({
+  icon,
+  count,
+  active,
+  activeColor = "#fff",
+  accessibilityLabel,
+  onPress,
+}: {
+  icon: keyof typeof Feather.glyphMap;
+  count: number;
+  active?: boolean;
+  activeColor?: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  const color = active ? activeColor : "#fff";
+  return (
+    <TouchableOpacity
+      style={s.reelSocialButton}
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+      activeOpacity={0.78}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+    >
+      <Feather name={icon} size={18} color={color} />
+      <Text style={[s.reelSocialCount, active && { color }]}>{count}</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -635,7 +910,7 @@ function TravelReelVideo({
       ) : null}
 
       <Pressable
-        style={[s.videoScrubber, { bottom: controlBottom + 88 }]}
+        style={[s.videoScrubber, { bottom: controlBottom + 188 }]}
         onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
         onPress={(e) => {
           if (trackWidth > 0 && end > start) {
@@ -1056,6 +1331,34 @@ const s = themed((c) =>
       gap: 6,
       zIndex: 10,
     },
+    reelAuthor: {
+      alignSelf: "flex-start",
+      maxWidth: "100%",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 7,
+      paddingRight: 8,
+      paddingVertical: 2,
+    },
+    reelAuthorPhoto: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.62)",
+      backgroundColor: "rgba(0,0,0,0.35)",
+    },
+    reelAuthorInitials: { fontSize: 10, fontFamily: "Inter_700Bold", color: "#fff" },
+    reelAuthorName: {
+      flexShrink: 1,
+      fontSize: 13,
+      fontFamily: "Inter_700Bold",
+      color: "#fff",
+      textShadowColor: "rgba(0,0,0,0.65)",
+      textShadowRadius: 3,
+    },
     reelTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     reelDestination: {
       flex: 1,
@@ -1095,6 +1398,30 @@ const s = themed((c) =>
       lineHeight: 18,
       fontFamily: "Inter_400Regular",
       color: "rgba(255,255,255,0.92)",
+    },
+    reelSocialRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      borderRadius: 14,
+      overflow: "hidden",
+      backgroundColor: "rgba(0,0,0,0.28)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.2)",
+    },
+    reelSocialButton: {
+      flex: 1,
+      minHeight: 38,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+    },
+    reelSocialCount: {
+      fontSize: 10,
+      fontFamily: "Inter_700Bold",
+      color: "#fff",
+      textShadowColor: "rgba(0,0,0,0.65)",
+      textShadowRadius: 2,
     },
     reelInfoActions: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
     reelMore: {
