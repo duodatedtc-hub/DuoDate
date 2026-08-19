@@ -9,6 +9,7 @@ import safetyRouter from "./safety";
 import chatRouter from "./chat";
 import premiumRouter from "./premium";
 import legalRouter from "./legal";
+import webhooksRouter from "./webhooks";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(safetyRouter);
 router.use(chatRouter);
 router.use(premiumRouter);
 router.use(legalRouter);
+router.use(webhooksRouter);
 
 export default router;

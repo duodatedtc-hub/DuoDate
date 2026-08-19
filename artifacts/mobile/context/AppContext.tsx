@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
 import {
   checkUniqueness,
   claimFounder,
@@ -5323,6 +5324,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshPremiumStatus();
+  }, [refreshPremiumStatus]);
+
+  // Re-check premium whenever the app returns to the foreground so a
+  // subscription lapse, renewal, or refund that happened while the app was
+  // backgrounded is reflected without requiring a full relaunch.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        refreshPremiumStatus();
+      }
+    });
+    return () => sub.remove();
   }, [refreshPremiumStatus]);
 
   // Fail closed across account transitions: signing out (or switching

@@ -108,6 +108,17 @@ export async function hasServerPremium(accountId: string): Promise<boolean> {
   return hasRevenueCatPremium(accountId);
 }
 
+/**
+ * Immediately removes a cached entitlement result for the given accountId so
+ * the next call to hasRevenueCatPremium fetches a fresh value from RevenueCat.
+ * Called by the webhook handler when RevenueCat notifies us of a subscription
+ * change (renewal, expiration, refund, cancellation, etc.).
+ */
+export function invalidatePremiumCache(accountId: string): void {
+  rcCache.delete(accountId);
+  logger.info({ accountId }, "Premium cache invalidated via webhook");
+}
+
 /** Detailed premium status for the /premium/status endpoint. */
 export async function getPremiumStatus(accountId: string): Promise<{
   premium: boolean;
