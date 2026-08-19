@@ -2416,11 +2416,11 @@ const ss = themed((c) => StyleSheet.create({
 
   // Post card
   postCard: {
-    marginHorizontal: 8, marginBottom: 16,
-    backgroundColor: c.card, borderRadius: 20,
-    borderWidth: 1, borderColor: c.border,
-    shadowColor: c.primary, shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08, shadowRadius: 12, elevation: 2,
+    width: "100%",
+    marginBottom: 14,
+    backgroundColor: c.card,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
     overflow: "hidden",
   },
   postHeader: {
