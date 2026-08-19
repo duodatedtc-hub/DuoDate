@@ -17,6 +17,7 @@ import {
   deleteFollow,
   deletePost as deletePostApi,
   getAccountPosts,
+  getAudienceRestrictions,
   deleteStory as deleteStoryApi,
   getFeed,
   getFounderStatus,
@@ -38,6 +39,7 @@ import {
   getStories,
   getVibes,
   putProfile,
+  putAudienceRestrictions,
   removeVibe as removeVibeApi,
   sendVibe as sendVibeApi,
   setAuthTokenGetter,
@@ -527,6 +529,7 @@ const STORAGE_KEYS = {
   EARNED_BADGES: "@duodate:earnedBadges",
   BLOCKED:       "@duodate:blocked",
   HIDDEN_FROM:   "@duodate:hiddenFrom",
+  AUDIENCE_RESTRICTIONS: "@duodate:audienceRestrictions",
   REMOVED_FOLLOWERS: "@duodate:removedFollowers",
   FLAGGED:       "@duodate:flaggedProfiles",
   BUSINESS_POSTS:"@duodate:businessPosts",
@@ -649,6 +652,7 @@ export interface CreatorApplyInput {
 }
 
 export type HideScope = "story" | "post" | "feed" | "discover" | "profile";
+export type AudienceRestrictionScope = "post" | "story" | "profile";
 
 export interface HiddenFrom {
   story: string[];
@@ -661,6 +665,18 @@ export interface HiddenFrom {
 }
 
 const EMPTY_HIDDEN: HiddenFrom = { story: [], post: [], feed: [], discover: [], profile: [] };
+
+export interface AudienceRestrictions {
+  post: string[];
+  story: string[];
+  profile: string[];
+}
+
+const EMPTY_AUDIENCE_RESTRICTIONS: AudienceRestrictions = {
+  post: [],
+  story: [],
+  profile: [],
+};
 
 export interface FlagReport {
   id: string;
@@ -1094,13 +1110,26 @@ interface AppContextType {
   businessAnalytics: BusinessAnalytics;
   // Safety
   blocked: string[];
-  blockCouple: (coupleId: string) => void;
-  unblockCouple: (coupleId: string) => void;
-  reportCouple: (coupleId: string, reason?: string, description?: string) => void;
+  blockCouple: (coupleId: string) => Promise<boolean>;
+  unblockCouple: (coupleId: string) => Promise<boolean>;
+  reportCouple: (
+    coupleId: string,
+    reason?: string,
+    description?: string,
+  ) => Promise<{ reported: boolean; blocked: boolean }>;
   flaggedProfiles: FlagReport[];
   hiddenFrom: HiddenFrom;
   hideCoupleFrom: (coupleId: string, scope: HideScope | "all") => void;
   unhideCoupleFrom: (coupleId: string, scope: HideScope | "all") => void;
+  audienceRestrictions: AudienceRestrictions;
+  restrictAudience: (
+    coupleId: string,
+    scope: AudienceRestrictionScope | "all",
+  ) => Promise<boolean>;
+  unrestrictAudience: (
+    coupleId: string,
+    scope: AudienceRestrictionScope | "all",
+  ) => Promise<boolean>;
   // Badges
   activity: ActivitySnapshot;
   earnedBadges: Record<string, string>;
@@ -1736,6 +1765,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [earnedBadges, setEarnedBadges] = useState<Record<string, string>>({});
   const [blocked, setBlocked] = useState<string[]>([]);
   const [hiddenFrom, setHiddenFrom] = useState<HiddenFrom>(EMPTY_HIDDEN);
+  const [audienceRestrictions, setAudienceRestrictions] =
+    useState<AudienceRestrictions>(EMPTY_AUDIENCE_RESTRICTIONS);
+  const audienceRestrictionsRef = useRef<AudienceRestrictions>(
+    EMPTY_AUDIENCE_RESTRICTIONS,
+  );
+  const audienceRestrictionQueuesRef = useRef(
+    new Map<string, Promise<boolean>>(),
+  );
   const [removedFollowers, setRemovedFollowers] = useState<string[]>([]);
   const [pendingBadge, setPendingBadge] = useState<BadgeDef | null>(null);
   const [flaggedProfiles, setFlaggedProfiles] = useState<FlagReport[]>([]);
@@ -1923,6 +1960,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             discover: Array.isArray(parsed?.discover) ? parsed.discover : [],
             profile: Array.isArray(parsed?.profile) ? parsed.profile : [],
           });
+        } catch {
+          // corrupted — keep defaults
+        }
+      }
+      const audienceRestrictionsStr = await AsyncStorage.getItem(
+        STORAGE_KEYS.AUDIENCE_RESTRICTIONS,
+      );
+      if (audienceRestrictionsStr) {
+        try {
+          const parsed = JSON.parse(audienceRestrictionsStr);
+          const loaded: AudienceRestrictions = {
+            post: Array.isArray(parsed?.post) ? parsed.post : [],
+            story: Array.isArray(parsed?.story) ? parsed.story : [],
+            profile: Array.isArray(parsed?.profile) ? parsed.profile : [],
+          };
+          audienceRestrictionsRef.current = loaded;
+          setAudienceRestrictions(loaded);
         } catch {
           // corrupted — keep defaults
         }
@@ -2200,10 +2254,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } else {
         setProfile(null);
       }
-      const [inter, feed, matchList] = await Promise.all([
+      const [inter, feed, matchList, serverRestrictions] = await Promise.all([
         getInteractions(),
         getFeed(),
         getMatches(),
+        getAudienceRestrictions(),
       ]);
       setLiked(inter.liked);
       setPassed(inter.passed);
@@ -2212,6 +2267,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const serverCouples = [...feed.couples, ...matchList.couples].map(apiToCouple);
       const seen = new Set(serverCouples.map((c) => c.id));
       setCouples([...serverCouples, ...MOCK_COUPLES.filter((c) => !seen.has(c.id))]);
+      mergeServerAudienceRestrictions(serverRestrictions);
     } catch (_) {
       // Keep the mock directory as a fallback so the app stays usable offline.
     }
@@ -5151,8 +5207,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   // ── Safety ─────────────────────────────────────────────────────────
-  function blockCouple(coupleId: string) {
-    if (!isMockId(coupleId)) createBlock({ toId: coupleId }).catch(() => {});
+  async function blockCouple(coupleId: string): Promise<boolean> {
+    if (!isMockId(coupleId)) {
+      try {
+        await createBlock({ toId: coupleId });
+      } catch {
+        return false;
+      }
+    }
     setBlocked((prev) => {
       if (prev.includes(coupleId)) return prev;
       const updated = [...prev, coupleId];
@@ -5170,15 +5232,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       AsyncStorage.setItem(STORAGE_KEYS.MATCHES, JSON.stringify(updated));
       return updated;
     });
+    return true;
   }
 
-  function unblockCouple(coupleId: string) {
-    if (!isMockId(coupleId)) deleteBlock(coupleId).catch(() => {});
+  async function unblockCouple(coupleId: string): Promise<boolean> {
+    if (!isMockId(coupleId)) {
+      try {
+        await deleteBlock(coupleId);
+      } catch {
+        return false;
+      }
+    }
     setBlocked((prev) => {
       const updated = prev.filter((id) => id !== coupleId);
       AsyncStorage.setItem(STORAGE_KEYS.BLOCKED, JSON.stringify(updated));
       return updated;
     });
+    return true;
   }
 
   function hideCoupleFrom(coupleId: string, scope: HideScope | "all") {
@@ -5205,8 +5275,121 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
-  function reportCouple(coupleId: string, reason?: string, description?: string) {
-    // Record a moderation log entry, then block so they no longer surface.
+  function storeAudienceRestrictions(updated: AudienceRestrictions) {
+    audienceRestrictionsRef.current = updated;
+    setAudienceRestrictions(updated);
+    AsyncStorage.setItem(
+      STORAGE_KEYS.AUDIENCE_RESTRICTIONS,
+      JSON.stringify(updated),
+    ).catch(() => {});
+  }
+
+  function mergeServerAudienceRestrictions(server: AudienceRestrictions) {
+    const local = audienceRestrictionsRef.current;
+    const updated: AudienceRestrictions = {
+      post: [
+        ...new Set([
+          ...server.post,
+          ...local.post.filter(isMockId),
+        ]),
+      ],
+      story: [
+        ...new Set([
+          ...server.story,
+          ...local.story.filter(isMockId),
+        ]),
+      ],
+      profile: [
+        ...new Set([
+          ...server.profile,
+          ...local.profile.filter(isMockId),
+        ]),
+      ],
+    };
+    storeAudienceRestrictions(updated);
+  }
+
+  async function setAudienceRestrictionNow(
+    coupleId: string,
+    scope: AudienceRestrictionScope | "all",
+    restricted: boolean,
+  ): Promise<boolean> {
+    const current = audienceRestrictionsRef.current;
+    const changedScopes: AudienceRestrictionScope[] =
+      scope === "all" ? ["post", "story", "profile"] : [scope];
+    const updated: AudienceRestrictions = {
+      post: [...current.post],
+      story: [...current.story],
+      profile: [...current.profile],
+    };
+    for (const changedScope of changedScopes) {
+      if (restricted && !updated[changedScope].includes(coupleId)) {
+        updated[changedScope] = [...updated[changedScope], coupleId];
+      } else if (!restricted) {
+        updated[changedScope] = updated[changedScope].filter(
+          (id) => id !== coupleId,
+        );
+      }
+    }
+
+    if (isMockId(coupleId)) {
+      storeAudienceRestrictions(updated);
+      return true;
+    }
+
+    const targetScopes: AudienceRestrictionScope[] = (
+      ["post", "story", "profile"] as AudienceRestrictionScope[]
+    ).filter((candidate) => updated[candidate].includes(coupleId));
+    try {
+      const server = await putAudienceRestrictions(coupleId, {
+        scopes: targetScopes,
+      });
+      mergeServerAudienceRestrictions(server);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function setAudienceRestriction(
+    coupleId: string,
+    scope: AudienceRestrictionScope | "all",
+    restricted: boolean,
+  ): Promise<boolean> {
+    const previous =
+      audienceRestrictionQueuesRef.current.get(coupleId) ??
+      Promise.resolve(true);
+    const queued = previous.then(() =>
+      setAudienceRestrictionNow(coupleId, scope, restricted),
+    );
+    audienceRestrictionQueuesRef.current.set(coupleId, queued);
+    queued.finally(() => {
+      if (audienceRestrictionQueuesRef.current.get(coupleId) === queued) {
+        audienceRestrictionQueuesRef.current.delete(coupleId);
+      }
+    });
+    return queued;
+  }
+
+  function restrictAudience(
+    coupleId: string,
+    scope: AudienceRestrictionScope | "all",
+  ): Promise<boolean> {
+    return setAudienceRestriction(coupleId, scope, true);
+  }
+
+  function unrestrictAudience(
+    coupleId: string,
+    scope: AudienceRestrictionScope | "all",
+  ): Promise<boolean> {
+    return setAudienceRestriction(coupleId, scope, false);
+  }
+
+  async function reportCouple(
+    coupleId: string,
+    reason?: string,
+    description?: string,
+  ): Promise<{ reported: boolean; blocked: boolean }> {
     const report: FlagReport = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       coupleId,
@@ -5214,20 +5397,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       description: description?.trim() || undefined,
       timestamp: new Date().toISOString(),
     };
+    if (!isMockId(coupleId)) {
+      try {
+        await createReport({
+          targetId: coupleId,
+          reason: report.reason,
+          ...(report.description ? { description: report.description } : {}),
+          contentType: "profile",
+        });
+      } catch {
+        return { reported: false, blocked: false };
+      }
+    }
     setFlaggedProfiles((prev) => {
       const updated = [report, ...prev];
       AsyncStorage.setItem(STORAGE_KEYS.FLAGGED, JSON.stringify(updated));
       return updated;
     });
-    if (!isMockId(coupleId)) {
-      createReport({
-        targetId: coupleId,
-        reason: report.reason,
-        ...(report.description ? { description: report.description } : {}),
-        contentType: "profile",
-      }).catch(() => {});
-    }
-    blockCouple(coupleId);
+    return { reported: true, blocked: await blockCouple(coupleId) };
   }
 
   function dismissBadgePrompt() {
@@ -5694,6 +5881,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         hiddenFrom,
         hideCoupleFrom,
         unhideCoupleFrom,
+        audienceRestrictions,
+        restrictAudience,
+        unrestrictAudience,
         activity,
         earnedBadges,
         earnedBadgeIds,

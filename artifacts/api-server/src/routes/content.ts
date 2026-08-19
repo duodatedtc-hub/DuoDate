@@ -19,7 +19,11 @@ import {
 import { requireAuth } from "../middlewares/auth";
 import { validateAndClaimMedia } from "../lib/media";
 import { enforceUploadPolicy } from "../lib/moderation";
-import { blockedEitherWay } from "../lib/safety";
+import {
+  blockedEitherWay,
+  isAudienceRestricted,
+  restrictedOwnersForViewer,
+} from "../lib/safety";
 
 const router: IRouter = Router();
 
@@ -136,10 +140,16 @@ router.get("/posts/feed", requireAuth, async (req, res) => {
   const accountId = req.accountId!;
   const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
   const cursor = typeof req.query.cursor === "string" ? req.query.cursor : "";
-  const blocked = await blockedEitherWay(accountId);
+  const [blocked, restrictedOwners] = await Promise.all([
+    blockedEitherWay(accountId),
+    restrictedOwnersForViewer(accountId, "post"),
+  ]);
 
   const conds = [ne(posts.accountId, accountId)];
   if (blocked.size > 0) conds.push(notInArray(posts.accountId, [...blocked]));
+  if (restrictedOwners.size > 0) {
+    conds.push(notInArray(posts.accountId, [...restrictedOwners]));
+  }
   if (cursor) {
     const [ts, cid] = cursor.split("_");
     const at = new Date(Number(ts));
@@ -168,8 +178,11 @@ router.get("/accounts/:accountId/posts", requireAuth, async (req, res) => {
   const viewerId = req.accountId!;
   const targetId = String(req.params.accountId) === "me" ? viewerId : String(req.params.accountId);
   if (targetId !== viewerId) {
-    const blocked = await blockedEitherWay(viewerId);
-    if (blocked.has(targetId)) {
+    const [blocked, restricted] = await Promise.all([
+      blockedEitherWay(viewerId),
+      isAudienceRestricted(targetId, viewerId, "post"),
+    ]);
+    if (blocked.has(targetId) || restricted) {
       res.json({ posts: [] });
       return;
     }
@@ -198,7 +211,9 @@ router.get("/posts/:postId/comments", requireAuth, async (req, res) => {
     blockedEitherWay(viewerId),
   ]);
   // A block between viewer and post author hides the whole thread.
-  if (!post || blocked.has(post.accountId)) {
+  const restricted =
+    !!post && (await isAudienceRestricted(post.accountId, viewerId, "post"));
+  if (!post || blocked.has(post.accountId) || restricted) {
     res.json({ comments: [] });
     return;
   }
@@ -238,8 +253,11 @@ router.post("/posts/:postId/comments", requireAuth, async (req, res) => {
     res.status(404).json({ error: "Post not found" });
     return;
   }
-  const blocked = await blockedEitherWay(accountId);
-  if (blocked.has(post.accountId)) {
+  const [blocked, restricted] = await Promise.all([
+    blockedEitherWay(accountId),
+    isAudienceRestricted(post.accountId, accountId, "post"),
+  ]);
+  if (blocked.has(post.accountId) || restricted) {
     res.status(403).json({ error: "You can't interact with this account" });
     return;
   }
@@ -272,8 +290,11 @@ router.put("/posts/:postId/reactions", requireAuth, async (req, res) => {
     res.status(404).json({ error: "Post not found" });
     return;
   }
-  const blocked = await blockedEitherWay(accountId);
-  if (blocked.has(post.accountId)) {
+  const [blocked, restricted] = await Promise.all([
+    blockedEitherWay(accountId),
+    isAudienceRestricted(post.accountId, accountId, "post"),
+  ]);
+  if (blocked.has(post.accountId) || restricted) {
     res.status(403).json({ error: "You can't interact with this account" });
     return;
   }
@@ -335,9 +356,15 @@ router.get("/stories", requireAuth, async (req, res) => {
   const now = new Date();
   // Opportunistic server-side expiry: purge dead segments as we read.
   await db.delete(stories).where(lt(stories.expiresAt, now));
-  const blocked = await blockedEitherWay(accountId);
+  const [blocked, restrictedOwners] = await Promise.all([
+    blockedEitherWay(accountId),
+    restrictedOwnersForViewer(accountId, "story"),
+  ]);
   const conds = [gt(stories.expiresAt, now), ne(stories.accountId, accountId)];
   if (blocked.size > 0) conds.push(notInArray(stories.accountId, [...blocked]));
+  if (restrictedOwners.size > 0) {
+    conds.push(notInArray(stories.accountId, [...restrictedOwners]));
+  }
   const rows = await db
     .select()
     .from(stories)

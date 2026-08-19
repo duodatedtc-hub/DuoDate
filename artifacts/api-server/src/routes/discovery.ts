@@ -4,7 +4,11 @@ import { db, profiles, likes, passes, matches, follows } from "@workspace/db";
 import { CreateLikeBody, CreatePassBody, CreateFollowBody } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
 import { toApiProfile } from "../lib/profile";
-import { blockedEitherWay } from "../lib/safety";
+import {
+  accountInteractionForbidden,
+  blockedEitherWay,
+  restrictedOwnersForViewer,
+} from "../lib/safety";
 import { recordActivity } from "../lib/activity";
 
 const router: IRouter = Router();
@@ -25,36 +29,53 @@ async function matchedAccountIds(accountId: string): Promise<string[]> {
 // Discovery directory — every other account that has a profile.
 router.get("/feed", requireAuth, async (req, res) => {
   const accountId = req.accountId!;
-  const blocked = await blockedEitherWay(accountId);
+  const [blocked, restrictedOwners] = await Promise.all([
+    blockedEitherWay(accountId),
+    restrictedOwnersForViewer(accountId, "profile"),
+  ]);
   const conds = [ne(profiles.accountId, accountId)];
   if (blocked.size > 0) conds.push(notInArray(profiles.accountId, [...blocked]));
+  if (restrictedOwners.size > 0) {
+    conds.push(notInArray(profiles.accountId, [...restrictedOwners]));
+  }
   const rows = await db.select().from(profiles).where(and(...conds));
   res.json({ couples: rows.map((r) => toApiProfile(r)) });
 });
 
 router.get("/interactions", requireAuth, async (req, res) => {
   const accountId = req.accountId!;
-  const [likedRows, passedRows, followRows, matchedIds] = await Promise.all([
+  const [
+    likedRows,
+    passedRows,
+    followRows,
+    matchedIds,
+    blocked,
+    restrictedOwners,
+  ] = await Promise.all([
     db.select().from(likes).where(eq(likes.fromAccountId, accountId)),
     db.select().from(passes).where(eq(passes.fromAccountId, accountId)),
     db.select().from(follows).where(eq(follows.followerId, accountId)),
     matchedAccountIds(accountId),
+    blockedEitherWay(accountId),
+    restrictedOwnersForViewer(accountId, "profile"),
   ]);
+  const visible = (id: string) => !blocked.has(id) && !restrictedOwners.has(id);
   res.json({
-    liked: likedRows.map((r) => r.toAccountId),
-    passed: passedRows.map((r) => r.toAccountId),
-    following: followRows.map((r) => r.followingId),
-    matchedIds,
+    liked: likedRows.map((r) => r.toAccountId).filter(visible),
+    passed: passedRows.map((r) => r.toAccountId).filter(visible),
+    following: followRows.map((r) => r.followingId).filter(visible),
+    matchedIds: matchedIds.filter(visible),
   });
 });
 
 router.get("/matches", requireAuth, async (req, res) => {
   const accountId = req.accountId!;
-  const [allIds, blocked] = await Promise.all([
+  const [allIds, blocked, restrictedOwners] = await Promise.all([
     matchedAccountIds(accountId),
     blockedEitherWay(accountId),
+    restrictedOwnersForViewer(accountId, "profile"),
   ]);
-  const ids = allIds.filter((i) => !blocked.has(i));
+  const ids = allIds.filter((i) => !blocked.has(i) && !restrictedOwners.has(i));
   if (ids.length === 0) {
     res.json({ couples: [] });
     return;
@@ -75,8 +96,7 @@ router.post("/likes", requireAuth, async (req, res) => {
     res.status(400).json({ error: "Cannot like yourself" });
     return;
   }
-  const blocked = await blockedEitherWay(accountId);
-  if (blocked.has(toId)) {
+  if (await accountInteractionForbidden(accountId, toId)) {
     res.status(403).json({ error: "You can't interact with this account" });
     return;
   }
@@ -129,8 +149,7 @@ router.post("/passes", requireAuth, async (req, res) => {
     return;
   }
   const toId = parsed.data.toId;
-  const blocked = await blockedEitherWay(accountId);
-  if (blocked.has(toId)) {
+  if (await accountInteractionForbidden(accountId, toId)) {
     res.status(403).json({ error: "You can't interact with this account" });
     return;
   }
@@ -153,8 +172,7 @@ router.post("/follows", requireAuth, async (req, res) => {
     res.status(400).json({ error: "Cannot follow yourself" });
     return;
   }
-  const blocked = await blockedEitherWay(accountId);
-  if (blocked.has(toId)) {
+  if (await accountInteractionForbidden(accountId, toId)) {
     res.status(403).json({ error: "You can't interact with this account" });
     return;
   }

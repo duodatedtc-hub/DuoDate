@@ -18,6 +18,8 @@ import type {
 
 import type {
   ActivityList,
+  AudienceRestrictionInput,
+  AudienceRestrictions,
   BlockList,
   ChatMessage,
   ChatMessageInput,
@@ -27,6 +29,7 @@ import type {
   CommentList,
   ConversationList,
   CoupleList,
+  ErrorResponse,
   FounderStatus,
   GetChatMessagesParams,
   GetPostFeedParams,
@@ -2657,6 +2660,175 @@ export const useDeleteBlock = <
   TContext
 > => {
   return useMutation(getDeleteBlockMutationOptions(options));
+};
+
+/**
+ * @summary Visibility restrictions set by the signed-in account
+ */
+export const getGetAudienceRestrictionsUrl = () => {
+  return `/api/audience-restrictions`;
+};
+
+export const getAudienceRestrictions = async (
+  options?: RequestInit,
+): Promise<AudienceRestrictions> => {
+  return customFetch<AudienceRestrictions>(getGetAudienceRestrictionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAudienceRestrictionsQueryKey = () => {
+  return [`/api/audience-restrictions`] as const;
+};
+
+export const getGetAudienceRestrictionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAudienceRestrictions>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAudienceRestrictions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetAudienceRestrictionsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAudienceRestrictions>>
+  > = ({ signal }) => getAudienceRestrictions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAudienceRestrictions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAudienceRestrictionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAudienceRestrictions>>
+>;
+export type GetAudienceRestrictionsQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary Visibility restrictions set by the signed-in account
+ */
+
+export function useGetAudienceRestrictions<
+  TData = Awaited<ReturnType<typeof getAudienceRestrictions>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAudienceRestrictions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAudienceRestrictionsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Replace the scopes hidden from one account
+ */
+export const getPutAudienceRestrictionsUrl = (accountId: string) => {
+  return `/api/audience-restrictions/${accountId}`;
+};
+
+export const putAudienceRestrictions = async (
+  accountId: string,
+  audienceRestrictionInput: AudienceRestrictionInput,
+  options?: RequestInit,
+): Promise<AudienceRestrictions> => {
+  return customFetch<AudienceRestrictions>(
+    getPutAudienceRestrictionsUrl(accountId),
+    {
+      ...options,
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(audienceRestrictionInput),
+    },
+  );
+};
+
+export const getPutAudienceRestrictionsMutationOptions = <
+  TError = ErrorType<ErrorResponse | UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putAudienceRestrictions>>,
+    TError,
+    { accountId: string; data: BodyType<AudienceRestrictionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putAudienceRestrictions>>,
+  TError,
+  { accountId: string; data: BodyType<AudienceRestrictionInput> },
+  TContext
+> => {
+  const mutationKey = ["putAudienceRestrictions"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putAudienceRestrictions>>,
+    { accountId: string; data: BodyType<AudienceRestrictionInput> }
+  > = (props) => {
+    const { accountId, data } = props ?? {};
+
+    return putAudienceRestrictions(accountId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PutAudienceRestrictionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putAudienceRestrictions>>
+>;
+export type PutAudienceRestrictionsMutationBody =
+  BodyType<AudienceRestrictionInput>;
+export type PutAudienceRestrictionsMutationError = ErrorType<
+  ErrorResponse | UnauthorizedResponse
+>;
+
+/**
+ * @summary Replace the scopes hidden from one account
+ */
+export const usePutAudienceRestrictions = <
+  TError = ErrorType<ErrorResponse | UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putAudienceRestrictions>>,
+    TError,
+    { accountId: string; data: BodyType<AudienceRestrictionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof putAudienceRestrictions>>,
+  TError,
+  { accountId: string; data: BodyType<AudienceRestrictionInput> },
+  TContext
+> => {
+  return useMutation(getPutAudienceRestrictionsMutationOptions(options));
 };
 
 /**

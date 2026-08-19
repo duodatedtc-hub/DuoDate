@@ -4,6 +4,7 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Alert,
   KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
@@ -14,8 +15,9 @@ import {
   View,
 } from "react-native";
 import PageHeader from "@/components/PageHeader";
-import { useApp } from "@/context/AppContext";
+import { type AudienceRestrictionScope, useApp } from "@/context/AppContext";
 import { getActiveMember, getAttributions, setActiveMember, PrivacyAttributions } from "@/utils/memberPrivacy";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const DISPLAY_KEY = "@duodate:discoveryDisplay";
 
@@ -40,10 +42,12 @@ const DEFAULTS: Record<string, boolean> = {
 };
 
 export default function VisibilityScreen() {
+  const insets = useSafeAreaInsets();
   const {
     profile, matchingEnabled, setMatchingEnabled, setTravelMode, isPremium, promptUpgrade,
     profileViewHistoryEnabled, setProfileViewHistoryEnabled,
     couples, blocked, unblockCouple, hiddenFrom, hideCoupleFrom, unhideCoupleFrom, flaggedProfiles,
+    audienceRestrictions, restrictAudience, unrestrictAudience,
   } = useApp();
   const isBusiness = profile?.accountType === "business";
 
@@ -56,6 +60,10 @@ export default function VisibilityScreen() {
   }, [profile]);
   const [activeMember, setActiveMemberState] = useState("");
   const [attributions, setAttributions] = useState<PrivacyAttributions>({});
+  const restrictableCouples = useMemo(
+    () => couples.filter((couple) => !blocked.includes(couple.id)),
+    [blocked, couples],
+  );
   useEffect(() => {
     getActiveMember(memberNames[0] ?? "").then(setActiveMemberState);
     getAttributions().then(setAttributions);
@@ -143,11 +151,37 @@ export default function VisibilityScreen() {
     });
   }
 
+  function showRestrictionSaveError() {
+    Alert.alert(
+      "Restriction not saved",
+      "We couldn't update this privacy setting. Check your connection and try again.",
+    );
+  }
+
+  async function toggleAudienceRestriction(
+    coupleId: string,
+    scope: AudienceRestrictionScope,
+  ) {
+    Haptics.selectionAsync();
+    const saved = audienceRestrictions[scope].includes(coupleId)
+      ? await unrestrictAudience(coupleId, scope)
+      : await restrictAudience(coupleId, scope);
+    if (!saved) showRestrictionSaveError();
+  }
+
   return (
     <View style={s.container}>
-      <PageHeader title="Visibility" subtitle="Control how and where you show up" />
+      <PageHeader
+        title="Restrictions & Visibility"
+        subtitle="Control who can see you and your content"
+        fallbackRoute="/settings"
+      />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[s.content, { paddingBottom: Math.max(insets.bottom, 16) + 44 }]}
+        showsVerticalScrollIndicator
+        keyboardShouldPersistTaps="handled"
+      >
         {/* ── Matching ── */}
         <Text style={s.sectionTitle}>Matching</Text>
         <Text style={s.intro}>
@@ -325,6 +359,103 @@ export default function VisibilityScreen() {
           )}
         </View>
 
+        {/* ── Your audience restrictions ── */}
+        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Your audience restrictions</Text>
+        <Text style={s.intro}>
+          Choose specific accounts that cannot see your posts, stories or profile.
+          This limits what they can see from you — it does not hide their content
+          from your account, and they are not notified.
+        </Text>
+        <View style={s.card}>
+          {restrictableCouples.length === 0 ? (
+            <Text style={s.emptyText}>No accounts are available to restrict</Text>
+          ) : (
+            restrictableCouples.map((couple, index) => {
+              const name = couple.names.filter(Boolean).join(" & ");
+              const restrictedCount = AUDIENCE_OPTIONS.filter((option) =>
+                audienceRestrictions[option.scope].includes(couple.id),
+              ).length;
+              const allRestricted = restrictedCount === AUDIENCE_OPTIONS.length;
+
+              return (
+                <View key={couple.id}>
+                  {index > 0 && <View style={s.divider} />}
+                  <View style={s.audienceRow}>
+                    <View style={s.audienceHeader}>
+                      <View style={[s.icon, { backgroundColor: "rgba(179,41,34,0.10)" }]}>
+                        <Feather
+                          name={restrictedCount > 0 ? "eye-off" : "eye"}
+                          size={16}
+                          color={restrictedCount > 0 ? "#B32922" : "#4C29B3"}
+                        />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.label}>{name}</Text>
+                        <Text style={s.sub}>
+                          {restrictedCount === 0
+                            ? "Can see all of your shared content"
+                            : `${restrictedCount} of ${AUDIENCE_OPTIONS.length} areas restricted`}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={[s.smallBtn, allRestricted && s.allowAllBtn]}
+                        onPress={async () => {
+                          Haptics.selectionAsync();
+                          const saved = allRestricted
+                            ? await unrestrictAudience(couple.id, "all")
+                            : await restrictAudience(couple.id, "all");
+                          if (!saved) showRestrictionSaveError();
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[s.smallBtnText, allRestricted && s.allowAllBtnText]}>
+                          {allRestricted ? "Allow all" : "Restrict all"}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                    <View style={s.restrictionChips}>
+                      {AUDIENCE_OPTIONS.map((option) => {
+                        const restricted = audienceRestrictions[option.scope].includes(couple.id);
+                        return (
+                          <TouchableOpacity
+                            key={option.scope}
+                            style={[
+                              s.restrictionChip,
+                              restricted && s.restrictionChipActive,
+                            ]}
+                            onPress={() =>
+                              toggleAudienceRestriction(couple.id, option.scope)
+                            }
+                            activeOpacity={0.75}
+                          >
+                            <Feather
+                              name={restricted ? "eye-off" : "eye"}
+                              size={12}
+                              color={restricted ? "#B32922" : activeColors().mutedForeground}
+                            />
+                            <Text
+                              style={[
+                                s.restrictionChipText,
+                                restricted && s.restrictionChipTextActive,
+                              ]}
+                            >
+                              {option.label} {restricted ? "hidden" : "visible"}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </View>
+              );
+            })
+          )}
+        </View>
+        <Text style={s.note}>
+          Blocked accounts already cannot see or contact you, so they are managed
+          separately below and do not appear in this list.
+        </Text>
+
         {/* ── Acting member (individual privacy on shared accounts) ── */}
         {memberNames.length > 1 && (
           <>
@@ -355,11 +486,11 @@ export default function VisibilityScreen() {
           </>
         )}
 
-        {/* ── Restricted accounts ── */}
-        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Restricted accounts</Text>
+        {/* ── Content hidden from this account ── */}
+        <Text style={[s.sectionTitle, { marginTop: 10 }]}>Content hidden from you</Text>
         <Text style={s.intro}>
-          Accounts you've restricted from your story row, posts or feed. They're
-          not notified, and you can unrestrict them any time.
+          These settings only hide other accounts and their content from your
+          view. They do not stop those accounts seeing your posts or stories.
         </Text>
         {HIDE_SECTIONS.map((sec) => {
           const ids = hiddenFrom[sec.scope];
@@ -432,7 +563,16 @@ export default function VisibilityScreen() {
                   </View>
                   <TouchableOpacity
                     style={s.smallBtn}
-                    onPress={() => { Haptics.selectionAsync(); unblockCouple(cid); }}
+                    onPress={async () => {
+                      Haptics.selectionAsync();
+                      const saved = await unblockCouple(cid);
+                      if (!saved) {
+                        Alert.alert(
+                          "Account still blocked",
+                          "We couldn't update this setting. Check your connection and try again.",
+                        );
+                      }
+                    }}
                     activeOpacity={0.8}
                   >
                     <Text style={s.smallBtnText}>Unblock</Text>
@@ -465,6 +605,9 @@ export default function VisibilityScreen() {
                     <Text style={s.sub}>
                       {f.reason} · {new Date(f.timestamp).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                     </Text>
+                    {f.description ? (
+                      <Text style={s.reportDescription}>{f.description}</Text>
+                    ) : null}
                   </View>
                 </View>
               </View>
@@ -494,16 +637,25 @@ export default function VisibilityScreen() {
 }
 
 const HIDE_SECTIONS = [
-  { scope: "story" as const, icon: "radio", title: "Restricted from story" },
-  { scope: "post" as const, icon: "grid", title: "Restricted from posts" },
-  { scope: "feed" as const, icon: "list", title: "Restricted from feed" },
-  { scope: "discover" as const, icon: "compass", title: "Restricted from Discover" },
-  { scope: "profile" as const, icon: "user-x", title: "Entire profile restricted" },
+  { scope: "story" as const, icon: "radio", title: "Stories hidden from you" },
+  { scope: "post" as const, icon: "grid", title: "Posts hidden from you" },
+  { scope: "feed" as const, icon: "list", title: "Feed content hidden from you" },
+  { scope: "discover" as const, icon: "compass", title: "Hidden from your Discover" },
+  { scope: "profile" as const, icon: "user-x", title: "Profiles hidden from you" },
+];
+
+const AUDIENCE_OPTIONS: {
+  scope: AudienceRestrictionScope;
+  label: string;
+}[] = [
+  { scope: "post", label: "Posts" },
+  { scope: "story", label: "Stories" },
+  { scope: "profile", label: "Profile" },
 ];
 
 const s = themed((c) => StyleSheet.create({
   container: { flex: 1, backgroundColor: c.card },
-  content: { padding: 16, paddingBottom: 60, gap: 10 },
+  content: { padding: 16, gap: 10 },
   sectionTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: c.text, paddingHorizontal: 4 },
   intro: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground, lineHeight: 19, paddingHorizontal: 4 },
   card: { backgroundColor: c.card, borderRadius: 20, paddingHorizontal: 16, borderWidth: 1, borderColor: c.border },
@@ -558,8 +710,35 @@ const s = themed((c) => StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 6,
   },
   smallBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.primary },
+  allowAllBtn: { borderColor: "#248B3E", backgroundColor: "rgba(36,139,62,0.08)" },
+  allowAllBtnText: { color: "#248B3E" },
+  audienceRow: { paddingVertical: 14, gap: 10 },
+  audienceHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
+  restrictionChips: { flexDirection: "row", flexWrap: "wrap", gap: 7, paddingLeft: 46 },
+  restrictionChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    backgroundColor: c.card,
+  },
+  restrictionChipActive: {
+    borderColor: "rgba(179,41,34,0.42)",
+    backgroundColor: "rgba(179,41,34,0.08)",
+  },
+  restrictionChipText: {
+    fontSize: 11,
+    fontFamily: "Inter_500Medium",
+    color: c.mutedForeground,
+  },
+  restrictionChipTextActive: { color: "#B32922", fontFamily: "Inter_600SemiBold" },
   hideAllLink: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: c.primary, marginTop: 3 },
   attribution: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2 },
+  reportDescription: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 3, lineHeight: 17 },
   memberRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 6 },
   memberChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
   memberChipActive: { backgroundColor: "#4C29B3", borderColor: "#4C29B3" },

@@ -631,6 +631,54 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /audience-restrictions:
+    get:
+      operationId: getAudienceRestrictions
+      tags: [safety]
+      summary: Visibility restrictions set by the signed-in account
+      responses:
+        "200":
+          description: Restricted viewer ids grouped by content scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudienceRestrictions"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /audience-restrictions/{accountId}:
+    put:
+      operationId: putAudienceRestrictions
+      tags: [safety]
+      summary: Replace the scopes hidden from one account
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AudienceRestrictionInput"
+      responses:
+        "200":
+          description: All visibility restrictions for the signed-in account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AudienceRestrictions"
+        "400":
+          description: Invalid target or scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /reports:
     post:
       operationId: createReport
@@ -801,6 +849,42 @@ components:
           type: boolean
       required:
         - ok
+
+    AudienceRestrictionScope:
+      type: string
+      enum: [post, story, profile]
+
+    AudienceRestrictions:
+      type: object
+      properties:
+        post:
+          type: array
+          items:
+            type: string
+        story:
+          type: array
+          items:
+            type: string
+        profile:
+          type: array
+          items:
+            type: string
+      required:
+        - post
+        - story
+        - profile
+
+    AudienceRestrictionInput:
+      type: object
+      properties:
+        scopes:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/AudienceRestrictionScope"
+      required:
+        - scopes
 
     TargetInput:
       type: object

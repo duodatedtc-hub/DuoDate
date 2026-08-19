@@ -295,6 +295,32 @@ export const blocks = pgTable(
   (t) => [unique("blocks_pair_unique").on(t.blockerId, t.blockedId)],
 );
 
+// ── Audience restrictions ────────────────────────────────────────────
+// Owner-controlled, one-way visibility rules. The restricted account may
+// still appear to the owner; these rows only limit what the restricted viewer
+// can fetch from the owner for the selected content scope.
+export const audienceRestrictions = pgTable(
+  "audience_restrictions",
+  {
+    id: id(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    restrictedAccountId: text("restricted_account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    scope: text("scope").notNull(), // 'post' | 'story' | 'profile'
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("audience_restrictions_owner_viewer_scope_unique").on(
+      t.ownerId,
+      t.restrictedAccountId,
+      t.scope,
+    ),
+  ],
+);
+
 // ── Chat messages ────────────────────────────────────────────────────
 // Direct messages between two accounts. Conversations are derived from
 // distinct peers; `readAt` set when the recipient marks the thread read.

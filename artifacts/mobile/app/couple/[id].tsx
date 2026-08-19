@@ -596,11 +596,25 @@ export default function CoupleDetailScreen() {
     setReportVisible(true);
   }
 
-  function submitReport() {
+  async function submitReport() {
     if (!reportReason) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     // Reporting logs a moderation report, then blocks the duo so they no longer surface.
-    reportCouple(id ?? "", reportReason, reportDescription);
+    const result = await reportCouple(id ?? "", reportReason, reportDescription);
+    if (!result.reported) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert(
+        "Report not sent",
+        "We couldn't send this report. Check your connection and try again.",
+      );
+      return;
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (!result.blocked) {
+      Alert.alert(
+        "Report sent",
+        "Your report was sent, but we couldn't block this account. You can try blocking them again from their profile.",
+      );
+    }
     attributePrivacyAction();
     setReportDone(true);
     reportTimer.current = setTimeout(() => {
@@ -628,7 +642,18 @@ export default function CoupleDetailScreen() {
       message: `Block ${couple!.names[0]} & ${couple!.names[1]}? They won't be able to reach you and you'll stop seeing them.`,
       confirmText: "Block",
       destructive: true,
-      onConfirm: () => { blockCouple(id ?? ""); attributePrivacyAction(); router.back(); },
+      onConfirm: async () => {
+        const saved = await blockCouple(id ?? "");
+        if (!saved) {
+          Alert.alert(
+            "Account not blocked",
+            "We couldn't block this account. Check your connection and try again.",
+          );
+          return;
+        }
+        attributePrivacyAction();
+        router.back();
+      },
     });
   }
 

@@ -102,6 +102,7 @@ function RootLayoutNav() {
         <Stack.Screen name="business/analytics" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="business/community" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="help" options={{ headerShown: false }} />
+        <Stack.Screen name="moderation" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="premium" options={{ headerShown: false }} />
         <Stack.Screen name="profile-views" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="legal/[slug]" options={{ headerShown: false }} />

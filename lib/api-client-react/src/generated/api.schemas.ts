@@ -17,6 +17,26 @@ export interface OkResult {
   ok: boolean;
 }
 
+export type AudienceRestrictionScope =
+  (typeof AudienceRestrictionScope)[keyof typeof AudienceRestrictionScope];
+
+export const AudienceRestrictionScope = {
+  post: "post",
+  story: "story",
+  profile: "profile",
+} as const;
+
+export interface AudienceRestrictions {
+  post: string[];
+  story: string[];
+  profile: string[];
+}
+
+export interface AudienceRestrictionInput {
+  /** @maxItems 3 */
+  scopes: AudienceRestrictionScope[];
+}
+
 export interface TargetInput {
   /** @minLength 1 */
   toId: string;

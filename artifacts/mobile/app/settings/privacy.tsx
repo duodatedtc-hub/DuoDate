@@ -250,7 +250,7 @@ export default function PrivacyDataScreen() {
           onPress={() => { Haptics.selectionAsync(); router.push("/settings/visibility" as any); }}
           activeOpacity={0.7}
         >
-          <Text style={s.linkRowText}>More visibility controls (matching, view history, travel)</Text>
+          <Text style={s.linkRowText}>Restrictions & visibility controls</Text>
           <Feather name="chevron-right" size={15} color="#4C29B3" />
         </TouchableOpacity>
 

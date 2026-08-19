@@ -1,12 +1,44 @@
 import { Router, type IRouter } from "express";
 import { and, eq, or } from "drizzle-orm";
-import { db, blocks, flagReports, follows, likes, matches, vibeSends } from "@workspace/db";
-import { CreateBlockBody, CreateReportBody, SendVibeBody } from "@workspace/api-zod";
+import {
+  accounts,
+  audienceRestrictions,
+  db,
+  blocks,
+  flagReports,
+  follows,
+  likes,
+  matches,
+  vibeSends,
+} from "@workspace/db";
+import {
+  CreateBlockBody,
+  CreateReportBody,
+  PutAudienceRestrictionsBody,
+  SendVibeBody,
+} from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
-import { blockedEitherWay } from "../lib/safety";
+import {
+  accountInteractionForbidden,
+  blockedEitherWay,
+  restrictedOwnersForViewer,
+} from "../lib/safety";
 import { recordActivity } from "../lib/activity";
 
 const router: IRouter = Router();
+const AUDIENCE_SCOPES = ["post", "story", "profile"] as const;
+
+async function readAudienceRestrictions(ownerId: string) {
+  const rows = await db
+    .select()
+    .from(audienceRestrictions)
+    .where(eq(audienceRestrictions.ownerId, ownerId));
+  return {
+    post: rows.filter((row) => row.scope === "post").map((row) => row.restrictedAccountId),
+    story: rows.filter((row) => row.scope === "story").map((row) => row.restrictedAccountId),
+    profile: rows.filter((row) => row.scope === "profile").map((row) => row.restrictedAccountId),
+  };
+}
 
 function toApiVibe(r: typeof vibeSends.$inferSelect) {
   return {
@@ -20,7 +52,7 @@ function toApiVibe(r: typeof vibeSends.$inferSelect) {
 
 router.get("/vibes", requireAuth, async (req, res) => {
   const accountId = req.accountId!;
-  const [rows, blocked] = await Promise.all([
+  const [rows, blocked, restrictedOwners] = await Promise.all([
     db
       .select()
       .from(vibeSends)
@@ -28,9 +60,14 @@ router.get("/vibes", requireAuth, async (req, res) => {
         or(eq(vibeSends.fromAccountId, accountId), eq(vibeSends.toAccountId, accountId)),
       ),
     blockedEitherWay(accountId),
+    restrictedOwnersForViewer(accountId, "profile"),
   ]);
   const visible = rows.filter(
-    (r) => !blocked.has(r.fromAccountId) && !blocked.has(r.toAccountId),
+    (r) =>
+      !blocked.has(r.fromAccountId) &&
+      !blocked.has(r.toAccountId) &&
+      !restrictedOwners.has(r.fromAccountId) &&
+      !restrictedOwners.has(r.toAccountId),
   );
   res.json({
     sent: visible.filter((r) => r.fromAccountId === accountId).map(toApiVibe),
@@ -50,8 +87,7 @@ router.post("/vibes", requireAuth, async (req, res) => {
     res.status(400).json({ error: "Cannot vibe yourself" });
     return;
   }
-  const blocked = await blockedEitherWay(accountId);
-  if (blocked.has(toId)) {
+  if (await accountInteractionForbidden(accountId, toId)) {
     res.status(403).json({ error: "You can't interact with this account" });
     return;
   }
@@ -154,6 +190,55 @@ router.delete("/blocks/:toId", requireAuth, async (req, res) => {
       and(eq(blocks.blockerId, accountId), eq(blocks.blockedId, String(req.params.toId))),
     );
   res.json({ ok: true });
+});
+
+router.get("/audience-restrictions", requireAuth, async (req, res) => {
+  res.json(await readAudienceRestrictions(req.accountId!));
+});
+
+router.put("/audience-restrictions/:accountId", requireAuth, async (req, res) => {
+  const ownerId = req.accountId!;
+  const restrictedAccountId = String(req.params.accountId);
+  const parsed = PutAudienceRestrictionsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid restriction scopes" });
+    return;
+  }
+  if (restrictedAccountId === ownerId) {
+    res.status(400).json({ error: "Cannot restrict your own account" });
+    return;
+  }
+  const target = await db.query.accounts.findFirst({
+    where: eq(accounts.id, restrictedAccountId),
+  });
+  if (!target) {
+    res.status(400).json({ error: "Account not found" });
+    return;
+  }
+
+  const scopes = parsed.data.scopes.filter((scope) =>
+    AUDIENCE_SCOPES.includes(scope),
+  );
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(audienceRestrictions)
+      .where(
+        and(
+          eq(audienceRestrictions.ownerId, ownerId),
+          eq(audienceRestrictions.restrictedAccountId, restrictedAccountId),
+        ),
+      );
+    if (scopes.length > 0) {
+      await tx.insert(audienceRestrictions).values(
+        scopes.map((scope) => ({
+          ownerId,
+          restrictedAccountId,
+          scope,
+        })),
+      );
+    }
+  });
+  res.json(await readAudienceRestrictions(ownerId));
 });
 
 router.post("/reports", requireAuth, async (req, res) => {

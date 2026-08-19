@@ -1,13 +1,13 @@
 ---
-name: Hidden accounts (hide from story/post/feed)
-description: Per-scope hiding of other accounts, distinct from block; where it's enforced and managed
+name: Hidden accounts (hide other accounts from me)
+description: Inbound per-scope hiding of other accounts, distinct from audience restrictions and blocks
 ---
-Hiding is a softer alternative to blocking with three scopes: `story`, `post`, `feed` (plus an "all" convenience). State lives in AppContext as `hiddenFrom {story,post,feed}` (AsyncStorage-persisted, shape-validated on hydrate).
+`hiddenFrom` controls what the current account sees. It is an inbound, device-local preference with story, post, feed, discover, and profile scopes. It never controls what another account can fetch from the current owner.
 
-**Why:** user wanted visibility management (see who's blocked/hidden/flagged) without forcing a full block.
+**Why:** Inbound hiding and outbound audience privacy were intentionally kept separate so a user can clean up their own view without implying another account lost access.
 
 **How to apply:**
-- Enforce filtering at every surface that renders another account's content: home feed posts check `feed` AND `post`; story rings check `story`. Any NEW feed/story surface must add these filters or hiding silently leaks.
+- Enforce filtering at every surface that renders another account's content. Any new feed, story, discovery, or profile surface must respect the applicable inbound scope.
 - Entry point: eye-off Hide sheet on visitor profile (never on self-preview).
-- Management UI: Settings → Visibility shows Hidden (3 sub-lists, unhide + hide-from-all), Blocked (unblock), and Reported-by-you (read-only flag log).
-- Blocking remains a superset — blocked filtering stays independent of hiddenFrom.
+- Management UI labels this behavior “Content hidden from you.”
+- Keep blocking, reporting, and owner-to-viewer audience restrictions independent from `hiddenFrom`.

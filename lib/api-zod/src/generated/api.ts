@@ -859,6 +859,36 @@ export const DeleteBlockResponse = zod.object({
 });
 
 /**
+ * @summary Visibility restrictions set by the signed-in account
+ */
+export const GetAudienceRestrictionsResponse = zod.object({
+  post: zod.array(zod.string()),
+  story: zod.array(zod.string()),
+  profile: zod.array(zod.string()),
+});
+
+/**
+ * @summary Replace the scopes hidden from one account
+ */
+export const PutAudienceRestrictionsParams = zod.object({
+  accountId: zod.coerce.string(),
+});
+
+export const putAudienceRestrictionsBodyScopesMax = 3;
+
+export const PutAudienceRestrictionsBody = zod.object({
+  scopes: zod
+    .array(zod.enum(["post", "story", "profile"]))
+    .max(putAudienceRestrictionsBodyScopesMax),
+});
+
+export const PutAudienceRestrictionsResponse = zod.object({
+  post: zod.array(zod.string()),
+  story: zod.array(zod.string()),
+  profile: zod.array(zod.string()),
+});
+
+/**
  * @summary Report an account or a piece of content
  */
 

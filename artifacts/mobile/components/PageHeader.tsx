@@ -9,25 +9,34 @@ export default function PageHeader({
   title,
   subtitle,
   showBack = true,
+  fallbackRoute = "/(tabs)/profile",
 }: {
   title: string;
   subtitle?: string;
   showBack?: boolean;
+  fallbackRoute?: string;
 }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const topPad = Platform.OS === "web" ? 52 : insets.top;
+  function leavePage() {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace(fallbackRoute as any);
+    }
+  }
 
   return (
     <View style={[h.header, { paddingTop: topPad + 8 }]}>
       {showBack ? (
-        <TouchableOpacity style={h.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
+        <TouchableOpacity style={h.backBtn} onPress={leavePage} activeOpacity={0.7}>
           <Feather name="arrow-left" size={20} color={activeColors().text} />
         </TouchableOpacity>
       ) : null}
       <View style={{ flex: 1 }}>
         <Text style={h.title} numberOfLines={1}>{title}</Text>
-        {subtitle ? <Text style={h.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
+        {subtitle ? <Text style={h.subtitle} numberOfLines={2}>{subtitle}</Text> : null}
       </View>
     </View>
   );

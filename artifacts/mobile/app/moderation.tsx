@@ -18,6 +18,7 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const STANDING_COLORS: Record<string, string> = {
   good: "#248B3E",
@@ -44,6 +45,7 @@ const WORKFLOW = [
 
 export default function ModerationScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { flaggedProfiles, couples } = useApp();
   const [strikes, setStrikes] = useState<StrikeRecord[]>([]);
   const [appeals, setAppeals] = useState<AppealRecord[]>([]);
@@ -82,8 +84,15 @@ export default function ModerationScreen() {
 
   return (
     <View style={s.container}>
-      <PageHeader title="Moderation Centre" subtitle="Reports, strikes & account standing" />
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+      <PageHeader
+        title="Reports & Flags"
+        subtitle="Reports you've made, strikes and account standing"
+        fallbackRoute="/settings"
+      />
+      <ScrollView
+        contentContainerStyle={[s.content, { paddingBottom: Math.max(insets.bottom, 16) + 44 }]}
+        showsVerticalScrollIndicator
+      >
         {/* Account standing */}
         <Text style={s.sectionTitle}>Account standing</Text>
         <View style={s.card}>
@@ -170,8 +179,16 @@ export default function ModerationScreen() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.label}>{coupleName(r.coupleId)}</Text>
+                      <Text style={s.reportReason}>{r.reason}</Text>
+                      {r.description ? (
+                        <Text style={s.reportDescription}>{r.description}</Text>
+                      ) : null}
                       <Text style={s.sub}>
-                        {r.reason} · {caseStatusLabel(status)}
+                        {new Date(r.timestamp).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}{" · "}{caseStatusLabel(status)}
                       </Text>
                     </View>
                   </View>
@@ -236,13 +253,15 @@ export default function ModerationScreen() {
 const s = themed((c) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: c.card },
-    content: { padding: 16, paddingBottom: 60 },
+    content: { padding: 16 },
     sectionTitle: { fontSize: 14, fontFamily: "Inter_700Bold", color: c.text, marginTop: 18, marginBottom: 10 },
     card: { borderWidth: 1, borderColor: c.border, borderRadius: 16, backgroundColor: c.card, paddingHorizontal: 14 },
     row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13 },
     icon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
     label: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
     sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2, lineHeight: 17 },
+    reportReason: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 3 },
+    reportDescription: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2, lineHeight: 17 },
     divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
     note: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 8, lineHeight: 16 },
     appealBtn: { borderWidth: 1, borderColor: "#4C29B3", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
