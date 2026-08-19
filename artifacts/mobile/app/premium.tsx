@@ -93,9 +93,16 @@ export default function PremiumScreen() {
     try {
       await purchase(selected);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      // Server re-verifies the entitlement; this refreshes the app's flag.
-      upgradeToPremium();
-      notify("Welcome to Premium!", "Your subscription is active — everything is unlocked.");
+      // Wait for the server to verify the entitlement before promising access.
+      const premiumActive = await upgradeToPremium();
+      if (premiumActive) {
+        notify("Welcome to Premium!", "Your subscription is active — everything is unlocked.");
+      } else {
+        notify(
+          "Purchase complete",
+          "We're confirming your subscription now. Premium will unlock as soon as it is verified.",
+        );
+      }
     } catch (err: any) {
       if (!err?.userCancelled) {
         notify("Purchase failed", "Something went wrong — you haven't been charged. Please try again.");
@@ -106,8 +113,13 @@ export default function PremiumScreen() {
   async function handleRestore() {
     try {
       await restore();
-      upgradeToPremium();
-      notify("Purchases restored", "If you had an active subscription, Premium is now unlocked.");
+      const premiumActive = await upgradeToPremium();
+      notify(
+        premiumActive ? "Purchases restored" : "Restore complete",
+        premiumActive
+          ? "Your active subscription is verified and Premium is unlocked."
+          : "We're confirming any active subscription now. Premium will unlock as soon as it is verified.",
+      );
     } catch {
       notify("Restore failed", "We couldn't restore your purchases. Please try again.");
     }

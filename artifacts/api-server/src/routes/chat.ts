@@ -5,6 +5,7 @@ import { SendChatMessageBody } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
 import { blockedEitherWay } from "../lib/safety";
 import { hasServerPremium } from "../lib/premium";
+import { canSendChat } from "../lib/premiumPolicy";
 import { listActivity, markAllActivityRead, recordActivity } from "../lib/activity";
 import { publish } from "../lib/realtime";
 
@@ -129,11 +130,11 @@ router.post("/conversations/:peerId/messages", requireAuth, async (req, res) => 
     return;
   }
   // Premium rule enforced server-side: unmatched messaging needs Premium.
-  if (!(await isMatched(accountId, peerId))) {
-    if (!(await hasServerPremium(accountId))) {
-      res.status(403).json({ error: "Premium required to message unmatched duos" });
-      return;
-    }
+  const matched = await isMatched(accountId, peerId);
+  const hasPremium = matched ? false : await hasServerPremium(accountId);
+  if (!canSendChat(matched, hasPremium)) {
+    res.status(403).json({ error: "Premium required to message unmatched duos" });
+    return;
   }
   // Idempotent sends: retries carrying the same clientId return the already
   // created row instead of inserting a duplicate.

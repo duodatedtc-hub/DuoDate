@@ -227,6 +227,7 @@ export const CheckUniquenessResponse = zod.object({
  */
 export const GetPremiumStatusResponse = zod.object({
   premium: zod.boolean(),
+  verified: zod.boolean(),
   source: zod.enum(["revenuecat", "founder"]).nullish(),
   founderPremiumUntil: zod.string().nullish(),
 });

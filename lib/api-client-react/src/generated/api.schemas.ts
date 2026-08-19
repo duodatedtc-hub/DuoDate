@@ -72,6 +72,7 @@ export const PremiumStatusSource = {
 
 export interface PremiumStatus {
   premium: boolean;
+  verified: boolean;
   source?: PremiumStatusSource;
   founderPremiumUntil?: string | null;
 }

@@ -3,11 +3,16 @@ import { db, founderClaims } from "@workspace/db";
 import { ReplitConnectors } from "@replit/connectors-sdk";
 import { logger } from "./logger";
 import {
-  evaluateActiveEntitlements,
+  evaluateRevenueCatEntitlements,
   resolveEntitlementId,
   type RcActiveEntitlement,
   type RcEntitlement,
 } from "./premiumEntitlements";
+import {
+  resolveVerifiedPremiumStatus,
+  type PremiumStatus,
+  type RevenueCatEntitlementState,
+} from "./premiumPolicy";
 
 /**
  * Server-side Premium check with two verifiable sources:
@@ -23,9 +28,9 @@ const RC_PROJECT_ID = process.env.REVENUECAT_PROJECT_ID;
 const connectors = new ReplitConnectors();
 
 // Short-lived cache so hot paths (e.g. chat sends) don't hit RevenueCat's
-// REST API on every request. Negative results are cached briefly too.
+// REST API on every request. Verified inactive results are cached briefly too.
 const CACHE_TTL_MS = 60 * 1000;
-const rcCache = new Map<string, { value: boolean; expires: number }>();
+const rcCache = new Map<string, { value: RevenueCatEntitlementState; expires: number }>();
 
 // The v2 active_entitlements items reference the entitlement by resource ID
 // ("entl…"), not by lookup key — resolve the ID for our lookup key once and
@@ -55,8 +60,11 @@ function getPremiumEntitlementId(): Promise<string | null> {
   return entitlementIdPromise;
 }
 
-async function hasRevenueCatPremium(accountId: string, fresh = false): Promise<boolean> {
-  if (!RC_PROJECT_ID) return false;
+async function getRevenueCatPremiumState(
+  accountId: string,
+  fresh = false,
+): Promise<RevenueCatEntitlementState> {
+  if (!RC_PROJECT_ID) return "unverified";
 
   // `fresh` bypasses (and replaces) the cache — used by the status endpoint so
   // a just-completed purchase is visible immediately instead of after the TTL.
@@ -64,7 +72,7 @@ async function hasRevenueCatPremium(accountId: string, fresh = false): Promise<b
   const cached = rcCache.get(accountId);
   if (cached && cached.expires > Date.now()) return cached.value;
 
-  let value = false;
+  let value: RevenueCatEntitlementState = "unverified";
   try {
     const entitlementId = await getPremiumEntitlementId();
     const res = await connectors.proxy(
@@ -72,15 +80,19 @@ async function hasRevenueCatPremium(accountId: string, fresh = false): Promise<b
       `/v2/projects/${RC_PROJECT_ID}/customers/${encodeURIComponent(accountId)}/active_entitlements`,
       { method: "GET" },
     );
-    if (res.ok) {
-      const data = (await res.json()) as { items?: RcActiveEntitlement[] };
-      value = evaluateActiveEntitlements(res.status, data, entitlementId, RC_ENTITLEMENT);
-    } else if (res.status !== 404) {
-      // 404 = customer never seen by RevenueCat (not premium). Anything else
-      // is unexpected — log it but fail closed (no premium).
+    const data = res.ok
+      ? ((await res.json()) as { items?: RcActiveEntitlement[] })
+      : null;
+    value = evaluateRevenueCatEntitlements(
+      res.status,
+      data,
+      entitlementId,
+      RC_ENTITLEMENT,
+    );
+    if (value === "unverified") {
       logger.warn(
         { status: res.status, accountId },
-        "RevenueCat entitlement check returned non-OK status",
+        "RevenueCat entitlement check could not be verified",
       );
     }
   } catch (err) {
@@ -105,12 +117,12 @@ async function hasFounderPremium(accountId: string): Promise<boolean> {
 export async function hasServerPremium(accountId: string): Promise<boolean> {
   // Founder check is a local DB read — do it first, it's cheap.
   if (await hasFounderPremium(accountId)) return true;
-  return hasRevenueCatPremium(accountId);
+  return (await getRevenueCatPremiumState(accountId)) === "active";
 }
 
 /**
  * Immediately removes a cached entitlement result for the given accountId so
- * the next call to hasRevenueCatPremium fetches a fresh value from RevenueCat.
+ * the next call to getRevenueCatPremiumState fetches a fresh value from RevenueCat.
  * Called by the webhook handler when RevenueCat notifies us of a subscription
  * change (renewal, expiration, refund, cancellation, etc.).
  */
@@ -119,31 +131,33 @@ export function invalidatePremiumCache(accountId: string): void {
   logger.info({ accountId }, "Premium cache invalidated via webhook");
 }
 
+/** The status route uses this instead of reporting an outage as a downgrade. */
+export class PremiumStatusUnavailableError extends Error {
+  constructor() {
+    super("RevenueCat entitlement status could not be verified");
+    this.name = "PremiumStatusUnavailableError";
+  }
+}
+
 /** Detailed premium status for the /premium/status endpoint. */
-export async function getPremiumStatus(accountId: string): Promise<{
-  premium: boolean;
-  source: "revenuecat" | "founder" | null;
-  founderPremiumUntil: string | null;
-}> {
+export async function getPremiumStatus(accountId: string): Promise<PremiumStatus> {
   const claim = await db.query.founderClaims.findFirst({
     where: eq(founderClaims.accountId, accountId),
   });
   let founderPremiumUntil: string | null = null;
-  let founderActive = false;
   if (claim) {
     const expires = new Date(claim.claimedAt);
     expires.setFullYear(expires.getFullYear() + 1);
     founderPremiumUntil = expires.toISOString();
-    founderActive = expires.getTime() > Date.now();
   }
 
   // Always check fresh: this endpoint is hit right after purchases/restores,
   // where a cached negative result would lock a paying user out for the TTL.
-  const rcActive = await hasRevenueCatPremium(accountId, true);
-
-  return {
-    premium: rcActive || founderActive,
-    source: rcActive ? "revenuecat" : founderActive ? "founder" : null,
+  const rcState = await getRevenueCatPremiumState(accountId, true);
+  const status = resolveVerifiedPremiumStatus({
+    revenueCatState: rcState,
     founderPremiumUntil,
-  };
+  });
+  if (!status) throw new PremiumStatusUnavailableError();
+  return status;
 }

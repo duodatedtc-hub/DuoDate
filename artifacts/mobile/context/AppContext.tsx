@@ -49,6 +49,7 @@ import {
 } from "@workspace/api-client-react";
 import type { FeedPost } from "@/data/feedData";
 import { isLocalUri, uploadMediaToServer } from "@/utils/serverMedia";
+import { shouldRestoreMatchingForFreeAccount } from "@/utils/matchingAccess";
 import {
   INITIAL_CONVERSATIONS,
   INITIAL_MATCHES,
@@ -900,9 +901,9 @@ interface AppContextType {
   upgradePrompt: { title: string; message: string } | null;
   promptUpgrade: (opts?: { title?: string; message?: string }) => void;
   dismissUpgrade: () => void;
-  upgradeToPremium: () => void;
+  upgradeToPremium: () => Promise<boolean>;
   /** Re-check server-verified Premium (call after a RevenueCat purchase). */
-  refreshPremiumStatus: () => Promise<void>;
+  refreshPremiumStatus: () => Promise<boolean>;
   isBusiness: boolean;
   isVerifiedBusiness: boolean;
   verifyBusiness: () => void;
@@ -1764,7 +1765,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Location sharing defaults OFF — members opt in from Nearby's privacy
   // controls if they want to be visible.
   const [nearbyVisibility, setNearbyVisibilityState] = useState<NearbyVisibility>("hidden");
-  const [matchingEnabled, setMatchingEnabledState] = useState(false);
+  // Matching is ON by default. Pausing it is a Premium-only setting.
+  const [matchingEnabled, setMatchingEnabledState] = useState(true);
   const [profileViewHistoryEnabled, setProfileViewHistoryEnabledState] = useState(true);
   const [weekendAvailability, setWeekendAvailability] = useState<WeekendAvailability[]>(SEED_WEEKEND_AVAILABILITY);
   const [myWeekendAvailability, setMyWeekendAvailability] = useState<WeekendAvailability | null>(null);
@@ -2679,14 +2681,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Called after a successful RevenueCat purchase (see app/premium.tsx). The
   // server re-verifies the entitlement, so this is a refresh — not a grant.
   // Without real auth (local demo sessions) it falls back to the local flag.
-  function upgradeToPremium() {
+  async function upgradeToPremium(): Promise<boolean> {
     if (serverAuth && isSignedIn) {
-      refreshPremiumStatus();
+      const premium = await refreshPremiumStatus();
+      setUpgradePrompt(null);
+      return premium;
     } else {
       setPremiumManual(true);
       AsyncStorage.setItem(STORAGE_KEYS.PREMIUM, JSON.stringify(true));
+      setUpgradePrompt(null);
+      return true;
     }
-    setUpgradePrompt(null);
   }
 
   // Records acceptance of the Terms & the Founder Programme rules. Required
@@ -4380,6 +4385,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   function setMatchingEnabled(v: boolean) {
+    // Settings presents this gate too, but the shared setter enforces it so
+    // future matching controls cannot silently bypass Premium.
+    if (!v && matchingEnabled && !isPremium) {
+      promptUpgrade({
+        title: "Turn off matching ✦",
+        message:
+          "Pausing matching is a DuoDate Premium feature. Upgrade to hide yourself from discovery and switch matching off whenever you like.",
+      });
+      return;
+    }
     setMatchingEnabledState(v);
     AsyncStorage.setItem(STORAGE_KEYS.MATCHING_ENABLED, JSON.stringify(v));
   }
@@ -5331,11 +5346,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // RevenueCat entitlement and Founder claim — the app never decides Premium
   // locally under real auth, so paid features can't be unlocked by flipping a
   // device flag.
-  const refreshPremiumStatus = useCallback(async () => {
-    if (!serverAuth || !isSignedIn) return;
+  const refreshPremiumStatus = useCallback(async (): Promise<boolean> => {
+    if (!serverAuth || !isSignedIn) return false;
     try {
       const status = await getPremiumStatus();
       setServerPremium(status.premium);
+      // A paid account may have paused matching. As soon as the server confirms
+      // a downgrade, revoke that Premium-only setting and persist the free state.
+      if (
+        shouldRestoreMatchingForFreeAccount({
+          hasPremium: status.premium,
+          statusVerified: status.verified === true,
+          matchingEnabled,
+        })
+      ) {
+        setMatchingEnabledState(true);
+        AsyncStorage.setItem(STORAGE_KEYS.MATCHING_ENABLED, JSON.stringify(true));
+      }
       if (status.founderPremiumUntil) {
         setPremiumUntil(status.founderPremiumUntil);
         AsyncStorage.setItem(
@@ -5343,10 +5370,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           JSON.stringify(status.founderPremiumUntil),
         );
       }
+      return status.premium;
     } catch (_) {
       // Offline — keep the cached last-known value.
+      return false;
     }
-  }, [serverAuth, isSignedIn]);
+  }, [serverAuth, isSignedIn, matchingEnabled]);
 
   useEffect(() => {
     refreshPremiumStatus();

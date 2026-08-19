@@ -19,6 +19,9 @@ export interface RcActiveEntitlement {
   expires_at?: number | null;
 }
 
+/** Whether RevenueCat conclusively verified this customer's entitlement state. */
+export type RevenueCatEntitlementState = "active" | "inactive" | "unverified";
+
 /** Resolve the entitlement resource ID for a lookup key from the project's entitlement list. */
 export function resolveEntitlementId(
   items: RcEntitlement[] | undefined,
@@ -28,13 +31,44 @@ export function resolveEntitlementId(
 }
 
 /**
- * Evaluate an active_entitlements response.
- * - 200: premium iff an item matches the entitlement (by resource ID or lookup
- *   key) and is not already expired.
- * - 404: customer unknown to RevenueCat — not premium.
- * - anything else (or a malformed body): fail CLOSED (not premium), the caller
- *   logs it.
+ * Interpret an active_entitlements response without turning an outage into a
+ * false subscription expiry. The caller can still fail closed for authorization
+ * when the result is unverified.
  */
+export function evaluateRevenueCatEntitlements(
+  status: number,
+  body: { items?: RcActiveEntitlement[] } | null | undefined,
+  entitlementId: string | null,
+  lookupKey: string,
+  now: number = Date.now(),
+): RevenueCatEntitlementState {
+  // A customer that RevenueCat does not know cannot have an entitlement.
+  if (status === 404) return "inactive";
+  if (status !== 200 || !body || !Array.isArray(body.items)) return "unverified";
+
+  // Without the project entitlement ID, an empty or ID-only response cannot
+  // prove the customer is free. A lookup-key match is still conclusive.
+  if (entitlementId == null) {
+    const lookupMatches = body.items.filter((e) => e.lookup_key === lookupKey);
+    if (lookupMatches.length === 0) return "unverified";
+    return lookupMatches.some((e) => e.expires_at == null || e.expires_at > now)
+      ? "active"
+      : "inactive";
+  }
+
+  const matches = body.items.filter((e) => {
+    const matches =
+      e.entitlement_id === entitlementId ||
+      e.lookup_key === lookupKey;
+    return matches;
+  });
+  if (matches.length === 0) return "inactive";
+  return matches.some((e) => e.expires_at == null || e.expires_at > now)
+    ? "active"
+    : "inactive";
+}
+
+/** Backward-compatible boolean helper for authorization call sites. */
 export function evaluateActiveEntitlements(
   status: number,
   body: { items?: RcActiveEntitlement[] } | null | undefined,
@@ -42,12 +76,7 @@ export function evaluateActiveEntitlements(
   lookupKey: string,
   now: number = Date.now(),
 ): boolean {
-  if (status !== 200 || !body) return false;
-  return !!body.items?.some((e) => {
-    const matches =
-      (entitlementId != null && e.entitlement_id === entitlementId) ||
-      e.lookup_key === lookupKey;
-    if (!matches) return false;
-    return e.expires_at == null || e.expires_at > now;
-  });
+  return (
+    evaluateRevenueCatEntitlements(status, body, entitlementId, lookupKey, now) === "active"
+  );
 }

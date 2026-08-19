@@ -11,6 +11,7 @@ Premium is never decided by a device flag. The server verifies two sources: an a
 
 **How to apply:**
 - Any new premium gate must check server-side via `hasServerPremium`; the app's `isPremium` hydrates from the status endpoint and FAILS CLOSED under real auth (no AsyncStorage-cached premium, preview toggle hidden and ignored when signed in with a server account; local overrides apply only to demo sessions).
-- Entitlement checks are cached briefly for hot paths, but the status endpoint must bypass the cache — a cached negative right after purchase locks a paying user out.
+- Entitlement checks are cached briefly for hot paths, but the status endpoint must bypass the cache — a cached negative right after purchase locks a paying user out. An unavailable RevenueCat result is not a verified inactive entitlement: return a retriable error, never a false downgrade.
+- After a purchase or restore, await the server status refresh before telling the member Premium is unlocked; a completed store checkout alone is not the authorization decision.
 - Never hardcode prices in the paywall — derive from RevenueCat offerings; test-store purchases need an explicit confirmation modal.
 - Gotcha: RevenueCat REST via the Replit connector only forwards request bodies through `createProxyFetch`, not a plain proxy call.

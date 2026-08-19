@@ -9,6 +9,7 @@ import type { PremiumStatusSource } from "./premiumStatusSource";
 
 export interface PremiumStatus {
   premium: boolean;
+  verified: boolean;
   source?: PremiumStatusSource;
   founderPremiumUntil?: string | null;
 }

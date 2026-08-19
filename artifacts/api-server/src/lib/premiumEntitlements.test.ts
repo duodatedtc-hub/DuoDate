@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluateActiveEntitlements, resolveEntitlementId } from "./premiumEntitlements";
+import {
+  evaluateActiveEntitlements,
+  evaluateRevenueCatEntitlements,
+  resolveEntitlementId,
+} from "./premiumEntitlements";
 
 const ENTL_ID = "entle6d31e0a51";
 const LOOKUP = "premium";
@@ -29,6 +33,10 @@ test("lifetime entitlement (expires_at null) counts as active", () => {
 test("expired entitlement is not premium", () => {
   const body = { items: [{ entitlement_id: ENTL_ID, expires_at: NOW - 1 }] };
   assert.equal(evaluateActiveEntitlements(200, body, ENTL_ID, LOOKUP, NOW), false);
+  assert.equal(
+    evaluateRevenueCatEntitlements(200, body, ENTL_ID, LOOKUP, NOW),
+    "inactive",
+  );
 });
 
 test("other entitlements don't grant premium", () => {
@@ -48,6 +56,14 @@ test("unknown customer (404) is not premium", () => {
 test("server errors fail closed", () => {
   assert.equal(evaluateActiveEntitlements(500, { items: [] }, ENTL_ID, LOOKUP, NOW), false);
   assert.equal(evaluateActiveEntitlements(200, undefined, ENTL_ID, LOOKUP, NOW), false);
+  assert.equal(
+    evaluateRevenueCatEntitlements(500, { items: [] }, ENTL_ID, LOOKUP, NOW),
+    "unverified",
+  );
+  assert.equal(
+    evaluateRevenueCatEntitlements(200, undefined, ENTL_ID, LOOKUP, NOW),
+    "unverified",
+  );
 });
 
 test("empty/malformed bodies are not premium", () => {

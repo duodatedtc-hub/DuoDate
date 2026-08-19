@@ -9,4 +9,4 @@ Users can turn matching features off. The control lives inside the consolidated 
 **Why:** "Turn off matching" is a product-level intent, not a single-screen concern.
 **How to apply:** Existing matches and conversations are intentionally KEPT when matching is off (only future/active matching is paused) — don't delete them on toggle.
 
-**Premium gate:** Turning matching OFF is Premium-only; free users get promptUpgrade instead. Turning it back ON is free. Gate lives in the visibility screen's toggle handler — the only caller of setMatchingEnabled — so keep any new "disable matching" path behind the same isPremium check.
+**Premium gate:** Turning matching OFF is Premium-only; free users get promptUpgrade instead. Turning it back ON is free. Enforce this in the shared setter as well as visible controls. A successful server downgrade must automatically restore matching and persist that free state.

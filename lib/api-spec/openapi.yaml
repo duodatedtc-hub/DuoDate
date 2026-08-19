@@ -914,6 +914,8 @@ components:
       properties:
         premium:
           type: boolean
+        verified:
+          type: boolean
         source:
           type: string
           enum: [revenuecat, founder]
@@ -923,6 +925,7 @@ components:
           nullable: true
       required:
         - premium
+        - verified
 
     FounderStatus:
       type: object
