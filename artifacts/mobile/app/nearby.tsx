@@ -2,6 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { useScreenFocused } from "@/hooks/useScreenFocused";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -139,6 +140,7 @@ export default function NearbyScreen() {
 
   // Full-screen reels feed (main view): one activity per page, up/down paging.
   const [activeId, setActiveId] = useState<string | null>(null);
+  const screenFocused = useScreenFocused();
   const [listH, setListH] = useState(0);
   const [headerH, setHeaderH] = useState(140);
   const feedViewCfgRef = useRef({ itemVisiblePercentThreshold: 60 });
@@ -325,7 +327,7 @@ export default function NearbyScreen() {
     const media = a.media && a.media.length > 0 ? a.media[0] : undefined;
     const isVideo = media?.kind === "video";
     const isMine = a.actor.id === "me";
-    const active = visibleIds.includes(a.id);
+    const active = screenFocused && visibleIds.includes(a.id);
     return (
       <View style={styles.card}>
         {/* Media */}
@@ -487,7 +489,7 @@ export default function NearbyScreen() {
             <NearbyFeedCard
               a={a}
               height={listH}
-              isActive={activeId === a.id}
+              isActive={screenFocused && activeId === a.id}
               topInset={insets.top + 6 + headerH}
               bottomInset={insets.bottom}
               nearbyVisibility={nearbyVisibility}
@@ -728,17 +730,23 @@ function NearbyFeedCard({
   const media = a.media ?? [];
   const isMine = a.actor.id === "me";
   const [mi, setMi] = useState(0);
+  // Sound is rail-controlled and always resets to muted when scrolled away.
+  const [soundOn, setSoundOn] = useState(false);
   useEffect(() => {
-    if (!isActive) setMi(0);
+    if (!isActive) {
+      setMi(0);
+      setSoundOn(false);
+    }
   }, [isActive]);
   const idx = media.length ? Math.min(mi, media.length - 1) : 0;
   const current = media[idx];
+  const hasVideo = current?.kind === "video";
 
   return (
     <View style={[nf.card, { height }]}>
       {current ? (
         current.kind === "video" ? (
-          <FeedVideo source={videoSource(current)} active={isActive} />
+          <FeedVideo source={videoSource(current)} active={isActive} mutedOverride={!soundOn} />
         ) : (
           <Image source={imageSource(current)} style={StyleSheet.absoluteFill} contentFit="cover" transition={160} />
         )
@@ -784,11 +792,42 @@ function NearbyFeedCard({
         </TouchableOpacity>
       )}
 
-      {!isMine && (
+      {(!isMine || hasVideo) && (
         <View style={[nf.rail, { bottom: bottomInset + 150 }]}>
-          <FeedRailButton icon="heart" label={`${a.likes}`} active={a.likedByMe} activeColor="#FF4D6D" onPress={onLike} />
-          <FeedRailButton icon="message-circle" label={`${a.comments.length}`} onPress={onComment} />
-          <FeedRailButton icon="bookmark" label="Save" active={a.savedByMe} activeColor="#FFD36B" onPress={onSave} />
+          {!isMine && (
+            <>
+              <FeedRailButton
+                icon="heart"
+                label={`${a.likes}`}
+                onPress={onLike}
+                bg={a.likedByMe ? "rgba(255,77,109,0.9)" : "rgba(0,0,0,0.4)"}
+                color="#FFFFFF"
+              />
+              <FeedRailButton
+                icon="message-circle"
+                label={`${a.comments.length}`}
+                onPress={onComment}
+                bg="rgba(0,0,0,0.4)"
+                color="#FFFFFF"
+              />
+              <FeedRailButton
+                icon="bookmark"
+                label="Save"
+                onPress={onSave}
+                bg={a.savedByMe ? "rgba(255,211,107,0.9)" : "rgba(0,0,0,0.4)"}
+                color="#FFFFFF"
+              />
+            </>
+          )}
+          {hasVideo && (
+            <FeedRailButton
+              icon={soundOn ? "volume-2" : "volume-x"}
+              label="Sound"
+              onPress={() => setSoundOn((v) => !v)}
+              bg={soundOn ? "rgba(76,41,179,0.9)" : "rgba(0,0,0,0.4)"}
+              color="#FFFFFF"
+            />
+          )}
         </View>
       )}
 
@@ -835,27 +874,33 @@ function NearbyFeedCard({
   );
 }
 
-/** Round action-rail button used on the full-screen reels cards. */
+/** Round action-rail button — mirrors the Discover page's rail styling. */
 function FeedRailButton({
   icon,
   label,
-  active,
-  activeColor,
   onPress,
+  bg,
+  color,
+  big,
 }: {
   icon: keyof typeof Feather.glyphMap;
   label: string;
-  active?: boolean;
-  activeColor?: string;
   onPress: () => void;
+  bg: string;
+  color: string;
+  big?: boolean;
 }) {
   return (
-    <TouchableOpacity style={nf.railItem} activeOpacity={0.8} onPress={onPress}>
-      <View style={nf.railBtn}>
-        <Feather name={icon} size={24} color={active ? activeColor ?? "#fff" : "#fff"} />
-      </View>
+    <View style={nf.railItem}>
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={onPress}
+        style={[nf.railBtn, big && nf.railBtnBig, { backgroundColor: bg }]}
+      >
+        <Feather name={icon} size={big ? 22 : 18} color={color} />
+      </TouchableOpacity>
       <Text style={nf.railLabel}>{label}</Text>
-    </TouchableOpacity>
+    </View>
   );
 }
 
@@ -881,20 +926,20 @@ const nf = StyleSheet.create({
     borderColor: BORDER,
     zIndex: 14,
   },
-  rail: { position: "absolute", right: 12, alignItems: "center", gap: 18, zIndex: 14 },
+  rail: { position: "absolute", right: 12, alignItems: "center", gap: 14, zIndex: 14 },
   railItem: { alignItems: "center", gap: 5 },
   railBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.4)",
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: "#000000",
   },
+  railBtnBig: { width: 50, height: 50, borderRadius: 25 },
   railLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontFamily: "Inter_600SemiBold",
     color: "#fff",
     textShadowColor: "rgba(0,0,0,0.5)",
@@ -958,8 +1003,18 @@ const nf = StyleSheet.create({
 });
 
 /** Feed thumbnail video — autoplays muted & looping, with a speaker toggle. */
-function FeedVideo({ source, active }: { source: number | string; active: boolean }) {
-  const [muted, setMuted] = useState(true);
+function FeedVideo({
+  source,
+  active,
+  mutedOverride,
+}: {
+  source: number | string;
+  active: boolean;
+  /** When provided, mute is controlled by the parent (no overlay toggle). */
+  mutedOverride?: boolean;
+}) {
+  const [internalMuted, setInternalMuted] = useState(true);
+  const muted = mutedOverride ?? internalMuted;
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
@@ -979,14 +1034,16 @@ function FeedVideo({ source, active }: { source: number | string; active: boolea
         contentFit="cover"
         nativeControls={false}
       />
-      <TouchableOpacity
-        style={fvSound.btn}
-        onPress={() => setMuted((m) => !m)}
-        activeOpacity={0.8}
-        accessibilityLabel={muted ? "Unmute video" : "Mute video"}
-      >
-        <Feather name={muted ? "volume-x" : "volume-2"} size={14} color="#fff" />
-      </TouchableOpacity>
+      {mutedOverride === undefined && (
+        <TouchableOpacity
+          style={fvSound.btn}
+          onPress={() => setInternalMuted((m) => !m)}
+          activeOpacity={0.8}
+          accessibilityLabel={muted ? "Unmute video" : "Mute video"}
+        >
+          <Feather name={muted ? "volume-x" : "volume-2"} size={14} color="#fff" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 }

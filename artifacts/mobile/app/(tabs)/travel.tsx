@@ -20,6 +20,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useScreenFocused } from "@/hooks/useScreenFocused";
 
 import MediaEditor from "@/components/MediaEditor";
 import MediaView from "@/components/MediaView";
@@ -250,6 +251,8 @@ function TravelDetail({
 }) {
   const { height: pageH } = useWindowDimensions();
   const [activeIdx, setActiveIdx] = useState(0);
+  // Stops playback (and sound) if the user navigates away with the viewer open.
+  const screenFocused = useScreenFocused();
   const onViewable = useRef(
     ({ viewableItems }: { viewableItems: Array<{ index: number | null }> }) => {
       const idx = viewableItems[0]?.index;
@@ -287,7 +290,7 @@ function TravelDetail({
           <TravelDetailPage
             post={item}
             height={pageH}
-            active={index === activeIdx}
+            active={screenFocused && index === activeIdx}
             onClose={onClose}
             onDelete={onDelete}
           />

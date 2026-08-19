@@ -3,6 +3,7 @@ import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useScreenFocused } from "@/hooks/useScreenFocused";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -188,6 +189,7 @@ export default function FeedScreen() {
 
   // Only play the feed video(s) currently on screen.
   const [viewableKeys, setViewableKeys] = useState<Set<string>>(new Set());
+  const screenFocused = useScreenFocused();
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 60 }).current;
   const onViewableItemsChanged = useRef(
     ({ viewableItems }: { viewableItems: Array<{ key: string }> }) => {
@@ -1061,7 +1063,7 @@ export default function FeedScreen() {
           ) : (
             <FeedPostCard
               post={item.post}
-              active={viewableKeys.has("feed:" + item.post.id)}
+              active={screenFocused && viewableKeys.has("feed:" + item.post.id)}
               isLiked={likedSet.has(item.post.id)}
               isSaved={savedSet.has(item.post.id)}
               isMatch={matches.includes(item.post.coupleId)}

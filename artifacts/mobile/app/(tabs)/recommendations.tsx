@@ -2,6 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { useScreenFocused } from "@/hooks/useScreenFocused";
 import { useVideoPlayer, VideoView } from "expo-video";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -188,6 +189,7 @@ export default function RecommendationsScreen() {
 
   // Full-screen reels feed (main view): one recommendation per page, up/down paging.
   const [activeId, setActiveId] = useState<string | null>(null);
+  const screenFocused = useScreenFocused();
   const [listH, setListH] = useState(0);
   const [headerH, setHeaderH] = useState(72);
   const feedViewCfgRef = useRef({ itemVisiblePercentThreshold: 60 });
@@ -505,7 +507,7 @@ export default function RecommendationsScreen() {
             <RecFeedCard
               r={r}
               height={listH}
-              isActive={activeId === r.id}
+              isActive={screenFocused && activeId === r.id}
               topInset={insets.top + 6 + headerH + 8}
               bottomInset={insets.bottom + TAB_BAR_H}
               onLike={() => toggleRecommendationLike(r.id)}
@@ -819,7 +821,11 @@ function RecFeedCard({
   const isMine = r.author.id === "me";
   const [mi, setMi] = useState(0);
   // Sound is controlled from the rail (next to Bucket), not a video overlay.
+  // Resets to muted whenever the card scrolls out of view.
   const [soundOn, setSoundOn] = useState(false);
+  useEffect(() => {
+    if (!isActive) setSoundOn(false);
+  }, [isActive]);
   useEffect(() => {
     if (!isActive) setMi(0);
   }, [isActive]);

@@ -164,7 +164,11 @@ export default function FeedCard({
   const isGroup = couple.accountType === "group";
   const isBusiness = couple.accountType === "business";
   // Video sound is controlled from the action rail (next to / replacing Premium).
+  // Always resets to muted when the card scrolls out of view.
   const [videoMuted, setVideoMuted] = useState(true);
+  useEffect(() => {
+    if (!isActive) setVideoMuted(true);
+  }, [isActive]);
   const hasVideo = current?.kind === "video";
   const fallback = coupleImage(couple.photoUrl);
   const compatColor =

@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { useScreenFocused } from "@/hooks/useScreenFocused";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -91,6 +92,7 @@ export default function DiscoverScreen() {
   const notif = useNotifications();
 
   const [activeId, setActiveId] = useState<string | null>(null);
+  const screenFocused = useScreenFocused();
   const [matchModalCouple, setMatchModalCouple] = useState<string | null>(null);
   const [vibeSheetVisible, setVibeSheetVisible] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -378,7 +380,7 @@ export default function DiscoverScreen() {
         couple={item}
         height={cardHeight}
         topInset={topInset}
-        isActive={item.id === activeId}
+        isActive={screenFocused && item.id === activeId}
         isPremium={isPremium}
         compatScore={compat}
         liveDistance={
