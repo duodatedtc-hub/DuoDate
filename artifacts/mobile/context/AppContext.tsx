@@ -5356,7 +5356,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (
         shouldRestoreMatchingForFreeAccount({
           hasPremium: status.premium,
-          statusVerified: status.verified === true,
+          statusVerified: true,
           matchingEnabled,
         })
       ) {

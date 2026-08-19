@@ -558,18 +558,18 @@ function TravelDetailPage({
         key={current ? `${current.uri}-${idx}` : "empty"}
         item={current}
         active={active && !detailsOpen}
-        controlBottom={insets.bottom + 132}
+        controlBottom={insets.bottom + 112}
       />
       <LinearGradient colors={["rgba(0,0,0,0.56)", "transparent"]} style={s.reelTopScrim} pointerEvents="none" />
       <LinearGradient
-        colors={["transparent", "rgba(0,0,0,0.48)", "rgba(0,0,0,0.9)"]}
-        locations={[0, 0.42, 1]}
+        colors={["transparent", "rgba(0,0,0,0.12)", "rgba(0,0,0,0.76)"]}
+        locations={[0, 0.48, 1]}
         style={s.reelBottomScrim}
         pointerEvents="none"
       />
 
       {post.media.length > 1 && (
-        <View style={[s.reelTapZones, { top: insets.top + 46, bottom: 235 }]} pointerEvents="box-none">
+        <View style={[s.reelTapZones, { top: insets.top + 46, bottom: 118 }]} pointerEvents="box-none">
           <Pressable style={s.reelTapSide} onPress={() => onMediaIndexChange(Math.max(0, idx - 1))} />
           <View style={s.reelTapMiddle} pointerEvents="none" />
           <Pressable
@@ -598,51 +598,61 @@ function TravelDetailPage({
         <Feather name="x" size={19} color="#fff" />
       </TouchableOpacity>
 
-      <View style={[s.reelInfo, { bottom: insets.bottom + 22 }]} pointerEvents="box-none">
+      <TouchableOpacity
+        style={[
+          s.reelAuthor,
+          s.reelAuthorTop,
+          {
+            top: insets.top + (post.media.length > 1 ? 24 : 12),
+            right: mine ? 108 : 62,
+          },
+        ]}
+        onPress={onProfilePress}
+        activeOpacity={0.82}
+        accessibilityRole="button"
+        accessibilityLabel={`View ${author.name} profile`}
+      >
+        {authorPhoto ? (
+          <Image source={authorPhoto as any} style={s.reelAuthorPhoto} contentFit="cover" />
+        ) : (
+          <LinearGradient colors={["#4C29B3", "#34659E"]} style={s.reelAuthorPhoto}>
+            <Text style={s.reelAuthorInitials}>{authorInitials}</Text>
+          </LinearGradient>
+        )}
+        <Text style={s.reelAuthorName} numberOfLines={1}>{author.name}</Text>
+        <Feather name="chevron-right" size={15} color="rgba(255,255,255,0.82)" />
+      </TouchableOpacity>
+
+      {mine ? (
         <TouchableOpacity
-          style={s.reelAuthor}
-          onPress={onProfilePress}
+          style={[s.reelDeleteTop, { top: insets.top + 12 }]}
+          onPress={() =>
+            Alert.alert("Delete this trip?", "This removes it from Travel & Holidays.", [
+              { text: "Cancel", style: "cancel" },
+              { text: "Delete", style: "destructive", onPress: () => onDelete(post.id) },
+            ])
+          }
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Delete travel post"
+        >
+          <Feather name="trash-2" size={16} color="#fff" />
+        </TouchableOpacity>
+      ) : null}
+
+      <View style={[s.reelInfo, { bottom: insets.bottom + 16 }]} pointerEvents="box-none">
+        <TouchableOpacity
+          style={s.reelDestinationButton}
+          onPress={() => setDetailsOpen(true)}
           activeOpacity={0.82}
           accessibilityRole="button"
-          accessibilityLabel={`View ${author.name} profile`}
+          accessibilityLabel={`View details for ${post.destination}`}
         >
-          {authorPhoto ? (
-            <Image source={authorPhoto as any} style={s.reelAuthorPhoto} contentFit="cover" />
-          ) : (
-            <LinearGradient colors={["#4C29B3", "#34659E"]} style={s.reelAuthorPhoto}>
-              <Text style={s.reelAuthorInitials}>{authorInitials}</Text>
-            </LinearGradient>
-          )}
-          <Text style={s.reelAuthorName} numberOfLines={1}>{author.name}</Text>
-          <Feather name="chevron-right" size={15} color="rgba(255,255,255,0.82)" />
-        </TouchableOpacity>
-        <View style={s.reelTitleRow}>
+          <Feather name="map-pin" size={15} color="#fff" />
           <Text style={s.reelDestination} numberOfLines={1}>{post.destination}</Text>
-          {post.budgetTier ? (
-            <View style={s.reelBudgetPill}>
-              <Text style={s.reelBudgetText}>{BUDGET_SHORT[post.budgetTier]}</Text>
-            </View>
-          ) : null}
-        </View>
-        {post.hotel ? (
-          <View style={s.reelMetaRow}>
-            <Feather name="home" size={13} color="rgba(255,255,255,0.9)" />
-            <Text style={s.reelMeta} numberOfLines={1}>{post.hotel}</Text>
-          </View>
-        ) : null}
-        {post.priceNote ? <Text style={s.reelPrice}>{post.priceNote}</Text> : null}
-        {post.activities.length > 0 ? (
-          <View style={s.reelChipRow}>
-            {post.activities.slice(0, 3).map((activity) => (
-              <View key={activity} style={s.reelChip}>
-                <Text style={s.reelChipText} numberOfLines={1}>{activity}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {post.description || post.tips ? (
-          <Text style={s.reelDescription} numberOfLines={2}>{post.description ?? post.tips}</Text>
-        ) : null}
+          <Text style={s.reelDetailsText}>Details</Text>
+          <Feather name="chevron-up" size={14} color="rgba(255,255,255,0.9)" />
+        </TouchableOpacity>
         <View style={s.reelSocialRow}>
           <TravelSocialButton
             icon="heart"
@@ -673,27 +683,6 @@ function TravelDetailPage({
             onPress={onShare}
           />
         </View>
-        <View style={s.reelInfoActions}>
-          <TouchableOpacity style={s.reelMore} onPress={() => setDetailsOpen(true)} activeOpacity={0.8}>
-            <Feather name="info" size={13} color="#fff" />
-            <Text style={s.reelMoreText}>More details</Text>
-          </TouchableOpacity>
-          {mine ? (
-            <TouchableOpacity
-              style={s.reelDelete}
-              onPress={() =>
-                Alert.alert("Delete this trip?", "This removes it from Travel & Holidays.", [
-                  { text: "Cancel", style: "cancel" },
-                  { text: "Delete", style: "destructive", onPress: () => onDelete(post.id) },
-                ])
-              }
-              activeOpacity={0.8}
-            >
-              <Feather name="trash-2" size={13} color="#fff" />
-              <Text style={s.reelDeleteText}>Delete</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
       </View>
 
       <Modal visible={detailsOpen} transparent animationType="slide" onRequestClose={() => setDetailsOpen(false)}>
@@ -704,7 +693,13 @@ function TravelDetailPage({
             <View style={s.detailsHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={s.detailsTitle}>{post.destination}</Text>
-                {post.hotel ? <Text style={s.detailsSubtitle}>{post.hotel}</Text> : null}
+                {post.hotel || post.budgetTier ? (
+                  <Text style={s.detailsSubtitle}>
+                    {[post.hotel, post.budgetTier ? BUDGET_SHORT[post.budgetTier] : undefined]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                ) : null}
               </View>
               <TouchableOpacity style={s.detailsClose} onPress={() => setDetailsOpen(false)} accessibilityLabel="Close details">
                 <Feather name="x" size={18} color="#fff" />
@@ -910,7 +905,7 @@ function TravelReelVideo({
       ) : null}
 
       <Pressable
-        style={[s.videoScrubber, { bottom: controlBottom + 188 }]}
+        style={[s.videoScrubber, { bottom: controlBottom }]}
         onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
         onPress={(e) => {
           if (trackWidth > 0 && end > start) {
@@ -1290,8 +1285,8 @@ const s = themed((c) =>
 
     reelPage: { width: "100%", backgroundColor: "#0A0020", overflow: "hidden" },
     reelFallback: { backgroundColor: "#160C2E" },
-    reelTopScrim: { position: "absolute", top: 0, left: 0, right: 0, height: 180, zIndex: 4 },
-    reelBottomScrim: { position: "absolute", bottom: 0, left: 0, right: 0, height: 470, zIndex: 4 },
+    reelTopScrim: { position: "absolute", top: 0, left: 0, right: 0, height: 130, zIndex: 4 },
+    reelBottomScrim: { position: "absolute", bottom: 0, left: 0, right: 0, height: 245, zIndex: 4 },
     reelTapZones: { position: "absolute", left: 0, right: 0, flexDirection: "row", zIndex: 7 },
     reelTapSide: { width: "25%" },
     reelTapMiddle: { flex: 1 },
@@ -1327,18 +1322,21 @@ const s = themed((c) =>
     reelInfo: {
       position: "absolute",
       left: 18,
-      right: 84,
-      gap: 6,
+      right: 18,
+      gap: 5,
       zIndex: 10,
     },
     reelAuthor: {
-      alignSelf: "flex-start",
-      maxWidth: "100%",
       flexDirection: "row",
       alignItems: "center",
       gap: 7,
       paddingRight: 8,
       paddingVertical: 2,
+    },
+    reelAuthorTop: {
+      position: "absolute",
+      left: 16,
+      zIndex: 20,
     },
     reelAuthorPhoto: {
       width: 32,
@@ -1359,15 +1357,32 @@ const s = themed((c) =>
       textShadowColor: "rgba(0,0,0,0.65)",
       textShadowRadius: 3,
     },
-    reelTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    reelDestinationButton: {
+      minHeight: 36,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 10,
+      borderRadius: 13,
+      backgroundColor: "rgba(0,0,0,0.3)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.18)",
+    },
     reelDestination: {
       flex: 1,
-      fontSize: 22,
-      lineHeight: 27,
+      fontSize: 16,
+      lineHeight: 20,
       fontFamily: "Inter_700Bold",
       color: "#fff",
       textShadowColor: "rgba(0,0,0,0.55)",
       textShadowRadius: 4,
+    },
+    reelDetailsText: {
+      fontSize: 10,
+      fontFamily: "Inter_700Bold",
+      color: "rgba(255,255,255,0.88)",
+      textTransform: "uppercase",
+      letterSpacing: 0.4,
     },
     reelBudgetPill: {
       paddingHorizontal: 9,
@@ -1402,15 +1417,15 @@ const s = themed((c) =>
     reelSocialRow: {
       flexDirection: "row",
       alignItems: "center",
-      borderRadius: 14,
+      borderRadius: 13,
       overflow: "hidden",
-      backgroundColor: "rgba(0,0,0,0.28)",
+      backgroundColor: "rgba(0,0,0,0.24)",
       borderWidth: 1,
-      borderColor: "rgba(255,255,255,0.2)",
+      borderColor: "rgba(255,255,255,0.16)",
     },
     reelSocialButton: {
       flex: 1,
-      minHeight: 38,
+      minHeight: 35,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
@@ -1422,6 +1437,19 @@ const s = themed((c) =>
       color: "#fff",
       textShadowColor: "rgba(0,0,0,0.65)",
       textShadowRadius: 2,
+    },
+    reelDeleteTop: {
+      position: "absolute",
+      right: 60,
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: "rgba(0,0,0,0.42)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.34)",
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 20,
     },
     reelInfoActions: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
     reelMore: {
@@ -1463,6 +1491,7 @@ const s = themed((c) =>
       backgroundColor: "#170E2C",
       borderWidth: 1,
       borderColor: "rgba(255,255,255,0.13)",
+      zIndex: 1,
     },
     detailsHandle: {
       alignSelf: "center",
@@ -1487,6 +1516,7 @@ const s = themed((c) =>
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: "rgba(255,255,255,0.11)",
+      zIndex: 2,
     },
     detailsScroll: { flexShrink: 1 },
     detailsContent: { paddingBottom: 18, gap: 18 },
