@@ -849,10 +849,10 @@ function TravelComposer({
             onChangeText={setDestination}
           />
 
-          <Text style={s.fieldLabel}>Hotel</Text>
+          <Text style={s.fieldLabel}>Hotel, Shop, Bar, Restaurant, Museum etc.</Text>
           <TextInput
             style={s.field}
-            placeholder="Where did you stay? e.g. Grace Hotel"
+            placeholder="Where did you stay? What did you do"
             placeholderTextColor={c.mutedForeground}
             value={hotel}
             onChangeText={setHotel}
@@ -860,18 +860,17 @@ function TravelComposer({
 
           <Text style={s.fieldLabel}>Activities</Text>
           <TextInput
-            style={s.field}
+            style={[s.field, s.fieldActivities]}
             placeholder="Comma-separated, e.g. Hiking, Wine tasting"
             placeholderTextColor={c.mutedForeground}
             value={activities}
             onChangeText={setActivities}
+            multiline
           />
 
           <Text style={s.fieldLabel}>Price / budget details</Text>
           <TextInput
             style={s.field}
-            placeholder="e.g. £850pp for 5 nights incl. flights"
-            placeholderTextColor={c.mutedForeground}
             value={priceNote}
             onChangeText={setPriceNote}
           />
@@ -1312,5 +1311,6 @@ const s = themed((c) =>
       color: c.text,
     },
     fieldMulti: { minHeight: 76, textAlignVertical: "top" },
+    fieldActivities: { minHeight: 56, textAlignVertical: "top" },
   }),
 );
