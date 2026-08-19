@@ -379,6 +379,7 @@ export default function DiscoverScreen() {
         height={cardHeight}
         topInset={topInset}
         isActive={item.id === activeId}
+        isPremium={isPremium}
         compatScore={compat}
         liveDistance={
           item.gpsDistance !== null ? formatDistance(item.gpsDistance) : null

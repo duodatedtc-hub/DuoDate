@@ -3,13 +3,14 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useVideoPlayer, VideoView } from "expo-video";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   FlatList,
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -233,6 +234,9 @@ function TileVideoThumb({ source }: { source: number | { uri: string } }) {
 
 // ────────────────────────────────────────────────────────── detail modal ──
 
+/** A page counts as active once most of it is on screen. */
+const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
+
 function TravelDetail({
   posts,
   initialIndex,
@@ -246,6 +250,12 @@ function TravelDetail({
 }) {
   const { height: pageH } = useWindowDimensions();
   const [activeIdx, setActiveIdx] = useState(0);
+  const onViewable = useRef(
+    ({ viewableItems }: { viewableItems: Array<{ index: number | null }> }) => {
+      const idx = viewableItems[0]?.index;
+      if (idx != null) setActiveIdx(idx);
+    },
+  );
   // Synchronous render-time reset so the opened page is active on FIRST
   // render (an effect would gate playback with the previous index briefly).
   const [lastInitial, setLastInitial] = useState<number | null>(null);
@@ -257,15 +267,22 @@ function TravelDetail({
   const startIdx = Math.min(initialIndex, posts.length - 1);
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal visible animationType="fade" onRequestClose={onClose}>
       <FlatList
         data={posts}
         keyExtractor={(p) => p.id}
         pagingEnabled
         showsVerticalScrollIndicator={false}
+        decelerationRate="fast"
+        disableIntervalMomentum
         initialScrollIndex={startIdx}
         getItemLayout={(_, index) => ({ length: pageH, offset: pageH * index, index })}
-        onMomentumScrollEnd={(e) => setActiveIdx(Math.round(e.nativeEvent.contentOffset.y / pageH))}
+        // Viewability (not momentum-end) drives playback so the video of the
+        // incoming page starts as soon as the swipe settles on it.
+        viewabilityConfig={VIEWABILITY}
+        onViewableItemsChanged={onViewable.current}
+        windowSize={5}
+        maxToRenderPerBatch={3}
         renderItem={({ item, index }) => (
           <TravelDetailPage
             post={item}
@@ -436,12 +453,18 @@ function TravelDetailPage({
  */
 function DetailVideo({ item, active }: { item: TravelPost["media"][number]; active: boolean }) {
   const [userMuted, setUserMuted] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  // Swiping away resumes autoplay next time the page becomes active.
+  useEffect(() => {
+    if (!active) setUserPaused(false);
+  }, [active]);
   const source = resolveTravelSource(item.uri);
   const isSeedAsset = typeof source === "number";
+  const playing = active && !userPaused;
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <Pressable style={StyleSheet.absoluteFill} onPress={() => setUserPaused((p) => !p)}>
       {isSeedAsset ? (
-        <SeedDetailVideo source={source as number} active={active} muted={userMuted} />
+        <SeedDetailVideo source={source as number} active={playing} muted={userMuted} />
       ) : (
         <MediaView
           uri={item.uri}
@@ -449,7 +472,7 @@ function DetailVideo({ item, active }: { item: TravelPost["media"][number]; acti
           style={StyleSheet.absoluteFill}
           autoPlay
           autoPlaySound={!userMuted}
-          paused={!active}
+          paused={!playing}
           controls={false}
           width={item.width}
           height={item.height}
@@ -461,6 +484,13 @@ function DetailVideo({ item, active }: { item: TravelPost["media"][number]; acti
           altText={item.altText}
         />
       )}
+      {userPaused && (
+        <View style={s.pauseOverlay} pointerEvents="none">
+          <View style={s.pauseBadge}>
+            <Feather name="play" size={26} color="#fff" />
+          </View>
+        </View>
+      )}
       {!item.muted && (
         <TouchableOpacity
           style={s.soundBtn}
@@ -471,7 +501,7 @@ function DetailVideo({ item, active }: { item: TravelPost["media"][number]; acti
           <Feather name={userMuted ? "volume-x" : "volume-2"} size={14} color="#fff" />
         </TouchableOpacity>
       )}
-    </View>
+    </Pressable>
   );
 }
 
@@ -829,6 +859,16 @@ const s = themed((c) =>
     },
     dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.45)" },
     dotOn: { backgroundColor: "#fff" },
+    pauseOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+    pauseBadge: {
+      width: 62,
+      height: 62,
+      borderRadius: 31,
+      backgroundColor: "rgba(0,0,0,0.45)",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingLeft: 4,
+    },
     soundBtn: {
       position: "absolute",
       bottom: 14,

@@ -818,6 +818,8 @@ function RecFeedCard({
   const media = r.media ?? [];
   const isMine = r.author.id === "me";
   const [mi, setMi] = useState(0);
+  // Sound is controlled from the rail (next to Bucket), not a video overlay.
+  const [soundOn, setSoundOn] = useState(false);
   useEffect(() => {
     if (!isActive) setMi(0);
   }, [isActive]);
@@ -829,7 +831,7 @@ function RecFeedCard({
     <View style={[rf.card, { height }]}>
       {current ? (
         current.kind === "video" ? (
-          <FeedVideo source={videoSource(current.uri)} active={isActive} />
+          <FeedVideo source={videoSource(current.uri)} active={isActive} mutedOverride={!soundOn} />
         ) : (
           <Image
             source={recommendImage(current.uri) ?? { uri: current.uri }}
@@ -884,6 +886,15 @@ function RecFeedCard({
         <FeedRailButton icon="bookmark" label={`${r.saves}`} active={r.savedByMe} activeColor="#FFD36B" onPress={onSave} />
         <FeedRailButton icon="share-2" label="Share" onPress={onShare} />
         <FeedRailButton icon="plus-circle" label="Bucket" onPress={onBucket} />
+        {current?.kind === "video" && (
+          <FeedRailButton
+            icon={soundOn ? "volume-2" : "volume-x"}
+            label="Sound"
+            active={soundOn}
+            activeColor="#B9A6FF"
+            onPress={() => setSoundOn((v) => !v)}
+          />
+        )}
       </View>
 
       {/* Bottom info */}
@@ -1100,9 +1111,19 @@ const rf = StyleSheet.create({
   tagChipText: { fontSize: 10, fontFamily: "Inter_500Medium", color: "#fff" },
 });
 
-function FeedVideo({ source, active }: { source: number | string; active: boolean }) {
+function FeedVideo({
+  source,
+  active,
+  mutedOverride,
+}: {
+  source: number | string;
+  active: boolean;
+  /** When provided, mute is controlled by the parent (no overlay toggle). */
+  mutedOverride?: boolean;
+}) {
   // Autoplays muted with a speaker toggle so video sound is always reachable.
-  const [muted, setMuted] = useState(true);
+  const [internalMuted, setInternalMuted] = useState(true);
+  const muted = mutedOverride ?? internalMuted;
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
@@ -1122,14 +1143,16 @@ function FeedVideo({ source, active }: { source: number | string; active: boolea
         contentFit="cover"
         nativeControls={false}
       />
-      <TouchableOpacity
-        style={fvSound.btn}
-        onPress={() => setMuted((m) => !m)}
-        activeOpacity={0.8}
-        accessibilityLabel={muted ? "Unmute video" : "Mute video"}
-      >
-        <Feather name={muted ? "volume-x" : "volume-2"} size={14} color="#fff" />
-      </TouchableOpacity>
+      {mutedOverride === undefined && (
+        <TouchableOpacity
+          style={fvSound.btn}
+          onPress={() => setInternalMuted((m) => !m)}
+          activeOpacity={0.8}
+          accessibilityLabel={muted ? "Unmute video" : "Mute video"}
+        >
+          <Feather name={muted ? "volume-x" : "volume-2"} size={14} color="#fff" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 }

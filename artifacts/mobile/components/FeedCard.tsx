@@ -34,6 +34,8 @@ interface FeedCardProps {
   onToggleFollow: () => void;
   onOpenProfile: () => void;
   onPremium: () => void;
+  /** Premium accounts see the Sound rail button in place of the Premium one. */
+  isPremium?: boolean;
 }
 
 export default function FeedCard({
@@ -49,6 +51,7 @@ export default function FeedCard({
   onToggleFollow,
   onOpenProfile,
   onPremium,
+  isPremium = false,
 }: FeedCardProps) {
   const pan = useRef(new Animated.ValueXY()).current;
   const [mediaIndex, setMediaIndex] = useState(0);
@@ -160,6 +163,9 @@ export default function FeedCard({
 
   const isGroup = couple.accountType === "group";
   const isBusiness = couple.accountType === "business";
+  // Video sound is controlled from the action rail (next to / replacing Premium).
+  const [videoMuted, setVideoMuted] = useState(true);
+  const hasVideo = current?.kind === "video";
   const fallback = coupleImage(couple.photoUrl);
   const compatColor =
     compatScore == null
@@ -182,7 +188,7 @@ export default function FeedCard({
       >
         {source && current ? (
           current.kind === "video" ? (
-            <FeedVideo source={source as number} paused={!isActive} />
+            <FeedVideo source={source as number} paused={!isActive} muted={videoMuted} />
           ) : (
             <Image
               source={source as ImageSourcePropType}
@@ -297,13 +303,24 @@ export default function FeedCard({
           color="#FFFFFF"
           big
         />
-        <RailButton
-          icon="star"
-          label="Premium"
-          onPress={onPremium}
-          bg="rgba(0,0,0,0.4)"
-          color="#FFD36B"
-        />
+        {hasVideo && (
+          <RailButton
+            icon={videoMuted ? "volume-x" : "volume-2"}
+            label="Sound"
+            onPress={() => setVideoMuted((m) => !m)}
+            bg={videoMuted ? "rgba(0,0,0,0.4)" : "rgba(76,41,179,0.9)"}
+            color="#FFFFFF"
+          />
+        )}
+        {!isPremium && (
+          <RailButton
+            icon="star"
+            label="Premium"
+            onPress={onPremium}
+            bg="rgba(0,0,0,0.4)"
+            color="#FFD36B"
+          />
+        )}
       </View>
 
       {/* ── Bottom info ── */}
@@ -415,9 +432,8 @@ function RailButton({
   );
 }
 
-function FeedVideo({ source, paused }: { source: number; paused: boolean }) {
-  // Autoplays muted with a speaker toggle so sound is always reachable.
-  const [muted, setMuted] = useState(true);
+function FeedVideo({ source, paused, muted }: { source: number; paused: boolean; muted: boolean }) {
+  // Mute is controlled by the card's rail Sound button.
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = true;
@@ -434,38 +450,14 @@ function FeedVideo({ source, paused }: { source: number; paused: boolean }) {
   }, [paused, player]);
 
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <VideoView
-        player={player}
-        style={StyleSheet.absoluteFill}
-        contentFit="cover"
-        nativeControls={false}
-      />
-      <TouchableOpacity
-        style={fcSound.btn}
-        onPress={() => setMuted((m) => !m)}
-        activeOpacity={0.8}
-        accessibilityLabel={muted ? "Unmute video" : "Mute video"}
-      >
-        <Feather name={muted ? "volume-x" : "volume-2"} size={14} color="#fff" />
-      </TouchableOpacity>
-    </View>
+    <VideoView
+      player={player}
+      style={StyleSheet.absoluteFill}
+      contentFit="cover"
+      nativeControls={false}
+    />
   );
 }
-
-const fcSound = StyleSheet.create({
-  btn: {
-    position: "absolute",
-    top: 110,
-    right: 14,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
 
 const styles = StyleSheet.create({
   card: {
