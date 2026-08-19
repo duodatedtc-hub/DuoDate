@@ -272,18 +272,20 @@ function TravelDetail({
   return (
     <Modal visible animationType="fade" onRequestClose={onClose}>
       <FlatList
+        style={StyleSheet.absoluteFill}
         data={posts}
         keyExtractor={(p) => p.id}
         pagingEnabled
         showsVerticalScrollIndicator={false}
         decelerationRate="fast"
-        disableIntervalMomentum
         initialScrollIndex={startIdx}
         getItemLayout={(_, index) => ({ length: pageH, offset: pageH * index, index })}
         // Viewability (not momentum-end) drives playback so the video of the
         // incoming page starts as soon as the swipe settles on it.
         viewabilityConfig={VIEWABILITY}
         onViewableItemsChanged={onViewable.current}
+        removeClippedSubviews
+        extraData={activeIdx}
         windowSize={5}
         maxToRenderPerBatch={3}
         renderItem={({ item, index }) => (
@@ -330,11 +332,16 @@ function TravelDetailPage({
       <View style={[s.detailScreen, { height }]}>
         <View style={{ height: width * (4 / 3), maxHeight: 460 }}>
           <FlatList
+              style={StyleSheet.absoluteFill}
             horizontal
             pagingEnabled
             showsHorizontalScrollIndicator={false}
+              decelerationRate="fast"
             data={post.media}
             keyExtractor={(m, i) => `${m.uri}-${i}`}
+              getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
+              removeClippedSubviews
+              extraData={`${mi}:${active}`}
             onMomentumScrollEnd={(e) => setMi(Math.round(e.nativeEvent.contentOffset.x / width))}
             renderItem={({ item, index }) => {
               const source = resolveTravelSource(item.uri);
@@ -351,10 +358,23 @@ function TravelDetailPage({
               );
             }}
           />
+          <LinearGradient
+            colors={["rgba(0,0,0,0.5)", "transparent"]}
+            style={s.detailTopScrim}
+            pointerEvents="none"
+          />
+          <LinearGradient
+            colors={["transparent", "rgba(0,0,0,0.35)", "rgba(0,0,0,0.76)"]}
+            locations={[0, 0.48, 1]}
+            style={s.detailBottomScrim}
+            pointerEvents="none"
+          />
           {post.media.length > 1 && (
-            <View style={s.dotsRow} pointerEvents="none">
+            <View style={[s.detailProgressRow, { top: insets.top + 9 }]} pointerEvents="none">
               {post.media.map((_, i) => (
-                <View key={i} style={[s.dot, i === mi && s.dotOn]} />
+                <View key={i} style={s.detailProgressTrack}>
+                  <View style={[s.detailProgressFill, { width: i <= mi ? "100%" : "0%" }]} />
+                </View>
               ))}
             </View>
           )}
@@ -449,32 +469,37 @@ function TravelDetailPage({
 }
 
 /**
- * Full-screen viewer video — plays WITH sound (creator mute wins) + toggle.
- * Uses the shared MediaView so trims, speed and mute made in the editor are
+ * Full-screen reel video — autoplay is muted, has a familiar tap-to-pause
+ * interaction and lets the viewer opt into sound. Uses the shared MediaView
+ * so trims, speed and creator mute made in the editor are
  * honored at playback (seed "seed:" URIs never carry edits, so plain {uri}
  * handling inside MediaView is fine for uploads; seeds resolve upstream).
  */
 function DetailVideo({ item, active }: { item: TravelPost["media"][number]; active: boolean }) {
-  const [userMuted, setUserMuted] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
-  // Swiping away resumes autoplay next time the page becomes active.
+  // Moving away always returns a reel to its default, quiet autoplay state.
   useEffect(() => {
-    if (!active) setUserPaused(false);
+    if (!active) {
+      setUserPaused(false);
+      setSoundOn(false);
+    }
   }, [active]);
   const source = resolveTravelSource(item.uri);
   const isSeedAsset = typeof source === "number";
   const playing = active && !userPaused;
+  const muted = !!item.muted || !soundOn;
   return (
-    <Pressable style={StyleSheet.absoluteFill} onPress={() => setUserPaused((p) => !p)}>
+    <View style={StyleSheet.absoluteFill}>
       {isSeedAsset ? (
-        <SeedDetailVideo source={source as number} active={playing} muted={userMuted} />
+        <SeedDetailVideo source={source as number} active={playing} muted={muted} />
       ) : (
         <MediaView
           uri={item.uri}
           kind="video"
           style={StyleSheet.absoluteFill}
           autoPlay
-          autoPlaySound={!userMuted}
+          autoPlaySound={soundOn}
           paused={!playing}
           controls={false}
           width={item.width}
@@ -487,6 +512,12 @@ function DetailVideo({ item, active }: { item: TravelPost["media"][number]; acti
           altText={item.altText}
         />
       )}
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={() => setUserPaused((paused) => !paused)}
+        accessibilityRole="button"
+        accessibilityLabel={userPaused ? "Resume video" : "Pause video"}
+      />
       {userPaused && (
         <View style={s.pauseOverlay} pointerEvents="none">
           <View style={s.pauseBadge}>
@@ -496,15 +527,15 @@ function DetailVideo({ item, active }: { item: TravelPost["media"][number]; acti
       )}
       {!item.muted && (
         <TouchableOpacity
-          style={s.soundBtn}
-          onPress={() => setUserMuted((m) => !m)}
+          style={[s.detailSoundBtn, soundOn && s.detailSoundBtnOn]}
+          onPress={() => setSoundOn((on) => !on)}
           activeOpacity={0.8}
-          accessibilityLabel={userMuted ? "Unmute video" : "Mute video"}
+          accessibilityLabel={soundOn ? "Mute video" : "Unmute video"}
         >
-          <Feather name={userMuted ? "volume-x" : "volume-2"} size={14} color="#fff" />
+          <Feather name={soundOn ? "volume-2" : "volume-x"} size={17} color="#fff" />
         </TouchableOpacity>
       )}
-    </Pressable>
+    </View>
   );
 }
 
@@ -851,17 +882,23 @@ const s = themed((c) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    dotsRow: {
+    detailTopScrim: { ...StyleSheet.absoluteFillObject, bottom: "55%" },
+    detailBottomScrim: { ...StyleSheet.absoluteFillObject, top: "36%" },
+    detailProgressRow: {
       position: "absolute",
-      bottom: 10,
-      left: 0,
-      right: 0,
+      left: 14,
+      right: 58,
       flexDirection: "row",
-      justifyContent: "center",
-      gap: 5,
+      gap: 4,
     },
-    dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.45)" },
-    dotOn: { backgroundColor: "#fff" },
+    detailProgressTrack: {
+      flex: 1,
+      height: 3,
+      borderRadius: 2,
+      overflow: "hidden",
+      backgroundColor: "rgba(255,255,255,0.4)",
+    },
+    detailProgressFill: { height: "100%", borderRadius: 2, backgroundColor: "#fff" },
     pauseOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
     pauseBadge: {
       width: 62,
@@ -872,17 +909,20 @@ const s = themed((c) =>
       justifyContent: "center",
       paddingLeft: 4,
     },
-    soundBtn: {
+    detailSoundBtn: {
       position: "absolute",
-      bottom: 14,
+      bottom: 16,
       right: 14,
-      width: 30,
-      height: 30,
-      borderRadius: 15,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       backgroundColor: "rgba(0,0,0,0.45)",
       alignItems: "center",
       justifyContent: "center",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.4)",
     },
+    detailSoundBtnOn: { backgroundColor: "rgba(119,79,255,0.88)", borderColor: "#D6CAFF" },
     detailBody: { flex: 1 },
     detailHeadRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 6 },
     detailDest: { fontSize: 20, fontFamily: "Inter_700Bold", color: c.text },
