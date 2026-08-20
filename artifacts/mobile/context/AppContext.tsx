@@ -284,6 +284,23 @@ export interface UserPost {
   timestamp: string;
 }
 
+/** A private activity created inside DuoDate's personal calendar. */
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  /** Local calendar date in YYYY-MM-DD format. */
+  date: string;
+  /** Optional local time in HH:mm format. */
+  time?: string;
+  location?: string;
+  notes?: string;
+  source: "personal";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CalendarEventInput = Pick<CalendarEvent, "title" | "date" | "time" | "location" | "notes">;
+
 /** Budget tier for a Travel & Holidays post (legacy — optional info only). */
 export type TravelBudgetTier = "budget" | "mid" | "luxury";
 
@@ -555,6 +572,7 @@ const STORAGE_KEYS = {
   COMMUNITY:     "@duodate:communityQuestions",
   CHALLENGE_COMPLETIONS: "@duodate:challengeCompletions",
   CHALLENGE_JOINED: "@duodate:challengeJoined",
+  CALENDAR_EVENTS: "@duodate:calendarEvents",
   NEARBY:        "@duodate:nearbyActivity",
   NEARBY_VISIBILITY: "@duodate:nearbyVisibility",
   MATCHING_ENABLED: "@duodate:matchingEnabled",
@@ -1201,6 +1219,11 @@ interface AppContextType {
   ) => void;
   toggleChallengeLike: (completionId: string) => void;
   commentOnChallenge: (completionId: string, text: string) => void;
+  // DuoDate-only personal calendar
+  calendarEvents: CalendarEvent[];
+  addCalendarEvent: (input: CalendarEventInput) => void;
+  updateCalendarEvent: (id: string, patch: CalendarEventInput) => void;
+  deleteCalendarEvent: (id: string) => void;
   // Nearby Activity
   nearbyActivity: NearbyActivity[];
   nearbyVisibility: NearbyVisibility;
@@ -1492,7 +1515,7 @@ function myProfileToInput(data: Omit<MyProfile, "coupleLevel"> | MyProfile): Pro
 const AppContext = createContext<AppContextType | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const { isLoaded: authLoaded, isSignedIn, getToken, serverAuth, userEmail } = useAuth();
+  const { isLoaded: authLoaded, isSignedIn, getToken, serverAuth, userId, userEmail } = useAuth();
   const [profile, setProfile] = useState<MyProfile | null>(null);
   // The app is "loading" until BOTH the local (device) load and the auth
   // resolution (incl. server hydration when signed in) have settled. Gating on
@@ -1809,6 +1832,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     seedChallengeCompletions(weeklyChallenge.id),
   );
   const [joinedChallenges, setJoinedChallenges] = useState<string[]>([]);
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [nearbyActivity, setNearbyActivity] = useState<NearbyActivity[]>(SEED_NEARBY_ACTIVITY);
   // Location sharing defaults OFF — members opt in from Nearby's privacy
   // controls if they want to be visible.
@@ -1855,6 +1879,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Calendar entries are private to the signed-in account. They hydrate in a
+  // dedicated auth-scoped effect instead of the device-wide loadData() pass so
+  // an account switch can never retain or rehydrate another account's schedule.
+  useEffect(() => {
+    let cancelled = false;
+    setCalendarEvents([]);
+    if (!authLoaded || !isSignedIn) return;
+    const storageKey = calendarEventsStorageKey();
+    if (!storageKey) return;
+    AsyncStorage.getItem(storageKey)
+      .then((stored) => {
+        if (!cancelled && stored) setCalendarEvents(JSON.parse(stored));
+      })
+      .catch(() => {
+        // A missing/corrupt local calendar simply starts empty.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoaded, isSignedIn, userId]);
 
   // Business Hub capability tiers:
   //  • VIEW + CHAT  → everyone (no gate)
@@ -2410,6 +2455,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const storedOwner = await AsyncStorage.getItem(OWNER_KEY);
             if (storedOwner && storedOwner !== currentOwner) {
               await AsyncStorage.clear();
+              setCalendarEvents([]);
               setFounderCount(FOUNDER_SEED);
               setIsFounder(false);
               setFounderQualifiedAt(null);
@@ -4472,6 +4518,83 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
+  // ── DuoDate Personal Calendar ─────────────────────────────────────
+  function calendarEventsStorageKey(): string | null {
+    const owner = (userId ?? "").trim();
+    return owner ? `${STORAGE_KEYS.CALENDAR_EVENTS}:${encodeURIComponent(owner)}` : null;
+  }
+
+  function persistCalendarEvents(list: CalendarEvent[]) {
+    const storageKey = calendarEventsStorageKey();
+    if (storageKey) AsyncStorage.setItem(storageKey, JSON.stringify(list));
+  }
+
+  function normalizeCalendarEventInput(input: CalendarEventInput): CalendarEventInput | null {
+    const title = input.title.trim();
+    const date = input.date.trim();
+    if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    const [year, month, day] = date.split("-").map(Number);
+    const parsedDate = new Date(year, month - 1, day);
+    if (
+      parsedDate.getFullYear() !== year ||
+      parsedDate.getMonth() !== month - 1 ||
+      parsedDate.getDate() !== day
+    ) {
+      return null;
+    }
+    const time = input.time?.trim();
+    return {
+      title,
+      date,
+      time: time && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : undefined,
+      location: input.location?.trim() || undefined,
+      notes: input.notes?.trim() || undefined,
+    };
+  }
+
+  function addCalendarEvent(input: CalendarEventInput) {
+    if (!calendarEventsStorageKey()) return;
+    const normalized = normalizeCalendarEventInput(input);
+    if (!normalized) return;
+    const now = new Date().toISOString();
+    const event: CalendarEvent = {
+      id: nextLocalId(),
+      ...normalized,
+      source: "personal",
+      createdAt: now,
+      updatedAt: now,
+    };
+    setCalendarEvents((prev) => {
+      const updated = [...prev, event];
+      persistCalendarEvents(updated);
+      return updated;
+    });
+  }
+
+  function updateCalendarEvent(id: string, patch: CalendarEventInput) {
+    if (!calendarEventsStorageKey()) return;
+    const normalized = normalizeCalendarEventInput(patch);
+    if (!normalized) return;
+    setCalendarEvents((prev) => {
+      const updated = prev.map((event) =>
+        event.id === id
+          ? { ...event, ...normalized, source: "personal" as const, updatedAt: new Date().toISOString() }
+          : event,
+      );
+      persistCalendarEvents(updated);
+      return updated;
+    });
+  }
+
+  function deleteCalendarEvent(id: string) {
+    if (!calendarEventsStorageKey()) return;
+    setCalendarEvents((prev) => {
+      const updated = prev.filter((event) => event.id !== id);
+      persistCalendarEvents(updated);
+      return updated;
+    });
+  }
+
   // ── Nearby Activity ────────────────────────────────────────────────
   function persistNearby(list: NearbyActivity[]) {
     AsyncStorage.setItem(STORAGE_KEYS.NEARBY, JSON.stringify(list));
@@ -5961,6 +6084,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         completeChallenge,
         toggleChallengeLike,
         commentOnChallenge,
+        calendarEvents,
+        addCalendarEvent,
+        updateCalendarEvent,
+        deleteCalendarEvent,
         nearbyActivity,
         nearbyVisibility,
         setNearbyVisibility,

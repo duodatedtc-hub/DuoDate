@@ -33,6 +33,8 @@ export interface AuthValue {
   /** True once the session state has been resolved. */
   isLoaded: boolean;
   isSignedIn: boolean;
+  /** Stable identifier for the signed-in account, or null while unavailable. */
+  userId: string | null;
   /** Email of the signed-in user, or null. */
   userEmail: string | null;
   /** Bearer-token getter for the generated API client (null in local mode). */
@@ -85,6 +87,7 @@ function LocalSessionProvider({ children }: { children: React.ReactNode }) {
       value={{
         isLoaded,
         isSignedIn: !!userEmail,
+        userId: userEmail,
         userEmail,
         getToken,
         serverAuth: false,
@@ -108,6 +111,7 @@ function ClerkBridge({ children }: { children: React.ReactNode }) {
     user?.primaryEmailAddress?.emailAddress ??
     user?.emailAddresses?.[0]?.emailAddress ??
     null;
+  const userId = user?.id ?? null;
 
   const signInLocal = useCallback(async (_email: string) => {
     // No-op under real auth: the Clerk session is the source of truth.
@@ -131,6 +135,7 @@ function ClerkBridge({ children }: { children: React.ReactNode }) {
       value={{
         isLoaded: !!isLoaded,
         isSignedIn: !!isSignedIn,
+        userId,
         userEmail,
         getToken: tokenGetter,
         serverAuth: true,

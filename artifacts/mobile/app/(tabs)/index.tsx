@@ -917,6 +917,7 @@ export default function FeedScreen() {
       >
         {[
           { label: "Weekly Challenge", icon: "flag", color: "#4C29B3", route: "/challenges" },
+          { label: "Calendar", icon: "calendar", color: "#E85D9E", route: "/calendar" },
           { label: "Duo Connect", icon: "heart", color: "#4C29B3", route: "/duo-connect" },
           { label: "Who's Free", icon: "calendar", color: "#248B3E", route: "/weekend" },
           { label: "Nearby", icon: "map-pin", color: "#E85D9E", route: "/nearby" },
