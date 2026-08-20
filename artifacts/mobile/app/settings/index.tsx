@@ -32,7 +32,6 @@ const SETTINGS_ROWS: SettingRow[] = [
   { icon: "edit-2", label: "Edit Profile", sub: "Update names, interests & vibe", color: "#4C29B3", route: "/settings/edit-profile" },
   { icon: "eye", label: "Preview Profile", sub: "See how visitors view your profile", color: "#4C29B3", route: "/couple/me" },
   { icon: "activity", label: "Activity", sub: "Liked & saved posts, bucket list & passport", color: "#4C29B3", route: "/activity" },
-  { icon: "eye", label: "Restrictions & Visibility", sub: "Control who can see your posts, stories & profile", color: "#248B3E", route: "/settings/visibility" },
   { icon: "bell", label: "Notifications", sub: "Alerts, reminders & updates", color: "#B3622E", route: "/settings/notifications" },
   { icon: "lock", label: "Change Password", sub: "Update your own login password", color: "#34659E", route: "/settings/change-password" },
   { icon: "moon", label: "Theme", sub: "Light, dark or match your phone", color: "#4C29B3", route: "/settings/theme" },

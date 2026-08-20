@@ -23,7 +23,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useApp, type MyProfile, type HideScope } from "@/context/AppContext";
+import { useApp, type MyProfile } from "@/context/AppContext";
 import { useShare } from "@/context/ShareContext";
 import type { Couple } from "@/data/mockData";
 import { confirmDialog } from "@/utils/dialog";
@@ -181,13 +181,12 @@ export default function CoupleDetailScreen() {
     photos, photoCaptions, userPosts, memories, businessPosts,
     isPremium, remaining, promptUpgrade,
     isFollowing, followCouple, unfollowCouple, sendVibe, blockCouple, reportCouple,
-    hasVibed, removeVibe, hiddenFrom, hideCoupleFrom, unhideCoupleFrom,
+    hasVibed, removeVibe, hiddenFrom, unhideCoupleFrom,
   } = useApp();
   const { shareContent } = useShare();
   const [vibeSheetVisible, setVibeSheetVisible] = useState(false);
   const [badgeModalId, setBadgeModalId] = useState<string | null>(null);
   const [reportVisible, setReportVisible] = useState(false);
-  const [hideVisible, setHideVisible] = useState(false);
   const [reportReason, setReportReason] = useState<string | null>(null);
   const [reportDescription, setReportDescription] = useState("");
   const [reportDone, setReportDone] = useState(false);
@@ -743,12 +742,11 @@ export default function CoupleDetailScreen() {
               <>
                 <TouchableOpacity
                   style={s.iconBtn}
-                  onPress={() => { Haptics.selectionAsync(); setHideVisible(true); }}
+                  onPress={handleReport}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Report profile"
                 >
-                  <Feather name="eye-off" size={18} color={activeColors().text} />
-                </TouchableOpacity>
-                <TouchableOpacity style={s.iconBtn} onPress={handleReport} activeOpacity={0.7}>
                   <Feather name="flag" size={18} color={activeColors().text} />
                 </TouchableOpacity>
                 <TouchableOpacity style={s.iconBtn} onPress={handleBlock} activeOpacity={0.7}>
@@ -1465,36 +1463,50 @@ export default function CoupleDetailScreen() {
                   Reports are confidential. Our moderation team reviews every report within 24 hours.
                 </Text>
 
-                <View style={s.reasonList}>
-                  {REPORT_REASONS.map((reason) => (
-                    <TouchableOpacity
-                      key={reason}
-                      style={[s.reasonOption, reportReason === reason && s.reasonOptionSelected]}
-                      onPress={() => { Haptics.selectionAsync(); setReportReason(reason); }}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={[s.reasonText, reportReason === reason && s.reasonTextSelected]}>
-                        {reason}
-                      </Text>
-                      {reportReason === reason && (
-                        <View style={s.reasonCheck}>
-                          <Feather name="check" size={13} color="#fff" />
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  ))}
-                </View>
+                <ScrollView
+                  style={s.reportScroll}
+                  contentContainerStyle={s.reportScrollContent}
+                  showsVerticalScrollIndicator
+                  keyboardShouldPersistTaps="handled"
+                  nestedScrollEnabled
+                >
+                  <View style={s.reasonList}>
+                    {REPORT_REASONS.map((reason) => {
+                      const selected = reportReason === reason;
+                      return (
+                        <TouchableOpacity
+                          key={reason}
+                          style={[s.reasonOption, selected && s.reasonOptionSelected]}
+                          onPress={() => { Haptics.selectionAsync(); setReportReason(reason); }}
+                          activeOpacity={0.8}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected }}
+                          accessibilityLabel={reason}
+                        >
+                          <Text style={[s.reasonText, selected && s.reasonTextSelected]}>
+                            {reason}
+                          </Text>
+                          {selected && (
+                            <View style={s.reasonCheck}>
+                              <Feather name="check" size={13} color="#fff" />
+                            </View>
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
 
-                <Text style={s.reportInputLabel}>Add a description (optional)</Text>
-                <TextInput
-                  style={s.reportInput}
-                  value={reportDescription}
-                  onChangeText={setReportDescription}
-                  placeholder="Tell us what happened so we can review it faster…"
-                  placeholderTextColor={activeColors().mutedForeground}
-                  multiline
-                  maxLength={500}
-                />
+                  <Text style={s.reportInputLabel}>Add a description (optional)</Text>
+                  <TextInput
+                    style={s.reportInput}
+                    value={reportDescription}
+                    onChangeText={setReportDescription}
+                    placeholder="Tell us what happened so we can review it faster…"
+                    placeholderTextColor={activeColors().mutedForeground}
+                    multiline
+                    maxLength={500}
+                  />
+                </ScrollView>
 
                 <TouchableOpacity
                   style={[s.reportSubmitBtn, !reportReason && { opacity: 0.4 }]}
@@ -1509,82 +1521,6 @@ export default function CoupleDetailScreen() {
             )}
           </View>
         </KeyboardAvoidingView>
-      </Modal>
-
-      {/* ── Restrict modal ── */}
-      <Modal visible={hideVisible} transparent animationType="slide">
-        <View style={s.modalOverlay}>
-          <TouchableOpacity style={s.modalBackdrop} onPress={() => setHideVisible(false)} />
-          <View style={[s.reportSheet, { paddingBottom: insets.bottom + 16 }]}>
-            <View style={s.sheetHandle} />
-            <Text style={s.sheetTitle}>Restrict {couple.names[0]} & {couple.names[1]}</Text>
-            <Text style={s.sheetSub}>
-              Choose what you'd rather not see from them. They won't be notified, and you
-              can undo this any time in Settings → Visibility.
-            </Text>
-
-            <View style={s.hideList}>
-              {(
-                [
-                  { scope: "story" as HideScope, icon: "radio", label: "Restrict their story", sub: "Their story ring disappears from your feed" },
-                  { scope: "post" as HideScope, icon: "grid", label: "Restrict their posts", sub: "Their posts stop appearing in your feed" },
-                  { scope: "feed" as HideScope, icon: "list", label: "Restrict from your feed", sub: "All their feed content is hidden" },
-                  { scope: "discover" as HideScope, icon: "compass", label: "Restrict from Discover", sub: "They no longer appear in your Discover deck" },
-                  { scope: "profile" as HideScope, icon: "user-x", label: "Restrict their entire profile", sub: "Their profile is hidden from you everywhere" },
-                ]
-              ).map((opt) => {
-                const on = hiddenFrom[opt.scope].includes(id ?? "");
-                return (
-                  <TouchableOpacity
-                    key={opt.scope}
-                    style={s.hideRow}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      if (on) unhideCoupleFrom(id ?? "", opt.scope);
-                      else { hideCoupleFrom(id ?? "", opt.scope); attributePrivacyAction(); }
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <View style={[s.hideIcon, on && s.hideIconOn]}>
-                      <Feather name={opt.icon as any} size={15} color={on ? "#fff" : "#4C29B3"} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.hideLabel}>{opt.label}</Text>
-                      <Text style={s.hideSub}>{opt.sub}</Text>
-                    </View>
-                    <View style={[s.hideCheck, on && s.hideCheckOn]}>
-                      {on && <Feather name="check" size={13} color="#fff" />}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {(["story", "post", "feed", "discover", "profile"] as HideScope[]).every((sc) => hiddenFrom[sc].includes(id ?? "")) ? (
-              <TouchableOpacity
-                style={s.hideAllBtnOutline}
-                onPress={() => { Haptics.selectionAsync(); unhideCoupleFrom(id ?? "", "all"); }}
-                activeOpacity={0.85}
-              >
-                <Feather name="eye" size={16} color="#4C29B3" />
-                <Text style={s.hideAllBtnOutlineText}>Unrestrict everywhere</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                style={s.hideAllBtn}
-                onPress={() => {
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                  hideCoupleFrom(id ?? "", "all");
-                  attributePrivacyAction();
-                }}
-                activeOpacity={0.85}
-              >
-                <Feather name="eye-off" size={16} color="#fff" />
-                <Text style={s.hideAllBtnText}>Restrict from all</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
       </Modal>
 
       <MediaLightbox media={lightbox} onClose={() => setLightbox(null)} />
@@ -1660,37 +1596,6 @@ const s = themed((c) => StyleSheet.create({
     width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center",
     backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
   },
-
-  // ── Grid header ──
-  // ── Hide sheet ──
-  hideList: { marginTop: 16, gap: 10 },
-  hideRow: {
-    flexDirection: "row", alignItems: "center", gap: 12,
-    borderWidth: 1, borderColor: c.border, borderRadius: 14,
-    paddingHorizontal: 14, paddingVertical: 12,
-  },
-  hideIcon: {
-    width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(76,41,179,0.10)",
-  },
-  hideIconOn: { backgroundColor: "#4C29B3" },
-  hideLabel: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text },
-  hideSub: { fontSize: 12, fontFamily: "Inter_400Regular", color: activeColors().mutedForeground, marginTop: 1 },
-  hideCheck: {
-    width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: c.border,
-    alignItems: "center", justifyContent: "center",
-  },
-  hideCheckOn: { backgroundColor: "#4C29B3", borderColor: "#4C29B3" },
-  hideAllBtn: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    backgroundColor: "#4C29B3", borderRadius: 14, paddingVertical: 14, marginTop: 16,
-  },
-  hideAllBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
-  hideAllBtnOutline: {
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    borderWidth: 1, borderColor: "#4C29B3", borderRadius: 14, paddingVertical: 14, marginTop: 16,
-  },
-  hideAllBtnOutlineText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
 
   // ── Section tabs (Instagram-style Profile | Posts) ──
   sectionTabs: {
@@ -1837,6 +1742,7 @@ const s = themed((c) => StyleSheet.create({
     padding: 20,
     borderTopWidth: 1, borderColor: c.border,
     gap: 16,
+    maxHeight: "94%",
   },
   sheetHandle: {
     width: 40, height: 4, borderRadius: 2,
@@ -1845,6 +1751,8 @@ const s = themed((c) => StyleSheet.create({
   },
   sheetTitle: { fontSize: 20, fontFamily: "Inter_600SemiBold", color: c.text },
   sheetSub: { fontSize: 14, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: -8 },
+  reportScroll: { flexShrink: 1 },
+  reportScrollContent: { paddingBottom: 4 },
   reasonList: { gap: 0, marginBottom: 8 },
   reasonOption: {
     flexDirection: "row", alignItems: "center",

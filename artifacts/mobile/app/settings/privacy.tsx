@@ -245,14 +245,6 @@ export default function PrivacyDataScreen() {
             () => toggleControl("shareApproxLocation", "Approximate location sharing")
           )}
         </View>
-        <TouchableOpacity
-          style={s.linkRow}
-          onPress={() => { Haptics.selectionAsync(); router.push("/settings/visibility" as any); }}
-          activeOpacity={0.7}
-        >
-          <Text style={s.linkRowText}>Restrictions & visibility controls</Text>
-          <Feather name="chevron-right" size={15} color="#4C29B3" />
-        </TouchableOpacity>
 
         {/* Your data */}
         <Text style={s.sectionTitle}>Your data</Text>
@@ -353,7 +345,5 @@ const s = themed((c) =>
     sub: { fontSize: 12, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 2, lineHeight: 17 },
     divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.border },
     note: { fontSize: 11.5, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 8, lineHeight: 16 },
-    linkRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12, paddingHorizontal: 4 },
-    linkRowText: { fontSize: 12.5, fontFamily: "Inter_600SemiBold", color: "#4C29B3" },
   })
 );

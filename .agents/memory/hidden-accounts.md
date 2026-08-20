@@ -8,6 +8,5 @@ description: Inbound per-scope hiding of other accounts, distinct from audience 
 
 **How to apply:**
 - Enforce filtering at every surface that renders another account's content. Any new feed, story, discovery, or profile surface must respect the applicable inbound scope.
-- Entry point: eye-off Hide sheet on visitor profile (never on self-preview).
 - Management UI labels this behavior “Content hidden from you.”
 - Keep blocking, reporting, and owner-to-viewer audience restrictions independent from `hiddenFrom`.
