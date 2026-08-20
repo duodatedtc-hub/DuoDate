@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { clerkClient } from "@clerk/express";
 import { and, eq, ne, notInArray, sql } from "drizzle-orm";
-import { db, profiles, accounts, memberEmails } from "@workspace/db";
+import { db, profiles, accounts, memberEmails, founderClaims } from "@workspace/db";
 import { PutProfileBody, CheckUniquenessBody } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
 import { toApiProfile } from "../lib/profile";
@@ -14,14 +14,20 @@ const router: IRouter = Router();
 
 router.get("/me", requireAuth, async (req, res) => {
   const accountId = req.accountId!;
-  const profile = await db.query.profiles.findFirst({
-    where: eq(profiles.accountId, accountId),
-  });
+  const [profile, founderClaim] = await Promise.all([
+    db.query.profiles.findFirst({
+      where: eq(profiles.accountId, accountId),
+    }),
+    db.query.founderClaims.findFirst({
+      where: eq(founderClaims.accountId, accountId),
+      columns: { accountId: true },
+    }),
+  ]);
 
   res.json({
     accountId,
     hasProfile: !!profile,
-    profile: profile ? toApiProfile(profile, true) : null,
+    profile: profile ? toApiProfile(profile, true, !!founderClaim) : null,
   });
 });
 
@@ -204,7 +210,11 @@ router.put("/profile", requireAuth, async (req, res) => {
     throw err;
   }
 
-  res.json(toApiProfile(saved, true));
+  const founderClaim = await db.query.founderClaims.findFirst({
+    where: eq(founderClaims.accountId, accountId),
+    columns: { accountId: true },
+  });
+  res.json(toApiProfile(saved, true, !!founderClaim));
 });
 
 router.post("/uniqueness/check", requireAuth, async (req, res) => {

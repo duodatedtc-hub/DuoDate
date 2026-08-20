@@ -30,6 +30,7 @@ import type {
   ConversationList,
   CoupleList,
   ErrorResponse,
+  FounderEligibilityAttestationInput,
   FounderStatus,
   GetChatMessagesParams,
   GetPostFeedParams,
@@ -613,6 +614,95 @@ export function useGetFounderStatus<
 }
 
 /**
+ * @summary Record programme terms and an adult date-of-birth attestation
+ */
+export const getAttestFounderEligibilityUrl = () => {
+  return `/api/founder/attest`;
+};
+
+export const attestFounderEligibility = async (
+  founderEligibilityAttestationInput: FounderEligibilityAttestationInput,
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getAttestFounderEligibilityUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(founderEligibilityAttestationInput),
+  });
+};
+
+export const getAttestFounderEligibilityMutationOptions = <
+  TError = ErrorType<ErrorResponse | UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof attestFounderEligibility>>,
+    TError,
+    { data: BodyType<FounderEligibilityAttestationInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof attestFounderEligibility>>,
+  TError,
+  { data: BodyType<FounderEligibilityAttestationInput> },
+  TContext
+> => {
+  const mutationKey = ["attestFounderEligibility"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof attestFounderEligibility>>,
+    { data: BodyType<FounderEligibilityAttestationInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return attestFounderEligibility(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AttestFounderEligibilityMutationResult = NonNullable<
+  Awaited<ReturnType<typeof attestFounderEligibility>>
+>;
+export type AttestFounderEligibilityMutationBody =
+  BodyType<FounderEligibilityAttestationInput>;
+export type AttestFounderEligibilityMutationError = ErrorType<
+  ErrorResponse | UnauthorizedResponse
+>;
+
+/**
+ * @summary Record programme terms and an adult date-of-birth attestation
+ */
+export const useAttestFounderEligibility = <
+  TError = ErrorType<ErrorResponse | UnauthorizedResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof attestFounderEligibility>>,
+    TError,
+    { data: BodyType<FounderEligibilityAttestationInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof attestFounderEligibility>>,
+  TError,
+  { data: BodyType<FounderEligibilityAttestationInput> },
+  TContext
+> => {
+  return useMutation(getAttestFounderEligibilityMutationOptions(options));
+};
+
+/**
  * @summary Claim a founder spot (idempotent; fails when the cap is reached)
  */
 export const getClaimFounderUrl = () => {
@@ -629,7 +719,7 @@ export const claimFounder = async (
 };
 
 export const getClaimFounderMutationOptions = <
-  TError = ErrorType<UnauthorizedResponse>,
+  TError = ErrorType<UnauthorizedResponse | ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -668,13 +758,15 @@ export type ClaimFounderMutationResult = NonNullable<
   Awaited<ReturnType<typeof claimFounder>>
 >;
 
-export type ClaimFounderMutationError = ErrorType<UnauthorizedResponse>;
+export type ClaimFounderMutationError = ErrorType<
+  UnauthorizedResponse | ErrorResponse
+>;
 
 /**
  * @summary Claim a founder spot (idempotent; fails when the cap is reached)
  */
 export const useClaimFounder = <
-  TError = ErrorType<UnauthorizedResponse>,
+  TError = ErrorType<UnauthorizedResponse | ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<

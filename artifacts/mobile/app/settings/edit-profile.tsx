@@ -39,6 +39,7 @@ import {
   DUO_QUESTION_COUNT,
   duoQuestions,
   FAITHS,
+  FAITH_PREVIEW_COUNT,
   faithMax,
   parseFaiths,
   parseRelationships,
@@ -121,6 +122,7 @@ export default function EditProfileScreen() {
   const [togetherSince, setTogetherSince] = useState(profile?.togetherSince ?? "");
   const [kids, setKids] = useState(profile?.kids ?? "");
   const [faith, setFaith] = useState(profile?.faith ?? "");
+  const [showMoreFaiths, setShowMoreFaiths] = useState(false);
   const [duoAnswers, setDuoAnswers] = useState<string[]>(() =>
     Array.from({ length: DUO_QUESTION_COUNT }, (_, i) => profile?.duoAnswers?.[i] ?? ""),
   );
@@ -675,9 +677,9 @@ export default function EditProfileScreen() {
                 maxLength={60}
               />
 
-              <Text style={s.label}>Faith (up to {faithMax(profile.accountType)})</Text>
+              <Text style={s.label}>Religion or belief (up to {faithMax(profile.accountType)})</Text>
               <View style={s.wrap}>
-                {FAITHS.map((opt) => {
+                {FAITHS.slice(0, FAITH_PREVIEW_COUNT).map((opt) => {
                   const sel = parseFaiths(faith).includes(opt);
                   return (
                     <TouchableOpacity
@@ -694,6 +696,54 @@ export default function EditProfileScreen() {
                   );
                 })}
               </View>
+              <TouchableOpacity
+                style={s.faithMoreButton}
+                onPress={() => setShowMoreFaiths((current) => !current)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showMoreFaiths }}
+                accessibilityLabel={showMoreFaiths ? "Show fewer religion options" : "Show more religion options"}
+              >
+                <Text style={s.faithMoreText}>
+                  {showMoreFaiths
+                    ? "Show less"
+                    : `Show more${
+                        FAITHS.slice(FAITH_PREVIEW_COUNT).filter((option) =>
+                          parseFaiths(faith).includes(option),
+                        ).length
+                          ? ` (${
+                              FAITHS.slice(FAITH_PREVIEW_COUNT).filter((option) =>
+                                parseFaiths(faith).includes(option),
+                              ).length
+                            } selected)`
+                          : ""
+                      }`}
+                </Text>
+                <Feather
+                  name={showMoreFaiths ? "chevron-up" : "chevron-down"}
+                  size={16}
+                  color={activeColors().primary}
+                />
+              </TouchableOpacity>
+              {showMoreFaiths ? (
+                <View style={s.wrap}>
+                  {FAITHS.slice(FAITH_PREVIEW_COUNT).map((opt) => {
+                    const sel = parseFaiths(faith).includes(opt);
+                    return (
+                      <TouchableOpacity
+                        key={opt}
+                        style={[s.vibeChip, sel && s.vibeChipActive]}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          setFaith((cur) => toggleFaith(cur, opt, faithMax(profile.accountType)));
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[s.vibeChipText, sel && { color: "#fff" }]}>{opt}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ) : null}
             </CollapsibleSection>
           )}
 
@@ -1036,6 +1086,18 @@ const s = themed((c) => StyleSheet.create({
   logoHint: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.mutedForeground },
   logoRemove: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.destructive, marginTop: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  faithMoreButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 5,
+    paddingVertical: 8,
+  },
+  faithMoreText: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: c.primary,
+  },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 9,

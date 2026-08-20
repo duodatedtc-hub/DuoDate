@@ -27,6 +27,7 @@ export * from "./conversation";
 export * from "./conversationList";
 export * from "./coupleList";
 export * from "./errorResponse";
+export * from "./founderEligibilityAttestationInput";
 export * from "./founderStatus";
 export * from "./getChatMessagesParams";
 export * from "./getPostFeedParams";

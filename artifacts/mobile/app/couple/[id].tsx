@@ -47,6 +47,7 @@ import {
 } from "@/constants/profileDetails";
 import DuoStoryCard from "@/components/DuoStoryCard";
 import { linkMeta } from "@/constants/businessLinks";
+import { ageFromDob } from "@/utils/age";
 import {
   buildInsights,
   calcCompatibility,
@@ -83,19 +84,6 @@ const MATCH_META: Record<string, { icon: string; label: string; color: string }>
   social:        { icon: "star",      label: "Social Fun",    color: "#4C29B3" },
 };
 
-function ageFromDob(dob?: string): number {
-  if (!dob) return 0;
-  const m = dob.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!m) return 0;
-  const birth = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-  if (isNaN(birth.getTime())) return 0;
-  const now = new Date();
-  let age = now.getFullYear() - birth.getFullYear();
-  const md = now.getMonth() - birth.getMonth();
-  if (md < 0 || (md === 0 && now.getDate() < birth.getDate())) age--;
-  return age > 0 ? age : 0;
-}
-
 /** A URI the OS can load directly (uploaded photo/video), vs. a static asset key. */
 function isMediaUri(value?: string): boolean {
   return !!value && /^(file|https?|data|content|assets-library|ph):/.test(value);
@@ -123,7 +111,10 @@ function buildSelfCouple(p: MyProfile): Couple {
   return {
     id: "me",
     names: [p.name1, p.name2 || ""],
-    ages: [ageFromDob(p.dob1), ageFromDob(p.dob2)],
+    ages: [
+      p.age1 ?? ageFromDob(p.dob1),
+      p.age2 ?? ageFromDob(p.dob2),
+    ],
     location: p.location ?? "",
     distance: "Nearby",
     bio: p.about ?? "",
@@ -179,7 +170,7 @@ export default function CoupleDetailScreen() {
   const {
     profile, matches, liked, passCouple, unmatch, couples,
     photos, photoCaptions, userPosts, memories, businessPosts,
-    isPremium, remaining, promptUpgrade,
+    isPremium, isFounder, remaining, promptUpgrade,
     isFollowing, followCouple, unfollowCouple, sendVibe, blockCouple, reportCouple,
     hasVibed, removeVibe, hiddenFrom, unhideCoupleFrom,
   } = useApp();
@@ -541,7 +532,8 @@ export default function CoupleDetailScreen() {
   const coverSrc = (couple.photoUrl ? resolveMedia(couple.photoUrl) : undefined)
     ?? (isSelf ? coupleImage("couple_1") : mediaImage("venue_1"));
   const isBusiness = couple.accountType === "business";
-  const topBadge = coupleBadges[0];
+  const isFoundingDuo = isSelf ? isFounder : couple.foundingMember === true;
+  const topBadge = coupleBadges.find((badgeId) => badgeId !== "founding");
 
   const compatColor =
     compatScore == null ? "#4C29B3"
@@ -770,6 +762,15 @@ export default function CoupleDetailScreen() {
         <View style={[s.identityRow, isBusiness && s.identityRowCenter]}>
           <View style={isBusiness ? s.avatarGroupCenter : undefined}>
             <View style={s.avatarWrap}>
+              {isFoundingDuo && (
+                <View
+                  style={s.founderAvatarMark}
+                  accessible
+                  accessibilityLabel="Founding Duo"
+                >
+                  <Badge id="founding" size="sm" />
+                </View>
+              )}
               <View style={s.avatarRing}>
                 <View style={s.avatarInner}>
                   {coverSrc ? (
@@ -859,10 +860,19 @@ export default function CoupleDetailScreen() {
               <View style={[s.vibeRow, isBusiness && s.rowCenter]}>
                 <Feather name="users" size={12} color="#B3622E" />
                 <Text style={[s.vibeText, { color: activeColors().text }]}>
-                  {couple.ages[1] > 0 ? `${couple.ages[0]} & ${couple.ages[1]}` : `${couple.ages[0]}`}
+                  {couple.ages[1] > 0
+                    ? `Ages ${couple.ages[0]} & ${couple.ages[1]}`
+                    : `Age ${couple.ages[0]}`}
                 </Text>
               </View>
-            ) : null}
+            ) : (
+              <View style={[s.vibeRow, isBusiness && s.rowCenter]}>
+                <Feather name="users" size={12} color="#B3622E" />
+                <Text style={[s.vibeText, { color: activeColors().mutedForeground }]}>
+                  Ages not provided
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -1545,6 +1555,16 @@ const s = themed((c) => StyleSheet.create({
   // ── Identity row ──
   identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 14, marginTop: 4 },
   avatarWrap: { position: "relative" },
+  founderAvatarMark: {
+    position: "absolute",
+    top: -13,
+    alignSelf: "center",
+    zIndex: 3,
+    elevation: 3,
+    padding: 2,
+    borderRadius: 13,
+    backgroundColor: c.card,
+  },
   avatarRing: { width: 82, height: 82, borderRadius: 41, padding: 2, backgroundColor: c.card, borderWidth: 2, borderColor: c.border},
   avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: c.card },
   avatarPhoto: { width: "100%", height: "100%", resizeMode: "cover" },

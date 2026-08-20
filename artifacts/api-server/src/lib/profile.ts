@@ -12,7 +12,11 @@ const DEFAULT_GRADIENT = ["#6C3BFF", "#4A90E2"];
  * For public surfaces (discovery feed, matches) it stays false and those fields
  * are redacted.
  */
-export function toApiProfile(p: DbProfile, includePrivate = false) {
+export function toApiProfile(
+  p: DbProfile,
+  includePrivate = false,
+  foundingMember = false,
+) {
   const ages = [p.age1, p.age2].filter(
     (a): a is number => typeof a === "number",
   );
@@ -72,6 +76,7 @@ export function toApiProfile(p: DbProfile, includePrivate = false) {
         : DEFAULT_GRADIENT,
     storyCovers: p.storyCovers ?? [],
     verified: p.verified,
+    foundingMember,
     coupleLevel: p.coupleLevel,
     streakDays: 0,
     business,

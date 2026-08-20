@@ -37,6 +37,7 @@ export interface Profile {
   coverPhoto?: string | null;
   gradientColors: string[];
   verified: boolean;
+  foundingMember: boolean;
   coupleLevel: number;
   streakDays: number;
   storyCovers?: string[];

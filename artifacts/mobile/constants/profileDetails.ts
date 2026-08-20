@@ -92,19 +92,29 @@ export const KIDS_OPTIONS = [
   PREFER_NOT,
 ];
 
-// Faith / religion — major faiths plus "No faith" and "Prefer not to say".
+// Religion / belief options ordered for UK users. The first five are shown by
+// default in pickers, with the remaining choices behind "Show more".
+export const FAITH_PREVIEW_COUNT = 5;
 export const FAITHS = [
-  "Bahá'í",
-  "Buddhism",
   "Christianity",
-  "Hinduism",
   "Islam",
-  "Jainism",
-  "Judaism",
-  "Shinto",
+  "Hinduism",
   "Sikhism",
+  "Judaism",
+  "Buddhism",
+  "Paganism",
   "Spiritual",
+  "Bahá'í",
+  "Jainism",
+  "Zoroastrianism",
+  "Rastafarianism",
+  "Shinto",
   "Taoism",
+  "Confucianism",
+  "Scientology",
+  "Unitarianism",
+  "Jehovah's Witnesses",
+  "Latter-day Saints",
   "No faith",
   "Other",
   PREFER_NOT,

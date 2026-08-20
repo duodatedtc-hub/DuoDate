@@ -27,9 +27,18 @@ import { ALL_INTERESTS, INTERESTS_PREVIEW_COUNT, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 import { isValidPassword, passwordIssue, suggestPasswordVariations, PASSWORD_RULE_TEXT } from "@/utils/auth";
 import { persistMedia } from "@/utils/media";
+import { isAdultDob } from "@/utils/age";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import MonthYearPicker from "@/components/MonthYearPicker";
-import { FAITHS, KIDS_OPTIONS, RELATIONSHIP_STATUSES, faithMax, parseFaiths, toggleFaith } from "@/constants/profileDetails";
+import {
+  FAITHS,
+  FAITH_PREVIEW_COUNT,
+  KIDS_OPTIONS,
+  RELATIONSHIP_STATUSES,
+  faithMax,
+  parseFaiths,
+  toggleFaith,
+} from "@/constants/profileDetails";
 
 type StepKey =
   | "account" | "names" | "age" | "location" | "interests" | "vibe"
@@ -79,25 +88,6 @@ function formatDob(input: string): string {
   const digits = input.replace(/\D/g, "").slice(0, 8);
   const parts = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter(Boolean);
   return parts.join("/");
-}
-
-function parseDate(dob: string): Date | null {
-  const parts = dob.replace(/[./]/g, "-").split("-");
-  if (parts.length !== 3) return null;
-  const [d, m, y] = parts.map(Number);
-  if (!d || !m || !y) return null;
-  const date = new Date(y, m - 1, d);
-  if (isNaN(date.getTime())) return null;
-  return date;
-}
-
-function isAdult(dob: string): boolean {
-  const date = parseDate(dob);
-  if (!date) return false;
-  const today = new Date();
-  const age = today.getFullYear() - date.getFullYear() -
-    (today < new Date(today.getFullYear(), date.getMonth(), date.getDate()) ? 1 : 0);
-  return age >= 18;
 }
 
 export default function OnboardingScreen() {
@@ -408,7 +398,7 @@ export default function OnboardingScreen() {
           Alert.alert("Date of Birth Required", `Please enter ${m.name}'s date of birth.`);
           return;
         }
-        if (!isAdult(m.dob)) {
+        if (!isAdultDob(m.dob)) {
           Alert.alert("Age Requirement", `DuoDate is strictly 18+. ${m.name} must be 18 or older to join.`);
           return;
         }
@@ -1681,7 +1671,7 @@ function StepAgeVerification({ accountType, name1, name2, name3, name4, name5, d
     { name: name4.trim(), dob: dob4, onDob: onDob4, show: isGroup && name4.trim() !== "" },
     { name: name5.trim(), dob: dob5, onDob: onDob5, show: isGroup && name5.trim() !== "" },
   ].filter((m) => m.show);
-  const allVerified = members.every((m) => m.dob.length >= 8 && isAdult(m.dob));
+  const allVerified = members.every((m) => m.dob.length >= 8 && isAdultDob(m.dob));
 
   return (
     <View style={step.container}>
@@ -1705,7 +1695,7 @@ function StepAgeVerification({ accountType, name1, name2, name3, name4, name5, d
       </View>
 
       {members.map((m, i) => {
-        const adult = m.dob.length >= 8 && isAdult(m.dob);
+        const adult = m.dob.length >= 8 && isAdultDob(m.dob);
         return (
           <View key={i} style={step.inputGroup}>
             <Text style={step.inputLabel}>{m.name}'s Date of Birth</Text>
@@ -2171,6 +2161,7 @@ function StepDetails({
   onKids: (v: string) => void;
   onFaith: (v: string) => void;
 }) {
+  const [showMoreFaiths, setShowMoreFaiths] = useState(false);
   const isCouple = accountType === "couple";
   const showTogether = isCouple
     ? relationshipStatus === "Partners" || relationshipStatus === "Married"
@@ -2178,6 +2169,10 @@ function StepDetails({
   const togetherLabel = isCouple
     ? "Together for"
     : "How long have you been Duos for?";
+  const selectedFaiths = parseFaiths(faith);
+  const featuredFaiths = FAITHS.slice(0, FAITH_PREVIEW_COUNT);
+  const additionalFaiths = FAITHS.slice(FAITH_PREVIEW_COUNT);
+  const additionalSelected = additionalFaiths.filter((option) => selectedFaiths.includes(option)).length;
 
   return (
     <View style={step.container}>
@@ -2224,17 +2219,47 @@ function StepDetails({
       </View>
 
       <View style={step.inputGroup}>
-        <Text style={step.inputLabel}>Faith (up to {faithMax(accountType)})</Text>
+        <Text style={step.inputLabel}>Religion or belief (up to {faithMax(accountType)})</Text>
         <View style={detailStyles.grid}>
-          {FAITHS.map((opt) => (
+          {featuredFaiths.map((opt) => (
             <DetailChip
               key={opt}
               label={opt}
-              active={parseFaiths(faith).includes(opt)}
+              active={selectedFaiths.includes(opt)}
               onPress={() => onFaith(opt)}
             />
           ))}
         </View>
+        <TouchableOpacity
+          style={detailStyles.showMoreButton}
+          onPress={() => setShowMoreFaiths((current) => !current)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showMoreFaiths }}
+          accessibilityLabel={showMoreFaiths ? "Show fewer religion options" : "Show more religion options"}
+        >
+          <Text style={detailStyles.showMoreText}>
+            {showMoreFaiths
+              ? "Show less"
+              : `Show more${additionalSelected ? ` (${additionalSelected} selected)` : ""}`}
+          </Text>
+          <Feather
+            name={showMoreFaiths ? "chevron-up" : "chevron-down"}
+            size={16}
+            color={activeColors().primary}
+          />
+        </TouchableOpacity>
+        {showMoreFaiths ? (
+          <View style={detailStyles.grid}>
+            {additionalFaiths.map((opt) => (
+              <DetailChip
+                key={opt}
+                label={opt}
+                active={selectedFaiths.includes(opt)}
+                onPress={() => onFaith(opt)}
+              />
+            ))}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -2242,6 +2267,19 @@ function StepDetails({
 
 const detailStyles = themed((c) => StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  showMoreButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 5,
+    marginTop: 10,
+    paddingVertical: 7,
+  },
+  showMoreText: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: c.primary,
+  },
 }));
 
 function StepGoals({ colors, accountType, selected, onToggle }: {

@@ -50,6 +50,7 @@ import {
 import DuoStoryCard from "@/components/DuoStoryCard";
 import MemoryLane, { type MemoryItem } from "@/components/MemoryLane";
 import { fitModeFor } from "@/utils/mediaFit";
+import { ageFromDob } from "@/utils/age";
 
 
 async function openLink(raw?: string) {
@@ -107,7 +108,7 @@ export default function ProfileScreen() {
     memories, addMemory, removeMemory, updateMemoryCaption,
     setStoryCover, clearStoryCover,
     userPosts, addUserPost, removeUserPost, updateUserPostCaption,
-    isPremium, remaining, promptUpgrade,
+    isPremium, isFounder, remaining, promptUpgrade,
     following, followerIds, earnedBadgeIds, earnedBadges, circleRooms,
     bookings, setMatchingInterests, businessPosts, profileViews, profileViewHistoryEnabled,
     deleteServerAccount,
@@ -318,7 +319,7 @@ export default function ProfileScreen() {
     .filter((c): c is (typeof couples)[number] => Boolean(c));
 
   // Badges: highest achievement for the header.
-  const topBadge = highestAchievement(earnedBadgeIds);
+  const topBadge = highestAchievement(earnedBadgeIds.filter((id) => id !== "founding"));
 
   // Business ads the owner chose to feature in their own profile section.
   const profileAds = businessPosts.filter((p) => p.businessId === "me" && p.onProfile);
@@ -461,6 +462,16 @@ export default function ProfileScreen() {
   // Show the couple/owner names beneath the title whenever they differ from it
   // (e.g. a business account whose title is the business name).
   const showMemberNames = !!memberNames && memberNames !== accountTitle;
+  const profileAges = [
+    profile.age1 ?? ageFromDob(profile.dob1),
+    profile.age2 ?? ageFromDob(profile.dob2),
+  ].filter((age) => age > 0);
+  const ageLabel =
+    profileAges.length > 1
+      ? `Ages ${profileAges.join(" & ")}`
+      : profileAges.length === 1
+        ? `Age ${profileAges[0]}`
+        : "Ages not provided";
 
   async function addFromSource(source: "camera" | "library") {
     setMediaLoading(true);
@@ -967,6 +978,15 @@ export default function ProfileScreen() {
         <View style={[s.identityRow, profile.accountType === "business" && s.identityRowCenter]}>
           <View style={profile.accountType === "business" ? s.avatarGroupCenter : undefined}>
           <View style={s.avatarWrap}>
+            {isFounder && (
+              <View
+                style={s.founderAvatarMark}
+                accessible
+                accessibilityLabel="Founding Duo"
+              >
+                <Badge id="founding" size="sm" />
+              </View>
+            )}
             <TouchableOpacity style={s.avatarRing} onPress={handleChangeProfilePhoto} activeOpacity={0.85}>
               <View style={s.avatarInner}>
                 {profile.profilePhoto ? (
@@ -1042,6 +1062,10 @@ export default function ProfileScreen() {
                 {memberNames}
               </Text>
             )}
+            <View style={[s.vibeRow, profile.accountType === "business" && s.rowCenter]}>
+              <Feather name="users" size={12} color="#B3622E" />
+              <Text style={[s.vibeText, !profileAges.length && s.ageMissingText]}>{ageLabel}</Text>
+            </View>
             {profile.vibe ? (
               <View style={[s.vibeRow, profile.accountType === "business" && s.rowCenter]}>
                 <Feather name="star" size={12} color="#4C29B3" />
@@ -2088,6 +2112,16 @@ const s = themed((c) => StyleSheet.create({
   // ── Identity row ──
   identityRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, gap: 14, marginTop: 4 },
   avatarWrap: { position: "relative" },
+  founderAvatarMark: {
+    position: "absolute",
+    top: -13,
+    alignSelf: "center",
+    zIndex: 3,
+    elevation: 3,
+    padding: 2,
+    borderRadius: 13,
+    backgroundColor: c.card,
+  },
   avatarRing: { width: 82, height: 82, borderRadius: 41, padding: 2, backgroundColor: c.card, borderWidth: 2, borderColor: c.border},
   avatarInner: { flex: 1, borderRadius: 42, overflow: "hidden", backgroundColor: c.card },
   avatarPhoto: { width: "100%", height: "100%", resizeMode: "cover" },
@@ -2147,6 +2181,7 @@ const s = themed((c) => StyleSheet.create({
   premiumPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: c.text },
   vibeRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   vibeText: { fontSize: 13, fontFamily: "Inter_500Medium", color: c.text },
+  ageMissingText: { color: c.mutedForeground },
   travelBadge: {
     alignSelf: "flex-start", paddingHorizontal: 11, paddingVertical: 5, borderRadius: 10,
     backgroundColor: c.card, borderWidth: 1, borderColor: c.border,

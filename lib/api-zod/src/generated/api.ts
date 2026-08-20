@@ -52,6 +52,7 @@ export const GetMeResponse = zod.object({
       coverPhoto: zod.string().nullish(),
       gradientColors: zod.array(zod.string()),
       verified: zod.boolean(),
+      foundingMember: zod.boolean(),
       coupleLevel: zod.number(),
       streakDays: zod.number(),
       storyCovers: zod.array(zod.string()).optional(),
@@ -177,6 +178,7 @@ export const PutProfileResponse = zod.object({
   coverPhoto: zod.string().nullish(),
   gradientColors: zod.array(zod.string()),
   verified: zod.boolean(),
+  foundingMember: zod.boolean(),
   coupleLevel: zod.number(),
   streakDays: zod.number(),
   storyCovers: zod.array(zod.string()).optional(),
@@ -244,6 +246,18 @@ export const GetFounderStatusResponse = zod.object({
 });
 
 /**
+ * @summary Record programme terms and an adult date-of-birth attestation
+ */
+export const AttestFounderEligibilityBody = zod.object({
+  termsAccepted: zod.literal(true),
+  dateOfBirth: zod.coerce.date(),
+});
+
+export const AttestFounderEligibilityResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
  * @summary Claim a founder spot (idempotent; fails when the cap is reached)
  */
 export const ClaimFounderResponse = zod.object({
@@ -303,6 +317,7 @@ export const GetFeedResponse = zod.object({
       coverPhoto: zod.string().nullish(),
       gradientColors: zod.array(zod.string()),
       verified: zod.boolean(),
+      foundingMember: zod.boolean(),
       coupleLevel: zod.number(),
       streakDays: zod.number(),
       storyCovers: zod.array(zod.string()).optional(),
@@ -375,6 +390,7 @@ export const GetMatchesResponse = zod.object({
       coverPhoto: zod.string().nullish(),
       gradientColors: zod.array(zod.string()),
       verified: zod.boolean(),
+      foundingMember: zod.boolean(),
       coupleLevel: zod.number(),
       streakDays: zod.number(),
       storyCovers: zod.array(zod.string()).optional(),

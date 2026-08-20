@@ -270,7 +270,7 @@ export function highestAchievement(earnedIds: string[]): string | null {
 }
 
 /** Status badges that are safe to surface on compact cards (Discover, etc). */
-export const CARD_STATUS_BADGES = ["trusted", "business", "founding"];
+export const CARD_STATUS_BADGES = ["trusted", "business"];
 
 /** Pure engine: which badge ids are currently earned for this activity. */
 export function computeEarnedBadges(a: ActivitySnapshot): string[] {

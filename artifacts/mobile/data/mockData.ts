@@ -15,6 +15,8 @@ export interface Couple {
   interests: string[];
   vibe: string;
   verified: boolean;
+  /** Server-authoritative founder claim. Never inferred from client-editable profile fields. */
+  foundingMember?: boolean;
   coupleLevel: number;
   gradientColors: [string, string];
   matchTypes: Array<"social" | "double-date" | "friendship" | "networking">;

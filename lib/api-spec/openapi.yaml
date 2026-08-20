@@ -139,6 +139,39 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /founder/attest:
+    post:
+      operationId: attestFounderEligibility
+      tags: [founder]
+      summary: Record programme terms and an adult date-of-birth attestation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FounderEligibilityAttestationInput"
+      responses:
+        "200":
+          description: Attestation recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResult"
+        "400":
+          description: Invalid attestation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: The attested date of birth is under 18
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /founder/claim:
     post:
       operationId: claimFounder
@@ -151,6 +184,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FounderStatus"
+        "403":
+          description: Account is not eligible for the Founder Programme
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -1031,6 +1070,19 @@ components:
         - closed
         - claimed
 
+    FounderEligibilityAttestationInput:
+      type: object
+      properties:
+        termsAccepted:
+          type: boolean
+          enum: [true]
+        dateOfBirth:
+          type: string
+          format: date
+      required:
+        - termsAccepted
+        - dateOfBirth
+
     UploadUrlRequest:
       type: object
       properties:
@@ -1241,6 +1293,8 @@ components:
             type: string
         verified:
           type: boolean
+        foundingMember:
+          type: boolean
         coupleLevel:
           type: integer
         streakDays:
@@ -1308,6 +1362,7 @@ components:
         - distance
         - gradientColors
         - verified
+        - foundingMember
         - coupleLevel
         - streakDays
 

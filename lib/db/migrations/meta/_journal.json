@@ -43,6 +43,13 @@
       "when": 1787179507428,
       "tag": "0005_whole_warlock",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1787263939498,
+      "tag": "0006_common_the_renegades",
+      "breakpoints": true
     }
   ]
 }

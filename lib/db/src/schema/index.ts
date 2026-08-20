@@ -25,6 +25,10 @@ export const accounts = pgTable("accounts", {
   id: id(),
   clerkUserId: text("clerk_user_id").unique(),
   email: text("email"),
+  founderTermsAcceptedAt: timestamp("founder_terms_accepted_at", {
+    withTimezone: true,
+  }),
+  adultAttestedAt: timestamp("adult_attested_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

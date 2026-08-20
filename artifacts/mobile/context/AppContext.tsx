@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import {
+  attestFounderEligibility,
   checkUniqueness,
   claimFounder,
   createBlock,
@@ -52,6 +53,7 @@ import {
 import type { FeedPost } from "@/data/feedData";
 import { isLocalUri, uploadMediaToServer } from "@/utils/serverMedia";
 import { shouldRestoreMatchingForFreeAccount } from "@/utils/matchingAccess";
+import { ageFromDob, dobToIsoDate } from "@/utils/age";
 import {
   INITIAL_CONVERSATIONS,
   INITIAL_MATCHES,
@@ -590,12 +592,9 @@ const STORAGE_KEYS = {
 /**
  * Founder Badge Programme — the first {@link FOUNDER_CAP} verified accounts earn
  * the permanent "Founding Duo" badge plus a complimentary Premium window.
- *
- * This is a FRONTEND-ONLY simulation (no backend). {@link FOUNDER_SEED} pretends
- * a realistic number of members have already claimed, so the counter feels alive.
+ * Under real authentication, the API's founder-claims table is authoritative.
  */
 const FOUNDER_CAP = 500;
-const FOUNDER_SEED = 247;
 
 /** AsyncStorage key recording which signed-in user owns this device's local data. */
 const OWNER_KEY = "@duodate:owner";
@@ -711,6 +710,9 @@ export interface MyProfile {
   email2?: string;
   dob1?: string;
   dob2?: string;
+  /** Server-safe ages used on profiles when private DOBs are unavailable. */
+  age1?: number;
+  age2?: number;
   accountName?: string;
   groupMembers?: string[];
   /** Emails of group members 3–5, reserved server-side with the profile. */
@@ -1335,6 +1337,7 @@ function apiToCouple(p: ApiProfile): Couple {
     interests: p.interests ?? [],
     vibe: p.vibe ?? "",
     verified: p.verified,
+    foundingMember: p.foundingMember,
     coupleLevel: p.coupleLevel,
     gradientColors: [p.gradientColors[0] ?? "#4C29B3", p.gradientColors[1] ?? "#34659E"],
     matchTypes: (p.matchTypes ?? []) as Couple["matchTypes"],
@@ -1427,6 +1430,8 @@ function apiToMyProfile(p: ApiProfile): MyProfile {
   return {
     name1: p.names[0] ?? "",
     name2: p.names[1] ?? "",
+    age1: p.ages[0] ?? undefined,
+    age2: p.ages[1] ?? undefined,
     accountName: p.accountName ?? undefined,
     groupMembers: p.groupMembers ?? [],
     about: p.about ?? undefined,
@@ -1472,6 +1477,8 @@ function myProfileToInput(data: Omit<MyProfile, "coupleLevel"> | MyProfile): Pro
     accountType: data.accountType,
     name1: data.name1,
     name2: data.name2 || undefined,
+    age1: data.age1 ?? (ageFromDob(data.dob1) || undefined),
+    age2: data.age2 ?? (ageFromDob(data.dob2) || undefined),
     accountName: data.accountName,
     groupMembers: data.groupMembers,
     about: data.about,
@@ -1855,7 +1862,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [serverPremium, setServerPremium] = useState<boolean | null>(null);
 
   // Founder Badge Programme state.
-  const [founderCount, setFounderCount] = useState(FOUNDER_SEED);
+  const [founderCount, setFounderCount] = useState(0);
   const [isFounder, setIsFounder] = useState(false);
   const [founderQualifiedAt, setFounderQualifiedAt] = useState<string | null>(null);
   const [pendingFounder, setPendingFounder] = useState(false);
@@ -2456,7 +2463,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             if (storedOwner && storedOwner !== currentOwner) {
               await AsyncStorage.clear();
               setCalendarEvents([]);
-              setFounderCount(FOUNDER_SEED);
+              setFounderCount(0);
               setIsFounder(false);
               setFounderQualifiedAt(null);
               setPremiumUntil(null);
@@ -5665,7 +5672,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [activity, isLoading]);
 
-  // Founder Badge Programme qualification (frontend-only simulation).
+  // Founder Badge Programme qualification. Under real authentication, the
+  // server atomically allocates one of the 500 claim positions.
   // The first FOUNDER_CAP accounts that (1) finish onboarding, (2) pass identity
   // verification where required, and (3) accept the Terms are auto-enrolled:
   // the global counter ticks up, the account is stamped as a founder, and a
@@ -5790,7 +5798,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (serverAuth) {
       // Real accounts claim through the server so the global counter is
       // authoritative and each account claims at most once (idempotent).
-      claimFounder()
+      const dateOfBirth = dobToIsoDate(profile.dob1);
+      if (!dateOfBirth) return;
+      attestFounderEligibility({ termsAccepted: true, dateOfBirth })
+        .then(() => claimFounder())
         .then((status) => {
           if (status.claimed) finalize(status.count);
           else setFounderCount(status.count); // cap reached server-side

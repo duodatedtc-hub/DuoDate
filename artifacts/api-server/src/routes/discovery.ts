@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, eq, inArray, ne, notInArray, or } from "drizzle-orm";
-import { db, profiles, likes, passes, matches, follows } from "@workspace/db";
+import { db, profiles, likes, passes, matches, follows, founderClaims } from "@workspace/db";
 import { CreateLikeBody, CreatePassBody, CreateFollowBody } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
 import { toApiProfile } from "../lib/profile";
@@ -26,6 +26,15 @@ async function matchedAccountIds(accountId: string): Promise<string[]> {
   return rows.map((r) => (r.accountAId === accountId ? r.accountBId : r.accountAId));
 }
 
+async function foundingAccountIds(accountIds: string[]): Promise<Set<string>> {
+  if (accountIds.length === 0) return new Set();
+  const rows = await db
+    .select({ accountId: founderClaims.accountId })
+    .from(founderClaims)
+    .where(inArray(founderClaims.accountId, accountIds));
+  return new Set(rows.map((row) => row.accountId));
+}
+
 // Discovery directory — every other account that has a profile.
 router.get("/feed", requireAuth, async (req, res) => {
   const accountId = req.accountId!;
@@ -39,7 +48,12 @@ router.get("/feed", requireAuth, async (req, res) => {
     conds.push(notInArray(profiles.accountId, [...restrictedOwners]));
   }
   const rows = await db.select().from(profiles).where(and(...conds));
-  res.json({ couples: rows.map((r) => toApiProfile(r)) });
+  const founderIds = await foundingAccountIds(rows.map((row) => row.accountId));
+  res.json({
+    couples: rows.map((row) =>
+      toApiProfile(row, false, founderIds.has(row.accountId)),
+    ),
+  });
 });
 
 router.get("/interactions", requireAuth, async (req, res) => {
@@ -81,7 +95,12 @@ router.get("/matches", requireAuth, async (req, res) => {
     return;
   }
   const rows = await db.select().from(profiles).where(inArray(profiles.accountId, ids));
-  res.json({ couples: rows.map((r) => toApiProfile(r)) });
+  const founderIds = await foundingAccountIds(rows.map((row) => row.accountId));
+  res.json({
+    couples: rows.map((row) =>
+      toApiProfile(row, false, founderIds.has(row.accountId)),
+    ),
+  });
 });
 
 router.post("/likes", requireAuth, async (req, res) => {

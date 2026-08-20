@@ -29,6 +29,7 @@
 - [Account/house chat](account-house-chat.md) — frontend-only AsyncStorage private chat for shared-account holders; "speaking as" member selector; reset in setupProfile
 - [Credential uniqueness](credential-uniqueness.md) — emails+passwords reserved across all accounts via accumulated CREDENTIALS + salt-free PASSWORD_FPS; reuse→suggest variations; saveCredentials must accumulate not overwrite
 - [Duo detail fields](duo-detail-fields.md) — relationship/together(YYYY-MM)/kids/faith for couple+friends only, PUBLIC; optional pickers need explicit Clear for every account type, not just gated ones
+- [DOB and profile ages](dob-profile-ages.md) — DOBs are entered as DD/MM/YYYY; use strict component parsing, persist numeric ages, and never rely on JavaScript string-date parsing
 - [Chat collab vs product gating](chat-collab-product-gating.md) — collab requests are business→business only; product share is business→all users; gate chip AND handler
 - [Our Story Q&A](our-story-qa.md) — fixed 5-Q duoAnswers[] below About; duo→group word-swap; enforce 50-char in spec+client; reminder effect must dep on hydrated profile + ref-guard
 - [Duo Connect reveal gating](duo-connect-reveal-gating.md) — private Q&A reveals only after canonical responder set answers; sent-question gating MUST go through sentQuestionResponders() or screens drift
@@ -37,7 +38,7 @@
 - [Onboarding is minimal](onboarding-minimal.md) — onboarding = essentials only; enrichment (vibe/matchTypes/careers/availability/details) deferred to edit-profile; don't re-add without ask
 - [KeyboardAvoidingView under new arch](keyboard-avoiding-newarch.md) — newArchEnabled→edge-to-edge disables Android adjustResize; chat input screens need behavior="padding" on BOTH platforms, not undefined
 - [Account deletion & auth model](account-deletion-auth-model.md) — delete = AsyncStorage.clear()+signOut() then LET the guard route to sign-in (don't manually push onboarding); reset keeps session; wrap in try/finally
-- [Founder Badge Programme](founder-programme.md) — frontend-only sim: qualify gate (verified proxy + terms + name only, cap 500/seed 247; no spots-left counter on the welcome gate), celebration must persist `celebrated` flag exactly-once, 12mo premium render-derived
+- [Founder Badge Programme](founder-programme.md) — first 500 slots are real server claims; public founder identity is server-derived, while celebration acknowledgement stays durable locally
 - [WhatsApp-style messages](whatsapp-messages-style.md) — Messages list + chat intentionally mimic WhatsApp (beige wallpaper, green/white tail bubbles, inline time+ticks, full-width rows, green unread); EXCEPTION to global deep/black-border theme, don't re-flatten
 
 - [Hashtag encouragement](hashtag-encouragement.md) — nudge #hashtags in all upload/create composer placeholders; index.tsx also hints + highlights @mentions and #hashtags (skip chat/comment/search inputs)
