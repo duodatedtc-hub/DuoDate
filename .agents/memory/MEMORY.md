@@ -66,7 +66,7 @@
 - [Profile section tabs](profile-section-tabs.md) — own profile: fixed header thru who-viewed row, then swipeable Profile|Posts tabs (PanResponder, not paged ScrollView)
 - [Hidden accounts](hidden-accounts.md) — per-scope hide (story/post/feed) vs block; enforce filters on every feed/story surface; keep separate from reporting and audience rules
 - [Audience restrictions](audience-restrictions.md) — owner→viewer server rules hide posts, stories, or profile; distinct from inbound hides, reports, and blocks
-- [Shared content in chats & community→feed](shared-content-chats.md) — SharedContentPreview cards + reactions in both chats; feed interleaves community Qs (biz opt-in); PostViewer needs postIndexByKey
+- [Shared content in chats & community→feed](shared-content-chats.md) — SharedContentPreview cards + reactions in duo, Account, and Circle chats; feed interleaves community Qs
 - [Featured Placements](featured-placements.md) — paid promo campaigns: render-derived metrics w/ pause-freeze clock, merge-on-hydrate, sponsored union pages in paged feeds, fallback CTA routes
 - [Copyright & moderation](copyright-moderation.md) — ownership checkbox on EVERY upload composer, keyword scan → strikes; standings & case statuses are render-derived, never stored
 - [Privacy/GDPR/member controls](privacy-gdpr-member.md) — Privacy & Data hub + consent log, profileViewHistoryEnabled gates view-history both ways, per-member privacy = attribution not enforcement, per-member change-password

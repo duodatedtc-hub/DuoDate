@@ -964,6 +964,8 @@ interface AppContextType {
   reactToMessage: (coupleId: string, messageId: string, emoji: string) => void;
   /** Toggle an emoji reaction on an Account Chat message. */
   reactToHouseMessage: (messageId: string, emoji: string) => void;
+  /** Toggle an emoji reaction on a Circle chat message. */
+  reactToCircleMessage: (circleId: string, messageId: string, emoji: string) => void;
   unmatch: (coupleId: string) => void;
   addToCircle: (coupleId: string, category: CircleCategory) => void;
   removeFromCircle: (coupleId: string, category: CircleCategory) => void;
@@ -974,7 +976,14 @@ interface AppContextType {
   removePhoto: (uri: string) => void;
   updatePhotoCaption: (uri: string, caption: string) => void;
   createCircleRoom: (input: { name: string; type: CircleType; visibility: CircleVisibility }) => string;
-  sendCircleMessage: (circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video"; width?: number; height?: number } }) => void;
+  sendCircleMessage: (
+    circleId: string,
+    payload: {
+      text?: string;
+      media?: { uri: string; kind: "image" | "video"; width?: number; height?: number };
+      shared?: SharedContentPreview;
+    },
+  ) => Promise<void>;
   joinCircle: (circleId: string) => void;
   leaveCircle: (circleId: string) => void;
   addUserPost: (post: { caption: string; media: PostMediaItem; mediaItems?: PostMediaItem[]; mentions?: PostMention[]; location?: string }) => void;
@@ -1516,6 +1525,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [memories, setMemories] = useState<MemoryEntry[]>([]);
   const [circleRooms, setCircleRooms] = useState<CircleRoom[]>(INITIAL_CIRCLE_ROOMS);
   const [circleMessages, setCircleMessages] = useState<Record<string, CircleMessage[]>>(INITIAL_CIRCLE_MESSAGES);
+  const circleMessagesRef = useRef(circleMessages);
+  circleMessagesRef.current = circleMessages;
   const [suggestedCircles, setSuggestedCircles] = useState<CircleRoom[]>(SUGGESTED_CIRCLE_ROOMS);
   const [userPosts, setUserPosts] = useState<UserPost[]>([]);
   const [travelPosts, setTravelPosts] = useState<TravelPost[]>([]);
@@ -3630,17 +3641,48 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return id;
   }
 
-  function sendCircleMessage(circleId: string, payload: { text?: string; media?: { uri: string; kind: "image" | "video"; width?: number; height?: number } }) {
+  async function sendCircleMessage(
+    circleId: string,
+    payload: {
+      text?: string;
+      media?: { uri: string; kind: "image" | "video"; width?: number; height?: number };
+      shared?: SharedContentPreview;
+    },
+  ) {
+    const trimmed = payload.text?.trim();
+    if (!trimmed && !payload.media && !payload.shared) return;
     const message: CircleMessage = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
-      text: payload.text,
+      text: trimmed,
       media: payload.media,
+      shared: payload.shared,
       senderId: "me",
       senderName: profile ? `${profile.name1} & ${profile.name2}` : "You",
       timestamp: new Date().toISOString(),
     };
-    const existing = circleMessages[circleId] ?? [];
-    const updated = { ...circleMessages, [circleId]: [...existing, message] };
+    const current = circleMessagesRef.current;
+    const updated = {
+      ...current,
+      [circleId]: [...(current[circleId] ?? []), message],
+    };
+    circleMessagesRef.current = updated;
+    setCircleMessages(updated);
+    await AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_MSGS, JSON.stringify(updated)).catch(() => {});
+  }
+
+  function reactToCircleMessage(circleId: string, messageId: string, emoji: string) {
+    const current = circleMessagesRef.current;
+    const messages = current[circleId];
+    if (!messages) return;
+    const updated = {
+      ...current,
+      [circleId]: messages.map((message) =>
+        message.id === messageId
+          ? { ...message, reactions: toggleEmoji(message.reactions, emoji) }
+          : message,
+      ),
+    };
+    circleMessagesRef.current = updated;
     setCircleMessages(updated);
     AsyncStorage.setItem(STORAGE_KEYS.CIRCLE_MSGS, JSON.stringify(updated));
   }
@@ -5783,6 +5825,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         sendMessage,
         reactToMessage,
         reactToHouseMessage,
+        reactToCircleMessage,
         canPromote,
         campaigns,
         createCampaign,

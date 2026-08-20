@@ -1,3 +1,5 @@
+import type { SharedContentPreview } from "./mockData";
+
 export type CircleType = "social" | "business";
 export type CircleVisibility = "public" | "private";
 
@@ -20,6 +22,8 @@ export interface CircleMessage {
   id: string;
   text?: string;
   media?: { uri: string; kind: "image" | "video"; width?: number; height?: number };
+  shared?: SharedContentPreview;
+  reactions?: string[];
   senderId: string; // "me" for the current user, otherwise a member id
   senderName: string;
   timestamp: string;

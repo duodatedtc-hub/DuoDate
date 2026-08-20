@@ -18,7 +18,7 @@ function NativeTabLayout() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="discover">
         <Icon sf={{ default: "safari", selected: "safari.fill" }} />
-        <Label>Discover</Label>
+        <Label>Duos</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="recommendations">
         <Icon sf={{ default: "sparkles", selected: "sparkles" }} />
@@ -102,7 +102,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="discover"
         options={{
-          title: "Discover",
+          title: "Duos",
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="safari" tintColor={color} size={24} />

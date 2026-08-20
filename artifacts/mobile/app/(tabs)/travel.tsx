@@ -558,7 +558,7 @@ function TravelDetailPage({
         key={current ? `${current.uri}-${idx}` : "empty"}
         item={current}
         active={active && !detailsOpen}
-        controlBottom={insets.bottom + 112}
+        controlBottom={insets.bottom + 154}
       />
       <LinearGradient colors={["rgba(0,0,0,0.56)", "transparent"]} style={s.reelTopScrim} pointerEvents="none" />
       <LinearGradient
@@ -569,7 +569,7 @@ function TravelDetailPage({
       />
 
       {post.media.length > 1 && (
-        <View style={[s.reelTapZones, { top: insets.top + 46, bottom: 118 }]} pointerEvents="box-none">
+        <View style={[s.reelTapZones, { top: insets.top + 46, bottom: 164 }]} pointerEvents="box-none">
           <Pressable style={s.reelTapSide} onPress={() => onMediaIndexChange(Math.max(0, idx - 1))} />
           <View style={s.reelTapMiddle} pointerEvents="none" />
           <Pressable
@@ -596,31 +596,6 @@ function TravelDetailPage({
         accessibilityLabel="Close travel post"
       >
         <Feather name="x" size={19} color="#fff" />
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[
-          s.reelAuthor,
-          s.reelAuthorTop,
-          {
-            top: insets.top + (post.media.length > 1 ? 24 : 12),
-            right: mine ? 108 : 62,
-          },
-        ]}
-        onPress={onProfilePress}
-        activeOpacity={0.82}
-        accessibilityRole="button"
-        accessibilityLabel={`View ${author.name} profile`}
-      >
-        {authorPhoto ? (
-          <Image source={authorPhoto as any} style={s.reelAuthorPhoto} contentFit="cover" />
-        ) : (
-          <LinearGradient colors={["#4C29B3", "#34659E"]} style={s.reelAuthorPhoto}>
-            <Text style={s.reelAuthorInitials}>{authorInitials}</Text>
-          </LinearGradient>
-        )}
-        <Text style={s.reelAuthorName} numberOfLines={1}>{author.name}</Text>
-        <Feather name="chevron-right" size={15} color="rgba(255,255,255,0.82)" />
       </TouchableOpacity>
 
       {mine ? (
@@ -652,6 +627,23 @@ function TravelDetailPage({
           <Text style={s.reelDestination} numberOfLines={1}>{post.destination}</Text>
           <Text style={s.reelDetailsText}>Details</Text>
           <Feather name="chevron-up" size={14} color="rgba(255,255,255,0.9)" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={s.reelAuthor}
+          onPress={onProfilePress}
+          activeOpacity={0.82}
+          accessibilityRole="button"
+          accessibilityLabel={`View ${author.name} profile`}
+        >
+          {authorPhoto ? (
+            <Image source={authorPhoto as any} style={s.reelAuthorPhoto} contentFit="cover" />
+          ) : (
+            <LinearGradient colors={["#4C29B3", "#34659E"]} style={s.reelAuthorPhoto}>
+              <Text style={s.reelAuthorInitials}>{authorInitials}</Text>
+            </LinearGradient>
+          )}
+          <Text style={s.reelAuthorName} numberOfLines={1}>{author.name}</Text>
+          <Feather name="chevron-right" size={15} color="rgba(255,255,255,0.82)" />
         </TouchableOpacity>
         <View style={s.reelSocialRow}>
           <TravelSocialButton
@@ -1327,16 +1319,16 @@ const s = themed((c) =>
       zIndex: 10,
     },
     reelAuthor: {
+      alignSelf: "flex-start",
       flexDirection: "row",
       alignItems: "center",
       gap: 7,
-      paddingRight: 8,
+      maxWidth: "100%",
+      minHeight: 36,
+      paddingHorizontal: 6,
       paddingVertical: 2,
-    },
-    reelAuthorTop: {
-      position: "absolute",
-      left: 16,
-      zIndex: 20,
+      borderRadius: 18,
+      backgroundColor: "rgba(0,0,0,0.24)",
     },
     reelAuthorPhoto: {
       width: 32,

@@ -56,7 +56,7 @@ export default function ShareSheet({
   const router = useRouter();
   const {
     matches, couples, addStorySegment, addStoryCard, sendMessage, sendHouseMessage,
-    recordPostShare, profile,
+    circleRooms, sendCircleMessage, recordPostShare, profile,
   } = useApp();
   const { shareContent } = useShare();
   const coupleById = React.useMemo(() => new Map(couples.map((c) => [c.id, c])), [couples]);
@@ -176,6 +176,22 @@ export default function ShareSheet({
     router.push("/house-chat" as any);
   }
 
+  // Share into one of the Circle chats this account has joined.
+  async function shareToCircle(circleId: string) {
+    const preview = activePreview();
+    if (!preview) return;
+    await sendCircleMessage(circleId, {
+      text: preview.creator ? `Shared from ${preview.creator}` : "Shared content",
+      shared: preview,
+    });
+    if (post) recordPostShare(post.id);
+    else onShared?.();
+    Haptics.selectionAsync();
+    onNavigateAway?.();
+    onClose();
+    setTimeout(() => router.push(`/circle/${circleId}` as any), 0);
+  }
+
   return (
     <Modal
       visible={visible}
@@ -198,8 +214,14 @@ export default function ShareSheet({
             <Text style={styles.shareSub} numberOfLines={1}>{content.title}</Text>
           ) : null}
 
-          {post && (
-            <>
+          <ScrollView
+            style={styles.shareOptions}
+            contentContainerStyle={styles.shareOptionsContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {post && (
+              <>
               <TouchableOpacity
                 style={styles.shareStoryRow}
                 activeOpacity={0.8}
@@ -229,52 +251,82 @@ export default function ShareSheet({
                 </View>
                 <Feather name="chevron-right" size={18} color={activeColors().text} />
               </TouchableOpacity>
-            </>
-          )}
+              </>
+            )}
 
-          {!post && content && onShareExternal && (
+            {!post && content && onShareExternal && (
+              <TouchableOpacity
+                style={styles.shareStoryRow}
+                activeOpacity={0.8}
+                onPress={() => {
+                  onShared?.();
+                  onClose();
+                  onShareExternal();
+                }}
+              >
+                <View style={styles.shareStoryIcon}>
+                  <Feather name="share-2" size={20} color="#4C29B3" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.shareStoryTitle}>Share to other apps</Text>
+                  <Text style={styles.shareStoryDesc}>Instagram, WhatsApp, X … · DuoDate watermark added</Text>
+                </View>
+                <Feather name="chevron-right" size={18} color={activeColors().text} />
+              </TouchableOpacity>
+            )}
+
+            {/* Private chat between the members of this account. */}
             <TouchableOpacity
               style={styles.shareStoryRow}
               activeOpacity={0.8}
-              onPress={() => {
-                  onShared?.();
-                onClose();
-                onShareExternal();
-              }}
+              onPress={shareToAccountChat}
             >
               <View style={styles.shareStoryIcon}>
-                <Feather name="share-2" size={20} color="#4C29B3" />
+                <Feather name="home" size={20} color="#4C29B3" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.shareStoryTitle}>Share to other apps</Text>
-                <Text style={styles.shareStoryDesc}>Instagram, WhatsApp, X … · DuoDate watermark added</Text>
+                <Text style={styles.shareStoryTitle}>Send to Account Chat</Text>
+                <Text style={styles.shareStoryDesc}>Private — only your account members can see it</Text>
               </View>
-              <Feather name="chevron-right" size={18} color={activeColors().text} />
+              <Feather name="send" size={16} color="#4C29B3" />
             </TouchableOpacity>
-          )}
 
-          {/* Private chat between the members of this account. */}
-          <TouchableOpacity
-            style={styles.shareStoryRow}
-            activeOpacity={0.8}
-            onPress={shareToAccountChat}
-          >
-            <View style={styles.shareStoryIcon}>
-              <Feather name="home" size={20} color="#4C29B3" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.shareStoryTitle}>Send to Account Chat</Text>
-              <Text style={styles.shareStoryDesc}>Private — only your account members can see it</Text>
-            </View>
-            <Feather name="send" size={16} color="#4C29B3" />
-          </TouchableOpacity>
+            <Text style={styles.shareSectionLabel}>Send to a Circle chat</Text>
+            {circleRooms.length === 0 ? (
+              <Text style={styles.shareEmpty}>Join or create a Circle to share with the whole chat.</Text>
+            ) : (
+              circleRooms.map((circle) => (
+                <TouchableOpacity
+                  key={circle.id}
+                  style={styles.shareChatRow}
+                  activeOpacity={0.7}
+                  onPress={() => shareToCircle(circle.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Send to ${circle.name} Circle chat`}
+                >
+                  <View style={styles.shareChatAvatarFallback}>
+                    <Feather
+                      name={circle.type === "business" ? "briefcase" : "users"}
+                      size={17}
+                      color="#4C29B3"
+                    />
+                  </View>
+                  <View style={styles.shareChatText}>
+                    <Text style={styles.shareChatName}>{circle.name}</Text>
+                    <Text style={styles.shareChatMeta}>
+                      {circle.memberCount} member{circle.memberCount !== 1 ? "s" : ""}
+                    </Text>
+                  </View>
+                  <Feather name="send" size={16} color="#4C29B3" />
+                </TouchableOpacity>
+              ))
+            )}
 
-          <Text style={styles.shareSectionLabel}>Send to a chat</Text>
-          {matches.length === 0 ? (
-            <Text style={styles.shareEmpty}>No open chats yet. Match with a duo to share directly.</Text>
-          ) : (
-            <ScrollView style={{ maxHeight: 220 }} keyboardShouldPersistTaps="handled">
-              {matches.map((cid) => {
+            <Text style={styles.shareSectionLabel}>Send to a chat</Text>
+            {matches.length === 0 ? (
+              <Text style={styles.shareEmpty}>No open chats yet. Match with a duo to share directly.</Text>
+            ) : (
+              matches.map((cid) => {
                 const c = coupleById.get(cid);
                 const label = c ? `${c.names[0]} & ${c.names[1]}` : cid;
                 const initials = c ? (c.names[0][0] + c.names[1][0]).toUpperCase() : "?";
@@ -296,9 +348,9 @@ export default function ShareSheet({
                     <Feather name="send" size={16} color="#4C29B3" />
                   </TouchableOpacity>
                 );
-              })}
-            </ScrollView>
-          )}
+              })
+            )}
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
@@ -312,6 +364,7 @@ const styles = themed((c) => StyleSheet.create({
     borderTopLeftRadius: 20, borderTopRightRadius: 20,
     borderWidth: 1, borderColor: c.border,
     paddingTop: 10, paddingHorizontal: 20,
+    maxHeight: "94%",
   },
   shareHandle: {
     alignSelf: "center", width: 40, height: 4, borderRadius: 2,
@@ -319,6 +372,8 @@ const styles = themed((c) => StyleSheet.create({
   },
   shareTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: c.text },
   shareSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: c.text, opacity: 0.5, marginTop: 2 },
+  shareOptions: { flexShrink: 1 },
+  shareOptionsContent: { paddingBottom: 4 },
   shareStoryRow: {
     flexDirection: "row", alignItems: "center", gap: 12,
     borderWidth: 1, borderColor: c.border, borderRadius: 14,
@@ -346,4 +401,6 @@ const styles = themed((c) => StyleSheet.create({
   },
   shareChatInitials: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.primary },
   shareChatName: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium", color: c.text },
+  shareChatText: { flex: 1 },
+  shareChatMeta: { marginTop: 2, fontSize: 11.5, fontFamily: "Inter_400Regular", color: c.mutedForeground },
 }));

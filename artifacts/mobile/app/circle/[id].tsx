@@ -19,6 +19,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MediaView from "@/components/MediaView";
+import SharedContentCard from "@/components/SharedContentCard";
 import { useApp } from "@/context/AppContext";
 import type { CircleMessage, CircleType } from "@/data/circleData";
 import { captureMedia, pickMedia } from "@/utils/media";
@@ -39,7 +40,13 @@ export default function CircleRoomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { circleRooms, circleMessages, sendCircleMessage, leaveCircle } = useApp();
+  const {
+    circleRooms,
+    circleMessages,
+    sendCircleMessage,
+    reactToCircleMessage,
+    leaveCircle,
+  } = useApp();
 
   function handleLeave() {
     if (!id) return;
@@ -197,12 +204,34 @@ export default function CircleRoomScreen() {
                     <Text style={s.senderName}>{item.senderName}</Text>
                   </TouchableOpacity>
                 )}
-                <View style={[s.bubble, isMe ? s.bubbleMe : s.bubbleThem, item.media && s.bubbleMedia]}>
+                <View
+                  style={[
+                    s.bubble,
+                    isMe ? s.bubbleMe : s.bubbleThem,
+                    (item.media || item.shared) && s.bubbleMedia,
+                  ]}
+                >
+                  {item.shared && (
+                    <SharedContentCard
+                      shared={item.shared}
+                      reactions={item.reactions}
+                      onToggleReaction={(emoji) => reactToCircleMessage(id ?? "", item.id, emoji)}
+                      onDark={isMe}
+                    />
+                  )}
                   {item.media && (
                     <MediaView uri={item.media.uri} kind={item.media.kind} style={s.media} scale width={item.media.width} height={item.media.height} />
                   )}
                   {!!item.text && (
-                    <Text style={[s.bubbleText, { color: isMe ? "#fff" : "#000000" }, item.media && { marginTop: 8 }]}>{item.text}</Text>
+                    <Text
+                      style={[
+                        s.bubbleText,
+                        { color: isMe ? "#fff" : "#000000" },
+                        (item.media || item.shared) && { marginTop: 8 },
+                      ]}
+                    >
+                      {item.text}
+                    </Text>
                   )}
                 </View>
                 <Text style={s.time}>{formatTime(item.timestamp)}</Text>

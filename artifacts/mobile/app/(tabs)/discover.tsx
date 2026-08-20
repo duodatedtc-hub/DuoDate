@@ -450,7 +450,7 @@ export default function DiscoverScreen() {
 
       {/* ── Floating header ── */}
       <View style={[styles.header, { top: topInset + 4 }]} pointerEvents="box-none">
-        <Text style={styles.title}>Discover</Text>
+        <Text style={styles.title}>Duos</Text>
         <View style={styles.headerRight}>
           {whoLikedYou.length > 0 && (
             <TouchableOpacity
