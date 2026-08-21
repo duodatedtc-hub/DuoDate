@@ -467,11 +467,7 @@ export default function ProfileScreen() {
     profile.age2 ?? ageFromDob(profile.dob2),
   ].filter((age) => age > 0);
   const ageLabel =
-    profileAges.length > 1
-      ? `Ages ${profileAges.join(" & ")}`
-      : profileAges.length === 1
-        ? `Age ${profileAges[0]}`
-        : "Ages not provided";
+    profileAges.length ? profileAges.join(" & ") : "Not provided";
 
   async function addFromSource(source: "camera" | "library") {
     setMediaLoading(true);

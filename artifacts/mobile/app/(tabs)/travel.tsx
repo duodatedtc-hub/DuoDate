@@ -617,18 +617,6 @@ function TravelDetailPage({
 
       <View style={[s.reelInfo, { bottom: insets.bottom + 16 }]} pointerEvents="box-none">
         <TouchableOpacity
-          style={s.reelDestinationButton}
-          onPress={() => setDetailsOpen(true)}
-          activeOpacity={0.82}
-          accessibilityRole="button"
-          accessibilityLabel={`View details for ${post.destination}`}
-        >
-          <Feather name="map-pin" size={15} color="#fff" />
-          <Text style={s.reelDestination} numberOfLines={1}>{post.destination}</Text>
-          <Text style={s.reelDetailsText}>Details</Text>
-          <Feather name="chevron-up" size={14} color="rgba(255,255,255,0.9)" />
-        </TouchableOpacity>
-        <TouchableOpacity
           style={s.reelAuthor}
           onPress={onProfilePress}
           activeOpacity={0.82}
@@ -644,6 +632,18 @@ function TravelDetailPage({
           )}
           <Text style={s.reelAuthorName} numberOfLines={1}>{author.name}</Text>
           <Feather name="chevron-right" size={15} color="rgba(255,255,255,0.82)" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={s.reelDestinationButton}
+          onPress={() => setDetailsOpen(true)}
+          activeOpacity={0.82}
+          accessibilityRole="button"
+          accessibilityLabel={`View details for ${post.destination}`}
+        >
+          <Feather name="map-pin" size={15} color="#fff" />
+          <Text style={s.reelDestination} numberOfLines={1}>{post.destination}</Text>
+          <Text style={s.reelDetailsText}>Details</Text>
+          <Feather name="chevron-up" size={14} color="rgba(255,255,255,0.9)" />
         </TouchableOpacity>
         <View style={s.reelSocialRow}>
           <TravelSocialButton

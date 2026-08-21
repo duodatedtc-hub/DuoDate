@@ -112,6 +112,7 @@ function RootLayoutNav() {
         <Stack.Screen name="settings/upgrade-to-group" options={{ headerShown: false }} />
         <Stack.Screen name="settings/notifications" options={{ headerShown: false }} />
         <Stack.Screen name="settings/theme" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/plans" options={{ headerShown: false }} />
         <Stack.Screen name="settings/badges" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false, presentation: "card" }} />
         <Stack.Screen name="house-chat" options={{ headerShown: false, presentation: "card" }} />

@@ -861,15 +861,15 @@ export default function CoupleDetailScreen() {
                 <Feather name="users" size={12} color="#B3622E" />
                 <Text style={[s.vibeText, { color: activeColors().text }]}>
                   {couple.ages[1] > 0
-                    ? `Ages ${couple.ages[0]} & ${couple.ages[1]}`
-                    : `Age ${couple.ages[0]}`}
+                    ? `${couple.ages[0]} & ${couple.ages[1]}`
+                    : `${couple.ages[0]}`}
                 </Text>
               </View>
             ) : (
               <View style={[s.vibeRow, isBusiness && s.rowCenter]}>
                 <Feather name="users" size={12} color="#B3622E" />
                 <Text style={[s.vibeText, { color: activeColors().mutedForeground }]}>
-                  Ages not provided
+                  Not provided
                 </Text>
               </View>
             )}

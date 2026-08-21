@@ -35,6 +35,7 @@ const SETTINGS_ROWS: SettingRow[] = [
   { icon: "bell", label: "Notifications", sub: "Alerts, reminders & updates", color: "#B3622E", route: "/settings/notifications" },
   { icon: "lock", label: "Change Password", sub: "Update your own login password", color: "#34659E", route: "/settings/change-password" },
   { icon: "moon", label: "Theme", sub: "Light, dark or match your phone", color: "#4C29B3", route: "/settings/theme" },
+  { icon: "credit-card", label: "Plans & Premium", sub: "Compare free and Premium features", color: "#4C29B3", route: "/settings/plans" },
   { icon: "award", label: "Badges", sub: "What each badge means & how to earn it", color: "#B39600", route: "/settings/badges" },
   { icon: "calendar", label: "My Bookings", sub: "View your experience bookings", color: "#34659E", route: "/bookings" },
   { icon: "help-circle", label: "Help & Support", sub: "FAQ, contact us & feedback", color: "#B32922", route: "/help" },

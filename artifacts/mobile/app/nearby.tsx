@@ -494,13 +494,11 @@ export default function NearbyScreen() {
               bottomInset={insets.bottom}
               nearbyVisibility={nearbyVisibility}
               onLike={() => toggleNearbyLike(a.id)}
-              onSave={() => toggleNearbySave(a.id)}
               onComment={() => {
                 setCommentText("");
                 setCommentOn(a);
               }}
               onProfile={() => openProfile(a.actor)}
-              onMenu={() => setActionsOn(a)}
             />
           )}
         />
@@ -710,9 +708,7 @@ function NearbyFeedCard({
   nearbyVisibility,
   onLike,
   onComment,
-  onSave,
   onProfile,
-  onMenu,
 }: {
   a: NearbyActivity;
   height: number;
@@ -722,9 +718,7 @@ function NearbyFeedCard({
   nearbyVisibility: NearbyVisibility;
   onLike: () => void;
   onComment: () => void;
-  onSave: () => void;
   onProfile: () => void;
-  onMenu: () => void;
 }) {
   const meta = nearbyKindMeta(a.kind);
   const media = a.media ?? [];
@@ -781,17 +775,6 @@ function NearbyFeedCard({
         </View>
       )}
 
-      {!isMine && (
-        <TouchableOpacity
-          style={[nf.menuBtn, { top: topInset + (media.length > 1 ? 24 : 14) }]}
-          onPress={onMenu}
-          hitSlop={8}
-          activeOpacity={0.8}
-        >
-          <Feather name="more-horizontal" size={20} color="#fff" />
-        </TouchableOpacity>
-      )}
-
       {(!isMine || hasVideo) && (
         <View style={[nf.rail, { bottom: bottomInset + 150 }]}>
           {!isMine && (
@@ -808,13 +791,6 @@ function NearbyFeedCard({
                 label={`${a.comments.length}`}
                 onPress={onComment}
                 bg="rgba(0,0,0,0.4)"
-                color="#FFFFFF"
-              />
-              <FeedRailButton
-                icon="bookmark"
-                label="Save"
-                onPress={onSave}
-                bg={a.savedByMe ? "rgba(255,211,107,0.9)" : "rgba(0,0,0,0.4)"}
                 color="#FFFFFF"
               />
             </>
@@ -913,19 +889,6 @@ const nf = StyleSheet.create({
   progressRow: { position: "absolute", left: 12, right: 12, flexDirection: "row", gap: 4, zIndex: 12 },
   progressTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.3)", overflow: "hidden" },
   progressFill: { height: 3, borderRadius: 2, backgroundColor: "#fff" },
-  menuBtn: {
-    position: "absolute",
-    right: 14,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.4)",
-    borderWidth: 1,
-    borderColor: BORDER,
-    zIndex: 14,
-  },
   rail: { position: "absolute", right: 12, alignItems: "center", gap: 14, zIndex: 14 },
   railItem: { alignItems: "center", gap: 5 },
   railBtn: {
