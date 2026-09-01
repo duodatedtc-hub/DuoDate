@@ -17,6 +17,8 @@ export type ProfileBusiness = {
   registrationNumber?: string | null;
   email?: string | null;
   phone?: string | null;
+  showEmail: boolean;
+  showPhone: boolean;
   links: BusinessLink[];
   verified: boolean;
 } | null;

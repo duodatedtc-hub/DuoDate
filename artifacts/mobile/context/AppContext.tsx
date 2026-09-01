@@ -642,10 +642,14 @@ export interface BusinessProfile {
   registrationNumber?: string;
   logo?: string;
   verified: boolean;
-  /** Optional public business contact email (separate from login emails). */
+  /** Business contact email (separate from login emails). */
   email?: string;
-  /** Optional public business phone number. */
+  /** Business phone number. */
   phone?: string;
+  /** Whether visitors can see the business email. */
+  showEmail?: boolean;
+  /** Whether visitors can see the business phone. */
+  showPhone?: boolean;
 }
 
 export type CreatorStatus = "none" | "approved";
@@ -941,8 +945,8 @@ interface AppContextType {
   /** Re-check server-verified Premium (call after a RevenueCat purchase). */
   refreshPremiumStatus: () => Promise<boolean>;
   isBusiness: boolean;
-  isVerifiedBusiness: boolean;
-  verifyBusiness: () => void;
+  /** Premium business publishing gate. Identity verification is profile.business.verified. */
+  canPublishBusiness: boolean;
   // ── Featured Placements (paid promotions) ──
   /** Business Badge or approved Creator Badge accounts can run campaigns. */
   canPromote: boolean;
@@ -1353,6 +1357,17 @@ function apiToCouple(p: ApiProfile): Couple {
     kids: p.kids ?? undefined,
     faith: p.faith ?? undefined,
     duoAnswers: p.duoAnswers ?? [],
+    business: p.business
+      ? {
+          name: p.business.name,
+          industry: p.business.industry,
+          description: p.business.description,
+          links: (p.business.links ?? []) as BusinessLink[],
+          logo: p.business.logo ?? undefined,
+          email: p.business.email ?? undefined,
+          phone: p.business.phone ?? undefined,
+        }
+      : undefined,
   };
 }
 
@@ -1462,6 +1477,8 @@ function apiToMyProfile(p: ApiProfile): MyProfile {
           registrationNumber: p.business.registrationNumber ?? undefined,
           email: p.business.email ?? undefined,
           phone: p.business.phone ?? undefined,
+          showEmail: p.business.showEmail ?? false,
+          showPhone: p.business.showPhone ?? false,
           logo: p.business.logo ?? undefined,
           verified: p.business.verified,
         }
@@ -1513,6 +1530,8 @@ function myProfileToInput(data: Omit<MyProfile, "coupleLevel"> | MyProfile): Pro
           registrationNumber: data.business.registrationNumber,
           email: data.business.email,
           phone: data.business.phone,
+          showEmail: data.business.showEmail ?? false,
+          showPhone: data.business.showPhone ?? false,
           logo: data.business.logo,
         }
       : undefined,
@@ -1913,9 +1932,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   //  • CONNECT (connection requests, matching swipes, collab interest)
   //       → any business account (isBusiness)
   //  • POST (feed posts, collab listings, deals) → business account + Premium
-  //       (isVerifiedBusiness)
+  //       (canPublishBusiness)
   const isBusiness = profile?.accountType === "business";
-  const isVerifiedBusiness = isBusiness && isPremium;
+  const canPublishBusiness = isBusiness && isPremium;
 
   async function loadData() {
     try {
@@ -2831,13 +2850,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       celebrated: true,
     };
     AsyncStorage.setItem(STORAGE_KEYS.FOUNDER, JSON.stringify(record));
-  }
-
-  // Mock business verification (the £25 verification fee). Grants the verified
-  // Business Badge required to post, connect, collaborate, match, and run deals.
-  function verifyBusiness() {
-    if (profile?.accountType !== "business" || !profile.business) return;
-    updateProfile({ business: { ...profile.business, verified: true } });
   }
 
   // ── Creator Badge (free, application-based verification) ──
@@ -5000,7 +5012,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     collab?: { lookingFor: string; budget?: string; collabType?: string };
     swap?: { offering: string; seeking: string; terms?: string };
   }) {
-    if (!isVerifiedBusiness) return;
+    if (!canPublishBusiness) return;
     const post: BusinessPost = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       businessId: "me",
@@ -5046,7 +5058,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       swap?: { offering: string; seeking: string; terms?: string };
     },
   ) {
-    if (!isVerifiedBusiness) return;
+    if (!canPublishBusiness) return;
     setBusinessPosts((prev) => {
       const updated = prev.map((p) =>
         p.id === postId && p.businessId === "me"
@@ -5136,7 +5148,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     location: string;
     budget?: string;
   }) {
-    if (!isVerifiedBusiness) return;
+    if (!canPublishBusiness) return;
     const collab: CollabOpportunity = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       businessId: "me",
@@ -5216,7 +5228,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     code?: string;
     durationDays: number;
   }) {
-    if (!isVerifiedBusiness) return;
+    if (!canPublishBusiness) return;
     const now = Date.now();
     const deal: BusinessDeal = {
       id: now.toString() + Math.random().toString(36).substr(2, 5),
@@ -5936,8 +5948,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         upgradeToPremium,
         refreshPremiumStatus,
         isBusiness,
-        isVerifiedBusiness,
-        verifyBusiness,
+        canPublishBusiness,
         applyCreator,
         updateCreatorProfile,
         removeCreator,

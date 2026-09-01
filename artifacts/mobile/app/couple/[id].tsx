@@ -148,8 +148,8 @@ function buildSelfCouple(p: MyProfile): Couple {
           description: p.business.description,
           links: p.business.links,
           logo: p.business.logo,
-          email: p.business.email,
-          phone: p.business.phone,
+          email: p.business.showEmail ? p.business.email : undefined,
+          phone: p.business.showPhone ? p.business.phone : undefined,
         }
       : undefined,
     creator:

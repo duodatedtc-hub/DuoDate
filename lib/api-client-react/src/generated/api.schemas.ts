@@ -68,6 +68,8 @@ export interface BusinessInput {
   registrationNumber?: string;
   email?: string;
   phone?: string;
+  showEmail?: boolean;
+  showPhone?: boolean;
   links?: BusinessLink[];
 }
 
@@ -176,6 +178,8 @@ export type ProfileBusiness = {
   registrationNumber?: string | null;
   email?: string | null;
   phone?: string | null;
+  showEmail: boolean;
+  showPhone: boolean;
   links: BusinessLink[];
   verified: boolean;
 } | null;

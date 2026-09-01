@@ -80,14 +80,14 @@ export default function BusinessFeedScreen() {
     addBusinessComment,
     voteBusinessPoll,
     businessPollVotes,
-    isVerifiedBusiness,
+    canPublishBusiness,
     requestBusinessConnection,
     businessConnections,
     campaigns,
   } = useApp();
 
   const isBusiness = profile?.accountType === "business";
-  const canPost = isVerifiedBusiness;
+  const canPost = canPublishBusiness;
 
   const [composeOpen, setComposeOpen] = useState(false);
   // Business uploads require an ownership/licence confirmation (Content Policy).
@@ -130,11 +130,11 @@ export default function BusinessFeedScreen() {
   const params = useLocalSearchParams<{ compose?: string }>();
   const composeHandled = useRef(false);
   useEffect(() => {
-    if (params.compose === "1" && !composeHandled.current && isVerifiedBusiness) {
+    if (params.compose === "1" && !composeHandled.current && canPublishBusiness) {
       composeHandled.current = true;
       setComposeOpen(true);
     }
-  }, [params.compose, isVerifiedBusiness]);
+  }, [params.compose, canPublishBusiness]);
 
   const sortedPosts = useMemo(
     () => [...businessPosts].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
@@ -193,7 +193,7 @@ export default function BusinessFeedScreen() {
 
   function handleStartPost() {
     Haptics.selectionAsync();
-    if (!isVerifiedBusiness) {
+    if (!canPublishBusiness) {
       Alert.alert(
         "Premium businesses only",
         "Posting on the Business Hub requires a Premium business account. Upgrade to Premium in the Business Hub.",
@@ -796,7 +796,7 @@ export default function BusinessFeedScreen() {
 
       {isBusiness ? (
         <TouchableOpacity style={[bf.fab, { bottom: insets.bottom + 24, backgroundColor: c.primary }]} onPress={handleStartPost} activeOpacity={0.9}>
-          <Feather name={isVerifiedBusiness ? "plus" : "lock"} size={24} color="#fff" />
+          <Feather name={canPublishBusiness ? "plus" : "lock"} size={24} color="#fff" />
         </TouchableOpacity>
       ) : null}
 

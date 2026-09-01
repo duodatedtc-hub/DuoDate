@@ -37,7 +37,7 @@ export default function MarketplaceScreen() {
     collabInterests,
     toggleCollabInterest,
     addCollabOpportunity,
-    isVerifiedBusiness,
+    canPublishBusiness,
     requestBusinessConnection,
     businessConnections,
   } = useApp();
@@ -76,7 +76,7 @@ export default function MarketplaceScreen() {
 
   function handleStartPost() {
     Haptics.selectionAsync();
-    if (!isVerifiedBusiness) {
+    if (!canPublishBusiness) {
       Alert.alert(
         "Premium businesses only",
         "Posting collaboration opportunities requires a Premium business account. Upgrade to Premium in the Business Hub.",
@@ -137,7 +137,7 @@ export default function MarketplaceScreen() {
           <Text style={s.headerSub} numberOfLines={1}>Find partners & projects</Text>
         </View>
         <TouchableOpacity style={[s.newBtn, { backgroundColor: c.primary }]} onPress={handleStartPost} activeOpacity={0.85}>
-          <Feather name={isVerifiedBusiness ? "plus" : "lock"} size={16} color="#fff" />
+          <Feather name={canPublishBusiness ? "plus" : "lock"} size={16} color="#fff" />
         </TouchableOpacity>
       </View>
 

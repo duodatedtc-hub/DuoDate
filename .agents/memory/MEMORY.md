@@ -11,6 +11,7 @@
 - [Free/Premium usage limits](usage-limits.md) — central usage caps in AppContext (usageRef for atomicity); guard at EVERY call site or caps silently bypass; global UpgradePrompt at nav root
 - [Notifications activity screen](notifications-activity-screen.md) — feed bell → /notifications (activity list), distinct from /settings/notifications (prefs); list derived from AppContext + mock incoming likes/vibes
 - [Business hub gating](business-hub-gating.md) — 4 tiers: VIEW+CHAT free for all; CONNECT (request/swipe/interest)+analytics = any business (isBusiness); POST (feed/collab/deal) = business+premium; enforce in UI AND handlers
+- [Business identity verification](business-identity-verification.md) — verification is free and separate from Premium; four identity fields lock after validation; contacts default private
 - [Light-theme overhaul](visual-overhaul-light-theme.md) — app is now WHITE/light (white text only on gradients/photos); all gamification incl. streak removed (data kept); IG profile (Posts/Vibes); local images via require key-map, never {uri}
 - [Business links](business-links.md) — multi optional links (web/IG/LinkedIn/etc) via constants/businessLinks.ts; legacy business.website derived from website link; accents are typed Accent not string
 - [Profile layout order](profile-layout-order.md) — content cards (bodyTop) sit ABOVE Posts grid; the media grid must stay a direct ScrollView child (full-width), never inside a padded body wrapper or tile math breaks

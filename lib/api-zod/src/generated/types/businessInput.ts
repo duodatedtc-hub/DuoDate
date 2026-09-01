@@ -17,5 +17,7 @@ export interface BusinessInput {
   registrationNumber?: string;
   email?: string;
   phone?: string;
+  showEmail?: boolean;
+  showPhone?: boolean;
   links?: BusinessLink[];
 }

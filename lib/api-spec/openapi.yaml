@@ -999,6 +999,10 @@ components:
           type: string
         phone:
           type: string
+        showEmail:
+          type: boolean
+        showPhone:
+          type: boolean
         links:
           type: array
           items:
@@ -1331,6 +1335,10 @@ components:
             phone:
               type: string
               nullable: true
+            showEmail:
+              type: boolean
+            showPhone:
+              type: boolean
             links:
               type: array
               items:
@@ -1341,6 +1349,8 @@ components:
             - name
             - description
             - industry
+            - showEmail
+            - showPhone
             - links
             - verified
       required:

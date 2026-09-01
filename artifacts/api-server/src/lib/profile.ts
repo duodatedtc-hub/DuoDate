@@ -11,6 +11,9 @@ const DEFAULT_GRADIENT = ["#6C3BFF", "#4A90E2"];
  * `/me`), so owner-only fields like a hidden date budget are returned in full.
  * For public surfaces (discovery feed, matches) it stays false and those fields
  * are redacted.
+ *
+ * NOTE: Do not confuse this parameter with array `.map` index — always pass
+ * it explicitly by name at call sites.
  */
 export function toApiProfile(
   p: DbProfile,
@@ -30,13 +33,23 @@ export function toApiProfile(
           website: p.businessWebsite ?? null,
           logo: p.businessLogo ?? null,
           location: p.businessLocation ?? null,
-          // Owner-only: companies-house style registration numbers are
-          // collected at onboarding but never shown publicly.
+          // Registration number is always owner-only; never exposed publicly.
           registrationNumber: includePrivate
             ? (p.businessRegistrationNumber ?? null)
             : null,
-          email: includePrivate ? (p.businessEmail ?? null) : null,
-          phone: p.businessPhone ?? null,
+          // Email: always returned to owner; public only when showBusinessEmail is true.
+          email:
+            includePrivate || p.showBusinessEmail
+              ? (p.businessEmail ?? null)
+              : null,
+          // Phone: always returned to owner; public only when showBusinessPhone is true.
+          phone:
+            includePrivate || p.showBusinessPhone
+              ? (p.businessPhone ?? null)
+              : null,
+          // Visibility flags are always included so UI can represent toggle state.
+          showEmail: p.showBusinessEmail ?? false,
+          showPhone: p.showBusinessPhone ?? false,
           links: (p.businessLinks as { type: string; url: string }[]) ?? [],
           verified: p.verified,
         }

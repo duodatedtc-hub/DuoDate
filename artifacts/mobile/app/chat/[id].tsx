@@ -71,7 +71,7 @@ export default function ChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { conversations, sendMessage, reactToMessage, isVerifiedBusiness, profile, couples, syncPeerMessages, retryMessage, markChatRead, realtimeConnected } = useApp();
+  const { conversations, sendMessage, reactToMessage, isBusiness, profile, couples, syncPeerMessages, retryMessage, markChatRead, realtimeConnected } = useApp();
   const [inputText, setInputText] = useState("");
   const flatListRef = useRef<FlatList>(null);
 
@@ -117,8 +117,8 @@ export default function ChatScreen() {
   // the business's "Share product" action in this conversation.
   const hasProductRequest = messages.some((m) => m.kind === "product-request");
   const isBusinessAccount = profile?.accountType === "business";
-  const showCollab = isVerifiedBusiness && recipientIsBusiness;
-  const showShareProduct = isVerifiedBusiness && (recipientIsBusiness || hasProductRequest);
+  const showCollab = isBusiness && recipientIsBusiness;
+  const showShareProduct = isBusiness && (recipientIsBusiness || hasProductRequest);
   const showRequestProduct = !isBusinessAccount && recipientIsBusiness;
   const showQuickBar = showCollab || showShareProduct || showRequestProduct;
 
@@ -157,7 +157,7 @@ export default function ChatScreen() {
   }
 
   function handleSendCollab() {
-    if (!id || !isVerifiedBusiness || !recipientIsBusiness) return;
+    if (!id || !isBusiness || !recipientIsBusiness) return;
     const note = collabNote.trim();
     const text = note || `I'd love to explore a ${collabType.toLowerCase()} collaboration with you.`;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

@@ -122,6 +122,8 @@ export const profiles = pgTable("profiles", {
   businessRegistrationNumber: text("business_registration_number"),
   businessEmail: text("business_email"),
   businessPhone: text("business_phone"),
+  showBusinessEmail: boolean("show_business_email").notNull().default(false),
+  showBusinessPhone: boolean("show_business_phone").notNull().default(false),
   // Multi-link list for business accounts: [{ type, url }, ...]
   businessLinks: jsonb("business_links").notNull().default([]),
   // Two image URIs picked from the duo's own posts, shown as the story ring.

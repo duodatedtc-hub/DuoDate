@@ -39,7 +39,7 @@ export default function DealsScreen() {
     claimedDeals,
     claimDeal,
     createBusinessDeal,
-    isVerifiedBusiness,
+    canPublishBusiness,
   } = useApp();
 
   const [composeOpen, setComposeOpen] = useState(false);
@@ -50,7 +50,7 @@ export default function DealsScreen() {
 
   function handleStartCreate() {
     Haptics.selectionAsync();
-    if (!isVerifiedBusiness) {
+    if (!canPublishBusiness) {
       Alert.alert(
         "Premium businesses only",
         "Creating DuoDate Deals requires a Premium business account. Upgrade to Premium in the Business Hub.",
@@ -94,7 +94,7 @@ export default function DealsScreen() {
           <Text style={s.headerSub} numberOfLines={1}>Exclusive offers for duos</Text>
         </View>
         <TouchableOpacity style={[s.newBtn, { backgroundColor: c.primary }]} onPress={handleStartCreate} activeOpacity={0.85}>
-          <Feather name={isVerifiedBusiness ? "plus" : "lock"} size={16} color="#fff" />
+          <Feather name={canPublishBusiness ? "plus" : "lock"} size={16} color="#fff" />
         </TouchableOpacity>
       </View>
 

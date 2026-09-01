@@ -67,6 +67,8 @@ export const GetMeResponse = zod.object({
           registrationNumber: zod.string().nullish(),
           email: zod.string().nullish(),
           phone: zod.string().nullish(),
+          showEmail: zod.boolean(),
+          showPhone: zod.boolean(),
           links: zod.array(
             zod.object({
               type: zod.string(),
@@ -136,6 +138,8 @@ export const PutProfileBody = zod.object({
       registrationNumber: zod.string().optional(),
       email: zod.string().optional(),
       phone: zod.string().optional(),
+      showEmail: zod.boolean().optional(),
+      showPhone: zod.boolean().optional(),
       links: zod
         .array(
           zod.object({
@@ -193,6 +197,8 @@ export const PutProfileResponse = zod.object({
       registrationNumber: zod.string().nullish(),
       email: zod.string().nullish(),
       phone: zod.string().nullish(),
+      showEmail: zod.boolean(),
+      showPhone: zod.boolean(),
       links: zod.array(
         zod.object({
           type: zod.string(),
@@ -332,6 +338,8 @@ export const GetFeedResponse = zod.object({
           registrationNumber: zod.string().nullish(),
           email: zod.string().nullish(),
           phone: zod.string().nullish(),
+          showEmail: zod.boolean(),
+          showPhone: zod.boolean(),
           links: zod.array(
             zod.object({
               type: zod.string(),
@@ -405,6 +413,8 @@ export const GetMatchesResponse = zod.object({
           registrationNumber: zod.string().nullish(),
           email: zod.string().nullish(),
           phone: zod.string().nullish(),
+          showEmail: zod.boolean(),
+          showPhone: zod.boolean(),
           links: zod.array(
             zod.object({
               type: zod.string(),

@@ -140,15 +140,17 @@ export default function EditProfileScreen() {
   const [matchTypes, setMatchTypes] = useState<string[]>(profile?.matchTypes ?? []);
   const [availability, setAvailability] = useState<string[]>(profile?.availability ?? []);
   const [location, setLocation] = useState(profile?.location ?? "");
-  const [bizName, setBizName] = useState(profile?.business?.name ?? "");
+  const [bizName] = useState(profile?.business?.name ?? "");
   const [bizIndustry, setBizIndustry] = useState(profile?.business?.industry ?? "");
   const [bizDescription, setBizDescription] = useState(profile?.business?.description ?? "");
   // Registration number is set at sign-up and is read-only here. Keep the value
   // in state so handleSave persists it unchanged; there is intentionally no setter.
   const [bizRegNumber] = useState(profile?.business?.registrationNumber ?? "");
   const [bizLogo, setBizLogo] = useState<string | null>(profile?.business?.logo ?? null);
-  const [bizEmail, setBizEmail] = useState(profile?.business?.email ?? "");
-  const [bizPhone, setBizPhone] = useState(profile?.business?.phone ?? "");
+  const [bizEmail] = useState(profile?.business?.email ?? "");
+  const [bizPhone] = useState(profile?.business?.phone ?? "");
+  const [showBizEmail, setShowBizEmail] = useState(profile?.business?.showEmail ?? false);
+  const [showBizPhone, setShowBizPhone] = useState(profile?.business?.showPhone ?? false);
   const [bizLinks, setBizLinks] = useState<BusinessLink[]>(profile?.business?.links ?? []);
   const [linkType, setLinkType] = useState<BusinessLinkType>("website");
   const [linkUrl, setLinkUrl] = useState("");
@@ -328,6 +330,8 @@ export default function EditProfileScreen() {
               website: bizLinks.find((l) => l.type === "website")?.url || undefined,
               email: bizEmail.trim() || undefined,
               phone: bizPhone.trim() || undefined,
+              showEmail: showBizEmail,
+              showPhone: showBizPhone,
             },
           }
         : {}),
@@ -454,14 +458,12 @@ export default function EditProfileScreen() {
               </View>
 
               <Text style={s.label}>Business name</Text>
-              <TextInput
-                style={s.input}
-                value={bizName}
-                onChangeText={setBizName}
-                placeholder="e.g. The Clapham Grand"
-                placeholderTextColor={activeColors().mutedForeground}
-                autoCapitalize="words"
-              />
+              <View style={s.readonlyField}>
+                <Text style={bizName ? s.readonlyValue : s.readonlyPlaceholder}>
+                  {bizName || "Not provided"}
+                </Text>
+                <Feather name="lock" size={15} color="rgba(0,0,0,0.35)" />
+              </View>
 
               <Text style={s.label}>Industry</Text>
               <TextInput
@@ -486,26 +488,53 @@ export default function EditProfileScreen() {
               />
               <Text style={s.aboutCounter}>{bizDescription.length}/200</Text>
 
-              <Text style={s.label}>Business email <Text style={s.labelCount}>(optional)</Text></Text>
-              <TextInput
-                style={s.input}
-                value={bizEmail}
-                onChangeText={setBizEmail}
-                placeholder="hello@yourbusiness.com"
-                placeholderTextColor={activeColors().mutedForeground}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
+              <Text style={s.label}>Business email</Text>
+              <View style={s.readonlyField}>
+                <Text style={bizEmail ? s.readonlyValue : s.readonlyPlaceholder}>
+                  {bizEmail || "Not provided"}
+                </Text>
+                <Feather name="lock" size={15} color="rgba(0,0,0,0.35)" />
+              </View>
+              <View style={s.contactToggleRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.budgetToggleLabel}>Show email publicly</Text>
+                  <Text style={s.budgetToggleHint}>When off, only account owners can see this email.</Text>
+                </View>
+                <Switch
+                  value={showBizEmail}
+                  onValueChange={(value) => {
+                    Haptics.selectionAsync();
+                    setShowBizEmail(value);
+                  }}
+                  disabled={!bizEmail}
+                  trackColor={{ false: "rgba(0,0,0,0.12)", true: "#4C29B3" }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
 
-              <Text style={s.label}>Business phone number <Text style={s.labelCount}>(optional)</Text></Text>
-              <TextInput
-                style={s.input}
-                value={bizPhone}
-                onChangeText={setBizPhone}
-                placeholder="+44 20 1234 5678"
-                placeholderTextColor={activeColors().mutedForeground}
-                keyboardType="phone-pad"
-              />
+              <Text style={s.label}>Business phone number</Text>
+              <View style={s.readonlyField}>
+                <Text style={bizPhone ? s.readonlyValue : s.readonlyPlaceholder}>
+                  {bizPhone || "Not provided"}
+                </Text>
+                <Feather name="lock" size={15} color="rgba(0,0,0,0.35)" />
+              </View>
+              <View style={s.contactToggleRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.budgetToggleLabel}>Show phone publicly</Text>
+                  <Text style={s.budgetToggleHint}>When off, only account owners can see this number.</Text>
+                </View>
+                <Switch
+                  value={showBizPhone}
+                  onValueChange={(value) => {
+                    Haptics.selectionAsync();
+                    setShowBizPhone(value);
+                  }}
+                  disabled={!bizPhone}
+                  trackColor={{ false: "rgba(0,0,0,0.12)", true: "#4C29B3" }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
 
               <Text style={s.label}>Registration number</Text>
               <View style={s.readonlyField}>
@@ -514,7 +543,7 @@ export default function EditProfileScreen() {
                 </Text>
                 <Feather name="lock" size={15} color="rgba(0,0,0,0.35)" />
               </View>
-              <Text style={s.linksHint}>Set when your account was created and can't be changed here.</Text>
+              <Text style={s.linksHint}>Verified identity details are locked. Contact support if your legal business details change.</Text>
 
               <Text style={s.label}>Business links</Text>
               <Text style={s.linksHint}>Add your website, Instagram, LinkedIn, Amazon, Etsy and more so couples can find you.</Text>
@@ -1016,6 +1045,14 @@ const s = themed((c) => StyleSheet.create({
   },
   readonlyValue: { flex: 1, fontSize: 15, fontFamily: "Inter_500Medium", color: c.mutedForeground },
   readonlyPlaceholder: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular", color: c.mutedForeground },
+  contactToggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 8,
+    marginBottom: 4,
+    paddingHorizontal: 2,
+  },
   linkRemoveBtn: {
     flexDirection: "row",
     alignItems: "center",

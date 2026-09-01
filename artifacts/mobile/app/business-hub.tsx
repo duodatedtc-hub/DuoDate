@@ -45,12 +45,12 @@ export default function BusinessHubScreen() {
     businessMatches,
     businessPosts,
     businessCommunityQuestions,
-    isVerifiedBusiness,
+    canPublishBusiness,
   } = useApp();
 
   const isBusiness = profile?.accountType === "business";
   const businessName = profile?.business?.name || profile?.accountName || "";
-  const showVerifyCta = isBusiness && !isVerifiedBusiness;
+  const showUpgradeCta = isBusiness && !canPublishBusiness;
 
   function handleUpgrade() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -166,7 +166,7 @@ export default function BusinessHubScreen() {
 
   function handleCreatePost() {
     Haptics.selectionAsync();
-    if (!isVerifiedBusiness) {
+    if (!canPublishBusiness) {
       Alert.alert(
         "Premium businesses only",
         isBusiness
@@ -267,7 +267,7 @@ export default function BusinessHubScreen() {
             onPress={handleCreatePost}
           >
             <View style={[s.createIcon, { backgroundColor: c.primary }]}>
-              <Feather name={isVerifiedBusiness ? "edit-3" : "lock"} size={18} color="#fff" />
+              <Feather name={canPublishBusiness ? "edit-3" : "lock"} size={18} color="#fff" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[s.createTitle, { color: c.foreground }]}>Create a post</Text>
@@ -275,7 +275,7 @@ export default function BusinessHubScreen() {
                 Share an update, product, offer or collab
               </Text>
             </View>
-            {isVerifiedBusiness ? (
+            {canPublishBusiness ? (
               <Feather name="chevron-right" size={20} color={c.mutedForeground} />
             ) : (
               <View style={[s.premiumPill, { backgroundColor: c.primary + "15", borderColor: activeColors().border }]}>
@@ -363,7 +363,7 @@ export default function BusinessHubScreen() {
           </View>
         ) : null}
 
-        {showVerifyCta ? (
+        {showUpgradeCta ? (
           <View style={s.section}>
             <View style={[s.verifyCard, { backgroundColor: c.card, borderColor: "rgba(0,0,0,0.08)"}]}>
               <View style={[s.verifyIcon, { backgroundColor: c.primary + "14" }]}>

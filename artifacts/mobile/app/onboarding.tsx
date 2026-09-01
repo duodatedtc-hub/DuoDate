@@ -18,6 +18,12 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  isValidBusinessEmail,
+  isValidBusinessPhone,
+  isValidBusinessRegistration,
+  normalizeBusinessRegistration,
+} from "@/utils/businessVerification";
 import { useApp } from "@/context/AppContext";
 import type { AccountType } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
@@ -119,6 +125,8 @@ export default function OnboardingScreen() {
   const [bizIndustry, setBizIndustry] = useState("");
   const [bizDescription, setBizDescription] = useState("");
   const [bizRegNumber, setBizRegNumber] = useState("");
+  const [bizEmail, setBizEmail] = useState("");
+  const [bizPhone, setBizPhone] = useState("");
   const [bizLinks, setBizLinks] = useState<BusinessLink[]>([]);
   const [bizLogo, setBizLogo] = useState<string | null>(null);
   const [accountType, setAccountType] = useState<AccountType>("couple");
@@ -531,8 +539,12 @@ export default function OnboardingScreen() {
         website: bizLinks.find((l) => l.type === "website")?.url || undefined,
         links: bizLinks.length ? bizLinks : undefined,
         registrationNumber: bizRegNumber.trim() || undefined,
+        email: bizEmail.trim() || undefined,
+        phone: bizPhone.trim() || undefined,
+        showEmail: false,
+        showPhone: false,
         logo: bizLogo ?? undefined,
-        verified: false,
+        verified: true,
       } : undefined,
     });
     await saveCredentials(
@@ -613,6 +625,8 @@ export default function OnboardingScreen() {
         industry={bizIndustry} setIndustry={setBizIndustry}
         description={bizDescription} setDescription={setBizDescription}
         regNumber={bizRegNumber} setRegNumber={setBizRegNumber}
+        email={bizEmail} setEmail={setBizEmail}
+        phone={bizPhone} setPhone={setBizPhone}
         links={bizLinks} setLinks={setBizLinks}
         logo={bizLogo} setLogo={setBizLogo}
         onVerified={() => {
@@ -963,7 +977,8 @@ function CategoryGate({ topPad, bottomPad, onSelect }: {
 function BusinessVerification({
   topPad, onBack, onVerified,
   name, setName, industry, setIndustry, description, setDescription,
-  regNumber, setRegNumber, links, setLinks, logo, setLogo,
+  regNumber, setRegNumber, email, setEmail, phone, setPhone,
+  links, setLinks, logo, setLogo,
 }: {
   topPad: number;
   onBack: () => void;
@@ -972,6 +987,8 @@ function BusinessVerification({
   industry: string; setIndustry: (v: string) => void;
   description: string; setDescription: (v: string) => void;
   regNumber: string; setRegNumber: (v: string) => void;
+  email: string; setEmail: (v: string) => void;
+  phone: string; setPhone: (v: string) => void;
   links: BusinessLink[]; setLinks: (v: BusinessLink[]) => void;
   logo: string | null; setLogo: (v: string | null) => void;
 }) {
@@ -1024,7 +1041,18 @@ function BusinessVerification({
       if (description.trim().length < 10) { Alert.alert("Add a Description", "Please add a short description (at least 10 characters)."); return; }
     }
     if (bizStep === 2) {
-      if (!/^\d{8}$/.test(regNumber.trim())) { Alert.alert("Verification Required", "Please enter your 8-digit company registration number so we can verify your business."); return; }
+      if (!isValidBusinessRegistration(regNumber)) {
+        Alert.alert("Registration number required", "Enter the 8-character company registration number for your business.");
+        return;
+      }
+      if (!isValidBusinessEmail(email)) {
+        Alert.alert("Business email required", "Enter a valid email address for your business.");
+        return;
+      }
+      if (!isValidBusinessPhone(phone)) {
+        Alert.alert("Business phone required", "Enter a valid business phone number.");
+        return;
+      }
     }
     if (bizStep < BIZ_TOTAL) setBizStep((s) => s + 1);
     else onVerified();
@@ -1106,10 +1134,41 @@ function BusinessVerification({
           {bizStep === 2 && (
             <View style={step.container}>
               <Text style={step.title}>Verification</Text>
-              <Text style={step.subtitle}>We verify every business to keep DuoDate safe and premium. Your details stay private.</Text>
+              <Text style={step.subtitle}>Add the identity and contact details that verify your business. These details are locked after verification.</Text>
               <View style={step.inputGroup}>
                 <Text style={step.inputLabel}>Company / Registration Number</Text>
-                <TextInput style={step.input} placeholder="e.g. 12345678" placeholderTextColor={activeColors().mutedForeground} value={regNumber} onChangeText={(t) => setRegNumber(t.replace(/[^0-9]/g, "").slice(0, 8))} keyboardType="number-pad" maxLength={8} />
+                <TextInput
+                  style={step.input}
+                  placeholder="e.g. 12345678 or SC123456"
+                  placeholderTextColor={activeColors().mutedForeground}
+                  value={regNumber}
+                  onChangeText={(t) => setRegNumber(normalizeBusinessRegistration(t))}
+                  autoCapitalize="characters"
+                  maxLength={8}
+                />
+              </View>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Business Email</Text>
+                <TextInput
+                  style={step.input}
+                  placeholder="hello@yourbusiness.com"
+                  placeholderTextColor={activeColors().mutedForeground}
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                />
+              </View>
+              <View style={step.inputGroup}>
+                <Text style={step.inputLabel}>Business Phone</Text>
+                <TextInput
+                  style={step.input}
+                  placeholder="+44 20 1234 5678"
+                  placeholderTextColor={activeColors().mutedForeground}
+                  value={phone}
+                  onChangeText={setPhone}
+                  keyboardType="phone-pad"
+                />
               </View>
               <View style={step.inputGroup}>
                 <Text style={step.inputLabel}>Website / business links (optional)</Text>
@@ -1173,7 +1232,7 @@ function BusinessVerification({
               </View>
               <View style={styles.bizVerifyNote}>
                 <Feather name="shield" size={14} color="#B3622E" />
-                <Text style={styles.bizVerifyNoteText}>Our team reviews verification within 1–2 business days. Next, set up your profile like any other DuoDate account.</Text>
+                <Text style={styles.bizVerifyNoteText}>Your registration number always stays private. Business email and phone start hidden; you can choose to show either one in Edit Profile.</Text>
               </View>
             </View>
           )}

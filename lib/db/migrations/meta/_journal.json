@@ -50,6 +50,13 @@
       "when": 1787263939498,
       "tag": "0006_common_the_renegades",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1787308249475,
+      "tag": "0007_new_viper",
+      "breakpoints": true
     }
   ]
 }

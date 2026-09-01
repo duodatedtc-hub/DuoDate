@@ -18,6 +18,12 @@ import {
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
+import {
+  isValidBusinessEmail,
+  isValidBusinessPhone,
+  isValidBusinessRegistration,
+  normalizeBusinessRegistration,
+} from "@/utils/businessVerification";
 
 
 interface SettingRow {
@@ -51,10 +57,21 @@ export default function SettingsScreen() {
 
   const founderPremiumActive =
     !previewPremium && !!premiumUntil && Date.now() < new Date(premiumUntil).getTime();
+  const hasCompleteBusinessIdentity =
+    !!profile?.business?.name.trim() &&
+    isValidBusinessRegistration(profile.business.registrationNumber ?? "") &&
+    isValidBusinessEmail(profile.business.email ?? "") &&
+    isValidBusinessPhone(profile.business.phone ?? "");
+  const needsBusinessVerification =
+    profile?.accountType !== "business" ||
+    !profile.business?.verified ||
+    !hasCompleteBusinessIdentity;
 
   const [bizVerifyVisible, setBizVerifyVisible] = useState(false);
   const [bizRegInput, setBizRegInput] = useState("");
   const [bizNameInput, setBizNameInput] = useState("");
+  const [bizEmailInput, setBizEmailInput] = useState("");
+  const [bizPhoneInput, setBizPhoneInput] = useState("");
 
   function go(route: string) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -65,6 +82,8 @@ export default function SettingsScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setBizRegInput(profile?.business?.registrationNumber ?? "");
     setBizNameInput(profile?.business?.name ?? "");
+    setBizEmailInput(profile?.business?.email ?? "");
+    setBizPhoneInput(profile?.business?.phone ?? "");
     setBizVerifyVisible(true);
   }
 
@@ -76,23 +95,36 @@ export default function SettingsScreen() {
       );
       return;
     }
-    if (!/^\d{8}$/.test(bizRegInput.trim())) {
+    if (!isValidBusinessRegistration(bizRegInput)) {
       Alert.alert(
         "Registration number required",
-        "Please enter your 8-digit company registration number so we can verify your business.",
+        "Please enter your 8-character company registration number so we can verify your business.",
       );
+      return;
+    }
+    if (!isValidBusinessEmail(bizEmailInput)) {
+      Alert.alert("Business email required", "Please enter a valid email address for your business.");
+      return;
+    }
+    if (!isValidBusinessPhone(bizPhoneInput)) {
+      Alert.alert("Business phone required", "Please enter a valid phone number for your business.");
       return;
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     updateProfile({
       accountType: "business",
       business: {
+        ...profile?.business,
         name: bizNameInput.trim(),
         description: profile?.business?.description ?? "",
         industry: profile?.business?.industry ?? "",
         links: profile?.business?.links,
         logo: profile?.business?.logo,
-        registrationNumber: bizRegInput.trim(),
+        registrationNumber: bizRegInput.trim().toUpperCase(),
+        email: bizEmailInput.trim(),
+        phone: bizPhoneInput.trim(),
+        showEmail: profile?.business?.showEmail ?? false,
+        showPhone: profile?.business?.showPhone ?? false,
         verified: true,
       },
     });
@@ -146,8 +178,8 @@ export default function SettingsScreen() {
           <Feather name="chevron-right" size={16} color={activeColors().mutedForeground} />
         </TouchableOpacity>
 
-        {/* ─────────── VERIFY BUSINESS (non-business accounts) ─────────── */}
-        {profile?.accountType !== "business" && (
+        {/* ─────────── VERIFY BUSINESS ─────────── */}
+        {needsBusinessVerification && (
           <TouchableOpacity
             style={s.verifyBizBtn}
             activeOpacity={0.85}
@@ -157,8 +189,14 @@ export default function SettingsScreen() {
               <Feather name="briefcase" size={15} color="#fff" />
             </View>
             <View style={s.verifyBizText}>
-              <Text style={s.verifyBizTitle}>Verify Business</Text>
-              <Text style={s.verifyBizSub}>Turn your profile into a business account</Text>
+              <Text style={s.verifyBizTitle}>
+                {profile?.accountType === "business" ? "Complete Business Verification" : "Verify Business"}
+              </Text>
+              <Text style={s.verifyBizSub}>
+                {profile?.accountType === "business"
+                  ? "Add the required identity and contact details"
+                  : "Turn your profile into a verified business account"}
+              </Text>
             </View>
             <Feather name="chevron-right" size={16} color={activeColors().mutedForeground} />
           </TouchableOpacity>
@@ -213,7 +251,7 @@ export default function SettingsScreen() {
         </>)}
       </ScrollView>
 
-      {/* Business verification — collects the company name & registration number */}
+      {/* Business verification — identity fields are locked after completion. */}
       <Modal
         visible={bizVerifyVisible}
         transparent
@@ -225,7 +263,7 @@ export default function SettingsScreen() {
           <View style={s.vibesSheet}>
             <View style={s.vibesHandle} />
             <Text style={s.vibesTitle}>Verify your business</Text>
-            <Text style={s.vibesSub}>Business accounts unlock the Business Hub, networking, matching and a verified badge. A one-time £25 verification fee applies.</Text>
+            <Text style={s.vibesSub}>Verification is free and confirms the identity details for your business account. These four fields are locked after verification.</Text>
             <Text style={s.inputLabel}>Company name</Text>
             <TextInput
               style={s.input}
@@ -239,15 +277,35 @@ export default function SettingsScreen() {
             <TextInput
               style={s.input}
               value={bizRegInput}
-              onChangeText={(t) => setBizRegInput(t.replace(/[^0-9]/g, "").slice(0, 8))}
-              placeholder="e.g. 12345678"
+              onChangeText={(t) => setBizRegInput(normalizeBusinessRegistration(t))}
+              placeholder="e.g. 12345678 or SC123456"
               placeholderTextColor={activeColors().mutedForeground}
-              keyboardType="number-pad"
+              autoCapitalize="characters"
               maxLength={8}
             />
+            <Text style={s.inputLabel}>Business email</Text>
+            <TextInput
+              style={s.input}
+              value={bizEmailInput}
+              onChangeText={setBizEmailInput}
+              placeholder="hello@yourbusiness.com"
+              placeholderTextColor={activeColors().mutedForeground}
+              autoCapitalize="none"
+              keyboardType="email-address"
+            />
+            <Text style={s.inputLabel}>Business phone</Text>
+            <TextInput
+              style={s.input}
+              value={bizPhoneInput}
+              onChangeText={setBizPhoneInput}
+              placeholder="+44 20 1234 5678"
+              placeholderTextColor={activeColors().mutedForeground}
+              keyboardType="phone-pad"
+            />
+            <Text style={s.privacyNote}>Registration number stays private. Email and phone start hidden; public visibility is controlled separately in Edit Profile.</Text>
             <TouchableOpacity style={s.saveBtn} onPress={submitBusinessVerify} activeOpacity={0.85}>
               <View style={s.saveBtnGrad}>
-                <Text style={s.saveBtnText}>Verify — £25</Text>
+                <Text style={s.saveBtnText}>Verify Business</Text>
               </View>
             </TouchableOpacity>
           </View>
@@ -333,6 +391,7 @@ const s = themed((c) => StyleSheet.create({
     borderWidth: 1, borderColor: c.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14,
     fontSize: 14, fontFamily: "Inter_400Regular", color: c.text, backgroundColor: c.card,
   },
+  privacyNote: { fontSize: 11.5, lineHeight: 16, fontFamily: "Inter_400Regular", color: c.mutedForeground, marginTop: 10 },
   saveBtn: { borderRadius: 14, overflow: "hidden", marginTop: 16, backgroundColor: c.primary },
   saveBtnGrad: { paddingVertical: 14, alignItems: "center", justifyContent: "center" },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#fff" },
