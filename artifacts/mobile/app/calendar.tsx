@@ -371,9 +371,11 @@ export default function CalendarScreen() {
               </View>
 
               <KeyboardAwareScrollViewCompat
+                style={styles.sheetScroll}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.sheetContent}
                 keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="interactive"
               >
                 <Text style={styles.inputLabel}>Title</Text>
                 <TextInput
@@ -388,7 +390,7 @@ export default function CalendarScreen() {
                 />
 
                 <View style={styles.rowInputs}>
-                  <View style={{ flex: 1 }}>
+                  <View>
                     <Text style={styles.inputLabel}>Date</Text>
                     <TextInput
                       style={styles.input}
@@ -401,8 +403,7 @@ export default function CalendarScreen() {
                       accessibilityLabel="Event date in day month year format"
                     />
                   </View>
-                  <View style={{ width: 16 }} />
-                  <View style={{ flex: 1 }}>
+                  <View>
                     <Text style={styles.inputLabel}>Time (optional)</Text>
                     <TextInput
                       style={styles.input}
@@ -748,7 +749,7 @@ const styles = themed((c) => StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 10,
-    maxHeight: "90%",
+    height: "94%",
     borderWidth: 1,
     borderColor: c.border,
   },
@@ -775,7 +776,11 @@ const styles = themed((c) => StyleSheet.create({
     padding: 4,
   },
   sheetContent: {
-    paddingBottom: 40,
+    flexGrow: 1,
+    paddingBottom: 48,
+  },
+  sheetScroll: {
+    flex: 1,
   },
   inputLabel: {
     fontSize: 13,
@@ -800,7 +805,7 @@ const styles = themed((c) => StyleSheet.create({
     marginTop: 0,
   },
   rowInputs: {
-    flexDirection: "row",
+    gap: 2,
   },
   saveBtn: {
     marginTop: 24,

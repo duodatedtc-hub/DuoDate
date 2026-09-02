@@ -33,7 +33,7 @@ import { ALL_INTERESTS, INTERESTS_PREVIEW_COUNT, VIBES } from "@/data/mockData";
 import { useColors } from "@/hooks/useColors";
 import { isValidPassword, passwordIssue, suggestPasswordVariations, PASSWORD_RULE_TEXT } from "@/utils/auth";
 import { persistMedia } from "@/utils/media";
-import { isAdultDob } from "@/utils/age";
+import { ageFromDob, isAdultDob } from "@/utils/age";
 import { isAccountNameTaken, suggestAccountName } from "@/utils/accountNames";
 import MonthYearPicker from "@/components/MonthYearPicker";
 import {
@@ -1722,6 +1722,7 @@ function StepAgeVerification({ accountType, name1, name2, name3, name4, name5, d
   onDob4: (v: string) => void;
   onDob5: (v: string) => void;
 }) {
+  const confirmedOlderDobs = useRef(new Set<string>());
   const isGroup = accountType === "group";
   const members = [
     { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), dob: dob1, onDob: onDob1, show: true },
@@ -1755,6 +1756,33 @@ function StepAgeVerification({ accountType, name1, name2, name3, name4, name5, d
 
       {members.map((m, i) => {
         const adult = m.dob.length >= 8 && isAdultDob(m.dob);
+        const handleDobChange = (input: string) => {
+          const formatted = formatDob(input);
+          m.onDob(formatted);
+          const confirmationKey = `${i}:${formatted}`;
+          if (
+            formatted.length === 10 &&
+            ageFromDob(formatted) > 70 &&
+            !confirmedOlderDobs.current.has(confirmationKey)
+          ) {
+            Alert.alert(
+              "Check date of birth",
+              `${m.name}'s age is over 70. Are you sure the date of birth is correct?`,
+              [
+                {
+                  text: "Edit date",
+                  style: "cancel",
+                  onPress: () => m.onDob(""),
+                },
+                {
+                  text: "Yes, continue",
+                  onPress: () => confirmedOlderDobs.current.add(confirmationKey),
+                },
+              ],
+              { cancelable: false },
+            );
+          }
+        };
         return (
           <View key={i} style={step.inputGroup}>
             <Text style={step.inputLabel}>{m.name}'s Date of Birth</Text>
@@ -1763,7 +1791,7 @@ function StepAgeVerification({ accountType, name1, name2, name3, name4, name5, d
               placeholder="DD/MM/YYYY"
               placeholderTextColor={activeColors().mutedForeground}
               value={m.dob}
-              onChangeText={(t) => m.onDob(formatDob(t))}
+              onChangeText={handleDobChange}
               keyboardType="number-pad"
               returnKeyType={i === members.length - 1 ? "done" : "next"}
               maxLength={10}
