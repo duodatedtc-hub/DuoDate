@@ -2,7 +2,6 @@ import { themed, activeColors } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
 import React, { useMemo, useState } from "react";
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -14,7 +13,16 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PageHeader from "@/components/PageHeader";
+import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { useApp, type CalendarEvent } from "@/context/AppContext";
+import {
+  formatCalendarTimeInput,
+  formatUkDateInput,
+  formatUkLongDate,
+  isValidCalendarTime,
+  isoDateToUk,
+  ukDateToIso,
+} from "@/utils/calendarDateTime";
 import { notify } from "@/utils/dialog";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -28,27 +36,6 @@ function formatDate(d: Date) {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
-}
-
-function formatDisplayDate(dStr: string) {
-  if (!dStr) return "";
-  const parts = dStr.split('-');
-  if (parts.length !== 3) return dStr;
-  const [y, m, d] = parts;
-  const date = new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
-  if (isNaN(date.getTime())) return dStr;
-  return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
-}
-
-function isValidCalendarDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(year, month - 1, day);
-  return (
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
-  );
 }
 
 export default function CalendarScreen() {
@@ -120,7 +107,7 @@ export default function CalendarScreen() {
   function openAdd() {
     setEditingEvent(null);
     setFormTitle("");
-    setFormDate(selectedDate);
+    setFormDate(isoDateToUk(selectedDate));
     setFormTime("");
     setFormLocation("");
     setFormNotes("");
@@ -130,7 +117,7 @@ export default function CalendarScreen() {
   function openEdit(event: CalendarEvent) {
     setEditingEvent(event);
     setFormTitle(event.title);
-    setFormDate(event.date);
+    setFormDate(isoDateToUk(event.date));
     setFormTime(event.time || "");
     setFormLocation(event.location || "");
     setFormNotes(event.notes || "");
@@ -143,35 +130,35 @@ export default function CalendarScreen() {
   }
 
   function saveEvent() {
-    const isValidDate = isValidCalendarDate(formDate);
-    const isValidTime = !formTime || /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(formTime);
+    const canonicalDate = ukDateToIso(formDate);
+    const trimmedTime = formTime.trim();
 
     if (!formTitle.trim()) {
       notify("Invalid input", "Please enter a title.");
       return;
     }
-    if (!isValidDate) {
-      notify("Invalid input", "Please enter a valid date in YYYY-MM-DD format.");
+    if (!canonicalDate) {
+      notify("Check the date", "Enter a real date in DD/MM/YYYY format, for example 31/12/2026.");
       return;
     }
-    if (!isValidTime) {
-      notify("Invalid input", "Please enter a valid time in HH:mm format.");
+    if (trimmedTime && !isValidCalendarTime(trimmedTime)) {
+      notify("Check the time", "Enter a 24-hour time in HH:mm format, from 00:00 to 23:59.");
       return;
     }
 
     if (editingEvent) {
       updateCalendarEvent(editingEvent.id, {
         title: formTitle.trim(),
-        date: formDate,
-        time: formTime.trim() || undefined,
+        date: canonicalDate,
+        time: trimmedTime || undefined,
         location: formLocation.trim() || undefined,
         notes: formNotes.trim() || undefined,
       });
     } else {
       addCalendarEvent({
         title: formTitle.trim(),
-        date: formDate,
-        time: formTime.trim() || undefined,
+        date: canonicalDate,
+        time: trimmedTime || undefined,
         location: formLocation.trim() || undefined,
         notes: formNotes.trim() || undefined,
       });
@@ -196,7 +183,7 @@ export default function CalendarScreen() {
             {showDate ? (
               <View style={styles.eventMetaItem}>
                 <Feather name="calendar" size={12} color={activeColors().mutedForeground} />
-                <Text style={styles.eventMetaText}>{formatDisplayDate(event.date)}</Text>
+                 <Text style={styles.eventMetaText}>{formatUkLongDate(event.date)}</Text>
               </View>
             ) : null}
             {event.time ? (
@@ -288,7 +275,7 @@ export default function CalendarScreen() {
                     setScheduleMode("day");
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`${formatDisplayDate(dStr)}${hasEvents ? ", has activities" : ""}`}
+                  accessibilityLabel={`${formatUkLongDate(dStr)}${hasEvents ? ", has activities" : ""}`}
                 >
                   <View style={[
                     styles.dayCell,
@@ -339,7 +326,7 @@ export default function CalendarScreen() {
 
         <View style={styles.eventsHeader}>
           <Text style={styles.eventsTitle}>
-            {scheduleMode === "day" ? `Schedule for ${formatDisplayDate(selectedDate)}` : "Upcoming activities"}
+             {scheduleMode === "day" ? `Schedule for ${formatUkLongDate(selectedDate)}` : "Upcoming activities"}
           </Text>
           <TouchableOpacity
             style={styles.addBtn}
@@ -373,7 +360,6 @@ export default function CalendarScreen() {
         transparent
         onRequestClose={closeModal}
       >
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <View style={styles.modalBackdrop}>
             <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
               <View style={styles.sheetHandle} />
@@ -384,7 +370,11 @@ export default function CalendarScreen() {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetContent}>
+              <KeyboardAwareScrollViewCompat
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.sheetContent}
+                keyboardShouldPersistTaps="handled"
+              >
                 <Text style={styles.inputLabel}>Title</Text>
                 <TextInput
                   style={styles.input}
@@ -403,11 +393,12 @@ export default function CalendarScreen() {
                     <TextInput
                       style={styles.input}
                       value={formDate}
-                      onChangeText={setFormDate}
-                      placeholder="YYYY-MM-DD"
+                      onChangeText={(value) => setFormDate(formatUkDateInput(value))}
+                      placeholder="DD/MM/YYYY"
                       placeholderTextColor={activeColors().mutedForeground}
                       keyboardType="numeric"
-                      accessibilityLabel="Event date in year month day format"
+                      maxLength={10}
+                      accessibilityLabel="Event date in day month year format"
                     />
                   </View>
                   <View style={{ width: 16 }} />
@@ -416,10 +407,11 @@ export default function CalendarScreen() {
                     <TextInput
                       style={styles.input}
                       value={formTime}
-                      onChangeText={setFormTime}
+                      onChangeText={(value) => setFormTime(formatCalendarTimeInput(value))}
                       placeholder="HH:mm"
                       placeholderTextColor={activeColors().mutedForeground}
                       keyboardType="numeric"
+                      maxLength={5}
                       accessibilityLabel="Event time in 24 hour format"
                     />
                   </View>
@@ -457,10 +449,9 @@ export default function CalendarScreen() {
                 >
                   <Text style={styles.saveBtnText}>Save Event</Text>
                 </TouchableOpacity>
-              </ScrollView>
+              </KeyboardAwareScrollViewCompat>
             </View>
           </View>
-        </KeyboardAvoidingView>
       </Modal>
 
       <Modal

@@ -55,6 +55,10 @@ import { isLocalUri, uploadMediaToServer } from "@/utils/serverMedia";
 import { shouldRestoreMatchingForFreeAccount } from "@/utils/matchingAccess";
 import { ageFromDob, dobToIsoDate } from "@/utils/age";
 import {
+  isValidCalendarTime,
+  isValidIsoCalendarDate,
+} from "@/utils/calendarDateTime";
+import {
   INITIAL_CONVERSATIONS,
   INITIAL_MATCHES,
   MOCK_COUPLES,
@@ -4551,21 +4555,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function normalizeCalendarEventInput(input: CalendarEventInput): CalendarEventInput | null {
     const title = input.title.trim();
     const date = input.date.trim();
-    if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-    const [year, month, day] = date.split("-").map(Number);
-    const parsedDate = new Date(year, month - 1, day);
-    if (
-      parsedDate.getFullYear() !== year ||
-      parsedDate.getMonth() !== month - 1 ||
-      parsedDate.getDate() !== day
-    ) {
-      return null;
-    }
+    if (!title || !isValidIsoCalendarDate(date)) return null;
     const time = input.time?.trim();
+    if (time && !isValidCalendarTime(time)) return null;
     return {
       title,
       date,
-      time: time && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : undefined,
+      time: time || undefined,
       location: input.location?.trim() || undefined,
       notes: input.notes?.trim() || undefined,
     };

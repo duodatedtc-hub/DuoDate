@@ -82,3 +82,4 @@
 - [Sign-up credential carry-forward](signup-credential-carryforward.md) — sign-up email+password suggested for Person 1 in onboarding via in-memory-only holder; set only after real success, session-bound, cleared on sign-out
 - [Video sound & upload cap](video-sound-and-caps.md) — 4-min strict cap via shared utils/media helpers on every picker; inline autoplay videos need speaker toggle, full-screen viewers play with sound, editor mute wins
 - [Travel & Holidays tab](travel-holidays-section.md) — grid opens a full-screen reel viewer; Messages is hidden via Profile header; native pushed routes need hidden Trigger
+- [Calendar date and time formats](calendar-date-time-formats.md) — calendar UI uses UK DD/MM/YYYY + 24-hour HH:mm, while persistence remains strict ISO YYYY-MM-DD
