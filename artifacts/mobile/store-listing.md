@@ -37,12 +37,11 @@ Upgrade to DuoDate Premium for unlimited posting, boosts, advanced visibility co
 double date,couples,friends,group,social,date night,meet couples,date ideas,matching,events
 
 ## URLs
-- Privacy policy: https://<your-published-domain>/api/legal/privacy
-- Terms of service: https://<your-published-domain>/api/legal/terms
+- Privacy policy: https://duo-date.replit.app/api/legal/privacy
+- Terms of service: https://duo-date.replit.app/api/legal/terms
 - Support: mailto:support@duodate.app
 
-(Replace <your-published-domain> with the app's published Replit domain once deployed —
-both stores require these to be live public pages, which they already are on the server.)
+Both legal pages are live public pages on the published API server.
 
 ## Identifiers (already configured in app.json)
 - iOS bundle ID: app.duodate.mobile
@@ -51,7 +50,6 @@ both stores require these to be live public pages, which they already are on the
 
 ## Still needed before submission (requires owner input)
 1. Apple Developer account ($99/yr) and Google Play developer account ($25 one-time)
-2. Publish the API server so the privacy/terms URLs are on a permanent public domain
-3. Create subscription products in App Store Connect & Play Console, link them in RevenueCat
-4. Screenshots (6.7" iPhone + Android phone) — can be captured once a build is on a device
-5. Data-safety / privacy questionnaire in both consoles (photos, approximate location, messages, purchases)
+2. Create subscription products in App Store Connect & Play Console, link them in RevenueCat
+3. Screenshots (6.7" iPhone + Android phone) — can be captured once a build is on a device
+4. Data-safety / privacy questionnaire in both consoles (photos, approximate location, messages, purchases)
