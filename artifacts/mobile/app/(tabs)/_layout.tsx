@@ -51,6 +51,27 @@ function ClassicTabLayout() {
 
   return (
     <Tabs
+      screenListeners={({ navigation, route }) => ({
+        tabPress: (event) => {
+          // Reload only the selected footer page. Resolve by route name, never
+          // by visual position (hidden tabs can change the navigator indices).
+          if (!["index", "travel", "recommendations"].includes(route.name)) return;
+          event.preventDefault();
+          const state = navigation.getState();
+          const index = state.routes.findIndex((item) => item.name === route.name);
+          if (index >= 0) {
+            navigation.reset({
+              ...state,
+              index,
+              routes: state.routes.map((item, position) =>
+                position === index
+                  ? { ...item, key: `${item.name}-reload-${Date.now()}`, params: undefined, state: undefined }
+                  : item,
+              ),
+            });
+          }
+        },
+      })}
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
