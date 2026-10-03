@@ -8,3 +8,11 @@ For app-wide preview crashes, a working sign-in screen is not sufficient evidenc
 **Why:** A prior preview fix passed unsigned startup checks but missed an authenticated feed crash caused by assuming every author had two names.
 
 **How to apply:** Reproduce the reported error state before declaring success. If a dedicated test account cannot complete onboarding, isolated browser fixtures can verify the rendering regression; disclose that limitation rather than claiming a full real-account test.
+
+## Browser validation feedback
+
+React Native Web's `Alert.alert` is a no-op. Do not rely on it alone to explain why a form cannot advance in browser preview.
+
+**Why:** Onboarding email checks silently blocked Continue because their only feedback was a native alert.
+
+**How to apply:** Use visible inline validation or a cross-platform dialog for blocking form errors. Verify both valid progression and invalid-field feedback in the browser.

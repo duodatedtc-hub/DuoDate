@@ -111,6 +111,9 @@ export default function OnboardingScreen() {
   const prefilledEmail1Ref = useRef(false);
 
   const [step, setStep] = useState(1);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [checkingEmails, setCheckingEmails] = useState(false);
+  const checkingEmailsRef = useRef(false);
   // Clerk resolves the session user asynchronously — backfill person 1's
   // email once it arrives if the user hasn't typed one.
   useEffect(() => {
@@ -308,46 +311,48 @@ export default function OnboardingScreen() {
     }
 
     if (currentKey === "emails") {
-      if (accountType === "group") {
-        for (const m of namedMembers) {
-          if (!isValidEmail(m.email)) {
-            Alert.alert("Invalid Email", `Please enter a valid email address for ${m.name.trim()}.`);
-            return;
-          }
-        }
-        const emails = namedMembers.map((m) => m.email.trim().toLowerCase());
-        if (new Set(emails).size !== emails.length) {
-          Alert.alert("Duplicate Email", "Each member needs their own unique email address.");
+      if (checkingEmailsRef.current) return;
+      setEmailError(null);
+      const members = accountType === "group" ? namedMembers : memberInputs.slice(0, 2);
+      const seen = new Set<string>();
+      for (const [index, member] of members.entries()) {
+        const label = member.name.trim() || `Person ${index + 1}`;
+        const email = member.email.trim().toLowerCase();
+        if (!isValidEmail(email)) {
+          setEmailError(`Please enter a valid email address for ${label}.`);
           return;
         }
-        for (const m of namedMembers) {
-          if (await emailTakenByOther(m.email)) {
-            Alert.alert("Email Already Registered", `${m.email.trim()} is already linked to a DuoDate account. Please use a different email for ${m.name.trim()}.`);
-            return;
-          }
-        }
-      } else {
-        if (!isValidEmail(email1)) {
-          Alert.alert("Invalid Email", `Please enter a valid email address for ${name1 || "Person 1"}.`);
+        if (seen.has(email)) {
+          setEmailError("Each member needs their own email address. Please use a different email for each person.");
           return;
         }
-        if (!isValidEmail(email2)) {
-          Alert.alert("Invalid Email", `Please enter a valid email address for ${name2 || "Person 2"}.`);
-          return;
-        }
-        if (email1.trim().toLowerCase() === email2.trim().toLowerCase()) {
-          Alert.alert("Duplicate Email", "Each member needs their own unique email address.");
-          return;
-        }
-        if (await emailTakenByOther(email1)) {
-          Alert.alert("Email Already Registered", `${email1.trim()} is already linked to a DuoDate account. Please use a different email for ${name1 || "Person 1"}.`);
-          return;
-        }
-        if (await emailTakenByOther(email2)) {
-          Alert.alert("Email Already Registered", `${email2.trim()} is already linked to a DuoDate account. Please use a different email for ${name2 || "Person 2"}.`);
-          return;
-        }
+        seen.add(email);
       }
+      checkingEmailsRef.current = true;
+      setCheckingEmails(true);
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const taken = await Promise.race([
+          Promise.all(members.map((member) => emailTakenByOther(member.email))),
+          new Promise<never>((_, reject) => {
+            timeout = setTimeout(() => reject(new Error("Email check timed out")), 12000);
+          }),
+        ]);
+        const index = taken.findIndex(Boolean);
+        if (index !== -1) {
+          const member = members[index];
+          setEmailError(`That email is already linked to a DuoDate account. Please use a different email for ${member.name.trim() || `Person ${index + 1}`}.`);
+          return;
+        }
+        advanceStep();
+      } catch {
+        setEmailError("We couldn't check your emails. Please check your connection and tap Continue to try again.");
+      } finally {
+        clearTimeout(timeout);
+        checkingEmailsRef.current = false;
+        setCheckingEmails(false);
+      }
+      return;
     }
 
     if (currentKey === "security") {
@@ -479,6 +484,8 @@ export default function OnboardingScreen() {
   }
 
   function goBack() {
+    if (checkingEmailsRef.current) return;
+    setEmailError(null);
     if (step > 1) setStep((s) => s - 1);
   }
 
@@ -883,9 +890,14 @@ export default function OnboardingScreen() {
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: insets.bottom + 24 }]}>
-          <TouchableOpacity style={styles.nextButton} onPress={goNext} activeOpacity={0.85}>
+          {currentKey === "emails" && emailError && (
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: activeColors().destructive, marginBottom: 12 }}>
+              {emailError}
+            </Text>
+          )}
+          <TouchableOpacity style={[styles.nextButton, checkingEmails && { opacity: 0.65 }]} onPress={goNext} disabled={checkingEmails} activeOpacity={0.85}>
             <Text style={styles.nextText}>
-              {step === totalSteps ? "Let's Go" : "Continue"}
+              {checkingEmails ? "Checking emails…" : step === totalSteps ? "Let's Go" : "Continue"}
             </Text>
             <Feather name={step === totalSteps ? "check" : "arrow-right"} size={18} color="#FFFFFF" />
           </TouchableOpacity>
