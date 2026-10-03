@@ -107,6 +107,7 @@ export const FAITHS = [
   "Agnostic",
   "No Religion",
   "Spiritual",
+  "Jehovah's Witness",
   "Other",
   PREFER_NOT,
 ];
