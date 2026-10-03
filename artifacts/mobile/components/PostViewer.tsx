@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { feedAuthorInitials, feedAuthorName } from "@/utils/feedAuthor";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -161,7 +162,7 @@ export default function PostViewer({
             onOpenComments={() =>
               onOpenComments(
                 item.post.id,
-                `${item.post.coupleNames[0]} & ${item.post.coupleNames[1]}`,
+                feedAuthorName(item.post.coupleNames),
               )
             }
           />
@@ -548,7 +549,7 @@ function FeedPage({
   onProfilePress: () => void;
   onOpenComments: () => void;
 }) {
-  const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
+  const initials = feedAuthorInitials(post.coupleNames);
   const tagColor = TAG_COLORS[post.type] ?? "#4C29B3";
   const avatar = coupleImage(post.couplePhotoUrl);
   const videoSrc = post.mediaKind === "video" ? mediaVideo(post.mediaUrl) : undefined;
@@ -643,7 +644,7 @@ function FeedPage({
         avatar={avatar}
         gradient={post.gradientColors as [string, string]}
         initials={initials}
-        name={`${post.coupleNames[0]} & ${post.coupleNames[1]}`}
+        name={feedAuthorName(post.coupleNames)}
         tagLabel={post.tag}
         tagColor={tagColor}
         time={post.timeAgo}

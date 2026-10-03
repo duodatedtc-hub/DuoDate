@@ -1,4 +1,5 @@
 import { themed, activeColors } from "@/constants/theme";
+import { feedAuthorInitials, feedAuthorName } from "@/utils/feedAuthor";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -386,7 +387,7 @@ function FeedCard({
   onSave: () => void;
 }) {
   const router = useRouter();
-  const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
+  const initials = feedAuthorInitials(post.coupleNames);
 
   return (
     <View style={[styles.feedCard, { backgroundColor: colors.background, borderColor: activeColors().border}]}>
@@ -406,7 +407,7 @@ function FeedCard({
         </LinearGradient>
         <View style={{ flex: 1 }}>
           <Text style={[styles.feedCoupleNames, { color: colors.foreground }]}>
-            {post.coupleNames[0]} & {post.coupleNames[1]}
+            {feedAuthorName(post.coupleNames)}
           </Text>
           <View style={styles.feedMetaRow}>
             <View style={[styles.feedTag, { backgroundColor: colors.muted, borderColor: activeColors().border}]}>
@@ -440,7 +441,7 @@ function FeedCard({
           style={styles.feedActionBtn}
           onPress={() => {
             Haptics.selectionAsync();
-            const msg = `Say hi to ${post.coupleNames.join(" & ")} on DuoDate!`;
+            const msg = `Say hi to ${feedAuthorName(post.coupleNames)} on DuoDate!`;
             Share.share({ message: msg }).catch(() => notify("Share", msg));
           }}
           activeOpacity={0.7}
@@ -452,7 +453,7 @@ function FeedCard({
           style={styles.feedActionBtn}
           onPress={() => {
             Haptics.selectionAsync();
-            const msg = `Check out ${post.coupleNames.join(" & ")} on DuoDate!`;
+            const msg = `Check out ${feedAuthorName(post.coupleNames)} on DuoDate!`;
             Share.share({ message: msg }).catch(() => notify("Share", msg));
           }}
           activeOpacity={0.7}

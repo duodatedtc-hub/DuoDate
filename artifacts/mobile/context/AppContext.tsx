@@ -1408,7 +1408,10 @@ function apiToFeedPost(p: ApiPost): FeedPost {
   return {
     id: `${SERVER_POST_PREFIX}${p.id}`,
     coupleId: p.accountId,
-    coupleNames: (p.authorName ?? "A DuoDate member").split(" & ").slice(0, 2) as [string, string],
+    coupleNames: [
+      (p.authorName || "DuoDate member").split(" & ")[0],
+      (p.authorName || "").split(" & ").slice(1).join(" & "),
+    ],
     couplePhotoUrl: p.authorPhoto ?? undefined,
     gradientColors: ["#4C29B3", "#34659E"],
     type: "experience",

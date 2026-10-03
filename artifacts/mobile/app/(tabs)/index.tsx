@@ -1,4 +1,5 @@
 import { themed, activeColors } from "@/constants/theme";
+import { feedAuthorInitials, feedAuthorName } from "@/utils/feedAuthor";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
@@ -783,7 +784,7 @@ export default function FeedScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setVibeTarget({
       coupleId: post.coupleId,
-      coupleName: `${post.coupleNames[0]} & ${post.coupleNames[1]}`,
+      coupleName: feedAuthorName(post.coupleNames),
     });
   }
 
@@ -1082,7 +1083,7 @@ export default function FeedScreen() {
               onOpenComments={() =>
                 setCommentsPost({
                   id: item.post.id,
-                  title: `${item.post.coupleNames[0]} & ${item.post.coupleNames[1]}`,
+                  title: feedAuthorName(item.post.coupleNames),
                 })
               }
               onOpenPost={() => openViewer(postIndexByKey.get("feed:" + item.post.id) ?? 0)}
@@ -1967,7 +1968,7 @@ function FeedPostCard({
   onOpenComments: () => void;
   onOpenPost: () => void;
 }) {
-  const initials = post.coupleNames[0][0].toUpperCase() + post.coupleNames[1][0].toUpperCase();
+  const initials = feedAuthorInitials(post.coupleNames);
   const tagColor = TAG_COLORS[post.type] ?? "#4C29B3";
 
   return (
@@ -1988,7 +1989,7 @@ function FeedPostCard({
         )}
         <View style={{ flex: 1 }}>
           <Text style={ss.postNames} numberOfLines={1}>
-            {post.coupleNames[0]} & {post.coupleNames[1]}
+            {feedAuthorName(post.coupleNames)}
           </Text>
           <View style={ss.postMetaRow}>
             <View style={[ss.postTag, { backgroundColor: tagColor + "22" }]}>

@@ -1,4 +1,5 @@
 import { themed, activeColors } from "@/constants/theme";
+import { feedAuthorName } from "@/utils/feedAuthor";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
@@ -291,7 +292,7 @@ export default function ActivityScreen() {
         onVibe={(post) =>
           setVibeTarget({
             coupleId: post.coupleId,
-            coupleName: `${post.coupleNames[0]} & ${post.coupleNames[1]}`,
+            coupleName: feedAuthorName(post.coupleNames),
           })
         }
         onProfilePress={(coupleId) => router.push(`/couple/${coupleId}` as any)}
