@@ -1,0 +1,121 @@
+Here’s the implementation prompt focused only on creating Date Itineraries through the Calendar:
+
+Add Date Itinerary Feature to Calendar
+
+Add a new Date Itinerary feature to the existing DuoDate Calendar.
+
+Users should be able to open the Calendar and tap “+ Plan a Date” to create an itinerary from scratch.
+
+Create Date Itinerary
+
+Make the process simple and easy to use.
+
+Users should be able to enter:
+
+- Itinerary name/title
+- Date
+- Start time
+- End time
+- Overall notes
+- Optional attendees
+
+Then allow users to add multiple stops/activities to the itinerary.
+
+Add a Stop
+
+Each stop should allow users to enter:
+
+- Activity/stop name
+- Category/type — Restaurant, Activity, Drinks, Cinema, Hotel, Travel, Event, Other, etc.
+- Location/venue
+- Start time
+- End time
+- Estimated cost
+- Booking/reference information
+- Website or booking link
+- Travel method to the next stop
+- Optional travel time
+- Notes
+- Optional image
+
+Users should be able to add as many stops as needed.
+
+Visual Itinerary
+
+After stops are added, automatically create a simple visual itinerary timeline/map-style view showing the date from beginning to end.
+
+Example:
+
+6:00 PM
+📍 Dinner — Restaurant
+£80
+
+↓ 🚶 12 min
+
+8:15 PM
+🎬 Cinema
+£30
+
+↓ 🚕 8 min
+
+10:30 PM
+🍸 Drinks
+£40
+
+At the bottom show:
+
+- Total estimated cost
+- Start and end time
+- Number of stops
+
+If map functionality is available, display the locations as numbered points on a map connected in itinerary order. If not, use a clean vertical timeline/map-style design.
+
+Editing & Management
+
+Users must be able to:
+
+- Edit the itinerary
+- Edit individual stops
+- Add additional stops
+- Delete stops
+- Reorder stops
+- Change times
+- Change locations
+- Change costs
+- Delete the entire itinerary
+- Save the itinerary
+- View the itinerary at any time
+- Mark the itinerary as completed
+
+Allow users to drag and reorder stops where practical.
+
+Calendar Integration
+
+Date Itineraries should appear within the existing Calendar.
+
+Display saved itineraries as clear visual cards, for example:
+
+❤️ Saturday Date Night
+12 October · 6:00 PM
+4 stops · £150 estimated
+View Itinerary →
+
+Tapping the card opens the full itinerary.
+
+Keep normal Calendar events working exactly as they currently do.
+
+Add “+ Plan a Date” alongside the existing option to create a normal calendar event.
+
+Important
+
+This version should ONLY allow users to create itineraries through the Calendar.
+
+Do not add itinerary creation from Discover, Travel, Business Hub, Events or other sections yet.
+
+Do not change or remove any existing Calendar functionality.
+
+Keep the existing DuoDate design, branding, navigation and styling consistent.
+
+Make the feature mobile-friendly, visually clean and extremely easy to use.
+
+Do not change anything else in the app.

@@ -24,6 +24,11 @@ import {
   ukDateToIso,
 } from "@/utils/calendarDateTime";
 import { notify } from "@/utils/dialog";
+import { useDateItineraries } from "@/hooks/useDateItineraries";
+import type { DateItinerary } from "@/utils/dateItinerary";
+import ItineraryEditor from "@/components/calendar/ItineraryEditor";
+import ItineraryViewer, { ItineraryCard } from "@/components/calendar/ItineraryViewer";
+import { ErrorBanner } from "@/components/calendar/itineraryShared";
 
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 const MONTHS = [
@@ -57,6 +62,33 @@ export default function CalendarScreen() {
   const [isAdding, setIsAdding] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CalendarEvent | null>(null);
+
+  const {
+    itineraries, loading: itinerariesLoading, saving: itinerarySaving, error: itineraryError,
+    reload: reloadItineraries, saveItinerary, deleteItinerary, setItineraryCompleted,
+  } = useDateItineraries();
+  const [planEditor, setPlanEditor] = useState<{ key: number; initial: DateItinerary | null } | null>(null);
+  const [viewingPlanId, setViewingPlanId] = useState<string | null>(null);
+  const viewingPlan = useMemo(() => itineraries.find((it) => it.id === viewingPlanId) ?? null, [itineraries, viewingPlanId]);
+  const sortPlans = (a: DateItinerary, b: DateItinerary) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`);
+  const selectedDatePlans = useMemo(() => itineraries.filter((it) => it.date === selectedDate).sort(sortPlans), [itineraries, selectedDate]);
+  const upcomingPlans = useMemo(() => itineraries.filter((it) => it.date >= todayStr).sort(sortPlans), [itineraries, todayStr]);
+
+  function openPlanEditor(initial: DateItinerary | null) {
+    setViewingPlanId(null);
+    setPlanEditor({ key: Date.now(), initial });
+  }
+
+  function closePlanEditor(saved?: DateItinerary) {
+    setPlanEditor(null);
+    if (saved) {
+      const [y, m] = saved.date.split("-").map(Number);
+      setCurrentMonth(new Date(y, m - 1, 1));
+      setSelectedDate(saved.date);
+      setScheduleMode("day");
+      setViewingPlanId(saved.id);
+    }
+  }
 
   const [formTitle, setFormTitle] = useState("");
   const [formDate, setFormDate] = useState("");
@@ -265,6 +297,7 @@ export default function CalendarScreen() {
               const isSelected = dStr === selectedDate;
               const isToday = dStr === todayStr;
               const hasEvents = calendarEvents.some((event) => event.date === dStr);
+              const hasPlans = itineraries.some((it) => it.date === dStr);
 
               return (
                 <TouchableOpacity
@@ -275,7 +308,7 @@ export default function CalendarScreen() {
                     setScheduleMode("day");
                   }}
                   accessibilityRole="button"
-                  accessibilityLabel={`${formatUkLongDate(dStr)}${hasEvents ? ", has activities" : ""}`}
+                  accessibilityLabel={`${formatUkLongDate(dStr)}${hasEvents ? ", has activities" : ""}${hasPlans ? ", has date plans" : ""}`}
                 >
                   <View style={[
                     styles.dayCell,
@@ -289,9 +322,10 @@ export default function CalendarScreen() {
                     ]}>
                       {date.getDate()}
                     </Text>
-                    {hasEvents && (
+                    {(hasEvents || hasPlans) && (
                       <View style={styles.eventDotsRow}>
-                        <View style={[styles.eventDot, isSelected ? styles.eventDotSelected : styles.eventDotPersonal]} />
+                        {hasEvents ? <View style={[styles.eventDot, isSelected ? styles.eventDotSelected : styles.eventDotPersonal]} /> : null}
+                        {hasPlans ? <View style={[styles.eventDot, styles.planDot, isSelected && styles.planDotSelected]} /> : null}
                       </View>
                     )}
                   </View>
@@ -325,7 +359,7 @@ export default function CalendarScreen() {
         </View>
 
         <View style={styles.eventsHeader}>
-          <Text style={styles.eventsTitle}>
+          <Text style={[styles.eventsTitle, { flex: 1, marginRight: 8 }]}>
              {scheduleMode === "day" ? `Schedule for ${formatUkLongDate(selectedDate)}` : "Upcoming activities"}
           </Text>
           <TouchableOpacity
@@ -337,9 +371,33 @@ export default function CalendarScreen() {
             <Feather name="plus" size={16} color="#fff" />
             <Text style={styles.addBtnText}>Add</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.addBtn, styles.planBtn]}
+            onPress={() => openPlanEditor(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Plan a date itinerary"
+          >
+            <Feather name="plus" size={16} color={activeColors().primary} />
+            <Text style={[styles.addBtnText, styles.planBtnText]}>Plan a Date</Text>
+          </TouchableOpacity>
         </View>
 
-        {(scheduleMode === "day" ? selectedDateEvents : upcomingEvents).length === 0 ? (
+        {itineraryError ? (
+          <View style={{ marginHorizontal: 16 }}>
+            <ErrorBanner message={`Date plans couldn't load: ${itineraryError}`} />
+            <TouchableOpacity onPress={reloadItineraries} style={styles.retryBtn} accessibilityRole="button" accessibilityLabel="Retry loading date plans">
+              <Feather name="refresh-cw" size={13} color={activeColors().primary} />
+              <Text style={styles.retryText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+        {itinerariesLoading ? <View style={styles.planSkeleton} accessibilityLabel="Loading date plans" /> : null}
+        {(scheduleMode === "day" ? selectedDatePlans : upcomingPlans).map((it) => (
+          <ItineraryCard key={it.id} itinerary={it} showDate={scheduleMode === "upcoming"} onPress={() => setViewingPlanId(it.id)} />
+        ))}
+
+        {(scheduleMode === "day" ? selectedDateEvents : upcomingEvents).length === 0 &&
+        (scheduleMode === "day" ? selectedDatePlans : upcomingPlans).length === 0 && !itinerariesLoading ? (
           <View style={styles.emptyState}>
             <Feather name="calendar" size={32} color={activeColors().mutedForeground} />
             <Text style={styles.emptyText}>
@@ -454,6 +512,28 @@ export default function CalendarScreen() {
             </View>
           </View>
       </Modal>
+
+      {planEditor ? (
+        <ItineraryEditor
+          key={planEditor.key}
+          visible
+          initial={planEditor.initial}
+          defaultDate={selectedDate}
+          saving={itinerarySaving}
+          onSave={saveItinerary}
+          onClose={closePlanEditor}
+        />
+      ) : null}
+
+      <ItineraryViewer
+        key={viewingPlan?.id ?? "closed"}
+        itinerary={viewingPlan}
+        saving={itinerarySaving}
+        onClose={() => setViewingPlanId(null)}
+        onEdit={(it) => openPlanEditor(it)}
+        onDelete={deleteItinerary}
+        onToggleCompleted={setItineraryCompleted}
+      />
 
       <Modal
         visible={!!deleteTarget}
@@ -587,6 +667,13 @@ const styles = themed((c) => StyleSheet.create({
   },
   eventDotPersonal: { backgroundColor: activeColors().primary },
   eventDotSelected: { backgroundColor: "#fff" },
+  planDot: { backgroundColor: "transparent", borderWidth: 1, borderColor: activeColors().primary },
+  planDotSelected: { borderColor: "#fff" },
+  planBtn: { marginLeft: 6, backgroundColor: "transparent", borderWidth: 1, borderColor: activeColors().primary },
+  planBtnText: { color: activeColors().primary },
+  retryBtn: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginBottom: 12 },
+  retryText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: activeColors().primary },
+  planSkeleton: { height: 96, marginHorizontal: 16, marginBottom: 12, borderRadius: 16, backgroundColor: c.muted },
 
   viewSwitch: {
     flexDirection: "row",

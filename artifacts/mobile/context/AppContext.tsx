@@ -54,6 +54,7 @@ import type { FeedPost } from "@/data/feedData";
 import { isLocalUri, uploadMediaToServer } from "@/utils/serverMedia";
 import { shouldRestoreMatchingForFreeAccount } from "@/utils/matchingAccess";
 import { ageFromDob, dobToIsoDate } from "@/utils/age";
+import { ITINERARY_STORAGE_PREFIX } from "@/utils/itineraryStorage";
 import {
   isValidCalendarTime,
   isValidIsoCalendarDate,
@@ -2487,7 +2488,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           try {
             const storedOwner = await AsyncStorage.getItem(OWNER_KEY);
             if (storedOwner && storedOwner !== currentOwner) {
-              await AsyncStorage.clear();
+              // Itineraries are already isolated by immutable account ID.
+              // Preserve them when switching accounts; keep the existing
+              // cleanup for all legacy device-wide state.
+              const keys = await AsyncStorage.getAllKeys();
+              await AsyncStorage.multiRemove(keys.filter((key) => !key.startsWith(ITINERARY_STORAGE_PREFIX)));
               setCalendarEvents([]);
               setFounderCount(0);
               setIsFounder(false);
