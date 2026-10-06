@@ -280,15 +280,15 @@ export default function BookingsScreen() {
             </Text>
             <Text style={[bs.emptyText, { color: colors.mutedForeground }]}>
               {tab === "Upcoming"
-                ? "Browse experiences and book your next double date"
-                : "Your completed experiences will appear here"}
+                ? "Plan your next double date in Calendar"
+                : "Your completed bookings will appear here"}
             </Text>
             {tab === "Upcoming" && (
               <TouchableOpacity
                 style={[bs.browseBtn, { backgroundColor: colors.primary }]}
-                onPress={() => router.push("/(tabs)/experiences")}
+                onPress={() => router.push("/calendar")}
               >
-                <Text style={bs.browseBtnText}>Browse Experiences</Text>
+                <Text style={bs.browseBtnText}>Open Calendar</Text>
               </TouchableOpacity>
             )}
           </View>

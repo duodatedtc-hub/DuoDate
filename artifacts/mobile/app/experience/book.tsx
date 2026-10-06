@@ -249,9 +249,9 @@ export default function BookScreen() {
 
           <TouchableOpacity
             style={[ss.doneBtn, { backgroundColor: colors.primary }]}
-            onPress={() => router.push("/(tabs)/experiences")}
+            onPress={() => router.push("/calendar")}
           >
-            <Text style={ss.doneBtnText}>Back to Experiences</Text>
+            <Text style={ss.doneBtnText}>Back to Calendar</Text>
           </TouchableOpacity>
           <TouchableOpacity style={ss.viewBtn} onPress={() => router.push("/bookings")}>
             <Text style={[ss.viewBtnText, { color: colors.primary }]}>View My Bookings →</Text>

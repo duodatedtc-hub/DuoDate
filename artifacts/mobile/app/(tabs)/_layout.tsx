@@ -24,10 +24,8 @@ function NativeTabLayout() {
         <Icon sf={{ default: "sparkles", selected: "sparkles" }} />
         <Label>For You</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="experiences">
-        <Icon sf={{ default: "star", selected: "star.fill" }} />
-        <Label>Experiences</Label>
-      </NativeTabs.Trigger>
+      {/* Retained off the tab bar for a future experiences integration. */}
+      <NativeTabs.Trigger name="experiences" hidden />
       <NativeTabs.Trigger name="travel">
         <Icon sf={{ default: "airplane", selected: "airplane" }} />
         <Label>Travel</Label>
@@ -146,15 +144,7 @@ function ClassicTabLayout() {
       />
       <Tabs.Screen
         name="experiences"
-        options={{
-          title: "Experiences",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="star" tintColor={color} size={24} />
-            ) : (
-              <Feather name="star" size={22} color={color} />
-            ),
-        }}
+        options={{ href: null }}
       />
       <Tabs.Screen
         name="travel"

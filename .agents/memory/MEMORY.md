@@ -85,3 +85,4 @@
 - [Travel & Holidays tab](travel-holidays-section.md) — grid opens a full-screen reel viewer; Messages is hidden via Profile header; native pushed routes need hidden Trigger
 - [Calendar date and time formats](calendar-date-time-formats.md) — calendar UI uses UK DD/MM/YYYY + 24-hour HH:mm, while persistence remains strict ISO YYYY-MM-DD
 - [Calendar date itineraries](calendar-itineraries.md) — creation only from Calendar; private device-local plans must survive account switches without exposing another account's data.
+- [Experiences section lifecycle](experiences-hidden.md) — keep Experiences out of current navigation, but preserve its routes and integration code for later.
