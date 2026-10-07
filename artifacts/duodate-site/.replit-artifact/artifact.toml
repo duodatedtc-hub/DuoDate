@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/duodate-site/"
+title = "DuoDate — Double the Connection"
+description = "A public landing website for DuoDate, a social network designed for couples, friends and groups. Includes product information, coming-soon app download messaging, contact information, and public policy pages."
+version = "1.0.0"
+id = "artifacts/duodate-site"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/duodate-site/" ]
+localPort = 23805
+
+[services.development]
+run = "pnpm --filter @workspace/duodate-site run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/duodate-site", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/duodate-site/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23805"
+BASE_PATH = "/duodate-site/"
