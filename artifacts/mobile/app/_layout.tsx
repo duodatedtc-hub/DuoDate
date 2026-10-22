@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import AppLoadingScreen from "@/components/AppLoadingScreen";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import InvitePrompt from "@/components/InvitePrompt";
 import ProfileReminder from "@/components/ProfileReminder";
@@ -60,14 +61,16 @@ function RootLayoutNav() {
   const showFounder = pendingFounder && !pathname.startsWith("/onboarding");
 
   useEffect(() => {
-    // Wait for both the auth session and the local/server hydration to settle.
-    if (!authLoaded || isLoading) return;
+    if (!authLoaded) return;
     const inAuthGroup = segments[0] === "(auth)";
 
     if (!isSignedIn) {
       if (!inAuthGroup) router.replace("/(auth)/sign-in");
       return;
     }
+    // Profile hydration matters only to a signed-in account. A signed-out
+    // visitor should not wait for device data before seeing the sign-in form.
+    if (isLoading) return;
     // Signed in but no couple profile yet → onboarding.
     if (!profile) {
       if (pathname !== "/onboarding") router.replace("/onboarding");
@@ -202,7 +205,7 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded && !fontError) return null;
+  if (!fontsLoaded && !fontError) return <AppLoadingScreen />;
 
   return (
     <SafeAreaProvider>

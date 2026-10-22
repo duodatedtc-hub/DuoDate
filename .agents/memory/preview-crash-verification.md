@@ -16,3 +16,11 @@ React Native Web's `Alert.alert` is a no-op. Do not rely on it alone to explain 
 **Why:** Onboarding email checks silently blocked Continue because their only feedback was a native alert.
 
 **How to apply:** Use visible inline validation or a cross-platform dialog for blocking form errors. Verify both valid progression and invalid-field feedback in the browser.
+
+## Cold-start capture timing
+
+A white first capture of Expo web preview is not enough to distinguish a crash from slow startup.
+
+**Why:** Fresh captures showed white while the same browser later reached a fully rendered sign-in screen without runtime errors; changing viewport size initially made this look like a responsive-layout issue.
+
+**How to apply:** Observe one persistent browser through startup and inspect its settled URL, DOM dimensions, and network errors before changing layout or auth configuration. Prefer this over repeated fresh screenshots that each restart hydration.

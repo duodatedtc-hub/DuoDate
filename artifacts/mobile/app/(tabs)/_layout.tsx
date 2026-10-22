@@ -8,6 +8,9 @@ import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useColors } from "@/hooks/useColors";
+import { useAuth } from "@/context/AuthContext";
+import { useApp } from "@/context/AppContext";
+import AppLoadingScreen from "@/components/AppLoadingScreen";
 
 function NativeTabLayout() {
   return (
@@ -178,6 +181,15 @@ function ClassicTabLayout() {
 }
 
 export default function TabLayout() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoading, profile } = useApp();
+
+  // The root router resolves sign-in/onboarding. Do not mount the feed (and
+  // start its media requests) before that decision has completed.
+  if (!isLoaded || !isSignedIn || isLoading || !profile) {
+    return <AppLoadingScreen />;
+  }
+
   if (isLiquidGlassAvailable()) {
     return <NativeTabLayout />;
   }
