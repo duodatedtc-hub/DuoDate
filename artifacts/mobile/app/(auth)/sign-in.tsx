@@ -5,6 +5,7 @@ import { Link, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -29,6 +30,10 @@ function ClerkSignInForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [resetStep, setResetStep] = useState<"email" | "code" | "password" | null>(null);
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   const submitting = fetchStatus === "fetching";
 
@@ -58,8 +63,126 @@ function ClerkSignInForm() {
     }
   }
 
+  async function handleSendResetCode() {
+    if (submitting) return;
+    setError(null);
+    if (!email.trim()) {
+      setError("Enter the email address on your DuoDate account.");
+      return;
+    }
+
+    try {
+      await signIn.reset();
+      const { error: resetError } = await signIn.create({ identifier: email.trim() });
+      if (resetError) {
+        setError("We couldn't start password recovery. Check the email address and try again.");
+        return;
+      }
+
+      const { error: sendError } = await signIn.resetPasswordEmailCode.sendCode();
+      if (sendError) {
+        setError("We couldn't send a reset code. Check the email address and try again.");
+        return;
+      }
+      setResetStep("code");
+    } catch (_) {
+      setError("Password recovery couldn't connect. Check your connection and try again.");
+    }
+  }
+
+  async function handleVerifyResetCode() {
+    if (submitting) return;
+    setError(null);
+    if (!resetCode.trim()) {
+      setError("Enter the reset code from your email.");
+      return;
+    }
+    try {
+      const { error: verifyError } = await signIn.resetPasswordEmailCode.verifyCode({
+        code: resetCode.trim(),
+      });
+      if (verifyError) {
+        setError("That code didn't work. Check it and try again.");
+        return;
+      }
+      if (signIn.status === "needs_new_password") {
+        setResetStep("password");
+        return;
+      }
+      setError("We couldn't verify that code. Request a new one and try again.");
+    } catch (_) {
+      setError("Code verification couldn't connect. Check your connection and try again.");
+    }
+  }
+
+  async function handleSubmitNewPassword() {
+    if (submitting) return;
+    setError(null);
+    if (!newPassword) {
+      setError("Enter a new password.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("The passwords don't match.");
+      return;
+    }
+
+    try {
+      const { error: passwordError } = await signIn.resetPasswordEmailCode.submitPassword({
+        password: newPassword,
+      });
+      if (passwordError) {
+        setError("We couldn't update that password. Check the password requirements and try again.");
+        return;
+      }
+
+      if (signIn.status === "complete") {
+        const { error: finalizeError } = await signIn.finalize({
+          navigate: () => router.replace("/"),
+        });
+        if (!finalizeError) return;
+      }
+
+      setPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setResetCode("");
+      setResetStep(null);
+      setError(null);
+      Alert.alert("Password updated", "You can now sign in with your new password.");
+    } catch (_) {
+      setError("Password update couldn't connect. Check your connection and try again.");
+    }
+  }
+
   const fieldError =
     errors?.fields?.identifier?.message ?? errors?.fields?.password?.message ?? null;
+
+  if (resetStep) {
+    return (
+      <PasswordResetForm
+        email={email}
+        setEmail={setEmail}
+        step={resetStep}
+        code={resetCode}
+        setCode={setResetCode}
+        newPassword={newPassword}
+        setNewPassword={setNewPassword}
+        confirmPassword={confirmPassword}
+        setConfirmPassword={setConfirmPassword}
+        error={error}
+        submitting={submitting}
+        onSendCode={handleSendResetCode}
+        onVerifyCode={handleVerifyResetCode}
+        onSubmitPassword={handleSubmitNewPassword}
+        onResendCode={handleSendResetCode}
+        onBack={() => {
+          setError(null);
+          setResetStep(null);
+        }}
+      />
+    );
+  }
 
   return (
     <SignInFormUI
@@ -72,6 +195,10 @@ function ClerkSignInForm() {
       error={error ?? fieldError}
       submitting={submitting}
       onSubmit={handleSignIn}
+      onForgot={() => {
+        setError(null);
+        setResetStep("email");
+      }}
     />
   );
 }
@@ -122,8 +249,176 @@ function LocalSignInForm() {
       error={error}
       submitting={submitting}
       onSubmit={handleSignIn}
+      onForgot={() =>
+        Alert.alert(
+          "Email recovery unavailable offline",
+          "This device is using local preview sign-in, which cannot verify your email. Open DuoDate in the web Preview to use secure email password recovery.",
+        )
+      }
       offlineNotice
     />
+  );
+}
+
+function PasswordResetForm(props: {
+  email: string;
+  setEmail: (v: string) => void;
+  step: "email" | "code" | "password";
+  code: string;
+  setCode: (v: string) => void;
+  newPassword: string;
+  setNewPassword: (v: string) => void;
+  confirmPassword: string;
+  setConfirmPassword: (v: string) => void;
+  error: string | null;
+  submitting: boolean;
+  onSendCode: () => void;
+  onVerifyCode: () => void;
+  onSubmitPassword: () => void;
+  onResendCode: () => void;
+  onBack: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const titles = {
+    email: "Reset your password",
+    code: "Check your email",
+    password: "Choose a new password",
+  };
+  const subtitles = {
+    email: "We'll email you a code to securely reset your password.",
+    code: `Enter the code sent to ${props.email.trim()}.`,
+    password: "Your new password will replace the one you forgot.",
+  };
+  const submitLabel = {
+    email: "Send reset code",
+    code: "Verify code",
+    password: "Update password",
+  };
+  const submit = {
+    email: props.onSendCode,
+    code: props.onVerifyCode,
+    password: props.onSubmitPassword,
+  }[props.step];
+
+  return (
+    <View style={[ss.container, { paddingTop: insets.top }]}>
+      <KeyboardAvoidingView behavior="padding" style={ss.flex}>
+        <ScrollView
+          contentContainerStyle={[ss.scroll, { paddingBottom: insets.bottom + 32 }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={ss.logoWrap}>
+            <LinearGradient
+              colors={["#4C29B3", "#34659E"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={ss.logoBadge}
+            >
+              <Feather name="heart" size={26} color="#fff" />
+            </LinearGradient>
+            <Text style={ss.brand}>DuoDate</Text>
+            <Text style={ss.tagline}>{titles[props.step]}</Text>
+            <Text style={ss.resetSubtitle}>{subtitles[props.step]}</Text>
+          </View>
+
+          <View style={ss.form}>
+            {props.step === "email" && (
+              <>
+                <Text style={ss.label}>Email</Text>
+                <TextInput
+                  style={ss.input}
+                  value={props.email}
+                  onChangeText={props.setEmail}
+                  placeholder="you@example.com"
+                  placeholderTextColor={activeColors().mutedForeground}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  autoComplete="email"
+                />
+              </>
+            )}
+
+            {props.step === "code" && (
+              <>
+                <Text style={ss.label}>Reset code</Text>
+                <TextInput
+                  style={ss.input}
+                  value={props.code}
+                  onChangeText={props.setCode}
+                  placeholder="Enter the code"
+                  placeholderTextColor={activeColors().mutedForeground}
+                  keyboardType="number-pad"
+                  autoComplete="one-time-code"
+                />
+              </>
+            )}
+
+            {props.step === "password" && (
+              <>
+                <Text style={ss.label}>New password</Text>
+                <TextInput
+                  style={ss.input}
+                  value={props.newPassword}
+                  onChangeText={props.setNewPassword}
+                  placeholder="Create a new password"
+                  placeholderTextColor={activeColors().mutedForeground}
+                  secureTextEntry
+                  autoComplete="new-password"
+                />
+                <Text style={ss.label}>Confirm new password</Text>
+                <TextInput
+                  style={ss.input}
+                  value={props.confirmPassword}
+                  onChangeText={props.setConfirmPassword}
+                  placeholder="Enter it again"
+                  placeholderTextColor={activeColors().mutedForeground}
+                  secureTextEntry
+                  autoComplete="new-password"
+                />
+              </>
+            )}
+
+            {props.error && <Text style={ss.error}>{props.error}</Text>}
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={submit}
+              disabled={props.submitting}
+              style={ss.primaryBtn}
+            >
+              <LinearGradient
+                colors={["#4C29B3", "#34659E"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={ss.primaryGrad}
+              >
+                {props.submitting ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={ss.primaryText}>{submitLabel[props.step]}</Text>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+
+            {props.step === "code" && (
+              <TouchableOpacity
+                style={ss.resetLinkButton}
+                onPress={props.onResendCode}
+                disabled={props.submitting}
+              >
+                <Text style={ss.footerLink}>Send a new code</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          <View style={ss.footer}>
+            <TouchableOpacity onPress={props.onBack}>
+              <Text style={ss.footerLink}>Back to sign in</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -137,6 +432,7 @@ function SignInFormUI(props: {
   error: string | null;
   submitting: boolean;
   onSubmit: () => void;
+  onForgot?: () => void;
   offlineNotice?: boolean;
 }) {
   const insets = useSafeAreaInsets();
@@ -200,6 +496,16 @@ function SignInFormUI(props: {
                 />
               </TouchableOpacity>
             </View>
+
+            {props.onForgot && (
+              <TouchableOpacity
+                style={ss.forgotButton}
+                onPress={props.onForgot}
+                accessibilityRole="button"
+              >
+                <Text style={ss.footerLink}>Forgot password?</Text>
+              </TouchableOpacity>
+            )}
 
             {props.error && <Text style={ss.error}>{props.error}</Text>}
 
@@ -274,6 +580,14 @@ const ss = themed((c) => StyleSheet.create({
     marginTop: 6,
     fontFamily: "Inter_400Regular",
   },
+  resetSubtitle: {
+    fontSize: 13,
+    color: c.mutedForeground,
+    marginTop: 10,
+    textAlign: "center",
+    fontFamily: "Inter_400Regular",
+    lineHeight: 19,
+  },
   form: { width: "100%" },
   label: {
     fontSize: 13,
@@ -284,6 +598,8 @@ const ss = themed((c) => StyleSheet.create({
   },
   pwWrap: { flexDirection: "row", alignItems: "center", position: "relative", marginBottom: 14 },
   pwEye: { position: "absolute", right: 12, top: 0, bottom: 0, justifyContent: "center" },
+  forgotButton: { alignSelf: "flex-end", paddingVertical: 8 },
+  resetLinkButton: { alignSelf: "center", paddingVertical: 16 },
   input: {
     borderWidth: 1,
     borderColor: c.border,
