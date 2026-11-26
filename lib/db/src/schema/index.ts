@@ -48,6 +48,53 @@ export const memberEmails = pgTable(
   (t) => [uniqueIndex("member_emails_email_unique").on(sql`lower(${t.email})`)],
 );
 
+// ── Individual logins for a shared profile ──────────────────────────
+// The account owner remains on accounts.clerkUserId. Invited people get
+// independent Clerk identities mapped here to the same shared account.
+export const accountMembers = pgTable(
+  "account_members",
+  {
+    id: id(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    clerkUserId: text("clerk_user_id").notNull().unique(),
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    role: text("role").notNull().default("member"),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("account_members_email_unique").on(sql`lower(${t.email})`),
+  ],
+);
+
+// The Clerk invitation ID and server-owned metadata bind acceptance to this
+// exact profile. Email addresses are also reserved in member_emails while
+// pending, preventing duplicate invitations across accounts.
+export const accountInvitations = pgTable(
+  "account_invitations",
+  {
+    id: id(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    invitedByClerkUserId: text("invited_by_clerk_user_id").notNull(),
+    clerkInvitationId: text("clerk_invitation_id").unique(),
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    status: text("status").notNull().default("pending"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("account_invitations_pending_email_unique")
+      .on(sql`lower(${t.email})`)
+      .where(sql`${t.status} = 'pending'`),
+  ],
+);
+
 // ── Founder Programme ────────────────────────────────────────────────
 // One row per founder claim. `number` is the founder's position (1-based)
 // and is globally unique so the cap can be enforced transactionally.

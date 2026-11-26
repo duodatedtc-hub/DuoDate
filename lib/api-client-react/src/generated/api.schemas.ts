@@ -83,6 +83,54 @@ export interface UniquenessResult {
   takenEmails: string[];
 }
 
+export interface SecondPersonInvitationInput {
+  /**
+   * @minLength 1
+   * @maxLength 80
+   */
+  name: string;
+  /** @maxLength 320 */
+  email: string;
+}
+
+export type AccountMemberSummaryRole =
+  (typeof AccountMemberSummaryRole)[keyof typeof AccountMemberSummaryRole];
+
+export const AccountMemberSummaryRole = {
+  owner: "owner",
+  member: "member",
+} as const;
+
+export interface AccountMemberSummary {
+  name: string;
+  email: string;
+  role: AccountMemberSummaryRole;
+}
+
+export type AccountInvitationSummaryStatus =
+  (typeof AccountInvitationSummaryStatus)[keyof typeof AccountInvitationSummaryStatus];
+
+export const AccountInvitationSummaryStatus = {
+  pending: "pending",
+  accepted: "accepted",
+  expired: "expired",
+  revoked: "revoked",
+  failed: "failed",
+} as const;
+
+export interface AccountInvitationSummary {
+  name: string;
+  email: string;
+  status: AccountInvitationSummaryStatus;
+  expiresAt: string;
+}
+
+export interface AccountMembersResponse {
+  canManageInvitations: boolean;
+  members: AccountMemberSummary[];
+  invitation: AccountInvitationSummary | null;
+}
+
 export type PremiumStatusSource =
   | (typeof PremiumStatusSource)[keyof typeof PremiumStatusSource]
   | null;

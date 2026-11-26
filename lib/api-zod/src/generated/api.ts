@@ -218,6 +218,59 @@ export const DeleteAccountResponse = zod.object({
 });
 
 /**
+ * @summary Get the shared profile's members and latest invitation
+ */
+export const GetAccountMembersResponse = zod.object({
+  canManageInvitations: zod.boolean(),
+  members: zod.array(
+    zod.object({
+      name: zod.string(),
+      email: zod.string(),
+      role: zod.enum(["owner", "member"]),
+    }),
+  ),
+  invitation: zod
+    .object({
+      name: zod.string(),
+      email: zod.string(),
+      status: zod.enum(["pending", "accepted", "expired", "revoked", "failed"]),
+      expiresAt: zod.coerce.date(),
+    })
+    .nullable(),
+});
+
+/**
+ * @summary Send or resend an invitation to join the shared profile
+ */
+export const sendSecondPersonInvitationBodyNameMax = 80;
+
+export const sendSecondPersonInvitationBodyEmailMax = 320;
+
+export const SendSecondPersonInvitationBody = zod.object({
+  name: zod.string().min(1).max(sendSecondPersonInvitationBodyNameMax),
+  email: zod.string().email().max(sendSecondPersonInvitationBodyEmailMax),
+});
+
+export const SendSecondPersonInvitationResponse = zod.object({
+  canManageInvitations: zod.boolean(),
+  members: zod.array(
+    zod.object({
+      name: zod.string(),
+      email: zod.string(),
+      role: zod.enum(["owner", "member"]),
+    }),
+  ),
+  invitation: zod
+    .object({
+      name: zod.string(),
+      email: zod.string(),
+      status: zod.enum(["pending", "accepted", "expired", "revoked", "failed"]),
+      expiresAt: zod.coerce.date(),
+    })
+    .nullable(),
+});
+
+/**
  * @summary Check whether an account name and/or emails are already taken
  */
 export const CheckUniquenessBody = zod.object({

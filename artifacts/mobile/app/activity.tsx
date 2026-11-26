@@ -21,6 +21,7 @@ import VibePickerSheet from "@/components/VibePickerSheet";
 import { useApp, type CommentRef } from "@/context/AppContext";
 import { FEED_POSTS, type FeedPost } from "@/data/feedData";
 import { coupleImage, mediaImage } from "@/data/imageAssets";
+import { formatProfileNames } from "@/utils/profileNames";
 
 
 type Tab = "liked" | "saved" | "comments" | "likedComments";
@@ -92,7 +93,7 @@ export default function ActivityScreen() {
     [gridPosts],
   );
 
-  const myName = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
+  const myName = formatProfileNames(profile?.name1, profile?.name2, "You & Partner");
 
   const GAP = 3;
   const cell = (width - 40 - GAP * 2) / 3;

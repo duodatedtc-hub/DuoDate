@@ -63,9 +63,10 @@ function RootLayoutNav() {
   useEffect(() => {
     if (!authLoaded) return;
     const inAuthGroup = segments[0] === "(auth)";
+    const isPublicLegalPage = segments[0] === "legal";
 
     if (!isSignedIn) {
-      if (!inAuthGroup) router.replace("/(auth)/sign-in");
+      if (!inAuthGroup && !isPublicLegalPage) router.replace("/(auth)/sign-in");
       return;
     }
     // Profile hydration matters only to a signed-in account. A signed-out
@@ -73,7 +74,7 @@ function RootLayoutNav() {
     if (isLoading) return;
     // Signed in but no couple profile yet → onboarding.
     if (!profile) {
-      if (pathname !== "/onboarding") router.replace("/onboarding");
+      if (pathname !== "/onboarding" && !isPublicLegalPage) router.replace("/onboarding");
       return;
     }
     // Signed in with a profile but still on an auth screen → into the app.

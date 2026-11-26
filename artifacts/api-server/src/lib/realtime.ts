@@ -2,7 +2,7 @@ import type { IncomingMessage, Server } from "node:http";
 import { WebSocketServer, WebSocket } from "ws";
 import { verifyToken } from "@clerk/express";
 import { eq } from "drizzle-orm";
-import { db, accounts } from "@workspace/db";
+import { db, accounts, accountMembers } from "@workspace/db";
 import { logger } from "./logger";
 
 /**
@@ -56,7 +56,11 @@ async function resolveAccountId(token: string): Promise<string | null> {
   const account = await db.query.accounts.findFirst({
     where: eq(accounts.clerkUserId, clerkUserId),
   });
-  return account?.id ?? null;
+  if (account) return account.id;
+  const member = await db.query.accountMembers.findFirst({
+    where: eq(accountMembers.clerkUserId, clerkUserId),
+  });
+  return member?.accountId ?? null;
 }
 
 /** Attach the realtime WebSocket endpoint (`/api/realtime`) to the HTTP server. */

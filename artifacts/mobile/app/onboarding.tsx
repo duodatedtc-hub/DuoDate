@@ -119,6 +119,10 @@ export default function OnboardingScreen() {
   useEffect(() => {
     if (sessionEmail) {
       setEmail1((prev) => (prev.trim() ? prev : sessionEmail));
+      const pending = peekPendingSignupCredentials();
+      if (pending?.email === sessionEmail && pending.firstName) {
+        setName1((prev) => (prev.trim() ? prev : pending.firstName));
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionEmail]);
@@ -134,7 +138,7 @@ export default function OnboardingScreen() {
   const [bizLogo, setBizLogo] = useState<string | null>(null);
   const [accountType, setAccountType] = useState<AccountType>("couple");
   const [accountName, setAccountName] = useState("");
-  const [name1, setName1] = useState("");
+  const [name1, setName1] = useState(() => peekPendingSignupCredentials()?.firstName ?? "");
   const [name2, setName2] = useState("");
   const [name3, setName3] = useState("");
   const [name4, setName4] = useState("");
@@ -225,16 +229,18 @@ export default function OnboardingScreen() {
 
   const isDuoType = accountType === "couple" || accountType === "friends";
   const isGroupType = accountType === "group";
+  const isDuoInviteFlow = category === "social" && isDuoType;
+  const isSingleRegistrant = isDuoInviteFlow;
   const showDetails = isDuoType || isGroupType;
   // Onboarding is kept short: only the essentials to create an account and a
   // basic profile. The enrichment steps (vibe, matching interests, goals,
   // careers, availability, personal details) are intentionally NOT in the flow
   // — users fill those in afterwards via Edit Profile, and the ProfileReminder
   // nudges them to. Their Step* components below are retained for reuse.
-  const stepKeys: StepKey[] = [
-    "account", "names", "age", "location", "photo",
-    "emails", "security", "terms",
-  ];
+  const stepKeys: StepKey[] =
+    category === "business" || isGroupType
+      ? ["account", "names", "age", "location", "photo", "emails", "security", "terms"]
+      : ["account", "names", "age", "photo"];
   const totalSteps = stepKeys.length;
   const currentKey: StepKey = stepKeys[step - 1] ?? "account";
 
@@ -281,8 +287,16 @@ export default function OnboardingScreen() {
           Alert.alert("Add Members", "Group accounts need at least 3 members. Please enter at least 3 names.");
           return;
         }
-      } else if (!name1.trim() || !name2.trim()) {
-        Alert.alert("Missing Names", "Please enter both names to continue.");
+      } else if (!name1.trim()) {
+        Alert.alert("Your Name Is Required", "Please enter your name to continue.");
+        return;
+      } else if ((category === "business" || isGroupType) && !name2.trim()) {
+        Alert.alert("Missing Names", "Please enter both representatives' names to continue.");
+        return;
+      }
+
+      if (isDuoInviteFlow && !accountName.trim()) {
+        Alert.alert("Shared Profile Name Required", "Choose a name for your shared profile.");
         return;
       }
 
@@ -401,7 +415,7 @@ export default function OnboardingScreen() {
       const isGroup = accountType === "group";
       const dobMembers = [
         { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), dob: dob1, show: true },
-        { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), dob: dob2, show: true },
+        { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), dob: dob2, show: category === "business" || isGroup },
         { name: name3.trim(), dob: dob3, show: isGroup && name3.trim() !== "" },
         { name: name4.trim(), dob: dob4, show: isGroup && name4.trim() !== "" },
         { name: name5.trim(), dob: dob5, show: isGroup && name5.trim() !== "" },
@@ -507,11 +521,11 @@ export default function OnboardingScreen() {
     acceptTerms();
     await setupProfile({
       name1: name1.trim(),
-      name2: name2.trim(),
+      name2: isDuoInviteFlow ? "" : name2.trim(),
       email1: email1.trim() || undefined,
-      email2: email2.trim() || undefined,
+      email2: isDuoInviteFlow ? undefined : email2.trim() || undefined,
       dob1: dob1.trim() || undefined,
-      dob2: dob2.trim() || undefined,
+      dob2: isDuoInviteFlow ? undefined : dob2.trim() || undefined,
       accountName: accountName.trim() || undefined,
       groupMembers: accountType === "group"
         ? memberInputs.slice(2).map((m) => m.name.trim()).filter(Boolean)
@@ -555,7 +569,9 @@ export default function OnboardingScreen() {
       } : undefined,
     });
     await saveCredentials(
-      accountType === "group"
+      isDuoInviteFlow
+        ? [{ email: email1.trim(), password: password1 }]
+        : accountType === "group"
         ? memberInputs
             .filter((m) => m.name.trim())
             .map((m) => ({ email: m.email.trim(), password: m.password }))
@@ -698,6 +714,7 @@ export default function OnboardingScreen() {
               colors={colors}
               accountType={accountType}
               accountName={accountName}
+              singleRegistrant={isSingleRegistrant}
               name1={name1}
               name2={name2}
               name3={name3}
@@ -769,6 +786,7 @@ export default function OnboardingScreen() {
           {currentKey === "age" && (
             <StepAgeVerification
               accountType={accountType}
+              singleRegistrant={isSingleRegistrant}
               name1={name1}
               name2={name2}
               name3={name3}
@@ -1357,10 +1375,11 @@ function StepAccountType({ selected, onSelect }: {
   );
 }
 
-function StepNames({ colors, accountType, accountName, name1, name2, name3, name4, name5, onAccountName, onName1, onName2, onName3, onName4, onName5 }: {
+function StepNames({ colors, accountType, accountName, singleRegistrant, name1, name2, name3, name4, name5, onAccountName, onName1, onName2, onName3, onName4, onName5 }: {
   colors: ReturnType<typeof useColors>;
   accountType: AccountType;
   accountName: string;
+  singleRegistrant: boolean;
   name1: string;
   name2: string;
   name3: string;
@@ -1374,11 +1393,14 @@ function StepNames({ colors, accountType, accountName, name1, name2, name3, name
   onName5: (v: string) => void;
 }) {
   const isGroup = accountType === "group";
+  const isSingleDuo = singleRegistrant && accountType !== "business" && !isGroup;
   const label1 = accountType === "friends" ? "Friend 1" : isGroup ? "Member 1" : accountType === "business" ? "Representative 1" : "Partner 1";
   const label2 = accountType === "friends" ? "Friend 2" : isGroup ? "Member 2" : accountType === "business" ? "Representative 2" : "Partner 2";
-  const title = isGroup ? "Your Group" : accountType === "business" ? "Your Representatives" : "Your Names";
+  const title = isGroup ? "Your Group" : accountType === "business" ? "Your Representatives" : isSingleDuo ? "Your Shared Profile" : "Your Names";
   const subtitle = isGroup
     ? "Give your group a name and add your members. At least 3 members are required (up to 5)."
+    : isSingleDuo
+    ? "Choose a name for your profile. You can invite the second person later from Edit Profile."
     : accountType === "friends"
     ? "Enter both your names — this is how you'll appear to others."
     : accountType === "business"
@@ -1387,9 +1409,9 @@ function StepNames({ colors, accountType, accountName, name1, name2, name3, name
 
   const accountNameLabel =
     isGroup ? "Group Name (optional)" :
-    accountType === "friends" ? "Duo Name (optional)" :
+    accountType === "friends" ? (isSingleDuo ? "Duo Profile Name" : "Duo Name (optional)") :
     accountType === "business" ? "Business Name" :
-    "Couple Name (optional)";
+    (isSingleDuo ? "Couple Profile Name" : "Couple Name (optional)");
   const accountNamePlaceholder =
     isGroup ? "e.g. The Powerpuff Girls, Wu Tang Clan, The Avengers, Friends" :
     accountType === "friends" ? "e.g. OutKast, Wham, Mary Mary, Gilmore Girls" :
@@ -1415,10 +1437,10 @@ function StepNames({ colors, accountType, accountName, name1, name2, name3, name
       </View>
 
       <View style={step.inputGroup}>
-        <Text style={step.inputLabel}>{label1}</Text>
+        <Text style={step.inputLabel}>{isSingleDuo ? "Your name" : label1}</Text>
         <TextInput
           style={[step.input, { fontSize: 11.5 }]}
-          placeholder="First name"
+          placeholder={isSingleDuo ? "Name" : "First name"}
           placeholderTextColor={activeColors().mutedForeground}
           value={name1}
           onChangeText={onName1}
@@ -1427,18 +1449,20 @@ function StepNames({ colors, accountType, accountName, name1, name2, name3, name
         />
       </View>
 
-      <View style={step.inputGroup}>
-        <Text style={step.inputLabel}>{label2}</Text>
-        <TextInput
-          style={[step.input, { fontSize: 11.5 }]}
-          placeholder="First name"
-          placeholderTextColor={activeColors().mutedForeground}
-          value={name2}
-          onChangeText={onName2}
-          autoCapitalize="words"
-          returnKeyType={isGroup ? "next" : "done"}
-        />
-      </View>
+      {!isSingleDuo && (
+        <View style={step.inputGroup}>
+          <Text style={step.inputLabel}>{label2}</Text>
+          <TextInput
+            style={[step.input, { fontSize: 11.5 }]}
+            placeholder="First name"
+            placeholderTextColor={activeColors().mutedForeground}
+            value={name2}
+            onChangeText={onName2}
+            autoCapitalize="words"
+            returnKeyType={isGroup ? "next" : "done"}
+          />
+        </View>
+      )}
 
       {isGroup && (
         <>
@@ -1716,8 +1740,9 @@ function StepPasswords({ accountType, name1, name2, name3, name4, name5, passwor
   );
 }
 
-function StepAgeVerification({ accountType, name1, name2, name3, name4, name5, dob1, dob2, dob3, dob4, dob5, onDob1, onDob2, onDob3, onDob4, onDob5 }: {
+function StepAgeVerification({ accountType, singleRegistrant, name1, name2, name3, name4, name5, dob1, dob2, dob3, dob4, dob5, onDob1, onDob2, onDob3, onDob4, onDob5 }: {
   accountType: AccountType;
+  singleRegistrant: boolean;
   name1: string;
   name2: string;
   name3: string;
@@ -1738,7 +1763,7 @@ function StepAgeVerification({ accountType, name1, name2, name3, name4, name5, d
   const isGroup = accountType === "group";
   const members = [
     { name: name1.trim() || (isGroup ? "Member 1" : "Person 1"), dob: dob1, onDob: onDob1, show: true },
-    { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), dob: dob2, onDob: onDob2, show: true },
+    { name: name2.trim() || (isGroup ? "Member 2" : "Person 2"), dob: dob2, onDob: onDob2, show: !singleRegistrant },
     { name: name3.trim(), dob: dob3, onDob: onDob3, show: isGroup && name3.trim() !== "" },
     { name: name4.trim(), dob: dob4, onDob: onDob4, show: isGroup && name4.trim() !== "" },
     { name: name5.trim(), dob: dob5, onDob: onDob5, show: isGroup && name5.trim() !== "" },
@@ -1756,7 +1781,7 @@ function StepAgeVerification({ accountType, name1, name2, name3, name4, name5, d
         </View>
       </View>
       <Text style={step.subtitle}>
-        DuoDate is strictly for adults 18 and over. Please enter {isGroup ? "every member's" : "both"} date{isGroup ? "" : "s"} of birth to confirm eligibility.
+        DuoDate is strictly for adults 18 and over. Please enter {singleRegistrant ? "your date of birth" : isGroup ? "every member's date of birth" : "both people's dates of birth"} to confirm eligibility.
       </Text>
 
       <View style={step.ageNotice}>

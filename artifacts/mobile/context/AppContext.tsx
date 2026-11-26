@@ -14,6 +14,7 @@ import {
   createReport,
   createStory,
   deleteAccount as deleteAccountApi,
+  getAccountMembers,
   deleteBlock,
   deleteFollow,
   deletePost as deletePostApi,
@@ -26,6 +27,7 @@ import {
   getConversations,
   getChatMessages,
   sendChatMessage,
+  sendSecondPersonInvitation,
   markConversationRead as markConversationReadApi,
   getActivity,
   markActivityRead as markActivityReadApi,
@@ -49,11 +51,13 @@ import {
   type Story as ApiStory,
   type Profile as ApiProfile,
   type ProfileInput,
+  type AccountMembersResponse,
 } from "@workspace/api-client-react";
 import type { FeedPost } from "@/data/feedData";
 import { isLocalUri, uploadMediaToServer } from "@/utils/serverMedia";
 import { shouldRestoreMatchingForFreeAccount } from "@/utils/matchingAccess";
 import { ageFromDob, dobToIsoDate } from "@/utils/age";
+import { formatProfileNames } from "@/utils/profileNames";
 import { ITINERARY_STORAGE_PREFIX } from "@/utils/itineraryStorage";
 import {
   isValidCalendarTime,
@@ -963,6 +967,8 @@ interface AppContextType {
   updateCreatorProfile: (partial: Partial<CreatorProfile>) => void;
   removeCreator: () => void;
   setupProfile: (data: Omit<MyProfile, "coupleLevel">) => Promise<void>;
+  getSharedAccountMembers: () => Promise<AccountMembersResponse | null>;
+  sendSecondPersonInvite: (name: string, email: string) => Promise<AccountMembersResponse>;
   saveCredentials: (entries: { email: string; password: string }[]) => Promise<void>;
   isEmailRegistered: (email: string) => Promise<boolean>;
   /** Server-side account-name check; null when offline (use local fallback). */
@@ -2710,6 +2716,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await deleteAccountApi();
   }
 
+  async function getSharedAccountMembers(): Promise<AccountMembersResponse | null> {
+    if (!serverAuth) return null;
+    return getAccountMembers();
+  }
+
+  async function sendSecondPersonInvite(
+    name: string,
+    email: string,
+  ): Promise<AccountMembersResponse> {
+    if (!serverAuth) {
+      throw new Error("Invitations need an internet-connected app sign-in.");
+    }
+    return sendSecondPersonInvitation({ name, email: email.trim().toLowerCase() });
+  }
+
   // Server-side account-name uniqueness (couples/duos/groups; business exempt).
   // Returns null when the server can't be reached so callers can fall back to
   // the local taken-pool check.
@@ -3345,9 +3366,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const advertiserName =
       profile?.accountType === "business"
         ? profile.business?.name || profile.name1
-        : profile?.name2
-          ? `${profile?.name1} & ${profile?.name2}`
-          : profile?.name1 ?? "You";
+        : formatProfileNames(profile?.name1, profile?.name2);
     // Every ad needs a working CTA destination: fall back to the advertiser's
     // in-app profile when no explicit route/website was provided.
     const fallbackRoute =
@@ -3692,7 +3711,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return "";
     }
     const id = Date.now().toString() + Math.random().toString(36).substr(2, 5);
-    const selfName = profile ? `${profile.name1} & ${profile.name2}` : "You";
+    const selfName = formatProfileNames(profile?.name1, profile?.name2);
     const room: CircleRoom = {
       id,
       name: input.name,
@@ -3734,7 +3753,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       media: payload.media,
       shared: payload.shared,
       senderId: "me",
-      senderName: profile ? `${profile.name1} & ${profile.name2}` : "You",
+      senderName: formatProfileNames(profile?.name1, profile?.name2),
       timestamp: new Date().toISOString(),
     };
     const current = circleMessagesRef.current;
@@ -3792,7 +3811,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const selfName = profile ? `${profile.name1} & ${profile.name2}` : "You";
+    const selfName = formatProfileNames(profile?.name1, profile?.name2);
     const joined: CircleRoom = {
       ...target,
       memberCount: target.memberCount + 1,
@@ -4040,7 +4059,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     targetTitle?: string,
     source: CommentRef["source"] = "feed",
   ) {
-    const author = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
+    const author = formatProfileNames(profile?.name1, profile?.name2, "You & Partner");
     const comment: PostComment = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
       postId,
@@ -4333,7 +4352,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function communityMeAuthor(): CommunityAuthor {
     const name =
       profile?.accountName?.trim() ||
-      (profile ? `${profile.name1}${profile.name2 ? ` & ${profile.name2}` : ""}` : "You");
+      formatProfileNames(profile?.name1, profile?.name2);
     return {
       id: "me",
       name,
@@ -4445,7 +4464,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function challengeMeAuthor(): ChallengeAuthor {
     const name =
       profile?.accountName?.trim() ||
-      (profile ? `${profile.name1}${profile.name2 ? ` & ${profile.name2}` : ""}` : "You");
+      formatProfileNames(profile?.name1, profile?.name2);
     return {
       id: "me",
       name,
@@ -5299,7 +5318,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   function addBusinessComment(postId: string, text: string) {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const author = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
+    const author = formatProfileNames(profile?.name1, profile?.name2, "You & Partner");
     const target = businessPosts.find((p) => p.id === postId);
     const comment: BusinessComment = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
@@ -5958,6 +5977,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         removeCreator,
         dismissUpgrade,
         setupProfile,
+        getSharedAccountMembers,
+        sendSecondPersonInvite,
         saveCredentials,
         isEmailRegistered,
         isAccountNameTakenOnServer,

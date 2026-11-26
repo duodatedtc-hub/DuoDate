@@ -88,6 +88,58 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /account/members:
+    get:
+      operationId: getAccountMembers
+      tags: [account]
+      summary: Get the shared profile's members and latest invitation
+      responses:
+        "200":
+          description: Shared account members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountMembersResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Only the account owner can manage invitations
+
+  /account/invitations:
+    post:
+      operationId: sendSecondPersonInvitation
+      tags: [account]
+      summary: Send or resend an invitation to join the shared profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondPersonInvitationInput"
+      responses:
+        "200":
+          description: Invitation sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountMembersResponse"
+        "400":
+          description: Invalid invitation details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Only the account owner can invite a second person
+        "409":
+          description: The email or account already has a member or invitation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /uniqueness/check:
     post:
       operationId: checkUniqueness
@@ -1035,6 +1087,73 @@ components:
       required:
         - accountNameTaken
         - takenEmails
+
+    SecondPersonInvitationInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        email:
+          type: string
+          format: email
+          maxLength: 320
+      required:
+        - name
+        - email
+
+    AccountMemberSummary:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [owner, member]
+      required:
+        - name
+        - email
+        - role
+
+    AccountInvitationSummary:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        status:
+          type: string
+          enum: [pending, accepted, expired, revoked, failed]
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - name
+        - email
+        - status
+        - expiresAt
+
+    AccountMembersResponse:
+      type: object
+      properties:
+        canManageInvitations:
+          type: boolean
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountMemberSummary"
+        invitation:
+          allOf:
+            - $ref: "#/components/schemas/AccountInvitationSummary"
+          nullable: true
+      required:
+        - canManageInvitations
+        - members
+        - invitation
 
     PremiumStatus:
       type: object

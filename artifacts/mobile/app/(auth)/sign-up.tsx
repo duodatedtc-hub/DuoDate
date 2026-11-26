@@ -26,10 +26,13 @@ function ClerkSignUpForm() {
   const clerk = clerkModule!;
   const { signUp, errors, fetchStatus } = clerk.useSignUp();
   const router = useRouter();
+  const { acceptTerms } = useApp();
 
+  const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submitting = fetchStatus === "fetching";
@@ -41,6 +44,10 @@ function ClerkSignUpForm() {
   async function handleSignUp() {
     if (submitting) return;
     setError(null);
+    if (!firstName.trim()) {
+      setError("Enter your name.");
+      return;
+    }
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmedEmail)) {
       setError("Enter a valid email address.");
@@ -51,9 +58,14 @@ function ClerkSignUpForm() {
       setError(pwIssue);
       return;
     }
+    if (!acceptedTerms) {
+      setError("Please accept the Terms & Conditions and Privacy Policy.");
+      return;
+    }
     const { error: err } = await signUp.password({
       emailAddress: trimmedEmail,
       password,
+      legalAccepted: true,
     });
     if (err) {
       setError(
@@ -73,7 +85,8 @@ function ClerkSignUpForm() {
     if (signUp.status === "complete") {
       // Only remember credentials (in memory only) once the account really
       // exists, so an abandoned sign-up can't leak into another session.
-      setPendingSignupCredentials(email.trim(), password);
+      setPendingSignupCredentials(email.trim(), password, firstName);
+      acceptTerms();
       await signUp.finalize({
         navigate: () => {
           router.replace("/");
@@ -134,12 +147,17 @@ function ClerkSignUpForm() {
   return (
     <AuthShell tagline="Create your account to get started.">
       <SignUpFields
+        firstName={firstName}
+        setFirstName={setFirstName}
         email={email}
         setEmail={setEmail}
         password={password}
         setPassword={setPassword}
+        acceptedTerms={acceptedTerms}
+        setAcceptedTerms={setAcceptedTerms}
         error={error}
         submitting={submitting}
+        openLegal={(slug) => router.push(`/legal/${slug}`)}
         onSubmit={handleSignUp}
       />
       {/* Clerk bot protection mount point (web) */}
@@ -151,17 +169,24 @@ function ClerkSignUpForm() {
 /** Local fallback (Android Expo Go — Clerk needs a development build). */
 function LocalSignUpForm() {
   const { saveCredentials, isEmailRegistered, isPasswordRegistered } = useApp();
+  const { acceptTerms } = useApp();
   const { signInLocal } = useAuth();
   const router = useRouter();
 
+  const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSignUp() {
     if (submitting) return;
     setError(null);
+    if (!firstName.trim()) {
+      setError("Enter your name.");
+      return;
+    }
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(trimmedEmail)) {
       setError("Enter a valid email address.");
@@ -170,6 +195,10 @@ function LocalSignUpForm() {
     const pwIssue = passwordIssue(password);
     if (pwIssue) {
       setError(pwIssue);
+      return;
+    }
+    if (!acceptedTerms) {
+      setError("Please accept the Terms & Conditions and Privacy Policy.");
       return;
     }
     setSubmitting(true);
@@ -183,7 +212,8 @@ function LocalSignUpForm() {
         return;
       }
       await saveCredentials([{ email: trimmedEmail, password }]);
-      setPendingSignupCredentials(trimmedEmail, password);
+      setPendingSignupCredentials(trimmedEmail, password, firstName);
+      acceptTerms();
       await signInLocal(trimmedEmail);
       router.replace("/");
     } catch (_) {
@@ -197,34 +227,58 @@ function LocalSignUpForm() {
   return (
     <AuthShell tagline="Create your account to get started.">
       <SignUpFields
+        firstName={firstName}
+        setFirstName={setFirstName}
         email={email}
         setEmail={setEmail}
         password={password}
         setPassword={setPassword}
+        acceptedTerms={acceptedTerms}
+        setAcceptedTerms={setAcceptedTerms}
         error={error}
         submitting={submitting}
+        openLegal={(slug) => router.push(`/legal/${slug}`)}
         onSubmit={handleSignUp}
       />
       <Text style={ss.notice}>
-        You're using DuoDate in offline preview mode on this device. Your
-        account lives on this phone only for now.
+        Offline preview accounts stay on this device and do not receive email
+        verification messages. Use the internet-connected Preview or installed
+        app to create a verified account and invite another person.
       </Text>
     </AuthShell>
   );
 }
 
 function SignUpFields(props: {
+  firstName: string;
+  setFirstName: (v: string) => void;
   email: string;
   setEmail: (v: string) => void;
   password: string;
   setPassword: (v: string) => void;
+  acceptedTerms: boolean;
+  setAcceptedTerms: (v: boolean) => void;
   error: string | null;
   submitting: boolean;
+  openLegal: (slug: "terms" | "privacy") => void;
   onSubmit: () => void;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   return (
     <View style={ss.form}>
+      <Text style={ss.label}>Your name</Text>
+      <TextInput
+        style={ss.input}
+        value={props.firstName}
+        onChangeText={props.setFirstName}
+        placeholder="Name"
+        placeholderTextColor={activeColors().mutedForeground}
+        autoCapitalize="words"
+        autoComplete="name"
+        textContentType="name"
+        returnKeyType="next"
+      />
+
       <Text style={ss.label}>Email</Text>
       <TextInput
         style={ss.input}
@@ -262,6 +316,41 @@ function SignUpFields(props: {
         </TouchableOpacity>
       </View>
 
+      <TouchableOpacity
+        style={ss.termsRow}
+        onPress={() => props.setAcceptedTerms(!props.acceptedTerms)}
+        activeOpacity={0.8}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: props.acceptedTerms }}
+      >
+        <View style={[ss.checkbox, props.acceptedTerms && ss.checkboxChecked]}>
+          {props.acceptedTerms && <Feather name="check" size={13} color="#fff" />}
+        </View>
+        <Text style={ss.termsText}>
+          I agree to the{" "}
+          <Text
+            style={ss.termsLink}
+            onPress={(event) => {
+              event.stopPropagation();
+              props.openLegal("terms");
+            }}
+          >
+            Terms & Conditions
+          </Text>
+          {" "}and{" "}
+          <Text
+            style={ss.termsLink}
+            onPress={(event) => {
+              event.stopPropagation();
+              props.openLegal("privacy");
+            }}
+          >
+            Privacy Policy
+          </Text>
+          .
+        </Text>
+      </TouchableOpacity>
+
       {props.error && <Text style={ss.error}>{props.error}</Text>}
 
       <TouchableOpacity
@@ -295,14 +384,16 @@ function AuthShell({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const topInset = Platform.OS === "web" ? Math.max(67, insets.top) : insets.top;
+  const bottomInset = Platform.OS === "web" ? Math.max(34, insets.bottom) : insets.bottom;
   return (
-    <View style={[ss.container, { paddingTop: insets.top }]}>
+    <View style={[ss.container, { paddingTop: topInset }]}>
       <KeyboardAvoidingView
         behavior="padding"
         style={ss.flex}
       >
         <ScrollView
-          contentContainerStyle={[ss.scroll, { paddingBottom: insets.bottom + 32 }]}
+          contentContainerStyle={[ss.scroll, { paddingBottom: bottomInset + 32 }]}
           keyboardShouldPersistTaps="handled"
         >
           <View style={ss.logoWrap}>
@@ -373,6 +464,33 @@ const ss = themed((c) => StyleSheet.create({
     marginBottom: 8,
     marginTop: 14,
   },
+  termsRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginTop: 18,
+    paddingVertical: 4,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.card,
+    marginTop: 1,
+  },
+  checkboxChecked: { backgroundColor: c.primary, borderColor: c.primary },
+  termsText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: c.mutedForeground,
+    fontFamily: "Inter_400Regular",
+  },
+  termsLink: { color: c.primary, fontFamily: "Inter_600SemiBold" },
   pwWrap: { flexDirection: "row", alignItems: "center", position: "relative", marginBottom: 14 },
   pwEye: { position: "absolute", right: 12, top: 0, bottom: 0, justifyContent: "center" },
   input: {

@@ -17,6 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AccountMembersResponse,
   ActivityList,
   AudienceRestrictionInput,
   AudienceRestrictions,
@@ -49,6 +50,7 @@ import type {
   ReactionCounts,
   ReactionInput,
   ReportInput,
+  SecondPersonInvitationInput,
   Story,
   StoryInput,
   StoryList,
@@ -375,6 +377,174 @@ export const useDeleteAccount = <
   TContext
 > => {
   return useMutation(getDeleteAccountMutationOptions(options));
+};
+
+/**
+ * @summary Get the shared profile's members and latest invitation
+ */
+export const getGetAccountMembersUrl = () => {
+  return `/api/account/members`;
+};
+
+export const getAccountMembers = async (
+  options?: RequestInit,
+): Promise<AccountMembersResponse> => {
+  return customFetch<AccountMembersResponse>(getGetAccountMembersUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAccountMembersQueryKey = () => {
+  return [`/api/account/members`] as const;
+};
+
+export const getGetAccountMembersQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAccountMembers>>,
+  TError = ErrorType<UnauthorizedResponse | void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountMembers>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAccountMembersQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAccountMembers>>
+  > = ({ signal }) => getAccountMembers({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountMembers>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAccountMembersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAccountMembers>>
+>;
+export type GetAccountMembersQueryError =
+  ErrorType<UnauthorizedResponse | void>;
+
+/**
+ * @summary Get the shared profile's members and latest invitation
+ */
+
+export function useGetAccountMembers<
+  TData = Awaited<ReturnType<typeof getAccountMembers>>,
+  TError = ErrorType<UnauthorizedResponse | void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAccountMembers>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAccountMembersQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Send or resend an invitation to join the shared profile
+ */
+export const getSendSecondPersonInvitationUrl = () => {
+  return `/api/account/invitations`;
+};
+
+export const sendSecondPersonInvitation = async (
+  secondPersonInvitationInput: SecondPersonInvitationInput,
+  options?: RequestInit,
+): Promise<AccountMembersResponse> => {
+  return customFetch<AccountMembersResponse>(
+    getSendSecondPersonInvitationUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(secondPersonInvitationInput),
+    },
+  );
+};
+
+export const getSendSecondPersonInvitationMutationOptions = <
+  TError = ErrorType<ErrorResponse | UnauthorizedResponse | void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendSecondPersonInvitation>>,
+    TError,
+    { data: BodyType<SecondPersonInvitationInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendSecondPersonInvitation>>,
+  TError,
+  { data: BodyType<SecondPersonInvitationInput> },
+  TContext
+> => {
+  const mutationKey = ["sendSecondPersonInvitation"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendSecondPersonInvitation>>,
+    { data: BodyType<SecondPersonInvitationInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return sendSecondPersonInvitation(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendSecondPersonInvitationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendSecondPersonInvitation>>
+>;
+export type SendSecondPersonInvitationMutationBody =
+  BodyType<SecondPersonInvitationInput>;
+export type SendSecondPersonInvitationMutationError = ErrorType<
+  ErrorResponse | UnauthorizedResponse | void
+>;
+
+/**
+ * @summary Send or resend an invitation to join the shared profile
+ */
+export const useSendSecondPersonInvitation = <
+  TError = ErrorType<ErrorResponse | UnauthorizedResponse | void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendSecondPersonInvitation>>,
+    TError,
+    { data: BodyType<SecondPersonInvitationInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof sendSecondPersonInvitation>>,
+  TError,
+  { data: BodyType<SecondPersonInvitationInput> },
+  TContext
+> => {
+  return useMutation(getSendSecondPersonInvitationMutationOptions(options));
 };
 
 /**

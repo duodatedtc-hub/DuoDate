@@ -6,7 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Image,
@@ -22,6 +22,8 @@ import {
 } from "react-native";
 import PageHeader from "@/components/PageHeader";
 import { useApp } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
+import type { AccountMembersResponse } from "@workspace/api-client-react";
 import { ALL_INTERESTS, INTERESTS_PREVIEW_COUNT, VIBES } from "@/data/mockData";
 import { CAREERS, CAREER_OTHER, CAREER_PREFER_NOT, CAREER_OTHER_MAX } from "@/constants/careers";
 import { isImageUri } from "@/utils/businessUi";
@@ -106,7 +108,14 @@ function CollapsibleSection({
 
 export default function EditProfileScreen() {
   const router = useRouter();
-  const { profile, updateProfile, isAccountNameTakenOnServer } = useApp();
+  const {
+    profile,
+    updateProfile,
+    isAccountNameTakenOnServer,
+    getSharedAccountMembers,
+    sendSecondPersonInvite,
+  } = useApp();
+  const { serverAuth } = useAuth();
 
   const [accountName, setAccountName] = useState(profile?.accountName ?? "");
   const [name1, setName1] = useState(profile?.name1 ?? "");
@@ -154,6 +163,32 @@ export default function EditProfileScreen() {
   const [bizLinks, setBizLinks] = useState<BusinessLink[]>(profile?.business?.links ?? []);
   const [linkType, setLinkType] = useState<BusinessLinkType>("website");
   const [linkUrl, setLinkUrl] = useState("");
+  const [memberInfo, setMemberInfo] = useState<AccountMembersResponse | null>(null);
+  const [secondPersonName, setSecondPersonName] = useState("");
+  const [secondPersonEmail, setSecondPersonEmail] = useState("");
+  const [sendingInvite, setSendingInvite] = useState(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!serverAuth || !["couple", "friends"].includes(profile?.accountType ?? "")) return;
+    let active = true;
+    getSharedAccountMembers()
+      .then((result) => {
+        if (active && result) setMemberInfo(result);
+      })
+      .catch(() => {
+        if (active) setInviteError("Could not load invitation status. Check your connection.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [serverAuth, profile?.accountType]);
+
+  useEffect(() => {
+    if (!memberInfo?.invitation) return;
+    setSecondPersonName(memberInfo.invitation.name);
+    setSecondPersonEmail(memberInfo.invitation.email);
+  }, [memberInfo?.invitation?.email, memberInfo?.invitation?.name]);
 
   if (!profile) return null;
 
@@ -246,12 +281,16 @@ export default function EditProfileScreen() {
 
   async function handleSave() {
     if (!profile) return;
-    if (!name1.trim() || !name2.trim()) {
+    const unpairedDuo =
+      ["couple", "friends"].includes(profile.accountType) &&
+      !profile.name2.trim() &&
+      !memberInfo?.members.some((member) => member.role === "member");
+    if (!name1.trim() || (!name2.trim() && !unpairedDuo)) {
       Alert.alert(
         isBusiness ? "Representatives required" : "Names required",
         isBusiness
           ? "Please enter both representatives' names before saving."
-          : "Please enter both names before saving.",
+          : "Please enter both names before saving. A second person can be added through an invitation.",
       );
       return;
     }
@@ -339,6 +378,31 @@ export default function EditProfileScreen() {
     router.back();
   }
 
+  async function handleSendInvite() {
+    if (!secondPersonName.trim() || !secondPersonEmail.trim()) {
+      setInviteError("Enter the person's name and email address.");
+      return;
+    }
+    setSendingInvite(true);
+    setInviteError(null);
+    try {
+      const updated = await sendSecondPersonInvite(
+        secondPersonName.trim(),
+        secondPersonEmail.trim(),
+      );
+      setMemberInfo(updated);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error) {
+      setInviteError(
+        error instanceof Error
+          ? error.message
+          : "The invitation could not be sent. Please try again.",
+      );
+    } finally {
+      setSendingInvite(false);
+    }
+  }
+
   return (
     <View style={s.container}>
       <PageHeader title="Edit Profile" subtitle="Update your details" />
@@ -347,6 +411,94 @@ export default function EditProfileScreen() {
         behavior="padding"
       >
         <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {["couple", "friends"].includes(profile.accountType) && (
+            <View style={s.inviteSection}>
+              <Text style={s.inviteTitle}>Add a second person</Text>
+              <Text style={s.inviteSubtitle}>
+                They will create their own login and join this shared profile. Your password stays private.
+              </Text>
+              {!serverAuth ? (
+                <Text style={s.inviteHint}>
+                  Invitations need an internet-connected app sign-in; they are not available in offline preview mode.
+                </Text>
+              ) : !memberInfo ? (
+                <Text style={s.inviteHint}>Checking invitation status…</Text>
+              ) : !memberInfo.canManageInvitations ? (
+                <Text style={s.inviteHint}>
+                  The account owner manages invitations for this profile.
+                </Text>
+              ) : memberInfo.members.some((member) => member.role === "member") ? (
+                <View style={s.inviteStatus}>
+                  <Feather name="check-circle" size={17} color="#248B3E" />
+                  <Text style={s.inviteStatusText}>The second person has joined this profile.</Text>
+                </View>
+              ) : (
+                <>
+                  {memberInfo.invitation && (
+                    <View style={s.inviteStatus}>
+                      <Feather
+                        name={memberInfo.invitation.status === "pending" ? "mail" : "info"}
+                        size={16}
+                        color="#4C29B3"
+                      />
+                      <Text style={s.inviteStatusText}>
+                        {memberInfo.invitation.status === "pending"
+                          ? `Invitation sent to ${memberInfo.invitation.email}. Expires ${new Date(memberInfo.invitation.expiresAt).toLocaleDateString()}.`
+                          : memberInfo.invitation.status === "accepted"
+                            ? "The invitation was accepted."
+                            : memberInfo.invitation.status === "expired"
+                              ? "The invitation expired. You can send another."
+                              : memberInfo.invitation.status === "failed"
+                                ? "The last invitation was not sent. Try again."
+                                : "The previous invitation was replaced."}
+                      </Text>
+                    </View>
+                  )}
+                  <Text style={s.label}>Their name</Text>
+                  <TextInput
+                    style={s.input}
+                    value={secondPersonName}
+                    onChangeText={setSecondPersonName}
+                    placeholder="Name"
+                    placeholderTextColor={activeColors().mutedForeground}
+                    autoCapitalize="words"
+                  />
+                  <Text style={s.label}>Their email address</Text>
+                  <TextInput
+                    style={s.input}
+                    value={secondPersonEmail}
+                    onChangeText={setSecondPersonEmail}
+                    placeholder="name@example.com"
+                    placeholderTextColor={activeColors().mutedForeground}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="email-address"
+                  />
+                  {inviteError && <Text style={s.inviteError}>{inviteError}</Text>}
+                  <TouchableOpacity
+                    style={[s.inviteButton, sendingInvite && s.inviteButtonDisabled]}
+                    onPress={handleSendInvite}
+                    disabled={sendingInvite}
+                    activeOpacity={0.85}
+                  >
+                    <Feather
+                      name={sendingInvite ? "clock" : "send"}
+                      size={16}
+                      color="#FFFFFF"
+                    />
+                    <Text style={s.inviteButtonText}>
+                      {sendingInvite
+                        ? "Sending…"
+                        : memberInfo.invitation?.status === "pending"
+                          ? "Resend invitation"
+                          : "Send invitation"}
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+          )}
+
           {/* Account name */}
           {showAccountName && (
             <>
@@ -1026,6 +1178,64 @@ const s = themed((c) => StyleSheet.create({
   container: { flex: 1, backgroundColor: c.card },
   content: { padding: 16, paddingBottom: 60, gap: 10 },
   label: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: c.text, marginTop: 10 },
+  inviteSection: {
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: 16,
+    backgroundColor: c.card,
+    padding: 16,
+    marginBottom: 8,
+  },
+  inviteTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: c.text },
+  inviteSubtitle: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontFamily: "Inter_400Regular",
+    color: c.mutedForeground,
+    marginTop: 5,
+  },
+  inviteHint: {
+    fontSize: 13,
+    lineHeight: 19,
+    fontFamily: "Inter_400Regular",
+    color: c.mutedForeground,
+    marginTop: 12,
+  },
+  inviteStatus: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    padding: 11,
+    borderRadius: 12,
+    backgroundColor: "rgba(76,41,179,0.07)",
+    marginTop: 12,
+  },
+  inviteStatusText: {
+    flex: 1,
+    fontSize: 12.5,
+    lineHeight: 18,
+    fontFamily: "Inter_500Medium",
+    color: c.text,
+  },
+  inviteError: {
+    color: c.destructive,
+    fontSize: 12.5,
+    lineHeight: 18,
+    fontFamily: "Inter_500Medium",
+    marginTop: 8,
+  },
+  inviteButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: c.primary,
+    paddingVertical: 13,
+    borderRadius: 12,
+    marginTop: 14,
+  },
+  inviteButtonDisabled: { opacity: 0.6 },
+  inviteButtonText: { color: "#FFFFFF", fontSize: 14, fontFamily: "Inter_600SemiBold" },
   labelCount: { color: c.mutedForeground, fontFamily: "Inter_500Medium" },
   row: { flexDirection: "row", gap: 10 },
   nameStack: { gap: 10 },

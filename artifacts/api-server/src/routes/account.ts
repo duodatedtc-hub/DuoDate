@@ -10,6 +10,8 @@ import {
   profiles,
   accounts,
   memberEmails,
+  accountMembers,
+  accountInvitations,
   founderClaims,
   type Profile as DbProfile,
 } from "@workspace/db";
@@ -70,24 +72,45 @@ const databaseDependencies: AccountRouteDependencies = {
         })
         .returning();
 
-      if (emails.length > 0) {
+      const [activeMembers, pendingInvitations] = await Promise.all([
+        tx.query.accountMembers.findMany({
+          where: eq(accountMembers.accountId, accountId),
+        }),
+        tx.query.accountInvitations.findMany({
+          where: and(
+            eq(accountInvitations.accountId, accountId),
+            eq(accountInvitations.status, "pending"),
+          ),
+        }),
+      ]);
+      const preservedEmails = [
+        ...new Set([
+          ...emails,
+          ...activeMembers.map((member) => member.email.trim().toLowerCase()),
+          ...pendingInvitations
+            .filter((invite) => invite.expiresAt.getTime() > Date.now())
+            .map((invite) => invite.email.trim().toLowerCase()),
+        ]),
+      ];
+
+      if (preservedEmails.length > 0) {
         await tx
           .delete(memberEmails)
           .where(
             and(
               eq(memberEmails.accountId, accountId),
-              notInArray(memberEmails.email, emails),
+              notInArray(memberEmails.email, preservedEmails),
             ),
           );
         await tx
           .insert(memberEmails)
-          .values(emails.map((email) => ({ accountId, email })))
+          .values(preservedEmails.map((email) => ({ accountId, email })))
           .onConflictDoNothing();
         const owned = await tx.query.memberEmails.findMany({
           where: eq(memberEmails.accountId, accountId),
         });
         const ownedSet = new Set(owned.map((r) => r.email));
-        if (emails.some((e) => !ownedSet.has(e))) {
+        if (preservedEmails.some((e) => !ownedSet.has(e))) {
           throw Object.assign(new Error("member email conflict"), {
             code: "23505",
             constraint: "member_emails_email",
@@ -376,6 +399,40 @@ export function createAccountRouter(
   router.delete("/account", authenticate, async (req, res) => {
     const accountId = req.accountId!;
     const clerkUserId = req.clerkUserId;
+
+    const accountOwner = await db.query.accounts.findFirst({
+      where: eq(accounts.id, accountId),
+    });
+    if (!accountOwner) {
+      res.status(404).json({ error: "Account not found" });
+      return;
+    }
+    if (accountOwner.clerkUserId !== clerkUserId) {
+      const membership = await db.query.accountMembers.findFirst({
+        where: and(
+          eq(accountMembers.accountId, accountId),
+          eq(accountMembers.clerkUserId, clerkUserId ?? ""),
+        ),
+      });
+      if (!membership || !clerkUserId) {
+        res.status(403).json({ error: "You are not a member of this account" });
+        return;
+      }
+      try {
+        await clerkClient.users.deleteUser(clerkUserId);
+      } catch (err) {
+        req.log?.error?.({ err, clerkUserId }, "Failed to delete member's sign-in identity");
+        res.status(502).json({
+          error: "Could not delete this sign-in. No account data was changed.",
+        });
+        return;
+      }
+      await db
+        .delete(accountMembers)
+        .where(eq(accountMembers.id, membership.id));
+      res.json({ ok: true });
+      return;
+    }
 
     // Erase uploaded media FIRST — cascading DB rows alone would leave the
     // (publicly-ACL'd) objects readable at their stable URLs.

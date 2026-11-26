@@ -1,5 +1,6 @@
 import { themed, activeColors } from "@/constants/theme";
 import { feedAuthorInitials, feedAuthorName } from "@/utils/feedAuthor";
+import { formatProfileNames } from "@/utils/profileNames";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
@@ -200,7 +201,7 @@ export default function FeedScreen() {
 
   const topPad = Platform.OS === "web" ? 18 : insets.top;
 
-  const myName = profile ? `${profile.name1} & ${profile.name2}` : "You & Partner";
+  const myName = formatProfileNames(profile?.name1, profile?.name2, "You & Partner");
   const isBusinessAccount = profile?.accountType === "business";
 
   // Multi-destination publishing: story/feed/profile can be selected together;
