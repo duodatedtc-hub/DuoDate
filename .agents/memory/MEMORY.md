@@ -1,3 +1,4 @@
+- [DuoDate launch account policy](duodate-launch-account-policy.md) — one owner registers; the second joins with separate credentials; launch stays free, with shared-account Premium deferred
 - [Feed-as-home restructure](feed-home-restructure.md) — Feed is now index.tsx (home tab); old Discover moved to discover.tsx; matches tab hidden via href:null
 - [Group account onboarding](group-account-onboarding.md) — onboarding account types (Group + Business-vs-Social gate); business sets name2:"" (guard name2[0] or initials crash); £25 fee display-only
 - [Account name uniqueness](account-name-uniqueness.md) — couple/duo/group accountName must be unique vs taken pool (utils/accountNames.ts); business EXEMPT; suggest+apply variation in onboarding step2 & edit-profile
@@ -8,9 +9,9 @@
 - [Booking guest rules](booking-guest-rules.md) — guest count is account-type-aware (non-group even-only base 4 step2; group base 5 step1); build valid-options list intersected w/ venue capacity, never round min/max independently
 - [Owner-private profile fields](owner-private-profile-fields.md) — fields hidden from others (e.g. date budget) must be returned to the owner; use toApiProfile includePrivate flag, and NEVER pass the mapper straight to .map (index leaks in as the flag)
 - [Travel/Business/Flag systems](travel-business-flag-systems.md) — frontend-only: travel mode + matchingInterests + location + business on MyProfile; Business Hub (/business-hub, business-account-gated in UI AND AppContext — see business-hub-gating.md); reportCouple logs FlagReport then blocks; one active vibe per duo (un-vibe)
-- [Free/Premium usage limits](usage-limits.md) — central usage caps in AppContext (usageRef for atomicity); guard at EVERY call site or caps silently bypass; global UpgradePrompt at nav root
+- [Free/Premium usage limits](usage-limits.md) — legacy caps remain future architecture only; the free launch must bypass every subscription-based restriction
 - [Notifications activity screen](notifications-activity-screen.md) — feed bell → /notifications (activity list), distinct from /settings/notifications (prefs); list derived from AppContext + mock incoming likes/vibes
-- [Business hub gating](business-hub-gating.md) — 4 tiers: VIEW+CHAT free for all; CONNECT (request/swipe/interest)+analytics = any business (isBusiness); POST (feed/collab/deal) = business+premium; enforce in UI AND handlers
+- [Business hub gating](business-hub-gating.md) — legacy tier rules describe capability architecture; subscription-based restrictions are inactive for the free launch
 - [Business identity verification](business-identity-verification.md) — verification is free and separate from Premium; four identity fields lock after validation; contacts default private
 - [Light-theme overhaul](visual-overhaul-light-theme.md) — app is now WHITE/light (white text only on gradients/photos); all gamification incl. streak removed (data kept); IG profile (Posts/Vibes); local images via require key-map, never {uri}
 - [Business links](business-links.md) — multi optional links (web/IG/LinkedIn/etc) via constants/businessLinks.ts; legacy business.website derived from website link; accents are typed Accent not string
@@ -78,8 +79,8 @@
 - [Realtime chat channel](realtime-chat-channel.md) — WebSocket /api/realtime pushes messages/read/activity; publish() for new instant events; polling is fallback only
 - [Real chat & activity feed](real-chat-activity.md) — polling DMs: drop temp msg if server copy already polled in; recordActivity only on actual DB change; server premium = founder claim
 - [Media auto-fit system](media-auto-fit.md) — all uploads capture width/height; surfaces derive boxes from utils/mediaFit; enumerated {uri,kind} copies strip dims; editor exports must refresh dims
-- [Server-verified Premium](server-verified-premium.md) — Premium = RevenueCat entitlement OR founder claim, verified server-side (fail closed); app hydrates from /premium/status; prices always from offerings
-- [Premium differentiation](premium-differentiation.md) — real vs vaporware premium gates (now incl. who-viewed/vibes-cap/boost/circle-cap); new Usage counters MUST backfill on hydrate or caps NaN
+- [Server-verified Premium](server-verified-premium.md) — server-side entitlement architecture remains dormant; future shared-profile Premium belongs to the account, not an individual login
+- [Premium differentiation](premium-differentiation.md) — legacy gate inventory only; no subscription-based feature gate should restrict the current free launch
 - [Sign-up credential carry-forward](signup-credential-carryforward.md) — sign-up email+password suggested for Person 1 in onboarding via in-memory-only holder; set only after real success, session-bound, cleared on sign-out
 - [Video sound & upload cap](video-sound-and-caps.md) — 4-min strict cap via shared utils/media helpers on every picker; inline autoplay videos need speaker toggle, full-screen viewers play with sound, editor mute wins
 - [Travel & Holidays tab](travel-holidays-section.md) — grid opens a full-screen reel viewer; Messages is hidden via Profile header; native pushed routes need hidden Trigger
